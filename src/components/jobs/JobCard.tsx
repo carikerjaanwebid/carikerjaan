@@ -1,0 +1,84 @@
+import { Link } from 'react-router-dom';
+import { Building2, MapPin, ShieldCheck } from 'lucide-react';
+import { optimizeCloudinaryUrl } from '../../config/cloudinary';
+import type { JobPosting } from '../../types/models';
+import { formatIndonesianDate, formatSalaryRange } from '../../utils/format';
+
+export function JobCard({ job }: { job: JobPosting }) {
+  const logoSrc = optimizeCloudinaryUrl(job.companyLogoUrl, {
+    width: 120,
+    height: 120,
+    crop: 'fit',
+  });
+
+  return (
+    <article className="border border-[#E5EAF1] rounded-xl bg-white p-5 hover:border-[#082B65]/40 transition-colors flex flex-col justify-between gap-4">
+      <div>
+        <div className="flex items-start gap-3.5">
+          {logoSrc ? (
+            <img
+              src={logoSrc}
+              alt={`Logo ${job.companyName}`}
+              className="w-12 h-12 rounded-lg object-contain border border-[#E5EAF1] bg-white p-1 shrink-0"
+              referrerPolicy="no-referrer"
+            />
+          ) : (
+            <div className="w-12 h-12 rounded-lg border border-[#E5EAF1] bg-[#F3F6FA] flex items-center justify-center text-[#082B65] shrink-0">
+              <Building2 className="w-5 h-5" />
+            </div>
+          )}
+
+          <div className="min-w-0 flex-1">
+            <Link
+              to={`/lowongan/${job.slug}`}
+              className="block text-base font-bold text-[#182338] hover:text-[#082B65] transition-colors line-clamp-2 leading-snug"
+            >
+              {job.title}
+            </Link>
+            <div className="mt-1 flex items-center gap-1.5 text-sm text-[#687386]">
+              <span className="truncate font-medium text-[#182338]">{job.companyName}</span>
+              {job.companyVerified && (
+                <ShieldCheck
+                  className="w-4 h-4 text-[#082B65] shrink-0"
+                  aria-label="Perusahaan terverifikasi"
+                />
+              )}
+            </div>
+          </div>
+        </div>
+
+        <div className="mt-4 space-y-1.5 text-xs text-[#687386]">
+          <p className="flex items-center gap-1.5">
+            <MapPin className="w-3.5 h-3.5 text-[#082B65] shrink-0" aria-hidden="true" />
+            <span className="truncate">
+              {job.city}, {job.province}
+            </span>
+          </p>
+          <p className="text-[#182338] font-medium tabular-nums">
+            {formatSalaryRange(job.salaryMin, job.salaryMax, job.hideSalary)}
+          </p>
+        </div>
+
+        <div className="mt-3 flex items-center flex-wrap gap-x-2 gap-y-1 text-xs text-[#687386]">
+          <span>{job.jobType}</span>
+          <span aria-hidden="true">·</span>
+          <span>{job.workSystem}</span>
+          <span aria-hidden="true">·</span>
+          <span>Min. {job.minEducation}</span>
+        </div>
+      </div>
+
+      <div className="pt-3 border-t border-[#E5EAF1] flex items-center justify-between gap-2 text-xs">
+        <span className="text-[#687386] tabular-nums">
+          Batas: {formatIndonesianDate(job.deadline)}
+        </span>
+        <Link
+          to={`/lowongan/${job.slug}`}
+          className="font-semibold text-[#082B65] hover:text-[#FF8A00] transition-colors whitespace-nowrap"
+        >
+          Lihat Detail
+        </Link>
+      </div>
+    </article>
+  );
+}

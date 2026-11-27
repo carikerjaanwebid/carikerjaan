@@ -1,0 +1,352 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "Core user account record keyed by Firebase Auth UID",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "minLength": 3, "maxLength": 200 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "photoURL": { "type": "string", "minLength": 0, "maxLength": 500 },
+        "role": { "type": "string", "enum": ["job_seeker", "employer", "admin"] },
+        "status": { "type": "string", "enum": ["active", "blocked"] },
+        "profileCompleted": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "displayName", "role", "status", "profileCompleted", "createdAt", "updatedAt"]
+    },
+    "JobSeeker": {
+      "title": "JobSeeker",
+      "description": "Private profile for a job seeker including personal details and private CV metadata",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "fullName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "birthPlace": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "birthDate": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "gender": { "type": "string", "enum": ["Laki-laki", "Perempuan"] },
+        "education": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "address": { "type": "string", "minLength": 5, "maxLength": 300 },
+        "whatsapp": { "type": "string", "minLength": 8, "maxLength": 20 },
+        "photoUrl": { "type": "string", "minLength": 10, "maxLength": 500 },
+        "photoPublicId": { "type": "string", "minLength": 0, "maxLength": 250 },
+        "workExperience": { "type": "string", "minLength": 0, "maxLength": 2000 },
+        "internshipExperience": { "type": "string", "minLength": 0, "maxLength": 2000 },
+        "skills": { "type": "array", "description": "Up to 20 skill labels" },
+        "bio": { "type": "string", "minLength": 0, "maxLength": 1000 },
+        "cvUrl": { "type": "string", "minLength": 0, "maxLength": 500 },
+        "cvPublicId": { "type": "string", "minLength": 0, "maxLength": 300 },
+        "cvFileName": { "type": "string", "minLength": 0, "maxLength": 200 },
+        "cvResourceType": { "type": "string", "minLength": 0, "maxLength": 30 },
+        "cvFormat": { "type": "string", "minLength": 0, "maxLength": 20 },
+        "completeness": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "fullName", "birthPlace", "birthDate", "gender", "education", "address", "whatsapp", "photoUrl", "completeness", "createdAt", "updatedAt"]
+    },
+    "Employer": {
+      "title": "Employer",
+      "description": "Public company profile for a job publisher with unique CKWI ID",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "companyId": { "type": "string", "minLength": 13, "maxLength": 13, "pattern": "^CKWI-\\d{8}$" },
+        "companyName": { "type": "string", "minLength": 2, "maxLength": 150 },
+        "slug": { "type": "string", "minLength": 2, "maxLength": 180, "pattern": "^[a-z0-9\\-]+$" },
+        "address": { "type": "string", "minLength": 5, "maxLength": 300 },
+        "province": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "city": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "district": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "phone": { "type": "string", "minLength": 6, "maxLength": 25 },
+        "whatsapp": { "type": "string", "minLength": 8, "maxLength": 20 },
+        "website": { "type": "string", "minLength": 0, "maxLength": 300 },
+        "instagram": { "type": "string", "minLength": 0, "maxLength": 200 },
+        "tiktok": { "type": "string", "minLength": 0, "maxLength": 200 },
+        "facebook": { "type": "string", "minLength": 0, "maxLength": 200 },
+        "twitter": { "type": "string", "minLength": 0, "maxLength": 200 },
+        "logoUrl": { "type": "string", "minLength": 10, "maxLength": 500 },
+        "logoPublicId": { "type": "string", "minLength": 0, "maxLength": 250 },
+        "description": { "type": "string", "minLength": 10, "maxLength": 4000 },
+        "verificationStatus": { "type": "string", "enum": ["pending", "verified", "rejected", "revoked"] },
+        "verificationReason": { "type": "string", "minLength": 0, "maxLength": 500 },
+        "isActive": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "companyId", "companyName", "slug", "address", "province", "city", "district", "phone", "whatsapp", "logoUrl", "description", "verificationStatus", "isActive", "createdAt", "updatedAt"]
+    },
+    "CompanyIdRegistry": {
+      "title": "CompanyIdRegistry",
+      "description": "Uniqueness lock registry for CKWI-XXXXXXXX IDs",
+      "type": "object",
+      "properties": {
+        "companyId": { "type": "string", "minLength": 13, "maxLength": 13, "pattern": "^CKWI-\\d{8}$" },
+        "employerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["companyId", "employerUid", "createdAt"]
+    },
+    "Job": {
+      "title": "Job",
+      "description": "Job listing published by an employer and moderated by admin",
+      "type": "object",
+      "properties": {
+        "slug": { "type": "string", "minLength": 3, "maxLength": 200, "pattern": "^[a-z0-9\\-]+$" },
+        "employerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "companyId": { "type": "string", "minLength": 13, "maxLength": 13, "pattern": "^CKWI-\\d{8}$" },
+        "companyName": { "type": "string", "minLength": 2, "maxLength": 150 },
+        "companySlug": { "type": "string", "minLength": 2, "maxLength": 180 },
+        "companyLogoUrl": { "type": "string", "minLength": 0, "maxLength": 500 },
+        "companyVerified": { "type": "boolean" },
+        "title": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "position": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "category": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "description": { "type": "string", "minLength": 20, "maxLength": 10000 },
+        "requirements": { "type": "string", "minLength": 10, "maxLength": 6000 },
+        "salaryMin": { "type": "number" },
+        "salaryMax": { "type": "number" },
+        "hideSalary": { "type": "boolean" },
+        "workAddress": { "type": "string", "minLength": 3, "maxLength": 300 },
+        "province": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "city": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "district": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "minEducation": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "minAge": { "type": "number" },
+        "maxAge": { "type": "number" },
+        "experience": { "type": "string", "minLength": 0, "maxLength": 200 },
+        "headcount": { "type": "number" },
+        "jobType": { "type": "string", "enum": ["Full Time", "Part Time", "Freelance", "Kontrak", "Magang"] },
+        "workSystem": { "type": "string", "enum": ["WFO", "WFH", "Hybrid"] },
+        "whatsappNumber": { "type": "string", "minLength": 8, "maxLength": 20 },
+        "deadline": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "status": { "type": "string", "enum": ["draft", "pending", "approved", "rejected", "suspended", "closed", "expired"] },
+        "rejectionReason": { "type": "string", "minLength": 0, "maxLength": 500 },
+        "viewsCount": { "type": "number" },
+        "savedCount": { "type": "number" },
+        "publishedAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["slug", "employerUid", "companyId", "companyName", "companySlug", "companyVerified", "title", "position", "category", "description", "requirements", "hideSalary", "workAddress", "province", "city", "district", "minEducation", "minAge", "maxAge", "jobType", "workSystem", "whatsappNumber", "deadline", "status", "viewsCount", "savedCount", "createdAt", "updatedAt"]
+    },
+    "SavedJob": {
+      "title": "SavedJob",
+      "description": "Bookmarked job saved by a job seeker",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "jobId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "jobSlug": { "type": "string", "minLength": 3, "maxLength": 200 },
+        "jobTitle": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "companyName": { "type": "string", "minLength": 2, "maxLength": 150 },
+        "companyLogoUrl": { "type": "string", "minLength": 0, "maxLength": 500 },
+        "city": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "province": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "jobType": { "type": "string", "minLength": 2, "maxLength": 40 },
+        "workSystem": { "type": "string", "minLength": 2, "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "jobId", "jobSlug", "jobTitle", "companyName", "city", "province", "jobType", "workSystem", "createdAt"]
+    },
+    "JobView": {
+      "title": "JobView",
+      "description": "Recently viewed job history for a job seeker",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "jobId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "jobSlug": { "type": "string", "minLength": 3, "maxLength": 200 },
+        "jobTitle": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "companyName": { "type": "string", "minLength": 2, "maxLength": 150 },
+        "city": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "province": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "jobId", "jobSlug", "jobTitle", "companyName", "city", "province", "createdAt", "updatedAt"]
+    },
+    "Report": {
+      "title": "Report",
+      "description": "Fraud or compliance report submitted by public or signed-in users",
+      "type": "object",
+      "properties": {
+        "companyId": { "type": "string", "minLength": 13, "maxLength": 13, "pattern": "^CKWI-\\d{8}$" },
+        "jobId": { "type": "string", "minLength": 0, "maxLength": 128 },
+        "reporterUid": { "type": "string", "minLength": 0, "maxLength": 128 },
+        "reporterName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "reporterEmail": { "type": "string", "minLength": 5, "maxLength": 200 },
+        "category": { "type": "string", "enum": ["Lowongan palsu", "Penipuan biaya administrasi", "Perusahaan tidak jelas", "Meminta uang kepada pelamar", "Informasi pekerjaan tidak sesuai", "Penyalahgunaan data pribadi", "Lainnya"] },
+        "description": { "type": "string", "minLength": 20, "maxLength": 3000 },
+        "evidenceUrl": { "type": "string", "minLength": 0, "maxLength": 500 },
+        "status": { "type": "string", "enum": ["baru", "sedang_diperiksa", "ditindaklanjuti", "selesai", "ditolak"] },
+        "adminNote": { "type": "string", "minLength": 0, "maxLength": 1000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["companyId", "reporterName", "reporterEmail", "category", "description", "status", "createdAt", "updatedAt"]
+    },
+    "Notification": {
+      "title": "Notification",
+      "description": "User notification entry",
+      "type": "object",
+      "properties": {
+        "recipientUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "message": { "type": "string", "minLength": 2, "maxLength": 1000 },
+        "type": { "type": "string", "enum": ["info", "success", "warning", "alert"] },
+        "link": { "type": "string", "minLength": 0, "maxLength": 300 },
+        "isRead": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["recipientUid", "title", "message", "type", "isRead", "createdAt", "updatedAt"]
+    },
+    "Article": {
+      "title": "Article",
+      "description": "CMS career article",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 5, "maxLength": 180 },
+        "slug": { "type": "string", "minLength": 3, "maxLength": 200, "pattern": "^[a-z0-9\\-]+$" },
+        "thumbnailUrl": { "type": "string", "minLength": 0, "maxLength": 500 },
+        "summary": { "type": "string", "minLength": 10, "maxLength": 500 },
+        "content": { "type": "string", "minLength": 20, "maxLength": 30000 },
+        "metaTitle": { "type": "string", "minLength": 0, "maxLength": 180 },
+        "metaDescription": { "type": "string", "minLength": 0, "maxLength": 320 },
+        "keywords": { "type": "string", "minLength": 0, "maxLength": 300 },
+        "author": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "status": { "type": "string", "enum": ["draft", "published"] },
+        "publishedAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "slug", "summary", "content", "author", "status", "createdAt", "updatedAt"]
+    },
+    "Announcement": {
+      "title": "Announcement",
+      "description": "CMS official platform announcement",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 5, "maxLength": 180 },
+        "slug": { "type": "string", "minLength": 3, "maxLength": 200, "pattern": "^[a-z0-9\\-]+$" },
+        "content": { "type": "string", "minLength": 10, "maxLength": 15000 },
+        "imageUrl": { "type": "string", "minLength": 0, "maxLength": 500 },
+        "priority": { "type": "string", "enum": ["normal", "tinggi", "mendesak"] },
+        "status": { "type": "string", "enum": ["draft", "published"] },
+        "publishedAt": { "type": "string", "format": "date-time" },
+        "expiresAt": { "type": "string", "minLength": 0, "maxLength": 20 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "slug", "content", "priority", "status", "createdAt", "updatedAt"]
+    },
+    "Category": {
+      "title": "Category",
+      "description": "Job category managed by administrator",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "slug": { "type": "string", "minLength": 2, "maxLength": 100, "pattern": "^[a-z0-9\\-]+$" },
+        "iconName": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "isActive": { "type": "boolean" },
+        "order": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "slug", "iconName", "isActive", "order", "createdAt", "updatedAt"]
+    },
+    "AdminLog": {
+      "title": "AdminLog",
+      "description": "Immutable audit log for administrative actions",
+      "type": "object",
+      "properties": {
+        "adminUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "adminEmail": { "type": "string", "minLength": 3, "maxLength": 200 },
+        "action": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "targetType": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "targetId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "details": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["adminUid", "adminEmail", "action", "targetType", "targetId", "details", "createdAt"]
+    },
+    "SiteSetting": {
+      "title": "SiteSetting",
+      "description": "Global site settings managed by administrator",
+      "type": "object",
+      "properties": {
+        "siteName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "slogan": { "type": "string", "minLength": 2, "maxLength": 200 },
+        "contactEmail": { "type": "string", "minLength": 5, "maxLength": 200 },
+        "contactWhatsapp": { "type": "string", "minLength": 8, "maxLength": 20 },
+        "location": { "type": "string", "minLength": 2, "maxLength": 150 },
+        "announcementBanner": { "type": "string", "minLength": 0, "maxLength": 300 },
+        "maintenanceMode": { "type": "boolean" },
+        "googleSearchConsoleVerification": { "type": "string", "minLength": 0, "maxLength": 200 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["siteName", "slogan", "contactEmail", "contactWhatsapp", "location", "maintenanceMode", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/User" },
+      "description": "Private user account metadata and role mapping"
+    },
+    "/jobSeekers/{userId}": {
+      "schema": { "$ref": "#/entities/JobSeeker" },
+      "description": "Private job seeker profile and CV metadata"
+    },
+    "/employers/{userId}": {
+      "schema": { "$ref": "#/entities/Employer" },
+      "description": "Company profile for job publishers"
+    },
+    "/companyIds/{companyId}": {
+      "schema": { "$ref": "#/entities/CompanyIdRegistry" },
+      "description": "Atomic uniqueness registry for CKWI-XXXXXXXX IDs"
+    },
+    "/jobs/{jobId}": {
+      "schema": { "$ref": "#/entities/Job" },
+      "description": "Job postings with moderation status"
+    },
+    "/savedJobs/{savedId}": {
+      "schema": { "$ref": "#/entities/SavedJob" },
+      "description": "Saved/bookmarked jobs per job seeker"
+    },
+    "/jobViews/{viewId}": {
+      "schema": { "$ref": "#/entities/JobView" },
+      "description": "Recently viewed job history per job seeker"
+    },
+    "/reports/{reportId}": {
+      "schema": { "$ref": "#/entities/Report" },
+      "description": "Fraud and compliance reports"
+    },
+    "/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/Notification" },
+      "description": "User and employer notifications"
+    },
+    "/articles/{articleId}": {
+      "schema": { "$ref": "#/entities/Article" },
+      "description": "CMS articles"
+    },
+    "/announcements/{announcementId}": {
+      "schema": { "$ref": "#/entities/Announcement" },
+      "description": "CMS platform announcements"
+    },
+    "/categories/{categoryId}": {
+      "schema": { "$ref": "#/entities/Category" },
+      "description": "Job categories"
+    },
+    "/adminLogs/{logId}": {
+      "schema": { "$ref": "#/entities/AdminLog" },
+      "description": "Immutable admin audit logs"
+    },
+    "/siteSettings/{settingId}": {
+      "schema": { "$ref": "#/entities/SiteSetting" },
+      "description": "Site configuration"
+    }
+  }
+}

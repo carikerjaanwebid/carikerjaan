@@ -1,0 +1,75 @@
+import { Link } from 'react-router-dom';
+import { Building2, MapPin, ShieldCheck } from 'lucide-react';
+import { optimizeCloudinaryUrl } from '../../config/cloudinary';
+import type { EmployerProfile } from '../../types/models';
+
+export function CompanyCard({
+  company,
+  activeJobCount,
+}: {
+  company: EmployerProfile;
+  activeJobCount?: number;
+}) {
+  const logoSrc = optimizeCloudinaryUrl(company.logoUrl, {
+    width: 128,
+    height: 128,
+    crop: 'fit',
+  });
+
+  return (
+    <article className="border border-[#E5EAF1] rounded-xl bg-white p-5 hover:border-[#082B65]/40 transition-colors flex flex-col justify-between gap-4">
+      <div>
+        <div className="flex items-start gap-3.5">
+          {logoSrc ? (
+            <img
+              src={logoSrc}
+              alt={`Logo ${company.companyName}`}
+              className="w-12 h-12 rounded-lg object-contain border border-[#E5EAF1] bg-white p-1 shrink-0"
+              referrerPolicy="no-referrer"
+            />
+          ) : (
+            <div className="w-12 h-12 rounded-lg border border-[#E5EAF1] bg-[#F3F6FA] flex items-center justify-center text-[#082B65] shrink-0">
+              <Building2 className="w-5 h-5" />
+            </div>
+          )}
+
+          <div className="min-w-0 flex-1">
+            <Link
+              to={`/perusahaan/${company.slug}`}
+              className="flex items-center gap-1.5 text-base font-bold text-[#182338] hover:text-[#082B65] transition-colors"
+            >
+              <span className="truncate">{company.companyName}</span>
+              {company.verificationStatus === 'verified' && (
+                <ShieldCheck
+                  className="w-4 h-4 text-[#082B65] shrink-0"
+                  aria-label="Perusahaan terverifikasi"
+                />
+              )}
+            </Link>
+            <p className="text-xs font-mono text-[#687386] mt-0.5 tabular-nums">
+              {company.companyId}
+            </p>
+          </div>
+        </div>
+
+        <p className="mt-3 text-sm text-[#687386] line-clamp-2 leading-relaxed">
+          {company.description}
+        </p>
+      </div>
+
+      <div className="pt-3 border-t border-[#E5EAF1] flex items-center justify-between gap-2 text-xs text-[#687386]">
+        <span className="flex items-center gap-1 truncate">
+          <MapPin className="w-3.5 h-3.5 text-[#082B65] shrink-0" />
+          <span className="truncate">
+            {company.city}, {company.province}
+          </span>
+        </span>
+        {typeof activeJobCount === 'number' && (
+          <span className="font-semibold text-[#082B65] whitespace-nowrap tabular-nums">
+            {activeJobCount} lowongan aktif
+          </span>
+        )}
+      </div>
+    </article>
+  );
+}

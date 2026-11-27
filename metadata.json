@@ -1,0 +1,8 @@
+{
+  "name": "CariKerjaan.web.id",
+  "description": "Portal pencarian dan penerbitan lowongan pekerjaan profesional di Indonesia. Temukan pekerjaan impianmu sekarang.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

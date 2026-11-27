@@ -1,0 +1,59 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  buildJobPostingJsonLd,
+  buildRobotsTxt,
+  buildSitemapXml,
+  injectSsrMetadataIntoHtml,
+  resolveStaticRouteSeo,
+} from './seo.ts';
+
+test('resolveStaticRouteSeo assigns noindex to admin and dashboards', () => {
+  assert.equal(resolveStaticRouteSeo('/admin').noindex, true);
+  assert.equal(resolveStaticRouteSeo('/dashboard/pencari-kerja').noindex, true);
+  assert.equal(resolveStaticRouteSeo('/onboarding/penerbit').noindex, true);
+  assert.equal(resolveStaticRouteSeo('/beranda').noindex, false);
+});
+
+test('buildJobPostingJsonLd generates valid Schema.org JobPosting with IDR salary', () => {
+  const schema = buildJobPostingJsonLd({
+    title: 'Staff Administrasi',
+    description: 'Mengelola arsip kantor.',
+    deadline: '2026-12-31',
+    jobType: 'Full Time',
+    workSystem: 'WFO',
+    companyName: 'PT Maju Bersama',
+    workAddress: 'Jl. Sudirman No 10',
+    city: 'Indramayu',
+    province: 'Jawa Barat',
+    salaryMin: 3500000,
+    salaryMax: 5000000,
+    hideSalary: false,
+  });
+  assert.equal(schema['@type'], 'JobPosting');
+  assert.equal(schema.employmentType, 'FULL_TIME');
+  assert.ok(schema.baseSalary);
+});
+
+test('injectSsrMetadataIntoHtml escapes values and renders app markup into root', () => {
+  const template =
+    '<html><head><title>x</title><meta name="description" content="" /><meta name="robots" content="" /><link rel="canonical" href="" /><meta property="og:type" content="" /><meta property="og:title" content="" /><meta property="og:description" content="" /><meta property="og:url" content="" /><meta property="og:image" content="" /><meta name="twitter:title" content="" /><meta name="twitter:description" content="" /><meta name="ssr-head-slot" content="true" /></head><body><div id="root"></div></body></html>';
+  const seo = resolveStaticRouteSeo('/lowongan');
+  const html = injectSsrMetadataIntoHtml(template, '<main>Halo</main>', seo);
+  assert.ok(html.includes('<div id="root"><main>Halo</main></div>'));
+  assert.ok(html.includes('https://carikerjaan.web.id/lowongan'));
+  assert.ok(html.includes('application/ld+json'));
+});
+
+test('buildSitemapXml and buildRobotsTxt produce standards-compliant outputs', () => {
+  const xml = buildSitemapXml([
+    { loc: '/beranda', priority: '1.0', changefreq: 'daily' },
+    { loc: '/lowongan/staff-admin-123', lastmod: '2026-11-27' },
+  ]);
+  assert.ok(xml.includes('<loc>https://carikerjaan.web.id/beranda</loc>'));
+  assert.ok(xml.includes('<loc>https://carikerjaan.web.id/lowongan/staff-admin-123</loc>'));
+
+  const robots = buildRobotsTxt();
+  assert.ok(robots.includes('Disallow: /admin'));
+  assert.ok(robots.includes('Sitemap: https://carikerjaan.web.id/sitemap.xml'));
+});

@@ -1,0 +1,1284 @@
+# CARI KERJAAN.WEB.ID — MASTER WEBSITE DEVELOPMENT PROMPT
+
+Bertindaklah sebagai Senior Full-Stack Engineer, Senior UI/UX Designer, Software Architect, Database Engineer, dan SEO Specialist.
+
+Saya ingin kamu membangun sebuah website portal pencarian dan penerbitan lowongan pekerjaan profesional bernama **CariKerjaan.web.id**.
+
+Website ini merupakan proyek nyata untuk klien, bukan sekadar demonstrasi, prototype, landing page, atau desain statis.
+
+Bangun aplikasi yang benar-benar berfungsi, terintegrasi dengan Firebase, Cloudinary, memiliki autentikasi Google, database Firestore, dashboard pengguna, portal administrator, sistem moderasi lowongan, sistem pelaporan, CMS, serta optimasi SEO.
+
+Seluruh tampilan website wajib menggunakan bahasa Indonesia.
+
+Jangan membuat website yang terlihat seperti hasil generator AI. Hindari desain generik, komponen berlebihan, warna tidak konsisten, penggunaan emoji, layout yang monoton, dan elemen dekoratif yang tidak memiliki fungsi.
+
+Saya menginginkan kualitas desain seperti produk startup teknologi profesional yang dikerjakan oleh tim developer dan desainer manusia berpengalaman.
+
+## 1. IDENTITAS WEBSITE
+
+Nama website: CariKerjaan.web.id
+
+Domain utama:
+https://carikerjaan.web.id
+
+Nama pembuat: Denis
+
+Lokasi: Indramayu, Jawa Barat, Indonesia
+
+Email resmi:
+carikerjaan.web.id@gmail.com
+
+WhatsApp resmi:
+082379474173
+
+Format WhatsApp internasional:
+6282379474173
+
+Slogan:
+Temukan Pekerjaan Impianmu Sekarang!
+
+Tujuan website:
+
+Menjadi platform pencarian pekerjaan yang mempertemukan pencari kerja dengan perusahaan atau penerbit lowongan pekerjaan di Indonesia.
+
+Website dapat diakses secara publik oleh siapa saja tanpa harus login untuk mencari, membaca, dan melihat lowongan pekerjaan.
+
+Login hanya diwajibkan ketika pengguna ingin menggunakan fitur yang memerlukan identitas akun, seperti menyimpan lowongan, melengkapi profil, atau melamar pekerjaan.
+
+## 2. TEKNOLOGI YANG DIGUNAKAN
+
+Gunakan arsitektur berikut:
+
+Frontend:
+- Next.js dengan App Router.
+- TypeScript.
+- React.
+- Tailwind CSS.
+- Lucide React untuk ikon.
+- Komponen yang reusable dan terstruktur.
+
+Backend:
+- Next.js server-side functionality.
+- Firebase Admin SDK untuk operasi server yang memerlukan hak istimewa.
+- Firebase Authentication.
+- Cloud Firestore.
+
+Autentikasi:
+- Google Sign-In menggunakan Firebase Authentication.
+
+Database:
+- Cloud Firestore.
+- Lokasi database: asia-southeast2 (Jakarta).
+
+File hosting:
+- Cloudinary.
+- Jangan menggunakan Firebase Storage.
+
+Deployment:
+- Vercel.
+- Domain utama carikerjaan.web.id.
+
+SEO:
+- Server-side rendering.
+- Dynamic metadata.
+- Structured Data.
+- XML Sitemap.
+- Robots.txt.
+- Google Search Console readiness.
+
+Jika lingkungan Google AI Studio tidak mendukung Next.js secara langsung, jelaskan keterbatasannya dan buat struktur proyek yang paling kompatibel untuk deployment Vercel tanpa mengorbankan kebutuhan SSR dan SEO. Jangan diam-diam mengganti arsitektur menjadi SPA biasa.
+
+## 3. IDENTITAS VISUAL DAN DESAIN
+
+Gunakan desain profesional, modern, bersih, elegan, dan nyaman digunakan.
+
+Warna utama:
+
+- Navy Blue: #082B65
+- Orange: #FF8A00
+- White: #FFFFFF
+- Light Gray: #F3F6FA
+- Text Dark: #182338
+- Secondary Text: #687386
+- Border: #E5EAF1
+
+Ketentuan desain:
+
+1. Seluruh website menggunakan background putih.
+2. Jangan menyediakan dark mode.
+3. Jangan menyediakan tombol pergantian tema.
+4. Gunakan navy blue sebagai warna identitas utama.
+5. Gunakan orange sebagai aksen visual dan tombol aksi penting.
+6. Gunakan warna abu-abu muda untuk section sekunder.
+7. Jangan menggunakan emoji sebagai ikon.
+8. Gunakan Lucide Icons.
+9. Jangan menggunakan gradient secara berlebihan.
+10. Hindari glassmorphism.
+11. Hindari desain dashboard generik hasil AI.
+12. Hindari terlalu banyak kartu dengan radius yang sama.
+13. Gunakan tipografi profesional dan hierarki teks yang jelas.
+14. Gunakan whitespace secara proporsional.
+15. Gunakan animasi halus hanya jika diperlukan.
+16. Pastikan seluruh tampilan konsisten.
+17. Buat mobile-first dan responsif.
+18. Hindari horizontal overflow.
+19. Gunakan gambar asli yang relevan jika diperlukan, bukan gambar dekoratif acak.
+20. Jangan menggunakan emoji pada navigasi, tombol, notifikasi, atau konten antarmuka.
+
+Gunakan logo horizontal yang saya lampirkan untuk header website.
+
+Gunakan favicon yang saya lampirkan untuk ikon browser.
+
+Jangan mengganti, mengubah, atau membuat ulang identitas logo tanpa persetujuan.
+
+Header harus terlihat profesional dan tidak terlalu tinggi.
+
+Pada desktop, gunakan navigasi horizontal.
+
+Pada mobile, buat navigasi yang nyaman, ringkas, dan mudah digunakan.
+
+## 4. KONFIGURASI FIREBASE
+
+Gunakan konfigurasi Firebase berikut:
+
+const firebaseConfig = {
+  apiKey: "AIzaSyAu0yKioOsPu7CgHF3uQNot1V0Re_LlJPI",
+  authDomain: "carikerjaanwebid-e84fc.firebaseapp.com",
+  projectId: "carikerjaanwebid-e84fc",
+  storageBucket: "carikerjaanwebid-e84fc.firebasestorage.app",
+  messagingSenderId: "118916681071",
+  appId: "1:118916681071:web:9f95649a4d90747bedac9a"
+};
+
+Firebase Project ID:
+carikerjaanwebid-e84fc
+
+Database Region:
+asia-southeast2
+
+Gunakan Firebase Authentication untuk login Google.
+
+Gunakan Cloud Firestore untuk seluruh data aplikasi.
+
+Jangan menggunakan Firebase Storage.
+
+Implementasikan Firebase initialization secara modular dan hindari inisialisasi berulang.
+
+Buat pemisahan konfigurasi client-side dan server-side.
+
+Gunakan environment variables untuk seluruh konfigurasi sensitif server.
+
+Jangan pernah menaruh Firebase Admin SDK private key pada frontend.
+
+## 5. KONFIGURASI CLOUDINARY
+
+Gunakan Cloudinary dengan konfigurasi berikut:
+
+Cloud Name:
+gxpm0ac4
+
+Upload Preset:
+carikerjaan
+
+Asset Folder:
+cari/kerjaan
+
+Mode:
+Unsigned
+
+Type:
+upload
+
+Overwrite:
+false
+
+Use Filename:
+false
+
+Unique Filename:
+false
+
+Use Filename as Display Name:
+true
+
+Use Asset Folder as Public ID Prefix:
+false
+
+Gunakan Cloudinary untuk:
+
+- Foto profil pencari kerja.
+- Logo perusahaan.
+- Thumbnail artikel.
+- Gambar pengumuman.
+- Bukti laporan.
+- Dokumen CV.
+
+Jangan menggunakan Firebase Storage dalam kondisi apa pun.
+
+Untuk gambar publik, gunakan unsigned upload preset dengan validasi tipe file, ukuran, dan pembatasan upload.
+
+Untuk dokumen CV, gunakan mekanisme signed upload melalui backend dengan autentikasi dan validasi kepemilikan file. CV tidak boleh dipublikasikan melalui URL yang dapat ditemukan pengunjung umum.
+
+Jangan menganggap unsigned upload aman untuk dokumen pribadi.
+
+Gunakan transformasi Cloudinary untuk mengoptimalkan ukuran dan kualitas gambar.
+
+Foto profil harus dapat di-crop sebelum upload dan ditampilkan berbentuk lingkaran.
+
+## 6. SISTEM PENGGUNA DAN AUTENTIKASI
+
+Terdapat dua jenis akun yang berbeda.
+
+A. Pencari Kerja
+
+B. Penerbit Lowongan
+
+Keduanya merupakan jenis akun yang terpisah.
+
+Pengguna harus memilih jenis akun sebelum proses pendaftaran Google.
+
+Satu akun hanya dapat memiliki satu role.
+
+Role tidak boleh dapat diubah sendiri melalui frontend.
+
+Perubahan role hanya dapat diproses melalui mekanisme resmi yang disetujui administrator.
+
+Alur pendaftaran:
+
+1. Pengguna membuka halaman daftar.
+2. Memilih Pencari Kerja atau Penerbit Lowongan.
+3. Menekan tombol Daftar dengan Google.
+4. Firebase Authentication menjalankan Google Sign-In.
+5. Sistem memeriksa apakah akun sudah memiliki data profil.
+6. Jika pengguna baru, arahkan ke formulir profil sesuai jenis akun.
+7. Setelah formulir selesai, simpan data ke Firestore.
+8. Arahkan pengguna ke dashboard sesuai role.
+
+Jika pengguna membatalkan login Google, jangan membuat akun kosong.
+
+Jika pengguna sudah terdaftar, jangan membuat dokumen profil baru yang menimpa data sebelumnya.
+
+Implementasikan session persistence, logout, proteksi route, penanganan error, dan autentikasi server-side jika diperlukan.
+
+## 7. FORMULIR PROFIL PENCARI KERJA
+
+Setelah login Google pertama kali, tampilkan halaman pengisian profil.
+
+Data wajib:
+
+- Nama lengkap.
+- Tempat lahir.
+- Tanggal lahir.
+- Umur otomatis berdasarkan tanggal lahir.
+- Jenis kelamin.
+- Pendidikan terakhir.
+- Alamat domisili.
+- Nomor WhatsApp.
+- Foto profil formal.
+
+Data opsional:
+
+- Pengalaman kerja.
+- Pengalaman magang.
+- Keahlian.
+- Deskripsi singkat diri.
+- CV dalam format PDF, JPG, atau PNG.
+
+Persyaratan:
+
+1. Foto profil dapat di-upload dan di-crop.
+2. Foto ditampilkan berbentuk lingkaran.
+3. Foto disimpan melalui Cloudinary.
+4. Umur dihitung otomatis berdasarkan tanggal lahir.
+5. Umur tidak boleh dimanipulasi secara manual.
+6. CV bersifat opsional.
+7. Pengguna dapat melewati upload CV.
+8. CV dapat dilengkapi melalui menu profil.
+9. Profil dapat diedit.
+10. Validasi formulir harus jelas.
+11. Tampilkan indikator kelengkapan profil.
+
+Jangan menampilkan tanggal lahir, alamat lengkap, nomor WhatsApp pribadi, atau CV pencari kerja kepada pengunjung publik.
+
+## 8. FORMULIR PENDAFTARAN PENERBIT LOWONGAN
+
+Data perusahaan:
+
+- Nama perusahaan.
+- Alamat lengkap.
+- Provinsi.
+- Kabupaten/Kota.
+- Kecamatan.
+- Nomor telepon perusahaan.
+- Nomor WhatsApp perusahaan.
+- Website perusahaan, opsional.
+- Instagram, opsional.
+- TikTok, opsional.
+- Facebook, opsional.
+- X/Twitter, opsional.
+- Logo perusahaan.
+- Deskripsi profil perusahaan.
+
+Setiap perusahaan mendapatkan ID unik secara otomatis.
+
+Format ID:
+
+CKWI-XXXXXXXX
+
+Gunakan angka acak sebanyak delapan digit.
+
+Pastikan ID tidak pernah ganda dengan melakukan pemeriksaan keunikan dan transaksi Firestore.
+
+ID tidak dapat diubah oleh penerbit.
+
+ID perusahaan harus dapat dilihat secara publik pada halaman profil perusahaan.
+
+Setelah pendaftaran:
+
+- Profil perusahaan berstatus menunggu verifikasi.
+- Perusahaan belum memiliki tanda terverifikasi.
+- Admin dapat memeriksa profil.
+- Admin dapat menyetujui atau menolak verifikasi.
+- Admin dapat memberikan alasan penolakan.
+- Admin dapat mencabut verifikasi jika diperlukan.
+
+Perusahaan yang belum diverifikasi tetap dapat mengelola profilnya, tetapi lowongan yang diterbitkan tetap mengikuti proses moderasi manual.
+
+## 9. SISTEM LOWONGAN PEKERJAAN
+
+Penerbit dapat membuat lowongan pekerjaan melalui dashboard.
+
+Formulir penerbitan:
+
+- Judul lowongan.
+- Nama posisi.
+- Deskripsi pekerjaan.
+- Persyaratan pekerjaan.
+- Gaji minimum, opsional.
+- Gaji maksimum, opsional.
+- Pilihan menyembunyikan nominal gaji.
+- Alamat lokasi kerja.
+- Provinsi.
+- Kabupaten/Kota.
+- Kecamatan.
+- Pendidikan minimal.
+- Umur minimal.
+- Umur maksimal.
+- Pengalaman kerja, opsional.
+- Jumlah tenaga kerja, opsional.
+- Jenis pekerjaan: Full Time, Part Time, Freelance, Kontrak, Magang.
+- Sistem kerja: WFO, WFH, Hybrid.
+- Nomor WhatsApp tujuan.
+- Tanggal batas akhir lamaran.
+
+Logo perusahaan harus otomatis diambil dari profil perusahaan.
+
+Jangan meminta penerbit mengunggah logo berulang kali untuk setiap lowongan.
+
+Sebelum diterbitkan, tampilkan preview lowongan.
+
+Setelah penerbit mengirim lowongan, status menjadi menunggu moderasi.
+
+Status lowongan:
+
+- Draft.
+- Pending.
+- Approved.
+- Rejected.
+- Suspended.
+- Closed.
+- Expired.
+
+Hanya lowongan yang sudah disetujui admin dan masih aktif yang dapat tampil sebagai lowongan tersedia di halaman publik.
+
+Penerbit dapat mengedit lowongan.
+
+Jika perubahan dilakukan terhadap informasi penting, lowongan dapat dikembalikan ke antrean moderasi.
+
+Penerbit hanya boleh mengelola lowongan miliknya sendiri.
+
+Sistem harus otomatis mengubah status lowongan menjadi expired setelah batas waktu lamaran berakhir.
+
+## 10. HALAMAN BERANDA
+
+URL:
+
+https://carikerjaan.web.id/beranda
+
+Halaman beranda merupakan halaman utama yang dapat diakses tanpa login.
+
+Buat desain yang menarik dan profesional.
+
+Susunan halaman:
+
+1. Header dengan logo horizontal.
+2. Navigasi utama.
+3. Hero section.
+4. Judul utama yang kuat dan profesional.
+5. Deskripsi singkat mengenai CariKerjaan.web.id.
+6. Search bar lowongan pekerjaan.
+7. Input kata kunci pekerjaan.
+8. Filter lokasi.
+9. Tombol Cari Lowongan.
+10. Kategori pekerjaan populer.
+11. Lowongan terbaru.
+12. Perusahaan terverifikasi.
+13. Bagian cara menggunakan website.
+14. Ajakan bagi perusahaan untuk menerbitkan lowongan.
+15. Artikel terbaru.
+16. Pengumuman terbaru.
+17. Footer lengkap.
+
+Contoh headline:
+
+"Temukan Peluang Kerja, Bangun Masa Depan."
+
+Subheadline:
+
+"Jelajahi berbagai peluang pekerjaan dari perusahaan dan penerbit lowongan di seluruh Indonesia."
+
+Jangan membuat beranda terlalu penuh.
+
+Gunakan tata letak editorial modern dengan jarak antarbagian yang nyaman.
+
+Tampilkan lowongan terbaru yang sudah disetujui admin.
+
+Jangan menggunakan data dummy sebagai data produksi.
+
+Jika belum ada lowongan, tampilkan empty state yang profesional.
+
+## 11. HALAMAN PENCARIAN LOWONGAN
+
+URL:
+
+/lowongan
+
+Fitur:
+
+- Search berdasarkan judul.
+- Search berdasarkan posisi.
+- Search berdasarkan nama perusahaan.
+- Filter provinsi.
+- Filter kabupaten/kota.
+- Filter pendidikan.
+- Filter gaji.
+- Filter jenis pekerjaan.
+- Filter sistem kerja.
+- Filter tanggal publikasi.
+- Urutkan terbaru.
+- Pagination.
+- Clear filter.
+
+Gunakan query Firestore yang efisien.
+
+Jangan mengambil seluruh dokumen lowongan tanpa batas.
+
+Gunakan pagination berbasis cursor.
+
+Sediakan tampilan desktop dan mobile yang optimal.
+
+## 12. DETAIL LOWONGAN
+
+Contoh URL:
+
+/lowongan/staff-administrasi-indramayu
+
+Setiap lowongan harus memiliki slug unik.
+
+Halaman detail harus menampilkan:
+
+- Judul lowongan.
+- Nama perusahaan.
+- Logo perusahaan.
+- ID perusahaan.
+- Status verifikasi perusahaan.
+- Lokasi kerja.
+- Gaji jika tersedia.
+- Pendidikan minimal.
+- Rentang umur.
+- Jenis pekerjaan.
+- Sistem kerja.
+- Deskripsi pekerjaan.
+- Persyaratan.
+- Tanggal publikasi.
+- Batas akhir lamaran.
+- Informasi perusahaan.
+- Lowongan terkait.
+- Tombol bagikan.
+- Tombol simpan.
+- Tombol laporkan.
+- Tombol Lamar Sekarang.
+
+Tombol Lamar Sekarang mengarahkan pengguna ke WhatsApp perusahaan.
+
+Jika pengguna belum login, minta login Google terlebih dahulu.
+
+Setelah login, pengguna yang belum memiliki profil harus menyelesaikan profil sebelum diarahkan ke WhatsApp.
+
+Format nomor WhatsApp harus dinormalisasi menjadi format internasional.
+
+Susun pesan WhatsApp otomatis:
+
+Halo, saya tertarik untuk melamar pekerjaan melalui CariKerjaan.web.id.
+
+Berikut data saya:
+
+Nama: [Nama lengkap]
+Umur: [Umur otomatis]
+Alamat: [Alamat domisili]
+Pendidikan terakhir: [Pendidikan]
+Posisi yang dilamar: [Nama posisi]
+Perusahaan: [Nama perusahaan]
+ID Perusahaan: [ID CKWI]
+
+Saya mengetahui informasi lowongan ini melalui CariKerjaan.web.id.
+
+Terima kasih.
+
+Gunakan URL WhatsApp yang telah di-encode dengan benar.
+
+Jangan mengirim pesan otomatis tanpa tindakan pengguna. Pengguna harus menekan tombol kirim sendiri di WhatsApp.
+
+## 13. DASHBOARD PENCARI KERJA
+
+URL:
+
+/dashboard/pencari-kerja
+
+Menu:
+
+- Ringkasan.
+- Profil saya.
+- Edit profil.
+- Upload CV.
+- Lowongan tersimpan.
+- Riwayat lowongan dilihat.
+- Notifikasi.
+- Pengaturan akun.
+- Hapus akun.
+- Logout.
+
+Fitur bookmark harus benar-benar tersimpan ke Firestore.
+
+Riwayat lowongan harus memiliki batas penyimpanan yang wajar.
+
+Pengguna dapat menghapus lowongan dari daftar tersimpan.
+
+## 14. DASHBOARD PENERBIT
+
+URL:
+
+/dashboard/penerbit
+
+Menu:
+
+- Ringkasan.
+- Profil perusahaan.
+- ID CKWI.
+- Status verifikasi.
+- Tambah lowongan.
+- Semua lowongan saya.
+- Pending.
+- Disetujui.
+- Ditolak.
+- Ditutup.
+- Kedaluwarsa.
+- Statistik lowongan.
+- Notifikasi.
+- Pengaturan akun.
+- Logout.
+
+Statistik meliputi:
+
+- Total lowongan.
+- Lowongan aktif.
+- Menunggu moderasi.
+- Ditolak.
+- Jumlah pengunjung.
+- Jumlah lowongan tersimpan jika tersedia secara akurat.
+
+Jangan menampilkan statistik palsu.
+
+Penerbit hanya boleh mengakses data miliknya sendiri.
+
+## 15. SISTEM LAPORAN
+
+URL:
+
+/laporan
+
+Halaman laporan dapat diakses publik.
+
+Pengguna dapat melaporkan dugaan penipuan atau perusahaan bermasalah.
+
+Formulir laporan:
+
+- ID perusahaan CKWI.
+- ID lowongan, opsional.
+- Nama pelapor.
+- Email.
+- Kategori laporan.
+- Deskripsi laporan.
+- Bukti berupa gambar, opsional.
+
+Kategori laporan:
+
+- Lowongan palsu.
+- Penipuan biaya administrasi.
+- Perusahaan tidak jelas.
+- Meminta uang kepada pelamar.
+- Informasi pekerjaan tidak sesuai.
+- Penyalahgunaan data pribadi.
+- Lainnya.
+
+Sediakan sistem verifikasi input dan pembatasan pengiriman laporan untuk mencegah spam.
+
+Jika pelapor belum login, izinkan laporan publik dengan verifikasi tambahan.
+
+Jika pelapor login, hubungkan laporan dengan UID akun.
+
+Laporan disimpan ke Firestore.
+
+Status laporan:
+
+- Baru.
+- Sedang diperiksa.
+- Ditindaklanjuti.
+- Selesai.
+- Ditolak.
+
+## 16. PORTAL ADMINISTRATOR
+
+URL:
+
+/admin
+
+Jangan menyediakan tombol menuju admin pada navigasi publik.
+
+Administrator hanya boleh login menggunakan akun Google:
+
+carikerjaan.web.id@gmail.com
+
+Semua akun lain harus ditolak.
+
+Namun, jangan hanya mengandalkan pengecekan email pada frontend.
+
+Gunakan Firebase Admin SDK dan Firebase Custom Claims untuk memberikan hak admin secara aman.
+
+Hak admin harus diberikan melalui proses provisioning server-side yang terkontrol.
+
+Verifikasi Custom Claims pada backend dan Firestore Security Rules.
+
+Admin memiliki akses ke seluruh data yang diperlukan untuk operasional website.
+
+Menu admin:
+
+1. Dashboard.
+2. Manajemen pencari kerja.
+3. Manajemen penerbit.
+4. Verifikasi perusahaan.
+5. Moderasi lowongan.
+6. Semua lowongan.
+7. Inbox laporan.
+8. CMS artikel.
+9. CMS pengumuman.
+10. Kategori pekerjaan.
+11. Notifikasi.
+12. Riwayat aktivitas.
+13. Pengaturan website.
+
+Dashboard admin menampilkan statistik nyata:
+
+- Total pengguna.
+- Total pencari kerja.
+- Total penerbit.
+- Total perusahaan terverifikasi.
+- Total lowongan.
+- Lowongan menunggu moderasi.
+- Lowongan aktif.
+- Lowongan ditolak.
+- Total laporan.
+- Laporan belum ditangani.
+
+Admin dapat:
+
+- Melihat profil pengguna.
+- Melihat profil perusahaan.
+- Mencari berdasarkan UID.
+- Mencari berdasarkan ID CKWI.
+- Melihat semua lowongan.
+- Menyetujui lowongan.
+- Menolak lowongan.
+- Memberikan alasan penolakan.
+- Menangguhkan lowongan.
+- Memverifikasi perusahaan.
+- Mencabut verifikasi.
+- Memblokir pengguna.
+- Membuka blokir pengguna.
+- Menonaktifkan perusahaan.
+- Menindaklanjuti laporan.
+- Mengelola konten website.
+
+Setiap tindakan penting harus dicatat pada adminLogs.
+
+Jangan mengizinkan admin menghapus bukti audit secara sembarangan.
+
+Buat konfirmasi sebelum tindakan destruktif.
+
+## 17. CMS WEBSITE
+
+Admin harus dapat membuat dan mengelola artikel serta pengumuman tanpa mengedit kode.
+
+CMS artikel:
+
+- Judul.
+- Slug.
+- Thumbnail.
+- Ringkasan.
+- Isi artikel.
+- Meta title.
+- Meta description.
+- Kata kunci.
+- Penulis.
+- Tanggal publikasi.
+- Status draft atau published.
+
+Gunakan rich text editor yang aman.
+
+CMS pengumuman:
+
+- Judul.
+- Isi.
+- Gambar.
+- Tanggal.
+- Status publikasi.
+- Prioritas.
+- Tanggal kedaluwarsa jika diperlukan.
+
+Artikel yang diterbitkan harus mempunyai URL permanen.
+
+Contoh:
+
+/artikel/tips-membuat-cv-profesional
+
+Pengumuman:
+
+/pengumuman/informasi-rekrutmen-terbaru
+
+Jangan membuat artikel palsu atau mengarang informasi perusahaan.
+
+## 18. HALAMAN PERUSAHAAN
+
+URL:
+
+/perusahaan
+
+Menampilkan daftar perusahaan yang memiliki profil publik.
+
+Fitur:
+
+- Pencarian perusahaan.
+- Filter wilayah.
+- Logo.
+- Nama perusahaan.
+- Lokasi.
+- Status verifikasi.
+- Jumlah lowongan aktif.
+
+Detail perusahaan:
+
+/perusahaan/nama-perusahaan
+
+Tampilkan:
+
+- Logo.
+- Nama.
+- ID CKWI.
+- Status verifikasi.
+- Deskripsi.
+- Lokasi.
+- Website resmi.
+- Media sosial.
+- Daftar lowongan aktif.
+
+Jangan menampilkan data pribadi pemilik akun penerbit.
+
+## 19. HALAMAN LEGAL
+
+Buat halaman:
+
+/privacy-policy
+/terms-and-conditions
+/disclaimer
+/kebijakan-pelaporan
+
+Privacy Policy harus menjelaskan:
+
+- Data yang dikumpulkan.
+- Tujuan pemrosesan data.
+- Firebase Authentication.
+- Firestore.
+- Cloudinary.
+- Pengelolaan CV.
+- Hak pengguna.
+- Penghapusan data.
+- Keamanan informasi.
+- Kontak pengelola.
+
+Terms and Conditions harus mengatur:
+
+- Ketentuan pencari kerja.
+- Ketentuan penerbit.
+- Larangan penipuan.
+- Larangan meminta biaya rekrutmen yang menyesatkan.
+- Larangan penyalahgunaan data.
+- Penangguhan akun.
+- Tanggung jawab pengguna.
+
+Disclaimer harus menjelaskan bahwa:
+
+CariKerjaan.web.id merupakan platform penyedia informasi lowongan pekerjaan dan penghubung antara pencari kerja dengan penerbit lowongan.
+
+CariKerjaan.web.id tidak menjamin penerimaan kerja, tidak menjadi pihak dalam hubungan kerja, dan tidak menjamin seluruh informasi penerbit sepenuhnya benar.
+
+Pengguna wajib melakukan pemeriksaan mandiri terhadap perusahaan dan informasi lowongan sebelum memberikan data atau mengambil keputusan.
+
+Jangan menyatakan bahwa perusahaan telah aman hanya karena memiliki tanda verifikasi.
+
+Sesuaikan kebijakan dengan peraturan perlindungan data pribadi yang berlaku di Indonesia.
+
+## 20. HALAMAN KONTAK DAN TENTANG KAMI
+
+/tentang-kami
+/kontak
+
+Identitas:
+
+CariKerjaan.web.id
+
+Dibuat oleh Denis.
+
+Lokasi:
+Indramayu, Jawa Barat, Indonesia.
+
+Email:
+carikerjaan.web.id@gmail.com
+
+WhatsApp:
+082379474173
+
+Tombol WhatsApp harus mengarah ke:
+
+https://wa.me/6282379474173
+
+Gunakan pesan otomatis:
+
+Halo Admin CariKerjaan.web.id, saya ingin menghubungi Anda mengenai layanan website.
+
+Tampilkan tombol kontak yang profesional.
+
+Jangan menampilkan nomor WhatsApp dalam bentuk tombol dekoratif yang tidak berfungsi.
+
+## 21. ROUTING DAN URL
+
+Gunakan URL bersih tanpa hash routing.
+
+Semua halaman harus menggunakan path URL biasa.
+
+Contoh:
+
+https://carikerjaan.web.id/beranda
+https://carikerjaan.web.id/lowongan
+https://carikerjaan.web.id/perusahaan
+https://carikerjaan.web.id/artikel
+https://carikerjaan.web.id/pengumuman
+https://carikerjaan.web.id/laporan
+https://carikerjaan.web.id/tentang-kami
+https://carikerjaan.web.id/kontak
+https://carikerjaan.web.id/privacy-policy
+https://carikerjaan.web.id/terms-and-conditions
+https://carikerjaan.web.id/disclaimer
+https://carikerjaan.web.id/login
+https://carikerjaan.web.id/daftar
+https://carikerjaan.web.id/admin
+
+Jangan menggunakan:
+
+/#/beranda
+/#/lowongan
+
+Gunakan dynamic routing untuk halaman detail.
+
+Sediakan halaman 404 profesional.
+
+Pastikan direct navigation dan refresh halaman tidak menghasilkan error.
+
+## 22. SEO DAN GOOGLE SEARCH CONSOLE
+
+SEO merupakan kebutuhan utama.
+
+Seluruh halaman publik harus dapat diakses dan diproses oleh Google.
+
+Implementasikan:
+
+- Server-side rendering untuk halaman dinamis yang perlu diindeks.
+- Static generation jika sesuai.
+- Dynamic metadata.
+- Canonical URL.
+- XML sitemap.
+- Robots.txt.
+- Open Graph.
+- Twitter Cards.
+- Breadcrumb structured data.
+- Organization structured data.
+- JobPosting structured data.
+- Article structured data.
+- Optimasi heading.
+- Internal linking.
+- URL yang mudah dibaca.
+- Optimasi gambar.
+- Page performance.
+
+Setiap lowongan harus memiliki metadata unik.
+
+Setiap artikel harus memiliki metadata unik.
+
+Gunakan JobPosting Schema.org hanya pada halaman detail lowongan yang benar-benar memenuhi persyaratan Google.
+
+Structured data harus sesuai dengan informasi yang terlihat di halaman.
+
+Jangan memasukkan lowongan pending, ditolak, atau kedaluwarsa sebagai lowongan aktif dalam sitemap.
+
+Gunakan tanggal kedaluwarsa yang benar.
+
+Buat sitemap index jika jumlah URL berkembang.
+
+Pastikan halaman detail dapat dirender oleh crawler tanpa harus login.
+
+Siapkan struktur agar domain dapat diverifikasi di Google Search Console.
+
+Jangan mengklaim website sudah terindeks sebelum benar-benar diverifikasi.
+
+## 23. FIRESTORE DATABASE STRUCTURE
+
+Buat koleksi:
+
+users
+jobSeekers
+employers
+jobs
+savedJobs
+jobViews
+reports
+notifications
+articles
+announcements
+categories
+adminLogs
+siteSettings
+
+Gunakan UID Firebase sebagai identitas pengguna.
+
+Setiap dokumen memiliki field createdAt dan updatedAt yang sesuai.
+
+Gunakan Firestore Timestamp.
+
+Gunakan struktur dokumen yang konsisten.
+
+Gunakan transaksi untuk proses yang membutuhkan konsistensi.
+
+Gunakan pagination.
+
+Hindari query yang tidak efisien.
+
+Buat index Firestore yang dibutuhkan.
+
+Hindari duplikasi data yang tidak diperlukan.
+
+Buat relasi berdasarkan UID dan ID perusahaan.
+
+Jangan mempercayai UID, role, companyId, atau status yang dikirim dari frontend tanpa validasi server.
+
+## 24. FIRESTORE SECURITY RULES
+
+Buat firestore.rules lengkap.
+
+Prinsip keamanan:
+
+- Pengunjung umum hanya dapat membaca data publik yang sudah disetujui.
+- Pengguna hanya dapat membaca dan mengubah data profil miliknya.
+- Pencari kerja tidak dapat mengubah profil perusahaan.
+- Penerbit tidak dapat mengubah profil pencari kerja.
+- Penerbit hanya dapat mengelola lowongannya sendiri.
+- Penerbit tidak dapat menyetujui lowongan sendiri.
+- Penerbit tidak dapat memverifikasi perusahaan sendiri.
+- Pengguna tidak dapat membuat dirinya menjadi admin.
+- Pengguna tidak dapat mengubah Custom Claims.
+- Pengguna yang diblokir tidak dapat menggunakan fitur yang dibatasi.
+- Data CV dan dokumen pribadi tidak boleh tersedia untuk publik.
+- Laporan tidak boleh dibaca pengguna lain.
+- Admin harus diperiksa menggunakan Custom Claims.
+- AdminLogs tidak dapat dimanipulasi pengguna biasa.
+
+Semua operasi administratif dilakukan melalui backend tepercaya.
+
+Jangan membuat Firestore Rules dengan allow read, write: if true.
+
+Jangan menggunakan aturan sementara yang membuka seluruh database.
+
+Buat firestore.indexes.json.
+
+## 25. KEAMANAN APLIKASI
+
+Implementasikan:
+
+- Validasi server-side.
+- Validasi input.
+- Sanitasi konten CMS.
+- Proteksi akses berdasarkan role.
+- Rate limiting untuk endpoint sensitif.
+- Proteksi spam laporan.
+- Pembatasan upload.
+- Validasi MIME type.
+- Validasi ukuran file.
+- Pemeriksaan kepemilikan dokumen.
+- Session validation.
+- Error handling.
+- Firebase App Check.
+- Audit log.
+- Perlindungan data pribadi.
+
+Gunakan environment variables.
+
+Jangan pernah menaruh service account JSON, private key, atau Cloudinary API secret di frontend.
+
+Jangan membuat endpoint administratif tanpa autentikasi.
+
+Jangan mempercayai data otorisasi dari localStorage.
+
+Jangan menyimpan password Google secara manual.
+
+Jangan membuat sistem login palsu.
+
+## 26. DESAIN KOMPONEN
+
+Buat komponen reusable:
+
+- Header.
+- Footer.
+- Main Navigation.
+- Mobile Navigation.
+- Job Card.
+- Company Card.
+- Search Bar.
+- Filter Panel.
+- Pagination.
+- Breadcrumb.
+- Profile Form.
+- Company Form.
+- Job Form.
+- File Upload.
+- Image Cropper.
+- Status Badge.
+- Notification Center.
+- Confirmation Dialog.
+- Loading Skeleton.
+- Empty State.
+- Error State.
+- Admin Sidebar.
+- Admin Header.
+- Dashboard Statistic.
+- Data Table.
+
+Gunakan desain yang konsisten tetapi jangan membuat semua komponen terlihat sama.
+
+Gunakan ikon Lucide React.
+
+Jangan menggunakan emoji sebagai pengganti ikon.
+
+## 27. PERFORMA
+
+Optimalkan website agar cepat dibuka.
+
+Implementasikan:
+
+- Image optimization.
+- Lazy loading.
+- Pagination.
+- Caching yang sesuai.
+- Server components jika menggunakan Next.js.
+- Dynamic imports untuk komponen berat.
+- Optimasi font.
+- Query Firestore efisien.
+- Hindari render berulang yang tidak diperlukan.
+- Hindari pemanggilan database berlebihan.
+
+Pastikan pengalaman pengguna tetap baik pada koneksi internet seluler yang lambat.
+
+## 28. STRUKTUR PROJECT
+
+Buat struktur project yang profesional, modular, dan mudah dipelihara.
+
+Pisahkan:
+
+- app
+- components
+- lib
+- services
+- hooks
+- types
+- utils
+- config
+- actions
+- middleware
+- public
+- styles
+
+Pisahkan logika Firebase, Cloudinary, autentikasi, query Firestore, dan bisnis aplikasi.
+
+Jangan menumpuk seluruh kode di satu file.
+
+Jangan membuat satu komponen raksasa untuk seluruh website.
+
+Jangan menggunakan data dummy untuk menggantikan fitur backend yang belum dibuat.
+
+Jika sebuah fitur belum dapat diintegrasikan karena membutuhkan kredensial atau konfigurasi eksternal, buat implementasi dan dokumentasi konfigurasi yang jelas. Jangan berpura-pura bahwa fitur sudah berfungsi.
+
+## 29. ATURAN PENULISAN KODE
+
+Ini merupakan ketentuan penting.
+
+1. Tulis source code yang bersih dan profesional.
+2. Jangan menambahkan komentar di dalam source code.
+3. Jangan menambahkan komentar penjelasan seperti penanda judul bagian.
+4. Jangan menggunakan komentar HTML.
+5. Jangan menggunakan komentar JavaScript atau TypeScript.
+6. Jangan menulis komentar CSS.
+7. Jangan membuat blok komentar dokumentasi yang tidak diperlukan.
+8. Gunakan nama variabel dan fungsi yang jelas.
+9. Hindari kode duplikat.
+10. Hindari fungsi yang tidak digunakan.
+11. Hindari import yang tidak digunakan.
+12. Hindari placeholder palsu.
+13. Jangan membuat tombol yang tidak berfungsi.
+14. Jangan membuat halaman yang hanya berisi desain tanpa integrasi.
+15. Jangan menggunakan emoji.
+16. Jangan membuat fitur yang terlihat aktif tetapi sebenarnya tidak berfungsi.
+17. Jangan menampilkan data palsu sebagai data asli.
+
+Source code harus bersih, ringkas, konsisten, dan siap dikembangkan.
+
+## 30. PENGUJIAN
+
+Sebelum menyatakan aplikasi selesai, lakukan pemeriksaan:
+
+- Halaman publik dapat dibuka.
+- Google Sign-In berfungsi.
+- Pendaftaran pencari kerja berfungsi.
+- Pendaftaran penerbit berfungsi.
+- Data masuk ke Firestore.
+- Upload foto berfungsi.
+- Upload logo perusahaan berfungsi.
+- Upload CV menggunakan mekanisme privat.
+- ID CKWI dibuat unik.
+- Penerbit dapat membuat lowongan.
+- Lowongan masuk antrean moderasi.
+- Admin dapat menyetujui lowongan.
+- Lowongan yang disetujui muncul di publik.
+- Lowongan yang ditolak tidak tampil di publik.
+- Pencarian dan filter berfungsi.
+- Bookmark berfungsi.
+- WhatsApp menghasilkan pesan otomatis yang benar.
+- Pelaporan berfungsi.
+- Admin dapat memblokir pengguna.
+- CMS dapat menerbitkan artikel.
+- SEO metadata muncul dengan benar.
+- Sitemap dapat diakses.
+- Tidak ada URL hash.
+- Tidak ada halaman rusak.
+- Tidak ada akses admin tanpa otorisasi.
+- Tidak ada kebocoran CV.
+- Website responsif di Android, tablet, dan desktop.
+
+Jangan mengklaim pengujian berhasil jika belum benar-benar dilakukan.
+
+## 31. DEPLOYMENT DAN DOKUMENTASI
+
+Siapkan seluruh file yang diperlukan untuk deployment Vercel.
+
+Buat:
+
+- package.json.
+- Struktur project.
+- Environment variables example.
+- firestore.rules.
+- firestore.indexes.json.
+- Dokumentasi setup Firebase.
+- Dokumentasi konfigurasi Google Authentication.
+- Dokumentasi provisioning admin.
+- Dokumentasi Cloudinary.
+- Dokumentasi deployment Vercel.
+- Dokumentasi custom domain.
+- Dokumentasi Google Search Console.
+
+Jangan memasukkan private key atau secret asli ke repository.
+
+Jelaskan langkah konfigurasi yang membutuhkan tindakan manual dari pemilik proyek.
+
+Pastikan seluruh halaman menggunakan domain resmi carikerjaan.web.id setelah deployment.
+
+## 32. PRIORITAS PENGERJAAN
+
+Bangun aplikasi secara bertahap dan konsisten.
+
+Urutan:
+
+Tahap 1: Fondasi project, UI, routing, Firebase initialization.
+
+Tahap 2: Autentikasi Google dan pendaftaran akun.
+
+Tahap 3: Profil pencari kerja dan penerbit.
+
+Tahap 4: Integrasi Cloudinary.
+
+Tahap 5: Sistem lowongan dan moderasi.
+
+Tahap 6: Halaman publik, pencarian, dan detail lowongan.
+
+Tahap 7: Dashboard pencari kerja dan penerbit.
+
+Tahap 8: Sistem laporan.
+
+Tahap 9: Portal administrator.
+
+Tahap 10: CMS artikel dan pengumuman.
+
+Tahap 11: SEO dan keamanan.
+
+Tahap 12: Pengujian dan deployment.
+
+Jangan berhenti setelah membuat homepage.
+
+Jangan mengganti kebutuhan dengan mockup.
+
+Jangan menghilangkan fitur yang sudah ditentukan.
+
+Jangan membuat ulang project dari nol ketika melanjutkan tahap berikutnya.
+
+Pertahankan seluruh fitur yang telah selesai ketika melakukan pembaruan.
+
+Jika ada keputusan teknis yang belum ditentukan, pilih solusi yang paling aman, efisien, profesional, dan sesuai dengan kebutuhan bisnis.
+
+Jika ada kebutuhan yang memerlukan konfigurasi manual di Firebase atau Cloudinary, dokumentasikan secara jelas.
+
+## HASIL AKHIR YANG DIHARAPKAN
+
+Saya menginginkan CariKerjaan.web.id menjadi portal lowongan kerja profesional dengan kualitas visual premium, sistem backend nyata, autentikasi Google, database Firestore, Cloudinary, dashboard terpisah, portal administrator, moderasi, verifikasi perusahaan, sistem laporan, CMS, dan SEO yang kuat.
+
+Website harus terasa seperti produk digital yang benar-benar dikerjakan oleh tim profesional, bukan template website AI.
+
+Utamakan kualitas, konsistensi, keamanan, kemudahan penggunaan, dan kesiapan untuk digunakan oleh masyarakat umum.
+
+Mulailah dengan memeriksa kemampuan lingkungan pengembangan, menentukan struktur project, kemudian membangun aplikasi secara bertahap.
+
+Jangan mengorbankan keamanan dan fungsionalitas hanya demi menyelesaikan tampilan dengan cepat.

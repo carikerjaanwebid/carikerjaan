@@ -1,0 +1,275 @@
+import { getAdminFirestore, loadFirebaseAppletConfig } from './firebaseAdmin.ts';
+import {
+  buildArticleJsonLd,
+  buildJobPostingJsonLd,
+  buildOrganizationJsonLd,
+  resolveStaticRouteSeo,
+  type SeoMetadataPayload,
+  type SitemapEntry,
+} from './seo.ts';
+
+interface FirestoreRestValue {
+  stringValue?: string;
+  integerValue?: string;
+  doubleValue?: number;
+  booleanValue?: boolean;
+  timestampValue?: string;
+}
+
+interface FirestoreRestDoc {
+  name: string;
+  fields?: Record<string, FirestoreRestValue>;
+  updateTime?: string;
+}
+
+function readRestField(fields: Record<string, FirestoreRestValue> | undefined, key: string): unknown {
+  const v = fields?.[key];
+  if (!v) return undefined;
+  if (v.stringValue !== undefined) return v.stringValue;
+  if (v.integerValue !== undefined) return Number(v.integerValue);
+  if (v.doubleValue !== undefined) return Number(v.doubleValue);
+  if (v.booleanValue !== undefined) return v.booleanValue;
+  if (v.timestampValue !== undefined) return v.timestampValue;
+  return undefined;
+}
+
+function restDocToRecord(doc: FirestoreRestDoc): Record<string, unknown> {
+  const result: Record<string, unknown> = {
+    id: doc.name.split('/').pop() || '',
+  };
+  if (!doc.fields) return result;
+  for (const key of Object.keys(doc.fields)) {
+    result[key] = readRestField(doc.fields, key);
+  }
+  return result;
+}
+
+async function fetchCollectionPublicRest(collectionName: string): Promise<Array<Record<string, unknown>>> {
+  const cfg = loadFirebaseAppletConfig();
+  const dbId = cfg.firestoreDatabaseId || '(default)';
+  const url = `https://firestore.googleapis.com/v1/projects/${cfg.projectId}/databases/${dbId}/documents/${collectionName}?pageSize=100`;
+  const resp = await fetch(url);
+  if (!resp.ok) return [];
+  const data = (await resp.json()) as { documents?: FirestoreRestDoc[] };
+  return (data.documents || []).map(restDocToRecord);
+}
+
+async function fetchPublicCollection(collectionName: string): Promise<Array<Record<string, unknown>>> {
+  try {
+    const db = getAdminFirestore();
+    const snap = await db.collection(collectionName).limit(100).get();
+    return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  } catch {
+    return fetchCollectionPublicRest(collectionName);
+  }
+}
+
+function isFutureOrTodayDeadline(deadline: unknown): boolean {
+  if (typeof deadline !== 'string' || !deadline) return false;
+  const today = new Date().toISOString().slice(0, 10);
+  return deadline >= today;
+}
+
+export async function resolveDynamicRouteSeo(pathname: string): Promise<SeoMetadataPayload> {
+  const cleanPath = pathname.split('?')[0] || '/';
+  const baseSeo = resolveStaticRouteSeo(cleanPath);
+
+  try {
+    const settingsDocs = await fetchPublicCollection('siteSettings');
+    const generalSettings = settingsDocs.find((d) => d.id === 'general');
+    const googleVerification = generalSettings?.googleSearchConsoleVerification
+      ? String(generalSettings.googleSearchConsoleVerification)
+      : undefined;
+
+    if (cleanPath.startsWith('/lowongan/')) {
+      const slug = decodeURIComponent(cleanPath.slice('/lowongan/'.length));
+      const jobs = await fetchPublicCollection('jobs');
+      const job = jobs.find(
+        (j) =>
+          j.slug === slug &&
+          j.status === 'approved' &&
+          isFutureOrTodayDeadline(j.deadline)
+      );
+      if (job) {
+        const title = `${String(job.title)} — ${String(job.companyName)} (${String(job.city)})`;
+        const desc = `Lowongan ${String(job.position)} di ${String(job.companyName)}, ${String(job.city)}, ${String(job.province)}. Sistem ${String(job.workSystem)}, ${String(job.jobType)}. Batas lamaran ${String(job.deadline)}.`;
+        return {
+          title,
+          description: desc,
+          canonicalPath: cleanPath,
+          ogType: 'article',
+          ogImage: job.companyLogoUrl ? String(job.companyLogoUrl) : baseSeo.ogImage,
+          noindex: false,
+          googleVerification,
+          structuredData: [
+            buildOrganizationJsonLd(),
+            buildJobPostingJsonLd({
+              title: String(job.title || ''),
+              description: String(job.description || ''),
+              publishedAt: job.publishedAt ? String(job.publishedAt) : undefined,
+              createdAt: job.createdAt ? String(job.createdAt) : undefined,
+              deadline: String(job.deadline || ''),
+              jobType: String(job.jobType || 'Full Time'),
+              workSystem: String(job.workSystem || 'WFO'),
+              companyName: String(job.companyName || ''),
+              companyLogoUrl: job.companyLogoUrl ? String(job.companyLogoUrl) : undefined,
+              workAddress: String(job.workAddress || ''),
+              city: String(job.city || ''),
+              province: String(job.province || ''),
+              salaryMin: typeof job.salaryMin === 'number' ? job.salaryMin : undefined,
+              salaryMax: typeof job.salaryMax === 'number' ? job.salaryMax : undefined,
+              hideSalary: Boolean(job.hideSalary),
+            }),
+          ],
+        };
+      }
+    }
+
+    if (cleanPath.startsWith('/perusahaan/')) {
+      const slug = decodeURIComponent(cleanPath.slice('/perusahaan/'.length));
+      const employers = await fetchPublicCollection('employers');
+      const comp = employers.find((e) => e.slug === slug && e.isActive !== false);
+      if (comp) {
+        return {
+          title: `${String(comp.companyName)} (${String(comp.companyId)}) — Profil Perusahaan`,
+          description: `Profil resmi dan daftar lowongan kerja aktif dari ${String(comp.companyName)} di ${String(comp.city)}, ${String(comp.province)}.`,
+          canonicalPath: cleanPath,
+          ogType: 'website',
+          ogImage: comp.logoUrl ? String(comp.logoUrl) : baseSeo.ogImage,
+          noindex: false,
+          googleVerification,
+          structuredData: [buildOrganizationJsonLd()],
+        };
+      }
+    }
+
+    if (cleanPath.startsWith('/artikel/')) {
+      const slug = decodeURIComponent(cleanPath.slice('/artikel/'.length));
+      const articles = await fetchPublicCollection('articles');
+      const art = articles.find((a) => a.slug === slug && a.status === 'published');
+      if (art) {
+        return {
+          title: String(art.metaTitle || art.title),
+          description: String(art.metaDescription || art.summary),
+          canonicalPath: cleanPath,
+          ogType: 'article',
+          ogImage: art.thumbnailUrl ? String(art.thumbnailUrl) : baseSeo.ogImage,
+          noindex: false,
+          googleVerification,
+          structuredData: [
+            buildOrganizationJsonLd(),
+            buildArticleJsonLd({
+              title: String(art.title || ''),
+              summary: String(art.summary || ''),
+              thumbnailUrl: art.thumbnailUrl ? String(art.thumbnailUrl) : undefined,
+              publishedAt: art.publishedAt ? String(art.publishedAt) : undefined,
+              createdAt: art.createdAt ? String(art.createdAt) : undefined,
+              updatedAt: art.updatedAt ? String(art.updatedAt) : undefined,
+              author: String(art.author || 'Denis'),
+              slug: String(art.slug || slug),
+            }),
+          ],
+        };
+      }
+    }
+
+    if (cleanPath.startsWith('/pengumuman/')) {
+      const slug = decodeURIComponent(cleanPath.slice('/pengumuman/'.length));
+      const announcements = await fetchPublicCollection('announcements');
+      const ann = announcements.find((a) => a.slug === slug && a.status === 'published');
+      if (ann) {
+        return {
+          title: `${String(ann.title)} — Pengumuman Resmi`,
+          description: String(ann.title),
+          canonicalPath: cleanPath,
+          ogType: 'article',
+          ogImage: ann.imageUrl ? String(ann.imageUrl) : baseSeo.ogImage,
+          noindex: false,
+          googleVerification,
+          structuredData: [buildOrganizationJsonLd()],
+        };
+      }
+    }
+
+    return {
+      ...baseSeo,
+      googleVerification,
+    };
+  } catch {
+    return baseSeo;
+  }
+}
+
+export async function generateDynamicSitemapEntries(): Promise<SitemapEntry[]> {
+  const entries: SitemapEntry[] = [
+    { loc: '/beranda', changefreq: 'daily', priority: '1.0' },
+    { loc: '/lowongan', changefreq: 'daily', priority: '0.9' },
+    { loc: '/perusahaan', changefreq: 'daily', priority: '0.8' },
+    { loc: '/artikel', changefreq: 'weekly', priority: '0.8' },
+    { loc: '/pengumuman', changefreq: 'weekly', priority: '0.7' },
+    { loc: '/laporan', changefreq: 'monthly', priority: '0.6' },
+    { loc: '/tentang-kami', changefreq: 'monthly', priority: '0.6' },
+    { loc: '/kontak', changefreq: 'monthly', priority: '0.6' },
+    { loc: '/privacy-policy', changefreq: 'monthly', priority: '0.4' },
+    { loc: '/terms-and-conditions', changefreq: 'monthly', priority: '0.4' },
+    { loc: '/disclaimer', changefreq: 'monthly', priority: '0.4' },
+    { loc: '/kebijakan-pelaporan', changefreq: 'monthly', priority: '0.4' },
+  ];
+
+  try {
+    const [jobs, employers, articles, announcements] = await Promise.all([
+      fetchPublicCollection('jobs'),
+      fetchPublicCollection('employers'),
+      fetchPublicCollection('articles'),
+      fetchPublicCollection('announcements'),
+    ]);
+
+    for (const job of jobs) {
+      if (job.status === 'approved' && isFutureOrTodayDeadline(job.deadline) && job.slug) {
+        entries.push({
+          loc: `/lowongan/${String(job.slug)}`,
+          lastmod: String(job.updatedAt || job.publishedAt || job.createdAt || '').slice(0, 10) || undefined,
+          changefreq: 'daily',
+          priority: '0.9',
+        });
+      }
+    }
+
+    for (const emp of employers) {
+      if (emp.isActive !== false && emp.slug) {
+        entries.push({
+          loc: `/perusahaan/${String(emp.slug)}`,
+          lastmod: String(emp.updatedAt || emp.createdAt || '').slice(0, 10) || undefined,
+          changefreq: 'weekly',
+          priority: '0.7',
+        });
+      }
+    }
+
+    for (const art of articles) {
+      if (art.status === 'published' && art.slug) {
+        entries.push({
+          loc: `/artikel/${String(art.slug)}`,
+          lastmod: String(art.updatedAt || art.publishedAt || '').slice(0, 10) || undefined,
+          changefreq: 'weekly',
+          priority: '0.7',
+        });
+      }
+    }
+
+    for (const ann of announcements) {
+      if (ann.status === 'published' && ann.slug) {
+        entries.push({
+          loc: `/pengumuman/${String(ann.slug)}`,
+          lastmod: String(ann.updatedAt || ann.publishedAt || '').slice(0, 10) || undefined,
+          changefreq: 'weekly',
+          priority: '0.6',
+        });
+      }
+    }
+  } catch {
+    return entries;
+  }
+
+  return entries;
+}
