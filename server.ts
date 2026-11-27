@@ -168,18 +168,30 @@ export async function createServerApp() {
       }
     });
   } else {
-    const distDir = path.resolve(process.cwd(), 'dist');
-    const ssrEntryPath = pathToFileURL(
-      path.resolve(process.cwd(), 'dist-ssr', 'entry-server.js')
-    ).href;
+    const resolveAppDir = (folder: string) => {
+      const cwdCandidate = path.resolve(process.cwd(), folder);
+      if (fs.existsSync(cwdCandidate)) return cwdCandidate;
+      return path.resolve(process.cwd(), '..', folder);
+    };
+    const distDir = resolveAppDir('dist');
+    const distSsrDir = resolveAppDir('dist-ssr');
+    const ssrEntryFile = path.join(distSsrDir, 'entry-server.js');
+    const ssrEntryPath = pathToFileURL(ssrEntryFile).href;
     app.use(express.static(distDir, { index: false }));
 
     app.use('*', async (req, res, next) => {
       const url = req.originalUrl;
       try {
         const template = fs.readFileSync(path.join(distDir, 'index.html'), 'utf-8');
-        const mod = (await import(ssrEntryPath)) as { render: (u: string) => string };
-        const appHtml = mod.render(url);
+        let appHtml = '';
+        if (fs.existsSync(ssrEntryFile)) {
+          try {
+            const mod = (await import(ssrEntryPath)) as { render: (u: string) => string };
+            appHtml = mod.render(url);
+          } catch (ssrErr) {
+            console.error('SSR fallback to client rendering:', ssrErr);
+          }
+        }
         const seo = await resolveDynamicRouteSeo(url);
         const finalHtml = injectSsrMetadataIntoHtml(template, appHtml, seo);
         res.status(200).set({ 'Content-Type': 'text/html; charset=utf-8' }).end(finalHtml);
