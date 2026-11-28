@@ -3,6 +3,7 @@ import {
   buildArticleJsonLd,
   buildJobPostingJsonLd,
   buildOrganizationJsonLd,
+  normalizeIsoDateString,
   resolveStaticRouteSeo,
   type SeoMetadataPayload,
   type SitemapEntry,
@@ -65,9 +66,18 @@ async function fetchPublicCollection(collectionName: string): Promise<Array<Reco
 }
 
 function isFutureOrTodayDeadline(deadline: unknown): boolean {
-  if (typeof deadline !== 'string' || !deadline) return false;
+  const iso = normalizeIsoDateString(deadline)?.slice(0, 10);
+  if (!iso) return false;
   const today = new Date().toISOString().slice(0, 10);
-  return deadline >= today;
+  return iso >= today;
+}
+
+function resolveSitemapLastmod(...candidates: unknown[]): string | undefined {
+  for (const candidate of candidates) {
+    const iso = normalizeIsoDateString(candidate);
+    if (iso) return iso.slice(0, 10);
+  }
+  return undefined;
 }
 
 export async function resolveDynamicRouteSeo(pathname: string): Promise<SeoMetadataPayload> {
@@ -106,9 +116,9 @@ export async function resolveDynamicRouteSeo(pathname: string): Promise<SeoMetad
             buildJobPostingJsonLd({
               title: String(job.title || ''),
               description: String(job.description || ''),
-              publishedAt: job.publishedAt ? String(job.publishedAt) : undefined,
-              createdAt: job.createdAt ? String(job.createdAt) : undefined,
-              deadline: String(job.deadline || ''),
+              publishedAt: normalizeIsoDateString(job.publishedAt),
+              createdAt: normalizeIsoDateString(job.createdAt),
+              deadline: normalizeIsoDateString(job.deadline)?.slice(0, 10) || String(job.deadline || ''),
               jobType: String(job.jobType || 'Full Time'),
               workSystem: String(job.workSystem || 'WFO'),
               companyName: String(job.companyName || ''),
@@ -162,9 +172,9 @@ export async function resolveDynamicRouteSeo(pathname: string): Promise<SeoMetad
               title: String(art.title || ''),
               summary: String(art.summary || ''),
               thumbnailUrl: art.thumbnailUrl ? String(art.thumbnailUrl) : undefined,
-              publishedAt: art.publishedAt ? String(art.publishedAt) : undefined,
-              createdAt: art.createdAt ? String(art.createdAt) : undefined,
-              updatedAt: art.updatedAt ? String(art.updatedAt) : undefined,
+              publishedAt: normalizeIsoDateString(art.publishedAt),
+              createdAt: normalizeIsoDateString(art.createdAt),
+              updatedAt: normalizeIsoDateString(art.updatedAt),
               author: String(art.author || 'Denis'),
               slug: String(art.slug || slug),
             }),
@@ -228,7 +238,7 @@ export async function generateDynamicSitemapEntries(): Promise<SitemapEntry[]> {
       if (job.status === 'approved' && isFutureOrTodayDeadline(job.deadline) && job.slug) {
         entries.push({
           loc: `/lowongan/${String(job.slug)}`,
-          lastmod: String(job.updatedAt || job.publishedAt || job.createdAt || '').slice(0, 10) || undefined,
+          lastmod: resolveSitemapLastmod(job.updatedAt, job.publishedAt, job.createdAt),
           changefreq: 'daily',
           priority: '0.9',
         });
@@ -239,7 +249,7 @@ export async function generateDynamicSitemapEntries(): Promise<SitemapEntry[]> {
       if (emp.isActive !== false && emp.slug) {
         entries.push({
           loc: `/perusahaan/${String(emp.slug)}`,
-          lastmod: String(emp.updatedAt || emp.createdAt || '').slice(0, 10) || undefined,
+          lastmod: resolveSitemapLastmod(emp.updatedAt, emp.createdAt),
           changefreq: 'weekly',
           priority: '0.7',
         });
@@ -250,7 +260,7 @@ export async function generateDynamicSitemapEntries(): Promise<SitemapEntry[]> {
       if (art.status === 'published' && art.slug) {
         entries.push({
           loc: `/artikel/${String(art.slug)}`,
-          lastmod: String(art.updatedAt || art.publishedAt || '').slice(0, 10) || undefined,
+          lastmod: resolveSitemapLastmod(art.updatedAt, art.publishedAt, art.createdAt),
           changefreq: 'weekly',
           priority: '0.7',
         });
@@ -261,7 +271,7 @@ export async function generateDynamicSitemapEntries(): Promise<SitemapEntry[]> {
       if (ann.status === 'published' && ann.slug) {
         entries.push({
           loc: `/pengumuman/${String(ann.slug)}`,
-          lastmod: String(ann.updatedAt || ann.publishedAt || '').slice(0, 10) || undefined,
+          lastmod: resolveSitemapLastmod(ann.updatedAt, ann.publishedAt, ann.createdAt),
           changefreq: 'weekly',
           priority: '0.6',
         });
