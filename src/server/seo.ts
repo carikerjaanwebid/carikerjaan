@@ -30,6 +30,71 @@ export function escapeHtml(input: string): string {
     .replace(/'/g, '&#39;');
 }
 
+export function normalizeIsoDateString(value: unknown): string | undefined {
+  if (value === null || value === undefined || value === '') return undefined;
+
+  if (typeof value === 'string') {
+    const trimmed = value.trim();
+    if (!trimmed) return undefined;
+    if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
+      const parsed = Date.parse(`${trimmed}T00:00:00Z`);
+      return Number.isNaN(parsed) ? undefined : trimmed;
+    }
+    if (/^\d{4}-\d{2}-\d{2}T/.test(trimmed)) {
+      const parsed = Date.parse(trimmed);
+      return Number.isNaN(parsed) ? undefined : new Date(parsed).toISOString();
+    }
+    return undefined;
+  }
+
+  if (value instanceof Date) {
+    return Number.isNaN(value.getTime()) ? undefined : value.toISOString();
+  }
+
+  if (typeof value === 'number' && Number.isFinite(value)) {
+    const d = new Date(value);
+    return Number.isNaN(d.getTime()) ? undefined : d.toISOString();
+  }
+
+  if (typeof value === 'object') {
+    const maybeTs = value as {
+      toDate?: () => Date;
+      seconds?: number;
+      _seconds?: number;
+    };
+    if (typeof maybeTs.toDate === 'function') {
+      try {
+        const d = maybeTs.toDate();
+        return d instanceof Date && !Number.isNaN(d.getTime()) ? d.toISOString() : undefined;
+      } catch {
+        return undefined;
+      }
+    }
+    const secs =
+      typeof maybeTs.seconds === 'number'
+        ? maybeTs.seconds
+        : typeof maybeTs._seconds === 'number'
+          ? maybeTs._seconds
+          : undefined;
+    if (secs !== undefined && Number.isFinite(secs)) {
+      const d = new Date(secs * 1000);
+      return Number.isNaN(d.getTime()) ? undefined : d.toISOString();
+    }
+  }
+
+  return undefined;
+}
+
+export function isValidSitemapDate(value: string | undefined): value is string {
+  if (!value) return false;
+  if (
+    !/^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2}))?$/.test(value)
+  ) {
+    return false;
+  }
+  return !Number.isNaN(Date.parse(value.length === 10 ? `${value}T00:00:00Z` : value));
+}
+
 export function buildOrganizationJsonLd(): Record<string, unknown> {
   return {
     '@context': 'https://schema.org',
@@ -383,7 +448,8 @@ export function buildSitemapXml(entries: SitemapEntry[]): string {
           ? entry.loc
           : `${SITE_DOMAIN}${entry.loc.startsWith('/') ? entry.loc : `/${entry.loc}`}`
       );
-      const lastmodTag = entry.lastmod ? `<lastmod>${escapeHtml(entry.lastmod)}</lastmod>` : '';
+      const safeLastmod = isValidSitemapDate(entry.lastmod) ? entry.lastmod : undefined;
+      const lastmodTag = safeLastmod ? `<lastmod>${escapeHtml(safeLastmod)}</lastmod>` : '';
       const freqTag = entry.changefreq ? `<changefreq>${entry.changefreq}</changefreq>` : '';
       const priorityTag = entry.priority ? `<priority>${entry.priority}</priority>` : '';
       return `  <url><loc>${loc}</loc>${lastmodTag}${freqTag}${priorityTag}</url>`;
