@@ -5,6 +5,7 @@ import {
   buildRobotsTxt,
   buildSitemapXml,
   injectSsrMetadataIntoHtml,
+  normalizeIsoDateString,
   resolveStaticRouteSeo,
 } from './seo.ts';
 
@@ -49,11 +50,24 @@ test('buildSitemapXml and buildRobotsTxt produce standards-compliant outputs', (
   const xml = buildSitemapXml([
     { loc: '/beranda', priority: '1.0', changefreq: 'daily' },
     { loc: '/lowongan/staff-admin-123', lastmod: '2026-11-27' },
+    { loc: '/perusahaan/invalid-date-test', lastmod: '[object Ob' },
   ]);
   assert.ok(xml.includes('<loc>https://carikerjaan.web.id/beranda</loc>'));
   assert.ok(xml.includes('<loc>https://carikerjaan.web.id/lowongan/staff-admin-123</loc>'));
+  assert.ok(xml.includes('<lastmod>2026-11-27</lastmod>'));
+  assert.ok(!xml.includes('[object Ob'));
 
   const robots = buildRobotsTxt();
   assert.ok(robots.includes('Disallow: /admin'));
   assert.ok(robots.includes('Sitemap: https://carikerjaan.web.id/sitemap.xml'));
+});
+
+test('normalizeIsoDateString converts Firestore Timestamps, Dates, and ISO strings safely', () => {
+  assert.equal(normalizeIsoDateString('2026-11-28'), '2026-11-28');
+  assert.equal(
+    normalizeIsoDateString({ toDate: () => new Date('2026-11-28T10:15:00.000Z') }),
+    '2026-11-28T10:15:00.000Z'
+  );
+  assert.equal(normalizeIsoDateString({ _seconds: 1795860000 }), '2026-11-28T10:00:00.000Z');
+  assert.equal(normalizeIsoDateString('[object Object]'), undefined);
 });
