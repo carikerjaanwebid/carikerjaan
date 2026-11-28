@@ -132,19 +132,36 @@ export function HomePage() {
       )}
 
       <section className="bg-white border-b border-[#E5EAF1]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16">
-          <div className="max-w-4xl">
-            <p className="text-xs font-semibold text-[#FF8A00] mb-3">
-              Portal Karir Indonesia · {SITE_CONFIG.location}
-            </p>
-            <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-[#082B65] tracking-tight leading-tight max-w-2xl">
-              Temukan Peluang Kerja, Bangun Masa Depan.
-            </h1>
-            <p className="mt-4 text-base sm:text-lg text-[#687386] leading-relaxed max-w-2xl">
-              Jelajahi berbagai peluang pekerjaan dari perusahaan dan penerbit lowongan di seluruh Indonesia melalui CariKerjaan.web.id secara transparan dan langsung terhubung ke tim rekrutmen.
-            </p>
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-8 md:pt-12 md:pb-0 lg:pt-14">
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-5 md:gap-8 items-center">
+            <div className="md:col-span-7 lg:col-span-8 md:col-start-1 md:row-start-1 md:self-end">
+              <p className="text-xs font-semibold text-[#FF8A00] mb-2.5 sm:mb-3">
+                Portal Karir Indonesia · {SITE_CONFIG.location}
+              </p>
+              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-[#082B65] tracking-tight leading-tight max-w-2xl">
+                Temukan Peluang Kerja, Bangun Masa Depan.
+              </h1>
+              <p className="mt-3 sm:mt-4 text-base sm:text-lg text-[#687386] leading-relaxed max-w-2xl">
+                Jelajahi berbagai peluang pekerjaan dari perusahaan dan penerbit lowongan di seluruh Indonesia melalui CariKerjaan.web.id secara transparan dan langsung terhubung ke tim rekrutmen.
+              </p>
+            </div>
 
-            <div className="mt-8">
+            <div className="md:col-span-5 lg:col-span-4 md:col-start-8 lg:col-start-9 md:row-start-1 md:row-span-2 flex justify-center md:justify-end md:self-end">
+              <div className="relative w-[205px] sm:w-[240px] md:w-full md:max-w-[330px] lg:max-w-[360px] overflow-hidden">
+                <img
+                  src="/assets/aistudio/file_000000007af48207907fdba170b3c31b_e51bede6.png"
+                  alt="Pendiri CariKerjaan.web.id mempresentasikan peluang karir"
+                  className="w-full h-auto block select-none"
+                  loading="eager"
+                />
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-x-0 bottom-0 h-[23%] bg-gradient-to-t from-white via-white/80 to-transparent"
+                />
+              </div>
+            </div>
+
+            <div className="md:col-span-7 lg:col-span-8 md:col-start-1 md:row-start-2 md:self-start md:pb-12 lg:pb-14">
               <SearchBar
                 onSearch={({ query, province }) => {
                   const params = new URLSearchParams();
@@ -153,14 +170,14 @@ export function HomePage() {
                   navigate(`/lowongan${params.toString() ? `?${params.toString()}` : ''}`);
                 }}
               />
-            </div>
 
-            <div className="mt-6 flex items-center flex-wrap gap-x-6 gap-y-2 text-xs text-[#687386]">
-              <span>Akses publik tanpa login</span>
-              <span aria-hidden="true">·</span>
-              <span>Moderasi lowongan manual</span>
-              <span aria-hidden="true">·</span>
-              <span>ID Perusahaan CKWI terdata</span>
+              <div className="mt-5 flex items-center flex-wrap gap-x-6 gap-y-2 text-xs text-[#687386]">
+                <span>Akses publik tanpa login</span>
+                <span aria-hidden="true">·</span>
+                <span>Moderasi lowongan manual</span>
+                <span aria-hidden="true">·</span>
+                <span>ID Perusahaan CKWI terdata</span>
+              </div>
             </div>
           </div>
         </div>
