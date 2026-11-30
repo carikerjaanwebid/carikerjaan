@@ -138,7 +138,7 @@ export function HomePage() {
               <p className="text-xs font-semibold text-[#FF8A00] mb-2.5 sm:mb-3">
                 Portal Karir Indonesia · {SITE_CONFIG.location}
               </p>
-              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-[#082B65] tracking-tight leading-tight max-w-2xl">
+              <h1 className="font-serif text-[2rem] sm:text-4xl lg:text-[3.25rem] font-bold text-[#082B65] tracking-normal leading-[1.15] max-w-2xl">
                 Temukan Peluang Kerja, Bangun Masa Depan.
               </h1>
               <p className="mt-3 sm:mt-4 text-base sm:text-lg text-[#687386] leading-relaxed max-w-2xl">
