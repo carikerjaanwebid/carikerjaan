@@ -106,6 +106,18 @@ export async function resolveDynamicRouteSeo(pathname: string): Promise<SeoMetad
         return {
           title,
           description: desc,
+          keywords: [
+            `loker ${String(job.city || '')}`.trim(),
+            `lowongan ${String(job.position || '')}`.trim(),
+            `loker ${String(job.province || '')}`.trim(),
+            job.education ? `loker lulusan ${String(job.education)}` : '',
+            String(job.workSystem || ''),
+            String(job.companyName || ''),
+            'loker terbaru',
+            'loker 2026',
+          ]
+            .filter(Boolean)
+            .join(', '),
           canonicalPath: cleanPath,
           ogType: 'article',
           ogImage: job.companyLogoUrl ? String(job.companyLogoUrl) : baseSeo.ogImage,
@@ -143,6 +155,15 @@ export async function resolveDynamicRouteSeo(pathname: string): Promise<SeoMetad
         return {
           title: `${String(comp.companyName)} (${String(comp.companyId)}) — Profil Perusahaan`,
           description: `Profil resmi dan daftar lowongan kerja aktif dari ${String(comp.companyName)} di ${String(comp.city)}, ${String(comp.province)}.`,
+          keywords: [
+            String(comp.companyName || ''),
+            `loker ${String(comp.companyName || '')}`.trim(),
+            `lowongan ${String(comp.city || '')}`.trim(),
+            String(comp.companyId || ''),
+            'profil perusahaan indonesia',
+          ]
+            .filter(Boolean)
+            .join(', '),
           canonicalPath: cleanPath,
           ogType: 'website',
           ogImage: comp.logoUrl ? String(comp.logoUrl) : baseSeo.ogImage,
@@ -161,6 +182,9 @@ export async function resolveDynamicRouteSeo(pathname: string): Promise<SeoMetad
         return {
           title: String(art.metaTitle || art.title),
           description: String(art.metaDescription || art.summary),
+          keywords: art.keywords
+            ? String(art.keywords)
+            : `${String(art.title || '')}, tips karir, info loker indonesia`,
           canonicalPath: cleanPath,
           ogType: 'article',
           ogImage: art.thumbnailUrl ? String(art.thumbnailUrl) : baseSeo.ogImage,
