@@ -33,7 +33,7 @@ export function Header() {
   return (
     <>
       <header className="sticky top-0 z-40 bg-white border-b border-[#E5EAF1]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-8">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between gap-8">
           <Link
             to="/beranda"
             className="flex items-center shrink-0 focus-visible:outline-2 focus-visible:outline-[#082B65] rounded"
@@ -42,7 +42,7 @@ export function Header() {
             <img
               src={SITE_CONFIG.logoHorizontal}
               alt="CariKerjaan.web.id"
-              className="h-9 sm:h-10 w-auto object-contain"
+              className="h-11 sm:h-14 w-auto object-contain"
               referrerPolicy="no-referrer"
             />
           </Link>
