@@ -4,12 +4,16 @@ import { SITE_CONFIG } from '../../config/site';
 interface SeoHeadProps {
   title: string;
   description: string;
+  keywords?: string;
   canonicalPath: string;
   ogType?: 'website' | 'article';
   ogImage?: string;
   noindex?: boolean;
   structuredData?: Record<string, unknown> | Array<Record<string, unknown>>;
 }
+
+const DEFAULT_CLIENT_KEYWORDS =
+  'loker, info loker, kerja, cari kerja, kerjaan online, kerja online, loker 2026, loker 2027, loker terbaru, loker lulusan smk, loker lulusan sma, loker 18 tahun, loker fresh graduate, loker wfh, lowongan kerja indonesia, carikerjaan';
 
 function upsertMeta(selector: string, attrName: 'name' | 'property', key: string, content: string) {
   let el = document.head.querySelector<HTMLMetaElement>(selector);
@@ -24,6 +28,7 @@ function upsertMeta(selector: string, attrName: 'name' | 'property', key: string
 export function SeoHead({
   title,
   description,
+  keywords = DEFAULT_CLIENT_KEYWORDS,
   canonicalPath,
   ogType = 'website',
   ogImage = `${SITE_CONFIG.domain}${SITE_CONFIG.logoHorizontal}`,
@@ -46,12 +51,14 @@ export function SeoHead({
     canonical.setAttribute('href', canonicalUrl);
 
     upsertMeta('meta[name="description"]', 'name', 'description', description);
+    upsertMeta('meta[name="keywords"]', 'name', 'keywords', keywords);
     upsertMeta(
       'meta[name="robots"]',
       'name',
       'robots',
       noindex ? 'noindex, nofollow' : 'index, follow'
     );
+    upsertMeta('meta[property="og:locale"]', 'property', 'og:locale', 'id_ID');
     upsertMeta('meta[property="og:title"]', 'property', 'og:title', fullTitle);
     upsertMeta('meta[property="og:description"]', 'property', 'og:description', description);
     upsertMeta('meta[property="og:type"]', 'property', 'og:type', ogType);
@@ -59,6 +66,7 @@ export function SeoHead({
     upsertMeta('meta[property="og:image"]', 'property', 'og:image', ogImage);
     upsertMeta('meta[name="twitter:title"]', 'name', 'twitter:title', fullTitle);
     upsertMeta('meta[name="twitter:description"]', 'name', 'twitter:description', description);
+    upsertMeta('meta[name="twitter:image"]', 'name', 'twitter:image', ogImage);
 
     const existingJsonLd = document.getElementById('ckwi-dynamic-jsonld');
     if (existingJsonLd) {
@@ -71,7 +79,7 @@ export function SeoHead({
       script.textContent = JSON.stringify(structuredData);
       document.head.appendChild(script);
     }
-  }, [title, description, canonicalPath, ogType, ogImage, noindex, structuredData]);
+  }, [title, description, keywords, canonicalPath, ogType, ogImage, noindex, structuredData]);
 
   return null;
 }
