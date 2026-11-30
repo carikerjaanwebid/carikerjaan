@@ -134,6 +134,10 @@ export async function createServerApp() {
     }
   );
 
+  app.get('/ads.txt', (_req, res) => {
+    res.type('text/plain').send('google.com, pub-8960792304511896, DIRECT, f08c47fec0942fa0\n');
+  });
+
   app.get('/robots.txt', (_req, res) => {
     res.type('text/plain').send(buildRobotsTxt());
   });
