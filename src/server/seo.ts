@@ -1,6 +1,7 @@
 export interface SeoMetadataPayload {
   title: string;
   description: string;
+  keywords?: string;
   canonicalPath: string;
   ogType: 'website' | 'article';
   ogImage: string;
@@ -20,6 +21,8 @@ const SITE_DOMAIN = 'https://carikerjaan.web.id';
 const SITE_NAME = 'CariKerjaan.web.id';
 const DEFAULT_OG_IMAGE =
   'https://carikerjaan.web.id/assets/aistudio/file_00000000f5148211b6616dd5919ff6bb_f745941b.png';
+export const DEFAULT_SEO_KEYWORDS =
+  'loker, info loker, kerja, cari kerja, kerjaan online, kerja online, loker 2026, loker 2027, loker terbaru, loker lulusan smk, loker lulusan sma, loker 18 tahun, loker fresh graduate, loker wfh, lowongan kerja indonesia, carikerjaan';
 
 export function escapeHtml(input: string): string {
   return String(input)
@@ -100,9 +103,20 @@ export function buildOrganizationJsonLd(): Record<string, unknown> {
     '@context': 'https://schema.org',
     '@type': 'Organization',
     name: SITE_NAME,
+    alternateName: ['Cari Kerjaan', 'CariKerjaan', 'Portal Loker Indonesia'],
     url: SITE_DOMAIN,
     logo: DEFAULT_OG_IMAGE,
     email: 'carikerjaan.web.id@gmail.com',
+    areaServed: {
+      '@type': 'Country',
+      name: 'Indonesia',
+    },
+    knowsAbout: [
+      'Info Loker Terbaru Indonesia',
+      'Lowongan Kerja Lulusan SMA dan SMK',
+      'Kerja Online dan Remote WFH',
+      'Lowongan Kerja Fresh Graduate 2026 2027',
+    ],
     founder: {
       '@type': 'Person',
       name: 'Denis',
@@ -121,7 +135,10 @@ export function buildWebSiteJsonLd(): Record<string, unknown> {
     '@context': 'https://schema.org',
     '@type': 'WebSite',
     name: SITE_NAME,
+    alternateName: ['Cari Kerjaan', 'Info Loker CariKerjaan'],
     url: SITE_DOMAIN,
+    inLanguage: 'id-ID',
+    keywords: DEFAULT_SEO_KEYWORDS,
     potentialAction: {
       '@type': 'SearchAction',
       target: `${SITE_DOMAIN}/lowongan?q={search_term_string}`,
@@ -238,31 +255,42 @@ export function resolveStaticRouteSeo(pathname: string): SeoMetadataPayload {
   const cleanPath = pathname.split('?')[0] || '/';
   const baseOrg = buildOrganizationJsonLd();
 
-  const staticMap: Record<string, { title: string; description: string; noindex?: boolean }> = {
+  const staticMap: Record<
+    string,
+    { title: string; description: string; keywords?: string; noindex?: boolean }
+  > = {
     '/': {
-      title: 'CariKerjaan.web.id — Temukan Pekerjaan Impianmu Sekarang!',
+      title: 'CariKerjaan.web.id — Info Loker Terbaru & Lowongan Kerja Indonesia',
       description:
-        'Platform pencarian dan penerbitan lowongan pekerjaan profesional di seluruh Indonesia. Temukan lowongan terverifikasi dan lamar langsung ke perusahaan.',
+        'Cari loker terbaru 2026–2027 di seluruh Indonesia: kerjaan online WFH, loker lulusan SMA/SMK, fresh graduate, dan profesional. Lamar langsung tanpa perantara.',
+      keywords: DEFAULT_SEO_KEYWORDS,
     },
     '/beranda': {
-      title: 'CariKerjaan.web.id — Temukan Pekerjaan Impianmu Sekarang!',
+      title: 'CariKerjaan.web.id — Info Loker Terbaru & Lowongan Kerja Indonesia',
       description:
-        'Platform pencarian dan penerbitan lowongan pekerjaan profesional di seluruh Indonesia. Temukan lowongan terverifikasi dan lamar langsung ke perusahaan.',
+        'Cari loker terbaru 2026–2027 di seluruh Indonesia: kerjaan online WFH, loker lulusan SMA/SMK, fresh graduate, dan profesional. Lamar langsung tanpa perantara.',
+      keywords: DEFAULT_SEO_KEYWORDS,
     },
     '/lowongan': {
-      title: 'Cari Lowongan Kerja Terbaru di Indonesia — CariKerjaan.web.id',
+      title: 'Info Loker Terbaru 2026–2027 SMA/SMK, S1 & Kerja Online — CariKerjaan.web.id',
       description:
-        'Jelajahi daftar lowongan kerja aktif dari perusahaan di seluruh provinsi Indonesia berdasarkan gaji, pendidikan, dan sistem kerja.',
+        'Daftar lowongan kerja terbaru di Indonesia untuk lulusan SMA/SMK, D3/S1, usia minimal 18 tahun, part time, hingga kerja online WFH dari perusahaan terkurasi.',
+      keywords:
+        'loker terbaru, loker 2026, loker 2027, loker lulusan smk, loker lulusan sma, loker 18 tahun, kerjaan online, kerja wfh, loker full time, loker part time, lowongan kerja indonesia',
     },
     '/perusahaan': {
       title: 'Daftar Perusahaan & Penerbit Lowongan — CariKerjaan.web.id',
       description:
         'Telusuri profil resmi perusahaan terverifikasi lengkap dengan ID CKWI dan daftar lowongan aktif di CariKerjaan.web.id.',
+      keywords:
+        'perusahaan pembuka loker, profil perusahaan indonesia, perusahaan terverifikasi ckwi, rekrutmen resmi, loker perusahaan',
     },
     '/artikel': {
-      title: 'Artikel & Panduan Karir — CariKerjaan.web.id',
+      title: 'Artikel Karir, Tips Melamar Kerja & Panduan CV — CariKerjaan.web.id',
       description:
-        'Baca artikel karir, tips membuat CV, panduan wawancara kerja, serta informasi ketenagakerjaan Indonesia.',
+        'Baca artikel karir, tips membuat CV lolos seleksi, panduan wawancara kerja, serta informasi loker dan ketenagakerjaan Indonesia.',
+      keywords:
+        'artikel karir, tips melamar kerja, cara membuat cv, panduan wawancara kerja, info ketenagakerjaan, loker indonesia',
     },
     '/pengumuman': {
       title: 'Pengumuman Resmi — CariKerjaan.web.id',
@@ -337,6 +365,7 @@ export function resolveStaticRouteSeo(pathname: string): SeoMetadataPayload {
     return {
       title: matched.title,
       description: matched.description,
+      keywords: matched.keywords || DEFAULT_SEO_KEYWORDS,
       canonicalPath: cleanPath === '/' ? '/beranda' : cleanPath,
       ogType: 'website',
       ogImage: DEFAULT_OG_IMAGE,
@@ -349,9 +378,10 @@ export function resolveStaticRouteSeo(pathname: string): SeoMetadataPayload {
   }
 
   return {
-    title: 'CariKerjaan.web.id — Temukan Pekerjaan Impianmu Sekarang!',
+    title: 'CariKerjaan.web.id — Info Loker Terbaru & Lowongan Kerja Indonesia',
     description:
-      'Platform pencarian dan penerbitan lowongan pekerjaan profesional di seluruh Indonesia.',
+      'Platform pencarian dan penerbitan lowongan kerja terbaru di Indonesia untuk lulusan SMA/SMK hingga profesional.',
+    keywords: DEFAULT_SEO_KEYWORDS,
     canonicalPath: cleanPath,
     ogType: 'website',
     ogImage: DEFAULT_OG_IMAGE,
@@ -369,6 +399,7 @@ export function injectSsrMetadataIntoHtml(
     seo.title.includes(SITE_NAME) ? seo.title : `${seo.title} — ${SITE_NAME}`
   );
   const desc = escapeHtml(seo.description);
+  const keywords = escapeHtml(seo.keywords || DEFAULT_SEO_KEYWORDS);
   const canonical = escapeHtml(
     `${SITE_DOMAIN}${seo.canonicalPath.startsWith('/') ? seo.canonicalPath : `/${seo.canonicalPath}`}`
   );
@@ -380,6 +411,12 @@ export function injectSsrMetadataIntoHtml(
     /<meta\s+name="description"[^>]*>/i,
     `<meta name="description" content="${desc}" />`
   );
+  if (/<meta\s+name="keywords"[^>]*>/i.test(out)) {
+    out = out.replace(
+      /<meta\s+name="keywords"[^>]*>/i,
+      `<meta name="keywords" content="${keywords}" />`
+    );
+  }
   out = out.replace(
     /<meta\s+name="robots"[^>]*>/i,
     `<meta name="robots" content="${robots}" />`
@@ -416,8 +453,15 @@ export function injectSsrMetadataIntoHtml(
     /<meta\s+name="twitter:description"[^>]*>/i,
     `<meta name="twitter:description" content="${desc}" />`
   );
+  out = out.replace(
+    /<meta\s+name="twitter:image"[^>]*>/i,
+    `<meta name="twitter:image" content="${ogImg}" />`
+  );
 
   const extraHeadParts: string[] = [];
+  if (!/<meta\s+name="keywords"[^>]*>/i.test(out)) {
+    extraHeadParts.push(`<meta name="keywords" content="${keywords}" />`);
+  }
   if (seo.googleVerification) {
     extraHeadParts.push(
       `<meta name="google-site-verification" content="${escapeHtml(seo.googleVerification)}" />`
