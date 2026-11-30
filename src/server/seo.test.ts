@@ -38,11 +38,14 @@ test('buildJobPostingJsonLd generates valid Schema.org JobPosting with IDR salar
 
 test('injectSsrMetadataIntoHtml escapes values and renders app markup into root', () => {
   const template =
-    '<html><head><title>x</title><meta name="description" content="" /><meta name="robots" content="" /><link rel="canonical" href="" /><meta property="og:type" content="" /><meta property="og:title" content="" /><meta property="og:description" content="" /><meta property="og:url" content="" /><meta property="og:image" content="" /><meta name="twitter:title" content="" /><meta name="twitter:description" content="" /><meta name="ssr-head-slot" content="true" /></head><body><div id="root"></div></body></html>';
+    '<html><head><title>x</title><meta name="description" content="" /><meta name="keywords" content="" /><meta name="robots" content="" /><link rel="canonical" href="" /><meta property="og:type" content="" /><meta property="og:title" content="" /><meta property="og:description" content="" /><meta property="og:url" content="" /><meta property="og:image" content="" /><meta name="twitter:title" content="" /><meta name="twitter:description" content="" /><meta name="twitter:image" content="" /><meta name="ssr-head-slot" content="true" /></head><body><div id="root"></div></body></html>';
   const seo = resolveStaticRouteSeo('/lowongan');
   const html = injectSsrMetadataIntoHtml(template, '<main>Halo</main>', seo);
   assert.ok(html.includes('<div id="root"><main>Halo</main></div>'));
   assert.ok(html.includes('https://carikerjaan.web.id/lowongan'));
+  assert.ok(html.includes('<meta name="keywords" content="'));
+  assert.ok(html.includes('loker lulusan smk'));
+  assert.ok(html.includes('loker 2026'));
   assert.ok(html.includes('application/ld+json'));
 });
 
