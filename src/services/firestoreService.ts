@@ -17,7 +17,7 @@ import {
   type DocumentData,
   type QueryDocumentSnapshot,
 } from 'firebase/firestore';
-import { db, handleFirestoreError, OperationType } from '../lib/firebase';
+import { auth, db, handleFirestoreError, OperationType } from '../lib/firebase';
 import { DEFAULT_JOB_CATEGORIES, SITE_CONFIG } from '../config/site';
 import type {
   AdDeliveryMode,
@@ -297,11 +297,27 @@ export async function saveJobSeekerProfile(
       });
     }
 
-    await updateDoc(doc(db, 'users', uid), {
-      displayName: input.fullName.trim().slice(0, 120),
-      profileCompleted: true,
-      updatedAt: serverTimestamp(),
-    });
+    const userRef = doc(db, 'users', uid);
+    const userSnap = await getDoc(userRef);
+    if (userSnap.exists()) {
+      await updateDoc(userRef, {
+        displayName: input.fullName.trim().slice(0, 120),
+        profileCompleted: true,
+        updatedAt: serverTimestamp(),
+      });
+    } else {
+      await setDoc(userRef, {
+        uid,
+        email: (auth.currentUser?.email || '').slice(0, 200),
+        displayName: input.fullName.trim().slice(0, 120),
+        photoURL: (auth.currentUser?.photoURL || '').slice(0, 500),
+        role: 'job_seeker',
+        status: 'active',
+        profileCompleted: true,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    }
 
     const saved = await getJobSeekerProfile(uid);
     if (!saved) {
@@ -357,11 +373,27 @@ export async function registerOrUpdateEmployerProfile(
         description: input.description.trim().slice(0, 4000),
         updatedAt: serverTimestamp(),
       });
-      await updateDoc(doc(db, 'users', uid), {
-        displayName: input.companyName.trim().slice(0, 120),
-        profileCompleted: true,
-        updatedAt: serverTimestamp(),
-      });
+      const userRef = doc(db, 'users', uid);
+      const userSnap = await getDoc(userRef);
+      if (userSnap.exists()) {
+        await updateDoc(userRef, {
+          displayName: input.companyName.trim().slice(0, 120),
+          profileCompleted: true,
+          updatedAt: serverTimestamp(),
+        });
+      } else {
+        await setDoc(userRef, {
+          uid,
+          email: (auth.currentUser?.email || '').slice(0, 200),
+          displayName: input.companyName.trim().slice(0, 120),
+          photoURL: (auth.currentUser?.photoURL || '').slice(0, 500),
+          role: 'employer',
+          status: 'active',
+          profileCompleted: true,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+      }
       const updated = await getEmployerProfile(uid);
       if (!updated) throw new Error('Profil perusahaan tidak ditemukan.');
       return updated;

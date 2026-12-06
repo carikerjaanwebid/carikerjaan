@@ -7,7 +7,7 @@ import {
   saveJobSeekerProfile,
 } from '../services/firestoreService';
 import { GoogleLogo } from '../components/common/GoogleLogo';
-import { RealLoadingBar } from '../components/common/LoadingSkeleton';
+import { LoadingSkeleton } from '../components/common/LoadingSkeleton';
 import { SeoHead } from '../components/common/SeoHead';
 import { JobSeekerProfileForm } from '../components/forms/JobSeekerProfileForm';
 import { EmployerProfileForm } from '../components/forms/EmployerProfileForm';
@@ -24,24 +24,17 @@ function GoogleButton({
   onClick: () => void;
 }) {
   return (
-    <div className="space-y-2">
-      <button
-        type="button"
-        disabled={disabled || loading}
-        onClick={onClick}
-        className="w-full inline-flex items-center justify-center gap-3 px-5 py-3 rounded-lg bg-[#082B65] text-white text-sm font-semibold hover:bg-[#06204C] disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-      >
-        <span className="w-6 h-6 rounded-full bg-white flex items-center justify-center shrink-0">
-          <GoogleLogo className="w-4 h-4" />
-        </span>
-        <span>{loading ? 'Menghubungkan ke Google...' : label}</span>
-      </button>
-      {loading && (
-        <div className="w-full h-1.5 rounded-full bg-[#E5EAF1] dark:bg-slate-700 overflow-hidden">
-          <div className="h-full w-2/3 rounded-full bg-[#FF8A00] animate-pulse" />
-        </div>
-      )}
-    </div>
+    <button
+      type="button"
+      disabled={disabled || loading}
+      onClick={onClick}
+      className="w-full inline-flex items-center justify-center gap-3 px-5 py-3 rounded-lg bg-[#082B65] text-white text-sm font-semibold hover:bg-[#06204C] disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+    >
+      <span className="w-6 h-6 rounded-full bg-white flex items-center justify-center shrink-0">
+        <GoogleLogo className="w-4 h-4" />
+      </span>
+      <span>{loading ? 'Menghubungkan ke Google...' : label}</span>
+    </button>
   );
 }
 
@@ -333,8 +326,8 @@ export function JobSeekerOnboardingPage() {
 
   if (loading || !firebaseUser) {
     return (
-      <div className="max-w-4xl mx-auto px-4 py-16">
-        <RealLoadingBar label="Memuat halaman pendaftaran pencari kerja..." />
+      <div className="max-w-3xl mx-auto px-4 py-12">
+        <LoadingSkeleton variant="detail" />
       </div>
     );
   }
@@ -365,8 +358,10 @@ export function JobSeekerOnboardingPage() {
             submitLabel="Verifikasi OTP & Buka Dashboard"
             onSave={async (payload) => {
               await saveJobSeekerProfile(firebaseUser.uid, payload);
-              await refreshProfile();
-              navigate('/dashboard/pencari-kerja', { replace: true });
+              const fresh = await refreshProfile();
+              if (fresh.account?.profileCompleted && fresh.jobSeekerProfile) {
+                navigate('/dashboard/pencari-kerja', { replace: true });
+              }
             }}
           />
         </div>
@@ -402,8 +397,8 @@ export function EmployerOnboardingPage() {
 
   if (loading || !firebaseUser) {
     return (
-      <div className="max-w-4xl mx-auto px-4 py-16">
-        <RealLoadingBar label="Memuat halaman pendaftaran perusahaan..." />
+      <div className="max-w-3xl mx-auto px-4 py-12">
+        <LoadingSkeleton variant="detail" />
       </div>
     );
   }
@@ -433,8 +428,10 @@ export function EmployerOnboardingPage() {
             submitLabel="Verifikasi OTP & Buat ID Perusahaan"
             onSave={async (payload) => {
               await registerOrUpdateEmployerProfile(firebaseUser.uid, payload);
-              await refreshProfile();
-              navigate('/dashboard/penerbit', { replace: true });
+              const fresh = await refreshProfile();
+              if (fresh.account?.profileCompleted && fresh.employerProfile) {
+                navigate('/dashboard/penerbit', { replace: true });
+              }
             }}
           />
         </div>

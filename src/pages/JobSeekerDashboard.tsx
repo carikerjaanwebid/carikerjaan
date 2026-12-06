@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   Bell,
@@ -62,6 +62,7 @@ export function JobSeekerDashboard() {
   const [dataLoading, setDataLoading] = useState(true);
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
   const [deletingAccount, setDeletingAccount] = useState(false);
+  const syncedAfterMountRef = useRef(false);
 
   const loadDashboardData = useCallback(async (uid: string) => {
     setDataLoading(true);
@@ -90,11 +91,20 @@ export function JobSeekerDashboard() {
       return;
     }
     if (!userAccount?.profileCompleted || !jobSeekerProfile) {
+      if (!syncedAfterMountRef.current) {
+        syncedAfterMountRef.current = true;
+        refreshProfile().then((fresh) => {
+          if (!fresh.account?.profileCompleted || !fresh.jobSeekerProfile) {
+            navigate('/onboarding/pencari-kerja', { replace: true });
+          }
+        });
+        return;
+      }
       navigate('/onboarding/pencari-kerja', { replace: true });
       return;
     }
     loadDashboardData(firebaseUser.uid);
-  }, [loading, firebaseUser, userAccount, jobSeekerProfile, navigate, loadDashboardData]);
+  }, [loading, firebaseUser, userAccount, jobSeekerProfile, navigate, loadDashboardData, refreshProfile]);
 
   const handleRemoveSaved = async (savedId: string) => {
     await removeSavedJob(savedId);

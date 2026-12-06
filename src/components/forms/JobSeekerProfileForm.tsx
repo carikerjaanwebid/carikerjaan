@@ -184,7 +184,7 @@ export function JobSeekerProfileForm({
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6">
+    <>
       <OtpVerificationModal
         open={otpModalOpen}
         phone={whatsapp}
@@ -192,10 +192,12 @@ export function JobSeekerProfileForm({
         getIdToken={getIdToken}
         onClose={() => setOtpModalOpen(false)}
         onVerified={async () => {
+          setVerifiedWhatsapp(normalizeWhatsappNumber(whatsapp));
           setOtpModalOpen(false);
           await performSave();
         }}
       />
+      <form onSubmit={handleSubmit} className="space-y-6">
       <div className="border border-[#E5EAF1] dark:border-slate-700 rounded-xl p-4 bg-[#F3F6FA] dark:bg-slate-800/70">
         <div className="flex items-center justify-between text-sm mb-2">
           <span className="font-semibold text-[#182338] dark:text-white">Kelengkapan Profil</span>
@@ -440,6 +442,7 @@ export function JobSeekerProfileForm({
           {saving ? 'Menyimpan...' : submitLabel}
         </button>
       </div>
-    </form>
+      </form>
+    </>
   );
 }

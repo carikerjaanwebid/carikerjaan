@@ -135,7 +135,7 @@ export function EmployerProfileForm({
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6">
+    <>
       <OtpVerificationModal
         open={otpModalOpen}
         phone={whatsapp}
@@ -143,10 +143,12 @@ export function EmployerProfileForm({
         getIdToken={getIdToken}
         onClose={() => setOtpModalOpen(false)}
         onVerified={async () => {
+          setVerifiedWhatsapp(normalizeWhatsappNumber(whatsapp));
           setOtpModalOpen(false);
           await performSave();
         }}
       />
+      <form onSubmit={handleSubmit} className="space-y-6">
       {initialProfile?.companyId && (
         <div className="border border-[#E5EAF1] dark:border-slate-700 rounded-xl p-4 bg-[#F3F6FA] dark:bg-slate-800/70 flex items-center justify-between flex-wrap gap-2">
           <div>
@@ -386,6 +388,7 @@ export function EmployerProfileForm({
           {saving ? 'Menyimpan...' : submitLabel}
         </button>
       </div>
-    </form>
+      </form>
+    </>
   );
 }

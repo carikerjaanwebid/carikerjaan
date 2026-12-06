@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   BarChart3,
@@ -79,6 +79,7 @@ export function EmployerDashboard() {
   const [deleteTargetJob, setDeleteTargetJob] = useState<JobPosting | null>(null);
   const [deleteAccountOpen, setDeleteAccountOpen] = useState(false);
   const [busyAction, setBusyAction] = useState(false);
+  const syncedAfterMountRef = useRef(false);
 
   const loadEmployerData = useCallback(async (uid: string) => {
     setDataLoading(true);
@@ -107,11 +108,20 @@ export function EmployerDashboard() {
       return;
     }
     if (!userAccount?.profileCompleted || !employerProfile) {
+      if (!syncedAfterMountRef.current) {
+        syncedAfterMountRef.current = true;
+        refreshProfile().then((fresh) => {
+          if (!fresh.account?.profileCompleted || !fresh.employerProfile) {
+            navigate('/onboarding/penerbit', { replace: true });
+          }
+        });
+        return;
+      }
       navigate('/onboarding/penerbit', { replace: true });
       return;
     }
     loadEmployerData(firebaseUser.uid);
-  }, [loading, firebaseUser, userAccount, employerProfile, navigate, loadEmployerData]);
+  }, [loading, firebaseUser, userAccount, employerProfile, navigate, loadEmployerData, refreshProfile]);
 
   const counts = useMemo(() => {
     return {

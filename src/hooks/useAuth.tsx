@@ -38,7 +38,11 @@ interface AuthContextValue {
     role: 'job_seeker' | 'employer' | 'admin' | null;
   }>;
   logout: () => Promise<void>;
-  refreshProfile: () => Promise<void>;
+  refreshProfile: () => Promise<{
+    account: UserAccount | null;
+    jobSeekerProfile: JobSeekerProfile | null;
+    employerProfile: EmployerProfile | null;
+  }>;
   getIdToken: () => Promise<string>;
 }
 
@@ -60,7 +64,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setEmployerProfile(null);
       setIsAdmin(false);
       setLoading(false);
-      return;
+      return {
+        account: null,
+        jobSeekerProfile: null,
+        employerProfile: null,
+      };
     }
 
     try {
@@ -93,22 +101,31 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
 
       const account = await getUserAccount(user.uid);
-      setUserAccount(account);
+      let seeker: JobSeekerProfile | null = null;
+      let employer: EmployerProfile | null = null;
 
       if (account?.role === 'job_seeker') {
-        const seeker = await getJobSeekerProfile(user.uid);
-        setJobSeekerProfile(seeker);
-        setEmployerProfile(null);
+        seeker = await getJobSeekerProfile(user.uid);
       } else if (account?.role === 'employer') {
-        const employer = await getEmployerProfile(user.uid);
-        setEmployerProfile(employer);
-        setJobSeekerProfile(null);
-      } else {
-        setJobSeekerProfile(null);
-        setEmployerProfile(null);
+        employer = await getEmployerProfile(user.uid);
       }
+
+      setUserAccount(account);
+      setJobSeekerProfile(seeker);
+      setEmployerProfile(employer);
+
+      return {
+        account,
+        jobSeekerProfile: seeker,
+        employerProfile: employer,
+      };
     } catch (err) {
       setAuthError(err instanceof Error ? err.message : 'Gagal memuat profil pengguna.');
+      return {
+        account: null,
+        jobSeekerProfile: null,
+        employerProfile: null,
+      };
     } finally {
       setLoading(false);
     }
@@ -124,7 +141,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [loadUserContext]);
 
   const refreshProfile = useCallback(async () => {
-    await loadUserContext(auth.currentUser);
+    return loadUserContext(auth.currentUser);
   }, [loadUserContext]);
 
   const signInWithGoogle = useCallback(
