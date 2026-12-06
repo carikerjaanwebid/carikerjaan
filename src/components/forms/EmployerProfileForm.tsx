@@ -140,6 +140,7 @@ export function EmployerProfileForm({
         open={otpModalOpen}
         phone={whatsapp}
         role="employer"
+        recipientName={companyName}
         getIdToken={getIdToken}
         onClose={() => setOtpModalOpen(false)}
         onVerified={async () => {

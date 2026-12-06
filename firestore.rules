@@ -473,7 +473,10 @@ service cloud.firestore {
     }
 
     match /savedJobs/{savedId} {
-      allow get: if isValidId(savedId) && isSignedIn() && (resource.data.uid == request.auth.uid || isAdmin());
+      allow get: if isValidId(savedId) && isSignedIn() && (
+        (resource == null && savedId.split('_')[0] == request.auth.uid) ||
+        (resource != null && (resource.data.uid == request.auth.uid || isAdmin()))
+      );
       allow list: if isSignedIn() && (resource.data.uid == request.auth.uid || isAdmin());
       allow create: if isVerifiedUser() &&
         isValidId(savedId) &&
@@ -487,7 +490,10 @@ service cloud.firestore {
     }
 
     match /jobViews/{viewId} {
-      allow get: if isValidId(viewId) && isSignedIn() && (resource.data.uid == request.auth.uid || isAdmin());
+      allow get: if isValidId(viewId) && isSignedIn() && (
+        (resource == null && viewId.split('_')[0] == request.auth.uid) ||
+        (resource != null && (resource.data.uid == request.auth.uid || isAdmin()))
+      );
       allow list: if isSignedIn() && (resource.data.uid == request.auth.uid || isAdmin());
       allow create: if isVerifiedUser() &&
         isValidId(viewId) &&

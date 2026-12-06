@@ -6,6 +6,7 @@ interface OtpVerificationModalProps {
   open: boolean;
   phone: string;
   role: 'job_seeker' | 'employer';
+  recipientName?: string;
   getIdToken: () => Promise<string>;
   onClose: () => void;
   onVerified: (verificationToken: string) => Promise<void> | void;
@@ -15,6 +16,7 @@ export function OtpVerificationModal({
   open,
   phone,
   role,
+  recipientName,
   getIdToken,
   onClose,
   onVerified,
@@ -41,7 +43,7 @@ export function OtpVerificationModal({
           'Content-Type': 'application/json',
           Authorization: `Bearer ${token}`,
         },
-        body: JSON.stringify({ phone, role }),
+        body: JSON.stringify({ phone, role, name: recipientName }),
       });
       const data = (await resp.json().catch(() => ({}))) as {
         error?: string;

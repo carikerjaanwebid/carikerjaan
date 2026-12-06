@@ -143,7 +143,7 @@ export async function createServerApp() {
     async (req, res) => {
       try {
         const decoded = await verifyFirebaseIdToken(req.headers.authorization);
-        const body = (req.body || {}) as { phone?: string; role?: string };
+        const body = (req.body || {}) as { phone?: string; role?: string; name?: string };
         const normalizedPhone = normalizeServerWhatsapp(body.phone || '');
 
         if (!normalizedPhone || normalizedPhone.length < 10 || normalizedPhone.length > 15 || !normalizedPhone.startsWith('628')) {
@@ -174,14 +174,42 @@ export async function createServerApp() {
           return;
         }
 
+        let firestoreName = '';
+        try {
+          const adminDb = getAdminFirestore();
+          const profileCollection = body.role === 'employer' ? 'employers' : 'jobSeekers';
+          const [profileDoc, userDoc] = await Promise.all([
+            adminDb.collection(profileCollection).doc(decoded.uid).get(),
+            adminDb.collection('users').doc(decoded.uid).get(),
+          ]);
+          const pData = profileDoc.data();
+          const uData = userDoc.data();
+          firestoreName = String(
+            (body.role === 'employer' ? pData?.companyName : pData?.fullName) ||
+              uData?.displayName ||
+              ''
+          ).trim();
+        } catch {
+          firestoreName = '';
+        }
+
+        const submittedName = typeof body.name === 'string' ? body.name.trim().slice(0, 100) : '';
+        const tokenName = typeof decoded.name === 'string' ? decoded.name.trim().slice(0, 100) : '';
+        const resolvedName =
+          submittedName ||
+          firestoreName ||
+          tokenName ||
+          (body.role === 'employer' ? 'Perusahaan' : 'Pelamar');
+
         const code = String(crypto.randomInt(1000, 10000));
-        const roleLabel = body.role === 'employer' ? 'Perusahaan / Penerbit Lowongan' : 'Calon Pelamar';
         const message = [
-          `Kode OTP Pendaftaran *CariKerjaan.web.id* (${roleLabel}):`,
+          `Kode OTP Pendaftaran www.carikerjaan.web.id (${resolvedName}):`,
           '',
           `*${code}*`,
           '',
           'Kode berlaku selama 5 menit. Demi keamanan akun Anda, jangan bagikan kode ini kepada siapa pun.',
+          '',
+          'carikerjaan.web.id',
         ].join('\n');
 
         const formPayload = new URLSearchParams();

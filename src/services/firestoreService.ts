@@ -877,14 +877,14 @@ export async function toggleSaveJob(uid: string, job: JobPosting): Promise<boole
     await setDoc(ref, {
       uid,
       jobId: job.id,
-      jobSlug: job.slug,
-      jobTitle: job.title,
-      companyName: job.companyName,
-      companyLogoUrl: job.companyLogoUrl || '',
-      city: job.city,
-      province: job.province,
-      jobType: job.jobType,
-      workSystem: job.workSystem,
+      jobSlug: job.slug.trim().slice(0, 200),
+      jobTitle: job.title.trim().slice(0, 160),
+      companyName: job.companyName.trim().slice(0, 150),
+      companyLogoUrl: (job.companyLogoUrl || '').trim().slice(0, 500),
+      city: job.city.trim().slice(0, 100),
+      province: job.province.trim().slice(0, 100),
+      jobType: job.jobType.trim().slice(0, 40),
+      workSystem: job.workSystem.trim().slice(0, 40),
       createdAt: serverTimestamp(),
     });
     return true;

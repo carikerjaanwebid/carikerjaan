@@ -47,6 +47,7 @@ export function JobDetailPage() {
   const [related, setRelated] = useState<JobPosting[]>([]);
   const [saved, setSaved] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [savingJob, setSavingJob] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
 
   useEffect(() => {
@@ -92,17 +93,33 @@ export function JobDetailPage() {
   }, [job, firebaseUser, userAccount]);
 
   const handleToggleSave = async () => {
-    if (!job) return;
+    if (!job || savingJob) return;
     if (!firebaseUser) {
       navigate(`/login?redirect=${encodeURIComponent(`/lowongan/${job.slug}`)}`);
       return;
     }
+    setSavingJob(true);
     try {
       const nextState = await toggleSaveJob(firebaseUser.uid, job);
       setSaved(nextState);
       setFeedback(nextState ? 'Lowongan disimpan ke daftar Anda.' : 'Lowongan dihapus dari daftar simpan.');
     } catch (err) {
-      setFeedback(err instanceof Error ? err.message : 'Gagal memperbarui status simpan.');
+      let friendly = 'Gagal memperbarui status simpan lowongan. Silakan coba lagi.';
+      if (err instanceof Error && err.message) {
+        try {
+          const parsed = JSON.parse(err.message) as { error?: string };
+          if (parsed?.error) {
+            friendly = parsed.error.toLowerCase().includes('permission')
+              ? 'Anda belum memiliki izin atau akun Anda sedang dibatasi untuk menyimpan lowongan.'
+              : parsed.error;
+          }
+        } catch {
+          friendly = err.message;
+        }
+      }
+      setFeedback(friendly);
+    } finally {
+      setSavingJob(false);
     }
   };
 
@@ -284,15 +301,16 @@ export function JobDetailPage() {
                 <div className="flex items-center gap-2 shrink-0">
                   <button
                     type="button"
+                    disabled={savingJob}
                     onClick={handleToggleSave}
-                    className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border text-xs font-semibold transition-colors ${
+                    className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border text-xs font-semibold transition-colors disabled:opacity-60 ${
                       saved
                         ? 'border-[#082B65] bg-[#082B65] text-white'
                         : 'border-[#E5EAF1] dark:border-slate-700 bg-white dark:bg-slate-800 text-[#182338] dark:text-slate-200 hover:bg-[#F3F6FA] dark:hover:bg-slate-700'
                     }`}
                   >
                     <Bookmark className="w-4 h-4" />
-                    <span>{saved ? 'Tersimpan' : 'Simpan'}</span>
+                    <span>{savingJob ? 'Menyimpan...' : saved ? 'Tersimpan' : 'Simpan'}</span>
                   </button>
                   <button
                     type="button"

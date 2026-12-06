@@ -189,6 +189,7 @@ export function JobSeekerProfileForm({
         open={otpModalOpen}
         phone={whatsapp}
         role="job_seeker"
+        recipientName={fullName}
         getIdToken={getIdToken}
         onClose={() => setOtpModalOpen(false)}
         onVerified={async () => {
