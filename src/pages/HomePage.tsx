@@ -10,6 +10,7 @@ import {
   FileText,
   HeartHandshake,
   Megaphone,
+  Newspaper,
   PenTool,
   ShieldCheck,
   TrendingUp,
@@ -20,6 +21,7 @@ import {
   getActiveCategories,
   getPublishedAnnouncements,
   getPublishedArticles,
+  getPublishedNews,
   getPublicCompanies,
   getPublicJobs,
   getSiteSettings,
@@ -30,10 +32,13 @@ import type {
   CategoryItem,
   EmployerProfile,
   JobPosting,
+  NewsItem,
   SiteSettings,
 } from '../types/models';
 import { formatIndonesianDate } from '../utils/format';
+import { InlineAdSlot } from '../components/common/AdManager';
 import { EmptyState } from '../components/common/EmptyState';
+import { GoogleLogo } from '../components/common/GoogleLogo';
 import { LoadingSkeleton } from '../components/common/LoadingSkeleton';
 import { SeoHead } from '../components/common/SeoHead';
 import { CompanyCard } from '../components/jobs/CompanyCard';
@@ -70,6 +75,7 @@ export function HomePage() {
   const [companies, setCompanies] = useState<EmployerProfile[]>([]);
   const [categories, setCategories] = useState<CategoryItem[]>(FALLBACK_CATEGORIES);
   const [articles, setArticles] = useState<ArticleItem[]>([]);
+  const [newsList, setNewsList] = useState<NewsItem[]>([]);
   const [announcements, setAnnouncements] = useState<AnnouncementItem[]>([]);
   const [settings, setSettings] = useState<SiteSettings | null>(null);
 
@@ -83,6 +89,7 @@ export function HomePage() {
         getPublishedArticles(3),
         getPublishedAnnouncements(3),
         getSiteSettings(),
+        getPublishedNews(3),
       ]);
       if (!active) return;
       if (results[0].status === 'fulfilled') setJobs(results[0].value.jobs);
@@ -93,6 +100,7 @@ export function HomePage() {
       if (results[3].status === 'fulfilled') setArticles(results[3].value);
       if (results[4].status === 'fulfilled') setAnnouncements(results[4].value);
       if (results[5].status === 'fulfilled') setSettings(results[5].value);
+      if (results[6].status === 'fulfilled') setNewsList(results[6].value);
       setLoading(false);
     }
     loadHomeData();
@@ -106,7 +114,7 @@ export function HomePage() {
     '@type': 'Organization',
     name: SITE_CONFIG.name,
     url: SITE_CONFIG.domain,
-    logo: `${SITE_CONFIG.domain}${SITE_CONFIG.logoHorizontal}`,
+    logo: `${SITE_CONFIG.domain}/favicon-192x192.png`,
     email: SITE_CONFIG.email,
     address: {
       '@type': 'PostalAddress',
@@ -119,8 +127,8 @@ export function HomePage() {
   return (
     <>
       <SeoHead
-        title="CariKerjaan.web.id — Temukan Pekerjaan Impianmu Sekarang!"
-        description="Jelajahi berbagai peluang pekerjaan terverifikasi dari perusahaan dan penerbit lowongan terpercaya di seluruh Indonesia."
+        title="CariKerjaan.web.id — Info Loker Terbaru & Lowongan Kerja Indonesia"
+        description="Cari loker terbaru 2026–2027 di seluruh Indonesia: kerjaan online WFH, loker lulusan SMA/SMK, fresh graduate, dan profesional. Lamar langsung tanpa perantara."
         canonicalPath="/beranda"
         structuredData={organizationLd}
       />
@@ -131,23 +139,23 @@ export function HomePage() {
         </div>
       )}
 
-      <section className="bg-white border-b border-[#E5EAF1]">
+      <section className="bg-white dark:bg-[#0B1220] border-b border-[#E5EAF1] dark:border-slate-800 transition-colors">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-8 md:pt-12 md:pb-0 lg:pt-14">
           <div className="grid grid-cols-1 md:grid-cols-12 gap-5 md:gap-8 items-center">
             <div className="md:col-span-7 lg:col-span-8 md:col-start-1 md:row-start-1 md:self-end">
               <p className="text-xs font-semibold text-[#FF8A00] mb-2.5 sm:mb-3">
                 Portal Karir Indonesia · {SITE_CONFIG.location}
               </p>
-              <h1 className="font-serif text-[2rem] sm:text-4xl lg:text-[3.25rem] font-bold text-[#082B65] tracking-normal leading-[1.15] max-w-2xl">
+              <h1 className="font-serif text-[2rem] sm:text-4xl lg:text-[3.25rem] font-bold text-[#082B65] dark:text-white tracking-normal leading-[1.15] max-w-2xl">
                 Temukan Peluang Kerja, Bangun Masa Depan.
               </h1>
-              <p className="mt-3 sm:mt-4 text-base sm:text-lg text-[#687386] leading-relaxed max-w-2xl">
+              <p className="mt-3 sm:mt-4 text-base sm:text-lg text-[#687386] dark:text-slate-300 leading-relaxed max-w-2xl">
                 Jelajahi berbagai peluang pekerjaan dari perusahaan dan penerbit lowongan di seluruh Indonesia melalui CariKerjaan.web.id secara transparan dan langsung terhubung ke tim rekrutmen.
               </p>
             </div>
 
-            <div className="md:col-span-5 lg:col-span-4 md:col-start-8 lg:col-start-9 md:row-start-1 md:row-span-2 flex justify-center md:justify-end md:self-end">
-              <div className="relative w-[205px] sm:w-[240px] md:w-full md:max-w-[330px] lg:max-w-[360px] overflow-hidden">
+            <div className="hidden md:flex md:col-span-5 lg:col-span-4 md:col-start-8 lg:col-start-9 md:row-start-1 md:row-span-2 justify-end self-end">
+              <div className="relative w-full max-w-[330px] lg:max-w-[360px] overflow-hidden">
                 <img
                   src="/assets/aistudio/file_000000007af48207907fdba170b3c31b_e51bede6.png"
                   alt="Pendiri CariKerjaan.web.id mempresentasikan peluang karir"
@@ -156,7 +164,7 @@ export function HomePage() {
                 />
                 <div
                   aria-hidden="true"
-                  className="pointer-events-none absolute inset-x-0 bottom-0 h-[23%] bg-gradient-to-t from-white via-white/80 to-transparent"
+                  className="pointer-events-none absolute inset-x-0 bottom-0 h-[23%] bg-gradient-to-t from-white via-white/80 dark:from-[#0B1220] dark:via-[#0B1220]/80 to-transparent"
                 />
               </div>
             </div>
@@ -171,7 +179,7 @@ export function HomePage() {
                 }}
               />
 
-              <div className="mt-5 flex items-center flex-wrap gap-x-6 gap-y-2 text-xs text-[#687386]">
+              <div className="mt-5 flex items-center flex-wrap gap-x-6 gap-y-2 text-xs text-[#687386] dark:text-slate-400">
                 <span>Akses publik tanpa login</span>
                 <span aria-hidden="true">·</span>
                 <span>Moderasi lowongan manual</span>
@@ -183,58 +191,22 @@ export function HomePage() {
         </div>
       </section>
 
-      <section className="bg-[#F3F6FA] border-b border-[#E5EAF1]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-14">
-          <div className="flex items-end justify-between gap-4 mb-7">
-            <div>
-              <h2 className="text-2xl font-bold text-[#082B65]">Kategori Pekerjaan Populer</h2>
-              <p className="text-sm text-[#687386] mt-1">
-                Pilih bidang karir yang sesuai dengan keahlian dan minat Anda.
-              </p>
-            </div>
-            <Link
-              to="/lowongan"
-              className="hidden sm:inline-flex items-center gap-1.5 text-sm font-semibold text-[#082B65] hover:text-[#FF8A00] whitespace-nowrap"
-            >
-              <span>Semua Lowongan</span>
-              <ArrowRight className="w-4 h-4" />
-            </Link>
-          </div>
+      <InlineAdSlot placement="inline_top" pageKey="home" />
 
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            {categories.slice(0, 8).map((cat) => {
-              const Icon = CATEGORY_ICONS[cat.iconName] || Briefcase;
-              return (
-                <Link
-                  key={cat.id}
-                  to={`/lowongan?kategori=${encodeURIComponent(cat.name)}`}
-                  className="bg-white border border-[#E5EAF1] rounded-xl p-4 hover:border-[#082B65]/40 transition-colors flex items-center gap-3.5"
-                >
-                  <div className="w-10 h-10 rounded-lg bg-[#F3F6FA] text-[#082B65] flex items-center justify-center shrink-0">
-                    <Icon className="w-5 h-5" />
-                  </div>
-                  <span className="text-sm font-semibold text-[#182338] line-clamp-2">
-                    {cat.name}
-                  </span>
-                </Link>
-              );
-            })}
-          </div>
-        </div>
-      </section>
-
-      <section className="bg-white border-b border-[#E5EAF1]">
+      <section className="bg-white dark:bg-[#0B1220] border-b border-[#E5EAF1] dark:border-slate-800 transition-colors">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
           <div className="flex items-end justify-between gap-4 mb-8">
             <div>
-              <h2 className="text-2xl font-bold text-[#082B65]">Lowongan Terbaru</h2>
-              <p className="text-sm text-[#687386] mt-1">
+              <h2 className="text-2xl font-bold text-[#082B65] dark:text-white">
+                Lowongan Terbaru
+              </h2>
+              <p className="text-sm text-[#687386] dark:text-slate-400 mt-1">
                 Daftar lowongan aktif yang telah melalui proses moderasi.
               </p>
             </div>
             <Link
               to="/lowongan"
-              className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#082B65] hover:text-[#FF8A00] whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#082B65] dark:text-blue-400 hover:text-[#FF8A00] whitespace-nowrap"
             >
               <span>Jelajahi Semua</span>
               <ArrowRight className="w-4 h-4" />
@@ -242,7 +214,7 @@ export function HomePage() {
           </div>
 
           {loading ? (
-            <LoadingSkeleton rows={3} variant="cards" />
+            <LoadingSkeleton rows={3} variant="cards" label="Memuat lowongan kerja terbaru..." />
           ) : jobs.length === 0 ? (
             <EmptyState
               title="Belum Ada Lowongan Tersedia"
@@ -260,18 +232,128 @@ export function HomePage() {
         </div>
       </section>
 
-      <section className="bg-[#F3F6FA] border-b border-[#E5EAF1]">
+      <section className="bg-[#F3F6FA] dark:bg-slate-900 border-b border-[#E5EAF1] dark:border-slate-800 transition-colors">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-14">
+          <div className="flex items-end justify-between gap-4 mb-7">
+            <div>
+              <h2 className="text-2xl font-bold text-[#082B65] dark:text-white">
+                Kategori Pekerjaan Populer
+              </h2>
+              <p className="text-sm text-[#687386] dark:text-slate-400 mt-1">
+                Pilih bidang karir yang sesuai dengan keahlian dan minat Anda.
+              </p>
+            </div>
+            <Link
+              to="/lowongan"
+              className="hidden sm:inline-flex items-center gap-1.5 text-sm font-semibold text-[#082B65] dark:text-blue-400 hover:text-[#FF8A00] whitespace-nowrap"
+            >
+              <span>Semua Lowongan</span>
+              <ArrowRight className="w-4 h-4" />
+            </Link>
+          </div>
+
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+            {categories.slice(0, 8).map((cat) => {
+              const Icon = CATEGORY_ICONS[cat.iconName] || Briefcase;
+              return (
+                <Link
+                  key={cat.id}
+                  to={`/lowongan?kategori=${encodeURIComponent(cat.name)}`}
+                  className="bg-white dark:bg-slate-800 border border-[#E5EAF1] dark:border-slate-700 rounded-xl p-4 hover:border-[#082B65]/40 dark:hover:border-blue-400/50 transition-colors flex items-center gap-3.5"
+                >
+                  <div className="w-10 h-10 rounded-lg bg-[#F3F6FA] dark:bg-slate-900 text-[#082B65] dark:text-blue-300 flex items-center justify-center shrink-0">
+                    <Icon className="w-5 h-5" />
+                  </div>
+                  <span className="text-sm font-semibold text-[#182338] dark:text-slate-100 line-clamp-2">
+                    {cat.name}
+                  </span>
+                </Link>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {newsList.length > 0 && (
+        <section className="bg-white dark:bg-[#0B1220] border-b border-[#E5EAF1] dark:border-slate-800 transition-colors">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
+            <div className="flex items-end justify-between gap-4 mb-8">
+              <div>
+                <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#FF8A00] mb-1">
+                  <Newspaper className="w-4 h-4" />
+                  <span>CariKabar</span>
+                </div>
+                <h2 className="text-2xl font-bold text-[#082B65] dark:text-white">
+                  Berita & Kabar Terkini
+                </h2>
+              </div>
+              <Link
+                to="/carikabar"
+                className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#082B65] dark:text-blue-400 hover:text-[#FF8A00] whitespace-nowrap"
+              >
+                <span>Semua Berita</span>
+                <ArrowRight className="w-4 h-4" />
+              </Link>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+              {newsList.map((n) => (
+                <article
+                  key={n.id}
+                  className="border border-[#E5EAF1] dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900 overflow-hidden flex flex-col justify-between"
+                >
+                  <div>
+                    {n.imageUrl && (
+                      <Link
+                        to={`/carikabar/${n.slug}`}
+                        className="block bg-[#F3F6FA] dark:bg-slate-800 border-b border-[#E5EAF1] dark:border-slate-800"
+                      >
+                        <img
+                          src={n.imageUrl}
+                          alt={n.title}
+                          className="w-full h-auto object-contain"
+                          referrerPolicy="no-referrer"
+                        />
+                      </Link>
+                    )}
+                    <div className="p-4">
+                      <p className="text-xs text-[#687386] dark:text-slate-400">
+                        <span className="font-semibold text-[#082B65] dark:text-blue-300">
+                          {n.categoryName}
+                        </span>{' '}
+                        · {formatIndonesianDate(n.publishedAt || n.createdAt)}
+                      </p>
+                      <Link
+                        to={`/carikabar/${n.slug}`}
+                        className="block text-base font-bold text-[#182338] dark:text-white hover:text-[#082B65] dark:hover:text-blue-400 mt-1.5 leading-snug"
+                      >
+                        {n.title}
+                      </Link>
+                      <p className="text-xs text-[#687386] dark:text-slate-400 mt-1.5 line-clamp-2">
+                        {n.summary}
+                      </p>
+                    </div>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
+      <section className="bg-[#F3F6FA] dark:bg-slate-900 border-b border-[#E5EAF1] dark:border-slate-800 transition-colors">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
           <div className="flex items-end justify-between gap-4 mb-8">
             <div>
-              <h2 className="text-2xl font-bold text-[#082B65]">Perusahaan Terverifikasi</h2>
-              <p className="text-sm text-[#687386] mt-1">
+              <h2 className="text-2xl font-bold text-[#082B65] dark:text-white">
+                Perusahaan Terverifikasi
+              </h2>
+              <p className="text-sm text-[#687386] dark:text-slate-400 mt-1">
                 Profil instansi dan perusahaan yang telah diverifikasi identitasnya oleh tim kami.
               </p>
             </div>
             <Link
               to="/perusahaan"
-              className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#082B65] hover:text-[#FF8A00] whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#082B65] dark:text-blue-400 hover:text-[#FF8A00] whitespace-nowrap"
             >
               <span>Daftar Perusahaan</span>
               <ArrowRight className="w-4 h-4" />
@@ -297,25 +379,25 @@ export function HomePage() {
         </div>
       </section>
 
-      <section className="bg-white border-b border-[#E5EAF1]">
+      <section className="bg-white dark:bg-[#0B1220] border-b border-[#E5EAF1] dark:border-slate-800 transition-colors">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
             <div className="lg:col-span-5">
-              <h2 className="text-2xl font-bold text-[#082B65]">
+              <h2 className="text-2xl font-bold text-[#082B65] dark:text-white">
                 Cara Menggunakan CariKerjaan.web.id
               </h2>
-              <p className="mt-2 text-sm text-[#687386] leading-relaxed">
+              <p className="mt-2 text-sm text-[#687386] dark:text-slate-400 leading-relaxed">
                 Dirancang agar pencari kerja dan penerbit lowongan dapat terhubung secara cepat, terstruktur, dan aman.
               </p>
             </div>
-            <div className="lg:col-span-7 divide-y divide-[#E5EAF1] border border-[#E5EAF1] rounded-xl bg-white">
+            <div className="lg:col-span-7 divide-y divide-[#E5EAF1] dark:divide-slate-800 border border-[#E5EAF1] dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900">
               <div className="p-5 flex gap-4">
                 <span className="text-sm font-mono font-bold text-[#FF8A00] shrink-0">01.</span>
                 <div>
-                  <h3 className="text-base font-bold text-[#182338]">
+                  <h3 className="text-base font-bold text-[#182338] dark:text-white">
                     Cari Lowongan Sesuai Keahlian & Lokasi
                   </h3>
-                  <p className="text-sm text-[#687386] mt-1 leading-relaxed">
+                  <p className="text-sm text-[#687386] dark:text-slate-400 mt-1 leading-relaxed">
                     Gunakan filter provinsi, kabupaten/kota, pendidikan, jenis pekerjaan, dan sistem kerja tanpa harus login terlebih dahulu.
                   </p>
                 </div>
@@ -323,21 +405,21 @@ export function HomePage() {
               <div className="p-5 flex gap-4">
                 <span className="text-sm font-mono font-bold text-[#FF8A00] shrink-0">02.</span>
                 <div>
-                  <h3 className="text-base font-bold text-[#182338]">
-                    Lengkapi Profil Pencari Kerja
+                  <h3 className="text-base font-bold text-[#182338] dark:text-white">
+                    Daftar & Verifikasi WhatsApp OTP
                   </h3>
-                  <p className="text-sm text-[#687386] mt-1 leading-relaxed">
-                    Daftar dengan Google sebagai Pencari Kerja, lengkapi data diri dan foto formal, serta simpan CV secara privat jika diperlukan.
+                  <p className="text-sm text-[#687386] dark:text-slate-400 mt-1 leading-relaxed">
+                    Daftar dengan Google, verifikasi kode OTP 4 angka ke WhatsApp Anda, lengkapi data diri dan foto formal, serta simpan CV secara privat.
                   </p>
                 </div>
               </div>
               <div className="p-5 flex gap-4">
                 <span className="text-sm font-mono font-bold text-[#FF8A00] shrink-0">03.</span>
                 <div>
-                  <h3 className="text-base font-bold text-[#182338]">
+                  <h3 className="text-base font-bold text-[#182338] dark:text-white">
                     Lamar Langsung ke WhatsApp Perusahaan
                   </h3>
-                  <p className="text-sm text-[#687386] mt-1 leading-relaxed">
+                  <p className="text-sm text-[#687386] dark:text-slate-400 mt-1 leading-relaxed">
                     Tekan Lamar Sekarang pada detail lowongan untuk membuka pesan lamaran terstruktur langsung menuju kontak WhatsApp perusahaan.
                   </p>
                 </div>
@@ -364,28 +446,33 @@ export function HomePage() {
           <div className="flex items-center gap-3 shrink-0">
             <Link
               to="/daftar"
-              className="px-6 py-3 rounded-lg bg-[#FF8A00] text-white text-sm font-semibold hover:bg-[#E67C00] transition-colors whitespace-nowrap"
+              className="inline-flex items-center gap-2.5 px-5 py-3 rounded-lg bg-[#FF8A00] text-white text-sm font-semibold hover:bg-[#E67C00] transition-colors whitespace-nowrap"
             >
-              Pasang Lowongan Sekarang
+              <span className="w-5 h-5 rounded-full bg-white flex items-center justify-center shrink-0">
+                <GoogleLogo className="w-3.5 h-3.5" />
+              </span>
+              <span>Daftar & Pasang Lowongan</span>
             </Link>
           </div>
         </div>
       </section>
 
-      <section className="bg-white border-b border-[#E5EAF1]">
+      <section className="bg-white dark:bg-[#0B1220] border-b border-[#E5EAF1] dark:border-slate-800 transition-colors">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 grid grid-cols-1 lg:grid-cols-12 gap-10">
           <div className="lg:col-span-7">
             <div className="flex items-center justify-between mb-6">
-              <h2 className="text-xl font-bold text-[#082B65]">Artikel Karir Terbaru</h2>
+              <h2 className="text-xl font-bold text-[#082B65] dark:text-white">
+                Artikel Karir Terbaru
+              </h2>
               <Link
                 to="/artikel"
-                className="text-sm font-semibold text-[#082B65] hover:text-[#FF8A00]"
+                className="text-sm font-semibold text-[#082B65] dark:text-blue-400 hover:text-[#FF8A00]"
               >
                 Semua Artikel
               </Link>
             </div>
             {articles.length === 0 ? (
-              <div className="border border-[#E5EAF1] rounded-xl p-6 bg-[#F3F6FA] text-sm text-[#687386]">
+              <div className="border border-[#E5EAF1] dark:border-slate-800 rounded-xl p-6 bg-[#F3F6FA] dark:bg-slate-900 text-sm text-[#687386] dark:text-slate-400">
                 Belum ada artikel yang diterbitkan saat ini.
               </div>
             ) : (
@@ -393,27 +480,29 @@ export function HomePage() {
                 {articles.map((art) => (
                   <article
                     key={art.id}
-                    className="border border-[#E5EAF1] rounded-xl p-4 sm:p-5 flex flex-col sm:flex-row gap-4 bg-white"
+                    className="border border-[#E5EAF1] dark:border-slate-800 rounded-xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-start gap-4 bg-white dark:bg-slate-900"
                   >
                     {art.thumbnailUrl && (
                       <img
                         src={art.thumbnailUrl}
                         alt={art.title}
-                        className="w-full sm:w-36 h-24 object-cover rounded-lg border border-[#E5EAF1] shrink-0"
+                        className="w-full sm:w-44 h-auto object-contain rounded-lg border border-[#E5EAF1] dark:border-slate-800 bg-[#F3F6FA] dark:bg-slate-800 shrink-0"
                         referrerPolicy="no-referrer"
                       />
                     )}
                     <div className="min-w-0">
-                      <p className="text-xs text-[#687386]">
+                      <p className="text-xs text-[#687386] dark:text-slate-400">
                         {art.author} · {formatIndonesianDate(art.publishedAt || art.createdAt)}
                       </p>
                       <Link
                         to={`/artikel/${art.slug}`}
-                        className="block text-base font-bold text-[#182338] hover:text-[#082B65] mt-1"
+                        className="block text-base font-bold text-[#182338] dark:text-white hover:text-[#082B65] dark:hover:text-blue-400 mt-1"
                       >
                         {art.title}
                       </Link>
-                      <p className="text-sm text-[#687386] mt-1 line-clamp-2">{art.summary}</p>
+                      <p className="text-sm text-[#687386] dark:text-slate-400 mt-1 line-clamp-2">
+                        {art.summary}
+                      </p>
                     </div>
                   </article>
                 ))}
@@ -423,25 +512,27 @@ export function HomePage() {
 
           <div className="lg:col-span-5">
             <div className="flex items-center justify-between mb-6">
-              <h2 className="text-xl font-bold text-[#082B65]">Pengumuman Terbaru</h2>
+              <h2 className="text-xl font-bold text-[#082B65] dark:text-white">
+                Pengumuman Terbaru
+              </h2>
               <Link
                 to="/pengumuman"
-                className="text-sm font-semibold text-[#082B65] hover:text-[#FF8A00]"
+                className="text-sm font-semibold text-[#082B65] dark:text-blue-400 hover:text-[#FF8A00]"
               >
                 Semua Pengumuman
               </Link>
             </div>
             {announcements.length === 0 ? (
-              <div className="border border-[#E5EAF1] rounded-xl p-6 bg-[#F3F6FA] text-sm text-[#687386]">
+              <div className="border border-[#E5EAF1] dark:border-slate-800 rounded-xl p-6 bg-[#F3F6FA] dark:bg-slate-900 text-sm text-[#687386] dark:text-slate-400">
                 Belum ada pengumuman resmi terbaru.
               </div>
             ) : (
-              <div className="border border-[#E5EAF1] rounded-xl divide-y divide-[#E5EAF1] bg-white">
+              <div className="border border-[#E5EAF1] dark:border-slate-800 rounded-xl divide-y divide-[#E5EAF1] dark:divide-slate-800 bg-white dark:bg-slate-900">
                 {announcements.map((ann) => (
                   <div key={ann.id} className="p-4">
-                    <div className="flex items-center gap-2 text-xs text-[#687386]">
+                    <div className="flex items-center gap-2 text-xs text-[#687386] dark:text-slate-400">
                       <Megaphone className="w-3.5 h-3.5 text-[#FF8A00]" />
-                      <span className="capitalize font-semibold text-[#082B65]">
+                      <span className="capitalize font-semibold text-[#082B65] dark:text-blue-300">
                         Prioritas {ann.priority}
                       </span>
                       <span aria-hidden="true">·</span>
@@ -449,7 +540,7 @@ export function HomePage() {
                     </div>
                     <Link
                       to={`/pengumuman/${ann.slug}`}
-                      className="block text-sm font-bold text-[#182338] hover:text-[#082B65] mt-1.5"
+                      className="block text-sm font-bold text-[#182338] dark:text-white hover:text-[#082B65] dark:hover:text-blue-400 mt-1.5"
                     >
                       {ann.title}
                     </Link>
@@ -458,19 +549,19 @@ export function HomePage() {
               </div>
             )}
 
-            <div className="mt-6 border border-[#E5EAF1] rounded-xl p-5 bg-[#F3F6FA]">
+            <div className="mt-6 border border-[#E5EAF1] dark:border-slate-800 rounded-xl p-5 bg-[#F3F6FA] dark:bg-slate-900">
               <div className="flex items-start gap-3">
-                <ShieldCheck className="w-5 h-5 text-[#082B65] shrink-0 mt-0.5" />
+                <ShieldCheck className="w-5 h-5 text-[#082B65] dark:text-blue-400 shrink-0 mt-0.5" />
                 <div>
-                  <h3 className="text-sm font-bold text-[#182338]">
+                  <h3 className="text-sm font-bold text-[#182338] dark:text-white">
                     Waspada Penipuan Rekrutmen
                   </h3>
-                  <p className="text-xs text-[#687386] mt-1 leading-relaxed">
+                  <p className="text-xs text-[#687386] dark:text-slate-400 mt-1 leading-relaxed">
                     Jangan pernah membayar biaya administrasi atau transfer uang dalam proses rekrutmen. Laporkan lowongan mencurigakan secara langsung.
                   </p>
                   <Link
                     to="/laporan"
-                    className="inline-block mt-2.5 text-xs font-semibold text-[#082B65] hover:text-[#FF8A00]"
+                    className="inline-block mt-2.5 text-xs font-semibold text-[#082B65] dark:text-blue-400 hover:text-[#FF8A00]"
                   >
                     Buka Halaman Pelaporan
                   </Link>
@@ -480,6 +571,8 @@ export function HomePage() {
           </div>
         </div>
       </section>
+
+      <InlineAdSlot placement="inline_bottom" pageKey="home" />
     </>
   );
 }

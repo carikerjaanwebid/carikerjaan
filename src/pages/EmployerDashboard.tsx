@@ -35,7 +35,7 @@ import type { JobPosting, NotificationItem } from '../types/models';
 import { formatIndonesianDate } from '../utils/format';
 import { ConfirmationDialog } from '../components/common/ConfirmationDialog';
 import { EmptyState } from '../components/common/EmptyState';
-import { LoadingSkeleton } from '../components/common/LoadingSkeleton';
+import { LoadingSkeleton, RealLoadingBar } from '../components/common/LoadingSkeleton';
 import { NotificationCenter } from '../components/common/NotificationCenter';
 import { SeoHead } from '../components/common/SeoHead';
 import { StatusBadge } from '../components/common/StatusBadge';
@@ -262,21 +262,23 @@ export function EmployerDashboard() {
         noindex
       />
 
+      <RealLoadingBar active={dataLoading || busyAction} />
+
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 lg:py-10">
         <div className="flex flex-col lg:flex-row gap-8 items-start">
-          <aside className="w-full lg:w-64 shrink-0 bg-white border border-[#E5EAF1] rounded-xl p-3 space-y-4">
-            <div className="flex items-center gap-3 p-2.5 border-b border-[#E5EAF1]">
+          <aside className="w-full lg:w-64 shrink-0 bg-white dark:bg-slate-900 border border-[#E5EAF1] dark:border-slate-800 rounded-xl p-3 space-y-4">
+            <div className="flex items-center gap-3 p-2.5 border-b border-[#E5EAF1] dark:border-slate-800">
               <img
                 src={employerProfile.logoUrl}
                 alt={employerProfile.companyName}
-                className="w-11 h-11 rounded-lg object-contain bg-[#F3F6FA] border border-[#E5EAF1] p-1"
+                className="w-11 h-11 rounded-lg object-contain bg-[#F3F6FA] dark:bg-white border border-[#E5EAF1] dark:border-slate-700 p-1"
                 referrerPolicy="no-referrer"
               />
               <div className="min-w-0">
-                <p className="text-sm font-bold text-[#182338] truncate">
+                <p className="text-sm font-bold text-[#182338] dark:text-white truncate">
                   {employerProfile.companyName}
                 </p>
-                <p className="text-xs font-mono text-[#082B65] font-semibold">
+                <p className="text-xs font-mono text-[#082B65] dark:text-blue-400 font-semibold">
                   {employerProfile.companyId}
                 </p>
               </div>
@@ -298,8 +300,8 @@ export function EmployerDashboard() {
                     }}
                     className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-sm font-medium transition-colors text-left ${
                       active
-                        ? 'bg-[#082B65] text-white font-semibold'
-                        : 'text-[#182338] hover:bg-[#F3F6FA]'
+                        ? 'bg-[#082B65] dark:bg-blue-700 text-white font-semibold'
+                        : 'text-[#182338] dark:text-slate-200 hover:bg-[#F3F6FA] dark:hover:bg-slate-800'
                     }`}
                   >
                     <span className="flex items-center gap-2.5 truncate">
@@ -309,7 +311,9 @@ export function EmployerDashboard() {
                     {typeof item.badge === 'number' && item.badge > 0 && (
                       <span
                         className={`text-xs font-bold px-2 py-0.5 rounded tabular-nums ${
-                          active ? 'bg-[#FF8A00] text-white' : 'bg-[#F3F6FA] text-[#082B65]'
+                          active
+                            ? 'bg-[#FF8A00] text-white'
+                            : 'bg-[#F3F6FA] dark:bg-slate-800 text-[#082B65] dark:text-blue-300'
                         }`}
                       >
                         {item.badge}
@@ -325,7 +329,7 @@ export function EmployerDashboard() {
                   await logout();
                   navigate('/beranda', { replace: true });
                 }}
-                className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm font-medium text-[#B91C1C] hover:bg-[#FEF2F2] transition-colors text-left"
+                className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm font-medium text-[#B91C1C] dark:text-red-400 hover:bg-[#FEF2F2] dark:hover:bg-red-950/40 transition-colors text-left"
               >
                 <LogOut className="w-4 h-4 shrink-0" />
                 <span>Logout</span>
@@ -336,16 +340,20 @@ export function EmployerDashboard() {
           <main className="flex-1 min-w-0 w-full space-y-6">
             {activeTab === 'ringkasan' && (
               <div className="space-y-6">
-                <div className="border-b border-[#E5EAF1] pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="border-b border-[#E5EAF1] dark:border-slate-800 pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
                     <div className="flex items-center gap-2.5 flex-wrap">
-                      <h1 className="text-2xl font-bold text-[#082B65]">
+                      <h1 className="text-2xl font-bold text-[#082B65] dark:text-white">
                         {employerProfile.companyName}
                       </h1>
                       <StatusBadge status={employerProfile.verificationStatus} />
                     </div>
-                    <p className="text-sm text-[#687386] mt-1">
-                      ID Perusahaan: <span className="font-mono font-semibold text-[#182338]">{employerProfile.companyId}</span> · {employerProfile.city}, {employerProfile.province}
+                    <p className="text-sm text-[#687386] dark:text-slate-400 mt-1">
+                      ID Perusahaan:{' '}
+                      <span className="font-mono font-semibold text-[#182338] dark:text-slate-200">
+                        {employerProfile.companyId}
+                      </span>{' '}
+                      · {employerProfile.city}, {employerProfile.province}
                     </p>
                   </div>
                   <button
@@ -362,42 +370,44 @@ export function EmployerDashboard() {
                 </div>
 
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-                  <div className="border border-[#E5EAF1] rounded-xl bg-white p-4">
-                    <p className="text-xs text-[#687386]">Lowongan Aktif</p>
-                    <p className="text-2xl font-bold text-[#082B65] mt-1 tabular-nums">
+                  <div className="border border-[#E5EAF1] dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900 p-4">
+                    <p className="text-xs text-[#687386] dark:text-slate-400">Lowongan Aktif</p>
+                    <p className="text-2xl font-bold text-[#082B65] dark:text-white mt-1 tabular-nums">
                       {counts.approved}
                     </p>
                   </div>
-                  <div className="border border-[#E5EAF1] rounded-xl bg-white p-4">
-                    <p className="text-xs text-[#687386]">Menunggu Moderasi</p>
+                  <div className="border border-[#E5EAF1] dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900 p-4">
+                    <p className="text-xs text-[#687386] dark:text-slate-400">Menunggu Moderasi</p>
                     <p className="text-2xl font-bold text-[#FF8A00] mt-1 tabular-nums">
                       {counts.pending}
                     </p>
                   </div>
-                  <div className="border border-[#E5EAF1] rounded-xl bg-white p-4">
-                    <p className="text-xs text-[#687386]">Total Dilihat</p>
-                    <p className="text-2xl font-bold text-[#082B65] mt-1 tabular-nums">
+                  <div className="border border-[#E5EAF1] dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900 p-4">
+                    <p className="text-xs text-[#687386] dark:text-slate-400">Total Dilihat</p>
+                    <p className="text-2xl font-bold text-[#082B65] dark:text-white mt-1 tabular-nums">
                       {counts.totalViews}
                     </p>
                   </div>
-                  <div className="border border-[#E5EAF1] rounded-xl bg-white p-4">
-                    <p className="text-xs text-[#687386]">Total Disimpan</p>
-                    <p className="text-2xl font-bold text-[#082B65] mt-1 tabular-nums">
+                  <div className="border border-[#E5EAF1] dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900 p-4">
+                    <p className="text-xs text-[#687386] dark:text-slate-400">Total Disimpan</p>
+                    <p className="text-2xl font-bold text-[#082B65] dark:text-white mt-1 tabular-nums">
                       {counts.totalSaved}
                     </p>
                   </div>
                 </div>
 
-                <div className="border border-[#E5EAF1] rounded-xl bg-[#F3F6FA] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="border border-[#E5EAF1] dark:border-slate-800 rounded-xl bg-[#F3F6FA] dark:bg-slate-900 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div>
-                    <h2 className="text-sm font-bold text-[#082B65]">Halaman Profil Publik Perusahaan</h2>
-                    <p className="text-xs text-[#687386] mt-0.5">
+                    <h2 className="text-sm font-bold text-[#082B65] dark:text-white">
+                      Halaman Profil Publik Perusahaan
+                    </h2>
+                    <p className="text-xs text-[#687386] dark:text-slate-400 mt-0.5">
                       Pelamar dapat melihat profil resmi dan seluruh lowongan aktif perusahaan Anda melalui tautan publik.
                     </p>
                   </div>
                   <Link
                     to={`/perusahaan/${employerProfile.slug}`}
-                    className="px-4 py-2 rounded-lg bg-white border border-[#E5EAF1] text-xs font-semibold text-[#082B65] hover:bg-[#F3F6FA] whitespace-nowrap"
+                    className="px-4 py-2 rounded-lg bg-white dark:bg-slate-800 border border-[#E5EAF1] dark:border-slate-700 text-xs font-semibold text-[#082B65] dark:text-blue-300 hover:bg-[#F3F6FA] dark:hover:bg-slate-700 whitespace-nowrap"
                   >
                     Lihat Halaman Publik
                   </Link>
@@ -406,8 +416,10 @@ export function EmployerDashboard() {
             )}
 
             {activeTab === 'profil' && (
-              <div className="border border-[#E5EAF1] rounded-xl bg-white p-6">
-                <h1 className="text-xl font-bold text-[#082B65] mb-5">Profil Perusahaan</h1>
+              <div className="border border-[#E5EAF1] dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900 p-6">
+                <h1 className="text-xl font-bold text-[#082B65] dark:text-white mb-5">
+                  Profil Perusahaan
+                </h1>
                 <EmployerProfileForm
                   initialProfile={employerProfile}
                   onSave={async (payload) => {
@@ -419,12 +431,16 @@ export function EmployerDashboard() {
             )}
 
             {activeTab === 'id_ckwi' && (
-              <div className="border border-[#E5EAF1] rounded-xl bg-white p-6 space-y-5">
-                <h1 className="text-xl font-bold text-[#082B65]">ID Perusahaan Unik (CKWI)</h1>
-                <div className="border border-[#E5EAF1] rounded-xl bg-[#F3F6FA] p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="border border-[#E5EAF1] dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900 p-6 space-y-5">
+                <h1 className="text-xl font-bold text-[#082B65] dark:text-white">
+                  ID Perusahaan Unik (CKWI)
+                </h1>
+                <div className="border border-[#E5EAF1] dark:border-slate-700 rounded-xl bg-[#F3F6FA] dark:bg-slate-800 p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div>
-                    <p className="text-xs text-[#687386]">ID Resmi Perusahaan Anda</p>
-                    <p className="text-2xl font-mono font-bold text-[#082B65] mt-1">
+                    <p className="text-xs text-[#687386] dark:text-slate-400">
+                      ID Resmi Perusahaan Anda
+                    </p>
+                    <p className="text-2xl font-mono font-bold text-[#082B65] dark:text-blue-300 mt-1">
                       {employerProfile.companyId}
                     </p>
                   </div>
@@ -437,20 +453,22 @@ export function EmployerDashboard() {
                     <span>{copiedId ? 'ID Disalin' : 'Salin ID CKWI'}</span>
                   </button>
                 </div>
-                <p className="text-sm text-[#687386] leading-relaxed">
+                <p className="text-sm text-[#687386] dark:text-slate-300 leading-relaxed">
                   ID CKWI dibuat otomatis secara unik untuk setiap perusahaan yang terdaftar, bersifat permanen, dan digunakan pada setiap lowongan serta sistem pelaporan keamanan untuk menjaga kepercayaan pelamar.
                 </p>
               </div>
             )}
 
             {activeTab === 'verifikasi' && (
-              <div className="border border-[#E5EAF1] rounded-xl bg-white p-6 space-y-5">
+              <div className="border border-[#E5EAF1] dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900 p-6 space-y-5">
                 <div className="flex items-center justify-between flex-wrap gap-3">
-                  <h1 className="text-xl font-bold text-[#082B65]">Status Verifikasi Perusahaan</h1>
+                  <h1 className="text-xl font-bold text-[#082B65] dark:text-white">
+                    Status Verifikasi Perusahaan
+                  </h1>
                   <StatusBadge status={employerProfile.verificationStatus} />
                 </div>
-                <div className="border border-[#E5EAF1] rounded-xl bg-[#F3F6FA] p-5 space-y-2 text-sm">
-                  <p className="font-semibold text-[#182338]">
+                <div className="border border-[#E5EAF1] dark:border-slate-700 rounded-xl bg-[#F3F6FA] dark:bg-slate-800 p-5 space-y-2 text-sm">
+                  <p className="font-semibold text-[#182338] dark:text-white">
                     {employerProfile.verificationStatus === 'verified'
                       ? 'Perusahaan Anda telah terverifikasi resmi oleh administrator CariKerjaan.web.id.'
                       : employerProfile.verificationStatus === 'pending'
@@ -458,20 +476,20 @@ export function EmployerDashboard() {
                         : 'Status verifikasi membutuhkan perhatian lebih lanjut.'}
                   </p>
                   {employerProfile.verificationReason && (
-                    <p className="text-xs text-[#687386]">
+                    <p className="text-xs text-[#687386] dark:text-slate-400">
                       Catatan Administrator: {employerProfile.verificationReason}
                     </p>
                   )}
                 </div>
-                <p className="text-xs text-[#687386] leading-relaxed">
+                <p className="text-xs text-[#687386] dark:text-slate-400 leading-relaxed">
                   Pastikan nama perusahaan, alamat lengkap, nomor telepon kantor, dan deskripsi perusahaan terisi dengan akurat agar proses verifikasi berjalan lancar.
                 </p>
               </div>
             )}
 
             {activeTab === 'tambah' && (
-              <div className="border border-[#E5EAF1] rounded-xl bg-white p-6">
-                <h1 className="text-xl font-bold text-[#082B65] mb-5">
+              <div className="border border-[#E5EAF1] dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900 p-6">
+                <h1 className="text-xl font-bold text-[#082B65] dark:text-white mb-5">
                   {editingJob ? `Edit Lowongan: ${editingJob.title}` : 'Tambah Lowongan Baru'}
                 </h1>
                 <JobForm
@@ -492,7 +510,7 @@ export function EmployerDashboard() {
             {isJobListTab && (
               <div className="space-y-4">
                 <div className="flex items-center justify-between flex-wrap gap-3">
-                  <h1 className="text-xl font-bold text-[#082B65]">
+                  <h1 className="text-xl font-bold text-[#082B65] dark:text-white">
                     {tabHeadingMap[activeTab]}
                   </h1>
                   <button
@@ -524,15 +542,17 @@ export function EmployerDashboard() {
                     {filteredJobs.map((job) => (
                       <div
                         key={job.id}
-                        className="border border-[#E5EAF1] rounded-xl bg-white p-5 space-y-3"
+                        className="border border-[#E5EAF1] dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900 p-5 space-y-3"
                       >
                         <div className="flex items-start justify-between gap-4 flex-wrap">
                           <div>
                             <div className="flex items-center gap-2.5 flex-wrap">
-                              <h2 className="text-base font-bold text-[#182338]">{job.title}</h2>
+                              <h2 className="text-base font-bold text-[#182338] dark:text-white">
+                                {job.title}
+                              </h2>
                               <StatusBadge status={job.status} />
                             </div>
-                            <p className="text-xs text-[#687386] mt-1">
+                            <p className="text-xs text-[#687386] dark:text-slate-400 mt-1">
                               {job.position} · {job.city}, {job.province} · Batas lamaran {formatIndonesianDate(job.deadline)}
                             </p>
                           </div>
@@ -541,7 +561,7 @@ export function EmployerDashboard() {
                             {job.status === 'approved' && (
                               <Link
                                 to={`/lowongan/${job.slug}`}
-                                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[#E5EAF1] text-xs font-medium text-[#082B65] hover:bg-[#F3F6FA]"
+                                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[#E5EAF1] dark:border-slate-700 text-xs font-medium text-[#082B65] dark:text-blue-400 hover:bg-[#F3F6FA] dark:hover:bg-slate-800"
                               >
                                 <Eye className="w-3.5 h-3.5" />
                                 Lihat
@@ -553,7 +573,7 @@ export function EmployerDashboard() {
                                 setEditingJob(job);
                                 setActiveTab('tambah');
                               }}
-                              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[#E5EAF1] text-xs font-medium text-[#182338] hover:bg-[#F3F6FA]"
+                              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[#E5EAF1] dark:border-slate-700 text-xs font-medium text-[#182338] dark:text-slate-200 hover:bg-[#F3F6FA] dark:hover:bg-slate-800"
                             >
                               <Edit3 className="w-3.5 h-3.5" />
                               Edit
@@ -563,7 +583,7 @@ export function EmployerDashboard() {
                                 type="button"
                                 disabled={busyAction}
                                 onClick={() => handleCloseJob(job)}
-                                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[#E5EAF1] text-xs font-medium text-[#687386] hover:bg-[#F3F6FA]"
+                                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[#E5EAF1] dark:border-slate-700 text-xs font-medium text-[#687386] dark:text-slate-400 hover:bg-[#F3F6FA] dark:hover:bg-slate-800"
                               >
                                 <Lock className="w-3.5 h-3.5" />
                                 Tutup
@@ -572,7 +592,7 @@ export function EmployerDashboard() {
                             <button
                               type="button"
                               onClick={() => setDeleteTargetJob(job)}
-                              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[#FECACA] text-xs font-medium text-[#B91C1C] hover:bg-[#FEF2F2]"
+                              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[#FECACA] dark:border-red-900 text-xs font-medium text-[#B91C1C] dark:text-red-400 hover:bg-[#FEF2F2] dark:hover:bg-red-950/40"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                               Hapus
@@ -581,15 +601,17 @@ export function EmployerDashboard() {
                         </div>
 
                         {job.rejectionReason && job.status === 'rejected' && (
-                          <div className="bg-[#FEF2F2] border border-[#FECACA] rounded-lg px-3.5 py-2.5 text-xs text-[#B91C1C]">
+                          <div className="bg-[#FEF2F2] dark:bg-red-950/40 border border-[#FECACA] dark:border-red-900 rounded-lg px-3.5 py-2.5 text-xs text-[#B91C1C] dark:text-red-300">
                             Alasan Penolakan: {job.rejectionReason}
                           </div>
                         )}
 
-                        <div className="flex items-center gap-5 text-xs text-[#687386] tabular-nums pt-2 border-t border-[#E5EAF1]">
+                        <div className="flex items-center gap-5 text-xs text-[#687386] dark:text-slate-400 tabular-nums pt-2 border-t border-[#E5EAF1] dark:border-slate-800">
                           <span>Dilihat: {job.viewsCount || 0}</span>
                           <span>Disimpan: {job.savedCount || 0}</span>
-                          <span>{job.jobType} ({job.workSystem})</span>
+                          <span>
+                            {job.jobType} ({job.workSystem})
+                          </span>
                         </div>
                       </div>
                     ))}
@@ -600,32 +622,40 @@ export function EmployerDashboard() {
 
             {activeTab === 'statistik' && (
               <div className="space-y-5">
-                <h1 className="text-xl font-bold text-[#082B65]">Statistik Performa Lowongan</h1>
+                <h1 className="text-xl font-bold text-[#082B65] dark:text-white">
+                  Statistik Performa Lowongan
+                </h1>
                 {jobs.length === 0 ? (
                   <EmptyState
                     title="Belum Ada Data Statistik"
                     description="Statistik penayangan dan simpanan akan muncul setelah Anda memasang lowongan."
                   />
                 ) : (
-                  <div className="border border-[#E5EAF1] rounded-xl bg-white overflow-x-auto">
+                  <div className="border border-[#E5EAF1] dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900 overflow-x-auto">
                     <table className="w-full text-left border-collapse">
                       <thead>
-                        <tr className="border-b border-[#E5EAF1] bg-[#F3F6FA] text-xs font-semibold text-[#687386]">
+                        <tr className="border-b border-[#E5EAF1] dark:border-slate-800 bg-[#F3F6FA] dark:bg-slate-800/70 text-xs font-semibold text-[#687386] dark:text-slate-300">
                           <th className="px-4 py-3">Judul Lowongan</th>
                           <th className="px-4 py-3">Status</th>
                           <th className="px-4 py-3 text-right">Dilihat</th>
                           <th className="px-4 py-3 text-right">Disimpan</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-[#E5EAF1] text-sm">
+                      <tbody className="divide-y divide-[#E5EAF1] dark:divide-slate-800 text-sm">
                         {jobs.map((job) => (
                           <tr key={job.id}>
-                            <td className="px-4 py-3 font-medium text-[#182338]">{job.title}</td>
+                            <td className="px-4 py-3 font-medium text-[#182338] dark:text-white">
+                              {job.title}
+                            </td>
                             <td className="px-4 py-3">
                               <StatusBadge status={job.status} />
                             </td>
-                            <td className="px-4 py-3 text-right tabular-nums">{job.viewsCount || 0}</td>
-                            <td className="px-4 py-3 text-right tabular-nums">{job.savedCount || 0}</td>
+                            <td className="px-4 py-3 text-right tabular-nums text-[#182338] dark:text-slate-200">
+                              {job.viewsCount || 0}
+                            </td>
+                            <td className="px-4 py-3 text-right tabular-nums text-[#182338] dark:text-slate-200">
+                              {job.savedCount || 0}
+                            </td>
                           </tr>
                         ))}
                       </tbody>
@@ -637,36 +667,46 @@ export function EmployerDashboard() {
 
             {activeTab === 'notifikasi' && (
               <div className="space-y-4">
-                <h1 className="text-xl font-bold text-[#082B65]">Notifikasi Perusahaan</h1>
+                <h1 className="text-xl font-bold text-[#082B65] dark:text-white">Notifikasi Perusahaan</h1>
                 <NotificationCenter notifications={notifications} onMarkRead={handleMarkRead} />
               </div>
             )}
 
             {activeTab === 'pengaturan' && (
-              <div className="border border-[#E5EAF1] rounded-xl bg-white p-6 space-y-6">
+              <div className="border border-[#E5EAF1] dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900 p-6 space-y-6">
                 <div>
-                  <h1 className="text-xl font-bold text-[#082B65]">Pengaturan Akun Perusahaan</h1>
-                  <p className="text-sm text-[#687386] mt-1">
+                  <h1 className="text-xl font-bold text-[#082B65] dark:text-white">
+                    Pengaturan Akun Perusahaan
+                  </h1>
+                  <p className="text-sm text-[#687386] dark:text-slate-400 mt-1">
                     Informasi otentikasi dan penghapusan akun Penerbit Lowongan.
                   </p>
                 </div>
 
-                <div className="border border-[#E5EAF1] rounded-xl bg-[#F3F6FA] p-4 grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+                <div className="border border-[#E5EAF1] dark:border-slate-700 rounded-xl bg-[#F3F6FA] dark:bg-slate-800 p-4 grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
                   <div>
-                    <span className="text-xs text-[#687386] block">Email Google Terdaftar</span>
-                    <span className="font-medium text-[#182338]">{userAccount?.email}</span>
+                    <span className="text-xs text-[#687386] dark:text-slate-400 block">
+                      Email Google Terdaftar
+                    </span>
+                    <span className="font-medium text-[#182338] dark:text-white">
+                      {userAccount?.email}
+                    </span>
                   </div>
                   <div>
-                    <span className="text-xs text-[#687386] block">ID Perusahaan</span>
-                    <span className="font-mono font-bold text-[#082B65]">
+                    <span className="text-xs text-[#687386] dark:text-slate-400 block">
+                      ID Perusahaan
+                    </span>
+                    <span className="font-mono font-bold text-[#082B65] dark:text-blue-300">
                       {employerProfile.companyId}
                     </span>
                   </div>
                 </div>
 
-                <div className="border border-[#FECACA] bg-[#FEF2F2] rounded-xl p-5 space-y-3">
-                  <h2 className="text-base font-bold text-[#B91C1C]">Hapus Akun Perusahaan</h2>
-                  <p className="text-xs text-[#182338] leading-relaxed">
+                <div className="border border-[#FECACA] dark:border-red-900 bg-[#FEF2F2] dark:bg-red-950/40 rounded-xl p-5 space-y-3">
+                  <h2 className="text-base font-bold text-[#B91C1C] dark:text-red-300">
+                    Hapus Akun Perusahaan
+                  </h2>
+                  <p className="text-xs text-[#182338] dark:text-slate-200 leading-relaxed">
                     Menghapus akun akan menghapus profil perusahaan Anda dari CariKerjaan.web.id. Pastikan seluruh lowongan aktif sudah ditutup terlebih dahulu.
                   </p>
                   <button

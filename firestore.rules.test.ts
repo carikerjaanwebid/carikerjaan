@@ -53,6 +53,9 @@ test('firestore.rules checks all required collections from blueprint', () => {
     'articles',
     'announcements',
     'categories',
+    'newsCategories',
+    'news',
+    'ads',
     'adminLogs',
     'siteSettings'
   ];
@@ -60,3 +63,4 @@ test('firestore.rules checks all required collections from blueprint', () => {
     assert.ok(rulesContent.includes(`match /${col}/`), `Missing collection rule for ${col}`);
   }
 });
+

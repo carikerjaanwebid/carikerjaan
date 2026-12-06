@@ -11,9 +11,60 @@ export interface CloudinaryUploadResult {
   format: string;
 }
 
+export type CloudinaryImageFolder =
+  | 'profiles'
+  | 'logos'
+  | 'articles'
+  | 'announcements'
+  | 'reports'
+  | 'news'
+  | 'ads';
+
+function uploadFormDataWithProgress(
+  endpoint: string,
+  formData: FormData,
+  fallbackError: string,
+  onProgress?: (percent: number) => void
+): Promise<Record<string, unknown>> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', endpoint, true);
+
+    xhr.upload.onprogress = (event) => {
+      if (event.lengthComputable && onProgress) {
+        const pct = Math.min(99, Math.max(1, Math.round((event.loaded / event.total) * 100)));
+        onProgress(pct);
+      }
+    };
+
+    xhr.onload = () => {
+      let parsed: Record<string, unknown> = {};
+      try {
+        parsed = JSON.parse(xhr.responseText || '{}') as Record<string, unknown>;
+      } catch {
+        parsed = {};
+      }
+      if (xhr.status >= 200 && xhr.status < 300) {
+        onProgress?.(100);
+        resolve(parsed);
+      } else {
+        const errObj = parsed.error as { message?: string } | undefined;
+        reject(new Error(errObj?.message || fallbackError));
+      }
+    };
+
+    xhr.onerror = () => {
+      reject(new Error(fallbackError));
+    };
+
+    xhr.send(formData);
+  });
+}
+
 export async function uploadPublicImageToCloudinary(
   fileOrBlob: File | Blob,
-  subFolder: 'profiles' | 'logos' | 'articles' | 'announcements' | 'reports'
+  subFolder: CloudinaryImageFolder,
+  onProgress?: (percent: number) => void
 ): Promise<CloudinaryUploadResult> {
   if (fileOrBlob instanceof File) {
     const validationError = validatePublicImageFile(fileOrBlob);
@@ -30,29 +81,24 @@ export async function uploadPublicImageToCloudinary(
   formData.append('tags', subFolder);
 
   const endpoint = `https://api.cloudinary.com/v1_1/${CLOUDINARY_CONFIG.cloudName}/image/upload`;
-  const response = await fetch(endpoint, {
-    method: 'POST',
-    body: formData,
-  });
+  const data = await uploadFormDataWithProgress(
+    endpoint,
+    formData,
+    'Gagal mengunggah gambar ke Cloudinary.',
+    onProgress
+  );
 
-  if (!response.ok) {
-    const errorPayload = await response.json().catch(() => ({}));
-    throw new Error(
-      errorPayload?.error?.message || 'Gagal mengunggah gambar ke Cloudinary.'
-    );
-  }
-
-  const data = await response.json();
   return {
-    secureUrl: data.secure_url,
-    publicId: data.public_id,
-    resourceType: data.resource_type || 'image',
-    format: data.format || 'jpg',
+    secureUrl: String(data.secure_url || ''),
+    publicId: String(data.public_id || ''),
+    resourceType: String(data.resource_type || 'image'),
+    format: String(data.format || 'jpg'),
   };
 }
 
 export async function uploadCvToCloudinary(
-  file: File
+  file: File,
+  onProgress?: (percent: number) => void
 ): Promise<{
   cvUrl: string;
   cvPublicId: string;
@@ -71,26 +117,25 @@ export async function uploadCvToCloudinary(
   formData.append('upload_preset', CLOUDINARY_CONFIG.uploadPreset);
   formData.append('tags', 'cv');
 
-  const uploadResponse = await fetch(
-    `https://api.cloudinary.com/v1_1/${CLOUDINARY_CONFIG.cloudName}/${resourceType}/upload`,
-    {
-      method: 'POST',
-      body: formData,
-    }
+  const endpoint = `https://api.cloudinary.com/v1_1/${CLOUDINARY_CONFIG.cloudName}/${resourceType}/upload`;
+  const uploadData = await uploadFormDataWithProgress(
+    endpoint,
+    formData,
+    'Gagal mengunggah dokumen CV ke Cloudinary.',
+    onProgress
   );
 
-  const uploadData = await uploadResponse.json().catch(() => ({}));
-  if (!uploadResponse.ok || !uploadData.secure_url) {
-    throw new Error(
-      uploadData?.error?.message || 'Gagal mengunggah dokumen CV ke Cloudinary.'
-    );
+  if (!uploadData.secure_url) {
+    throw new Error('Gagal mengunggah dokumen CV ke Cloudinary.');
   }
 
   return {
-    cvUrl: uploadData.secure_url,
-    cvPublicId: uploadData.public_id,
+    cvUrl: String(uploadData.secure_url),
+    cvPublicId: String(uploadData.public_id || ''),
     cvFileName: file.name,
-    cvResourceType: uploadData.resource_type || resourceType,
-    cvFormat: uploadData.format || (file.type === 'application/pdf' ? 'pdf' : 'jpg'),
+    cvResourceType: String(uploadData.resource_type || resourceType),
+    cvFormat: String(
+      uploadData.format || (file.type === 'application/pdf' ? 'pdf' : 'jpg')
+    ),
   };
 }

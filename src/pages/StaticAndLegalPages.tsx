@@ -1,7 +1,6 @@
 import { Link } from 'react-router-dom';
 import {
   ArrowRight,
-  Building2,
   CheckCircle2,
   Mail,
   MapPin,
@@ -13,6 +12,7 @@ import {
 import { SITE_CONFIG } from '../config/site';
 import { buildContactAdminWhatsappUrl } from '../utils/format';
 import { Breadcrumb } from '../components/common/Breadcrumb';
+import { GoogleLogo } from '../components/common/GoogleLogo';
 import { SeoHead } from '../components/common/SeoHead';
 
 export function AboutPage() {
@@ -24,13 +24,13 @@ export function AboutPage() {
         canonicalPath="/tentang-kami"
       />
 
-      <section className="bg-[#F3F6FA] border-b border-[#E5EAF1] py-10">
+      <section className="bg-[#F3F6FA] dark:bg-slate-900 border-b border-[#E5EAF1] dark:border-slate-800 py-10">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
           <Breadcrumb items={[{ label: 'Beranda', to: '/beranda' }, { label: 'Tentang Kami' }]} />
-          <h1 className="text-3xl sm:text-4xl font-bold text-[#082B65]">
+          <h1 className="text-3xl sm:text-4xl font-bold text-[#082B65] dark:text-white">
             Tentang CariKerjaan.web.id
           </h1>
-          <p className="text-base text-[#687386] mt-2 max-w-2xl leading-relaxed">
+          <p className="text-base text-[#687386] dark:text-slate-300 mt-2 max-w-2xl leading-relaxed">
             {SITE_CONFIG.slogan} Platform rekrutmen digital yang transparan, tertib moderasi, dan mudah diakses di seluruh Indonesia.
           </p>
         </div>
@@ -39,38 +39,44 @@ export function AboutPage() {
       <section className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-12">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-start">
           <div className="space-y-4">
-            <h2 className="text-xl font-bold text-[#082B65]">Visi & Latar Belakang Platform</h2>
-            <p className="text-sm text-[#182338] leading-relaxed">
+            <h2 className="text-xl font-bold text-[#082B65] dark:text-white">
+              Visi & Latar Belakang Platform
+            </h2>
+            <p className="text-sm text-[#182338] dark:text-slate-200 leading-relaxed">
               CariKerjaan.web.id didirikan dan dikembangkan oleh <strong>{SITE_CONFIG.creator}</strong> yang berbasis di <strong>{SITE_CONFIG.location}</strong>. Platform ini hadir untuk menjawab kebutuhan masyarakat Indonesia akan portal informasi lowongan kerja yang bersih dari iklan penipuan, jelas identitas perusahaannya, serta mudah menghubungkan pelamar langsung kepada pihak rekrutmen resmi.
             </p>
-            <p className="text-sm text-[#687386] leading-relaxed">
-              Setiap perusahaan yang bergabung memperoleh ID perusahaan unik berformat <span className="font-mono font-semibold text-[#082B65]">CKWI-XXXXXXXX</span> yang memudahkan pelacakan akuntabilitas, verifikasi profil instansi, dan perlindungan pelamar dari praktik rekrutmen ilegal.
+            <p className="text-sm text-[#687386] dark:text-slate-400 leading-relaxed">
+              Setiap perusahaan yang bergabung memperoleh ID perusahaan unik berformat <span className="font-mono font-semibold text-[#082B65] dark:text-blue-400">CKWI-XXXXXXXX</span> yang memudahkan pelacakan akuntabilitas, verifikasi profil instansi, dan perlindungan pelamar dari praktik rekrutmen ilegal.
             </p>
           </div>
 
-          <div className="border border-[#E5EAF1] rounded-xl bg-[#F3F6FA] p-6 space-y-4">
-            <h3 className="text-base font-bold text-[#082B65]">Standar Keamanan & Moderasi</h3>
-            <ul className="space-y-3 text-sm text-[#182338]">
+          <div className="border border-[#E5EAF1] dark:border-slate-800 rounded-xl bg-[#F3F6FA] dark:bg-slate-900 p-6 space-y-4">
+            <h3 className="text-base font-bold text-[#082B65] dark:text-white">
+              Standar Keamanan & Moderasi
+            </h3>
+            <ul className="space-y-3 text-sm text-[#182338] dark:text-slate-200">
               <li className="flex items-start gap-2.5">
                 <ShieldCheck className="w-4 h-4 text-[#FF8A00] shrink-0 mt-0.5" />
                 <span>Setiap lowongan melewati peninjauan administrator sebelum tayang ke publik.</span>
               </li>
               <li className="flex items-start gap-2.5">
-                <CheckCircle2 className="w-4 h-4 text-[#082B65] shrink-0 mt-0.5" />
+                <CheckCircle2 className="w-4 h-4 text-[#082B65] dark:text-blue-400 shrink-0 mt-0.5" />
                 <span>Data pribadi pelamar dan berkas CV tersimpan terpisah dan tidak dibuka untuk publik.</span>
               </li>
               <li className="flex items-start gap-2.5">
-                <UserCheck className="w-4 h-4 text-[#082B65] shrink-0 mt-0.5" />
+                <UserCheck className="w-4 h-4 text-[#082B65] dark:text-blue-400 shrink-0 mt-0.5" />
                 <span>Pemisahan peran akun antara Pencari Kerja dan Penerbit Lowongan secara permanen.</span>
               </li>
             </ul>
           </div>
         </div>
 
-        <div className="border-t border-[#E5EAF1] pt-10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div className="border-t border-[#E5EAF1] dark:border-slate-800 pt-10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div>
-            <h3 className="text-lg font-bold text-[#082B65]">Mulai Langkah Karir atau Rekrutmen Anda</h3>
-            <p className="text-sm text-[#687386] mt-1">
+            <h3 className="text-lg font-bold text-[#082B65] dark:text-white">
+              Mulai Langkah Karir atau Rekrutmen Anda
+            </h3>
+            <p className="text-sm text-[#687386] dark:text-slate-400 mt-1">
               Jelajahi lowongan aktif atau daftarkan profil perusahaan Anda secara resmi.
             </p>
           </div>
@@ -86,7 +92,9 @@ export function AboutPage() {
               to="/daftar"
               className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#FF8A00] text-white text-sm font-semibold hover:bg-[#E67C00] transition-colors"
             >
-              <Building2 className="w-4 h-4" />
+              <span className="w-5 h-5 rounded-full bg-white flex items-center justify-center shrink-0">
+                <GoogleLogo className="w-3.5 h-3.5" />
+              </span>
               Daftar Sekarang
             </Link>
           </div>
@@ -105,11 +113,11 @@ export function ContactPage() {
         canonicalPath="/kontak"
       />
 
-      <section className="bg-[#F3F6FA] border-b border-[#E5EAF1] py-10">
+      <section className="bg-[#F3F6FA] dark:bg-slate-900 border-b border-[#E5EAF1] dark:border-slate-800 py-10">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
           <Breadcrumb items={[{ label: 'Beranda', to: '/beranda' }, { label: 'Kontak' }]} />
-          <h1 className="text-3xl font-bold text-[#082B65]">Hubungi Kami</h1>
-          <p className="text-sm text-[#687386] mt-2 max-w-2xl">
+          <h1 className="text-3xl font-bold text-[#082B65] dark:text-white">Hubungi Kami</h1>
+          <p className="text-sm text-[#687386] dark:text-slate-300 mt-2 max-w-2xl">
             Tim layanan CariKerjaan.web.id siap membantu pertanyaan mengenai akun, verifikasi perusahaan, moderasi lowongan, maupun pelaporan pelanggaran.
           </p>
         </div>
@@ -117,12 +125,12 @@ export function ContactPage() {
 
       <section className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <div className="border border-[#E5EAF1] rounded-xl bg-white p-6 space-y-3">
-            <div className="w-10 h-10 rounded-lg bg-[#F3F6FA] text-[#082B65] flex items-center justify-center">
+          <div className="border border-[#E5EAF1] dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900 p-6 space-y-3">
+            <div className="w-10 h-10 rounded-lg bg-[#F3F6FA] dark:bg-slate-800 text-[#082B65] dark:text-blue-400 flex items-center justify-center">
               <MessageCircle className="w-5 h-5" />
             </div>
-            <h2 className="text-base font-bold text-[#182338]">WhatsApp Resmi Admin</h2>
-            <p className="text-sm text-[#687386] tabular-nums">{SITE_CONFIG.whatsappLocal}</p>
+            <h2 className="text-base font-bold text-[#182338] dark:text-white">WhatsApp Resmi Admin</h2>
+            <p className="text-sm text-[#687386] dark:text-slate-400 tabular-nums">{SITE_CONFIG.whatsappLocal}</p>
             <a
               href={buildContactAdminWhatsappUrl()}
               target="_blank"
@@ -134,28 +142,28 @@ export function ContactPage() {
             </a>
           </div>
 
-          <div className="border border-[#E5EAF1] rounded-xl bg-white p-6 space-y-3">
-            <div className="w-10 h-10 rounded-lg bg-[#F3F6FA] text-[#082B65] flex items-center justify-center">
+          <div className="border border-[#E5EAF1] dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900 p-6 space-y-3">
+            <div className="w-10 h-10 rounded-lg bg-[#F3F6FA] dark:bg-slate-800 text-[#082B65] dark:text-blue-400 flex items-center justify-center">
               <Mail className="w-5 h-5" />
             </div>
-            <h2 className="text-base font-bold text-[#182338]">Email Resmi</h2>
-            <p className="text-sm text-[#687386] break-all">{SITE_CONFIG.email}</p>
+            <h2 className="text-base font-bold text-[#182338] dark:text-white">Email Resmi</h2>
+            <p className="text-sm text-[#687386] dark:text-slate-400 break-all">{SITE_CONFIG.email}</p>
             <a
               href={`mailto:${SITE_CONFIG.email}`}
-              className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#082B65] hover:underline"
+              className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#082B65] dark:text-blue-400 hover:underline"
             >
               <span>Kirim Email</span>
               <ArrowRight className="w-4 h-4" />
             </a>
           </div>
 
-          <div className="border border-[#E5EAF1] rounded-xl bg-white p-6 space-y-3">
-            <div className="w-10 h-10 rounded-lg bg-[#F3F6FA] text-[#082B65] flex items-center justify-center">
+          <div className="border border-[#E5EAF1] dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900 p-6 space-y-3">
+            <div className="w-10 h-10 rounded-lg bg-[#F3F6FA] dark:bg-slate-800 text-[#082B65] dark:text-blue-400 flex items-center justify-center">
               <MapPin className="w-5 h-5" />
             </div>
-            <h2 className="text-base font-bold text-[#182338]">Lokasi Operasional</h2>
-            <p className="text-sm text-[#687386]">{SITE_CONFIG.location}</p>
-            <p className="text-xs text-[#687386]">Pengelola: {SITE_CONFIG.creator}</p>
+            <h2 className="text-base font-bold text-[#182338] dark:text-white">Lokasi Operasional</h2>
+            <p className="text-sm text-[#687386] dark:text-slate-400">{SITE_CONFIG.location}</p>
+            <p className="text-xs text-[#687386] dark:text-slate-400">Pengelola: {SITE_CONFIG.creator}</p>
           </div>
         </div>
       </section>
@@ -171,11 +179,13 @@ export function PrivacyPolicyPage() {
         description="Kebijakan privasi pengelolaan data pencari kerja, perusahaan penerbit lowongan, dan keamanan berkas CV di CariKerjaan.web.id."
         canonicalPath="/privacy-policy"
       />
-      <section className="bg-[#F3F6FA] border-b border-[#E5EAF1] py-8">
+      <section className="bg-[#F3F6FA] dark:bg-slate-900 border-b border-[#E5EAF1] dark:border-slate-800 py-8">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
           <Breadcrumb items={[{ label: 'Beranda', to: '/beranda' }, { label: 'Kebijakan Privasi' }]} />
-          <h1 className="text-3xl font-bold text-[#082B65]">Kebijakan Privasi</h1>
-          <p className="text-sm text-[#687386] mt-1">Berlaku untuk seluruh pengguna CariKerjaan.web.id</p>
+          <h1 className="text-3xl font-bold text-[#082B65] dark:text-white">Kebijakan Privasi</h1>
+          <p className="text-sm text-[#687386] dark:text-slate-400 mt-1">
+            Berlaku untuk seluruh pengguna CariKerjaan.web.id
+          </p>
         </div>
       </section>
       <article className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10 prose-editorial">
@@ -208,11 +218,13 @@ export function TermsPage() {
         description="Syarat dan ketentuan penggunaan platform pencarian kerja dan penerbitan lowongan CariKerjaan.web.id."
         canonicalPath="/terms-and-conditions"
       />
-      <section className="bg-[#F3F6FA] border-b border-[#E5EAF1] py-8">
+      <section className="bg-[#F3F6FA] dark:bg-slate-900 border-b border-[#E5EAF1] dark:border-slate-800 py-8">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
           <Breadcrumb items={[{ label: 'Beranda', to: '/beranda' }, { label: 'Syarat & Ketentuan' }]} />
-          <h1 className="text-3xl font-bold text-[#082B65]">Syarat & Ketentuan</h1>
-          <p className="text-sm text-[#687386] mt-1">Aturan penggunaan layanan CariKerjaan.web.id</p>
+          <h1 className="text-3xl font-bold text-[#082B65] dark:text-white">Syarat & Ketentuan</h1>
+          <p className="text-sm text-[#687386] dark:text-slate-400 mt-1">
+            Aturan penggunaan layanan CariKerjaan.web.id
+          </p>
         </div>
       </section>
       <article className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10 prose-editorial">
@@ -243,11 +255,13 @@ export function DisclaimerPage() {
         description="Penyangkalan tanggung jawab dan panduan kehati-hatian melamar kerja di CariKerjaan.web.id."
         canonicalPath="/disclaimer"
       />
-      <section className="bg-[#F3F6FA] border-b border-[#E5EAF1] py-8">
+      <section className="bg-[#F3F6FA] dark:bg-slate-900 border-b border-[#E5EAF1] dark:border-slate-800 py-8">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
           <Breadcrumb items={[{ label: 'Beranda', to: '/beranda' }, { label: 'Disclaimer' }]} />
-          <h1 className="text-3xl font-bold text-[#082B65]">Disclaimer</h1>
-          <p className="text-sm text-[#687386] mt-1">Informasi batas tanggung jawab platform</p>
+          <h1 className="text-3xl font-bold text-[#082B65] dark:text-white">Disclaimer</h1>
+          <p className="text-sm text-[#687386] dark:text-slate-400 mt-1">
+            Informasi batas tanggung jawab platform
+          </p>
         </div>
       </section>
       <article className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10 prose-editorial">
@@ -272,11 +286,13 @@ export function ReportingPolicyPage() {
         description="Prosedur resmi melaporkan lowongan palsu, indikasi penipuan, atau penyalahgunaan data menggunakan ID CKWI di CariKerjaan.web.id."
         canonicalPath="/kebijakan-pelaporan"
       />
-      <section className="bg-[#F3F6FA] border-b border-[#E5EAF1] py-8">
+      <section className="bg-[#F3F6FA] dark:bg-slate-900 border-b border-[#E5EAF1] dark:border-slate-800 py-8">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
           <Breadcrumb items={[{ label: 'Beranda', to: '/beranda' }, { label: 'Kebijakan Pelaporan' }]} />
-          <h1 className="text-3xl font-bold text-[#082B65]">Kebijakan Pelaporan</h1>
-          <p className="text-sm text-[#687386] mt-1">Mekanisme penanganan aduan pelanggaran dan penipuan</p>
+          <h1 className="text-3xl font-bold text-[#082B65] dark:text-white">Kebijakan Pelaporan</h1>
+          <p className="text-sm text-[#687386] dark:text-slate-400 mt-1">
+            Mekanisme penanganan aduan pelanggaran dan penipuan
+          </p>
         </div>
       </section>
       <article className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10 prose-editorial">
@@ -311,8 +327,8 @@ export function NotFoundPage() {
       />
       <section className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-20 text-center space-y-5">
         <p className="text-sm font-mono font-bold text-[#FF8A00]">404</p>
-        <h1 className="text-3xl font-bold text-[#082B65]">Halaman Tidak Ditemukan</h1>
-        <p className="text-sm text-[#687386] max-w-md mx-auto leading-relaxed">
+        <h1 className="text-3xl font-bold text-[#082B65] dark:text-white">Halaman Tidak Ditemukan</h1>
+        <p className="text-sm text-[#687386] dark:text-slate-400 max-w-md mx-auto leading-relaxed">
           Maaf, tautan yang Anda tuju tidak tersedia atau lowongan tersebut telah ditutup. Silakan kembali ke beranda atau telusuri lowongan aktif.
         </p>
         <div className="flex items-center justify-center gap-3 pt-2">
@@ -324,7 +340,7 @@ export function NotFoundPage() {
           </Link>
           <Link
             to="/lowongan"
-            className="px-5 py-2.5 rounded-lg border border-[#E5EAF1] text-[#182338] text-sm font-semibold hover:bg-[#F3F6FA] transition-colors"
+            className="px-5 py-2.5 rounded-lg border border-[#E5EAF1] dark:border-slate-700 text-[#182338] dark:text-white text-sm font-semibold hover:bg-[#F3F6FA] dark:hover:bg-slate-800 transition-colors"
           >
             Cari Lowongan
           </Link>

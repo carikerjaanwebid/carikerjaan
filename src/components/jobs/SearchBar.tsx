@@ -24,12 +24,12 @@ export function SearchBar({
   return (
     <form
       onSubmit={handleSubmit}
-      className="bg-white border border-[#E5EAF1] rounded-xl p-2 sm:p-2.5 flex flex-col md:flex-row items-stretch md:items-center gap-2 shadow-xs"
+      className="bg-white dark:bg-slate-900 border border-[#E5EAF1] dark:border-slate-700 rounded-xl p-2 sm:p-2.5 flex flex-col md:flex-row items-stretch md:items-center gap-2 shadow-xs"
       role="search"
       aria-label="Pencarian lowongan pekerjaan"
     >
       <div className="flex-1 flex items-center gap-2.5 px-3 py-2">
-        <Search className="w-5 h-5 text-[#687386] shrink-0" aria-hidden="true" />
+        <Search className="w-5 h-5 text-[#687386] dark:text-slate-400 shrink-0" aria-hidden="true" />
         <label htmlFor="hero-search-query" className="sr-only">
           Kata kunci posisi atau perusahaan
         </label>
@@ -39,14 +39,14 @@ export function SearchBar({
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Cari posisi, lowongan, atau perusahaan"
-          className="w-full text-sm text-[#182338] placeholder:text-[#687386] focus:outline-none bg-transparent"
+          className="w-full text-sm text-[#182338] dark:text-white placeholder:text-[#687386] dark:placeholder:text-slate-400 focus:outline-none bg-transparent"
         />
       </div>
 
-      <div className="hidden md:block w-px h-7 bg-[#E5EAF1]" aria-hidden="true" />
+      <div className="hidden md:block w-px h-7 bg-[#E5EAF1] dark:bg-slate-700" aria-hidden="true" />
 
-      <div className="md:w-56 flex items-center gap-2.5 px-3 py-2 border-t md:border-t-0 border-[#E5EAF1]">
-        <MapPin className="w-5 h-5 text-[#687386] shrink-0" aria-hidden="true" />
+      <div className="md:w-56 flex items-center gap-2.5 px-3 py-2 border-t md:border-t-0 border-[#E5EAF1] dark:border-slate-700">
+        <MapPin className="w-5 h-5 text-[#687386] dark:text-slate-400 shrink-0" aria-hidden="true" />
         <label htmlFor="hero-search-province" className="sr-only">
           Filter Provinsi
         </label>
@@ -54,7 +54,7 @@ export function SearchBar({
           id="hero-search-province"
           value={province}
           onChange={(e) => setProvince(e.target.value)}
-          className="w-full text-sm text-[#182338] focus:outline-none bg-transparent"
+          className="w-full text-sm text-[#182338] dark:text-white focus:outline-none bg-transparent dark:bg-slate-900"
         >
           <option value="">Semua Provinsi</option>
           {INDONESIAN_PROVINCES.map((prov) => (

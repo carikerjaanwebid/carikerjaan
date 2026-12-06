@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -24,7 +25,45 @@ interface RateBucket {
   resetAt: number;
 }
 
+interface PendingOtpEntry {
+  hash: string;
+  phone: string;
+  uid: string;
+  expiresAt: number;
+  resendAvailableAt: number;
+  attempts: number;
+}
+
 const rateBuckets = new Map<string, RateBucket>();
+const pendingOtps = new Map<string, PendingOtpEntry>();
+const EPHEMERAL_OTP_SECRET = crypto.randomBytes(32).toString('hex');
+
+function getOtpSecret(): string {
+  return process.env.OTP_SECRET || EPHEMERAL_OTP_SECRET;
+}
+
+function normalizeServerWhatsapp(raw: string): string {
+  const digits = String(raw || '').replace(/\D/g, '');
+  if (!digits) return '';
+  if (digits.startsWith('0')) return `62${digits.slice(1)}`;
+  if (digits.startsWith('62')) return digits;
+  if (digits.startsWith('8')) return `62${digits}`;
+  return digits;
+}
+
+function hashOtpCode(uid: string, phone: string, code: string): string {
+  return crypto
+    .createHmac('sha256', getOtpSecret())
+    .update(`${uid}:${phone}:${code}`)
+    .digest('hex');
+}
+
+function signOtpReceipt(uid: string, phone: string): string {
+  const issuedAt = Date.now();
+  const payload = `${uid}:${phone}:${issuedAt}`;
+  const sig = crypto.createHmac('sha256', getOtpSecret()).update(payload).digest('hex');
+  return `${Buffer.from(payload).toString('base64url')}.${sig}`;
+}
 
 function createRateLimiter(maxRequests: number, windowMs: number) {
   return (req: Request, res: Response, next: NextFunction) => {
@@ -99,6 +138,180 @@ export async function createServerApp() {
   );
 
   app.post(
+    '/api/otp/send',
+    createRateLimiter(6, 60_000),
+    async (req, res) => {
+      try {
+        const decoded = await verifyFirebaseIdToken(req.headers.authorization);
+        const body = (req.body || {}) as { phone?: string; role?: string };
+        const normalizedPhone = normalizeServerWhatsapp(body.phone || '');
+
+        if (!normalizedPhone || normalizedPhone.length < 10 || normalizedPhone.length > 15 || !normalizedPhone.startsWith('628')) {
+          res.status(400).json({
+            error: 'Nomor WhatsApp Indonesia tidak valid. Gunakan awalan 08xx atau 628xx.',
+          });
+          return;
+        }
+
+        const fonnteToken = (process.env.FONNTE_TOKEN || '').trim();
+        if (!fonnteToken) {
+          res.status(503).json({
+            error:
+              'Layanan OTP WhatsApp belum dikonfigurasi pada server (FONNTE_TOKEN belum diatur di environment secrets).',
+          });
+          return;
+        }
+
+        const key = `${decoded.uid}:${normalizedPhone}`;
+        const now = Date.now();
+        const prev = pendingOtps.get(key);
+        if (prev && prev.resendAvailableAt > now) {
+          const waitSec = Math.ceil((prev.resendAvailableAt - now) / 1000);
+          res.status(429).json({
+            error: `Harap tunggu ${waitSec} detik sebelum meminta kode OTP baru.`,
+            retryAfterSeconds: waitSec,
+          });
+          return;
+        }
+
+        const code = String(crypto.randomInt(1000, 10000));
+        const roleLabel = body.role === 'employer' ? 'Perusahaan / Penerbit Lowongan' : 'Calon Pelamar';
+        const message = [
+          `Kode OTP Pendaftaran *CariKerjaan.web.id* (${roleLabel}):`,
+          '',
+          `*${code}*`,
+          '',
+          'Kode berlaku selama 5 menit. Demi keamanan akun Anda, jangan bagikan kode ini kepada siapa pun.',
+        ].join('\n');
+
+        const formPayload = new URLSearchParams();
+        formPayload.set('target', normalizedPhone);
+        formPayload.set('message', message);
+        formPayload.set('countryCode', '62');
+
+        const fonnteResp = await fetch('https://api.fonnte.com/send', {
+          method: 'POST',
+          headers: {
+            Authorization: fonnteToken,
+          },
+          body: formPayload,
+        });
+
+        const fonnteJson = (await fonnteResp.json().catch(() => ({}))) as {
+          status?: boolean;
+          reason?: string;
+          detail?: string;
+        };
+
+        if (!fonnteResp.ok || fonnteJson.status === false) {
+          res.status(502).json({
+            error:
+              fonnteJson.reason ||
+              fonnteJson.detail ||
+              'Gagal mengirim pesan OTP melalui gateway WhatsApp Fonnte.',
+          });
+          return;
+        }
+
+        pendingOtps.set(key, {
+          hash: hashOtpCode(decoded.uid, normalizedPhone, code),
+          phone: normalizedPhone,
+          uid: decoded.uid,
+          expiresAt: now + 5 * 60_000,
+          resendAvailableAt: now + 45_000,
+          attempts: 0,
+        });
+
+        res.json({
+          ok: true,
+          phone: normalizedPhone,
+          expiresInSeconds: 300,
+          resendInSeconds: 45,
+        });
+      } catch (err) {
+        const message = err instanceof Error ? err.message : 'Autentikasi gagal.';
+        const status = message.toLowerCase().includes('token') || message.toLowerCase().includes('autentikasi') ? 401 : 500;
+        res.status(status).json({ error: message });
+      }
+    }
+  );
+
+  app.post(
+    '/api/otp/verify',
+    createRateLimiter(12, 60_000),
+    async (req, res) => {
+      try {
+        const decoded = await verifyFirebaseIdToken(req.headers.authorization);
+        const body = (req.body || {}) as { phone?: string; code?: string };
+        const normalizedPhone = normalizeServerWhatsapp(body.phone || '');
+        const cleanCode = String(body.code || '').replace(/\D/g, '');
+
+        if (!/^\d{4}$/.test(cleanCode)) {
+          res.status(400).json({ error: 'Kode OTP harus berupa 4 digit angka.' });
+          return;
+        }
+
+        const key = `${decoded.uid}:${normalizedPhone}`;
+        const entry = pendingOtps.get(key);
+        const now = Date.now();
+
+        if (!entry) {
+          res.status(400).json({
+            error: 'Kode OTP belum diminta atau sudah kedaluwarsa. Silakan kirim ulang kode.',
+          });
+          return;
+        }
+
+        if (entry.expiresAt < now) {
+          pendingOtps.delete(key);
+          res.status(400).json({
+            error: 'Kode OTP sudah kedaluwarsa (lebih dari 5 menit). Silakan minta kode baru.',
+          });
+          return;
+        }
+
+        if (entry.attempts >= 5) {
+          pendingOtps.delete(key);
+          res.status(429).json({
+            error: 'Terlalu banyak percobaan OTP yang salah. Silakan minta kode OTP baru.',
+          });
+          return;
+        }
+
+        const expectedHash = Buffer.from(entry.hash, 'hex');
+        const actualHash = Buffer.from(hashOtpCode(decoded.uid, normalizedPhone, cleanCode), 'hex');
+        const isMatch =
+          expectedHash.length === actualHash.length &&
+          crypto.timingSafeEqual(expectedHash, actualHash);
+
+        if (!isMatch) {
+          entry.attempts += 1;
+          const remaining = Math.max(0, 5 - entry.attempts);
+          res.status(400).json({
+            error:
+              remaining > 0
+                ? `Kode OTP tidak sesuai. Sisa percobaan: ${remaining} kali.`
+                : 'Kode OTP tidak sesuai dan batas percobaan habis. Silakan minta kode baru.',
+          });
+          return;
+        }
+
+        pendingOtps.delete(key);
+        res.json({
+          ok: true,
+          verified: true,
+          phone: normalizedPhone,
+          verificationToken: signOtpReceipt(decoded.uid, normalizedPhone),
+        });
+      } catch (err) {
+        res.status(401).json({
+          error: err instanceof Error ? err.message : 'Autentikasi gagal.',
+        });
+      }
+    }
+  );
+
+  app.post(
     '/api/reports/verify',
     createRateLimiter(10, 60_000),
     (req, res) => {
@@ -146,6 +359,11 @@ export async function createServerApp() {
     const entries = await generateDynamicSitemapEntries();
     res.type('application/xml').send(buildSitemapXml(entries));
   });
+
+  const publicDir = path.resolve(process.cwd(), 'public');
+  if (fs.existsSync(publicDir)) {
+    app.use(express.static(publicDir, { index: false, maxAge: '7d' }));
+  }
 
   if (!isProd) {
     const { createServer: createViteServer } = await import('vite');

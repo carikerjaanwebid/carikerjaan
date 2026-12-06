@@ -30,8 +30,10 @@ import {
   formatIndonesianDate,
   formatSalaryRange,
 } from '../utils/format';
+import { InlineAdSlot } from '../components/common/AdManager';
 import { Breadcrumb } from '../components/common/Breadcrumb';
 import { EmptyState } from '../components/common/EmptyState';
+import { GoogleLogo } from '../components/common/GoogleLogo';
 import { LoadingSkeleton } from '../components/common/LoadingSkeleton';
 import { SeoHead } from '../components/common/SeoHead';
 import { JobCard } from '../components/jobs/JobCard';
@@ -227,8 +229,11 @@ export function JobDetailPage() {
         title={`${job.title} di ${job.companyName}`}
         description={`Lowongan ${job.position} di ${job.companyName}, ${job.city}, ${job.province}. Pendidikan minimal ${job.minEducation}. Batas lamaran ${formatIndonesianDate(job.deadline)}.`}
         canonicalPath={`/lowongan/${job.slug}`}
+        image={job.companyLogoUrl || undefined}
         structuredData={jobPostingSchema}
       />
+
+      <InlineAdSlot placement="inline_top" pageKey="job_detail" />
 
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 lg:py-12">
         <Breadcrumb
@@ -241,37 +246,37 @@ export function JobDetailPage() {
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           <div className="lg:col-span-8 space-y-6">
-            <div className="border border-[#E5EAF1] rounded-xl bg-white p-6 sm:p-8">
-              <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 pb-6 border-b border-[#E5EAF1]">
+            <div className="border border-[#E5EAF1] dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900 p-6 sm:p-8">
+              <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 pb-6 border-b border-[#E5EAF1] dark:border-slate-800">
                 <div className="flex items-start gap-4">
                   {logoSrc ? (
                     <img
                       src={logoSrc}
                       alt={`Logo ${job.companyName}`}
-                      className="w-16 h-16 rounded-xl object-contain border border-[#E5EAF1] bg-white p-1.5 shrink-0"
+                      className="w-16 h-16 rounded-xl object-contain border border-[#E5EAF1] dark:border-slate-700 bg-white p-1.5 shrink-0"
                       referrerPolicy="no-referrer"
                     />
                   ) : (
-                    <div className="w-16 h-16 rounded-xl border border-[#E5EAF1] bg-[#F3F6FA] flex items-center justify-center text-[#082B65] shrink-0">
+                    <div className="w-16 h-16 rounded-xl border border-[#E5EAF1] dark:border-slate-700 bg-[#F3F6FA] dark:bg-slate-800 flex items-center justify-center text-[#082B65] dark:text-blue-400 shrink-0">
                       <Building2 className="w-7 h-7" />
                     </div>
                   )}
                   <div>
-                    <h1 className="text-2xl sm:text-3xl font-bold text-[#082B65] leading-snug">
+                    <h1 className="text-2xl sm:text-3xl font-bold text-[#082B65] dark:text-white leading-snug">
                       {job.title}
                     </h1>
                     <div className="mt-1.5 flex items-center flex-wrap gap-x-2 gap-y-1 text-sm">
                       <Link
                         to={`/perusahaan/${job.companySlug}`}
-                        className="font-semibold text-[#182338] hover:text-[#082B65] inline-flex items-center gap-1"
+                        className="font-semibold text-[#182338] dark:text-slate-100 hover:text-[#082B65] dark:hover:text-blue-300 inline-flex items-center gap-1"
                       >
                         <span>{job.companyName}</span>
                         {job.companyVerified && (
-                          <ShieldCheck className="w-4 h-4 text-[#082B65]" />
+                          <ShieldCheck className="w-4 h-4 text-[#082B65] dark:text-blue-400" />
                         )}
                       </Link>
-                      <span className="text-[#687386]" aria-hidden="true">·</span>
-                      <span className="font-mono text-xs text-[#687386]">{job.companyId}</span>
+                      <span className="text-[#687386] dark:text-slate-500" aria-hidden="true">·</span>
+                      <span className="font-mono text-xs text-[#687386] dark:text-slate-400">{job.companyId}</span>
                     </div>
                   </div>
                 </div>
@@ -283,7 +288,7 @@ export function JobDetailPage() {
                     className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border text-xs font-semibold transition-colors ${
                       saved
                         ? 'border-[#082B65] bg-[#082B65] text-white'
-                        : 'border-[#E5EAF1] bg-white text-[#182338] hover:bg-[#F3F6FA]'
+                        : 'border-[#E5EAF1] dark:border-slate-700 bg-white dark:bg-slate-800 text-[#182338] dark:text-slate-200 hover:bg-[#F3F6FA] dark:hover:bg-slate-700'
                     }`}
                   >
                     <Bookmark className="w-4 h-4" />
@@ -292,7 +297,7 @@ export function JobDetailPage() {
                   <button
                     type="button"
                     onClick={handleShare}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-[#E5EAF1] bg-white text-xs font-semibold text-[#182338] hover:bg-[#F3F6FA]"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-[#E5EAF1] dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold text-[#182338] dark:text-slate-200 hover:bg-[#F3F6FA] dark:hover:bg-slate-700"
                   >
                     <Share2 className="w-4 h-4" />
                     <span>Bagikan</span>
@@ -301,58 +306,58 @@ export function JobDetailPage() {
               </div>
 
               {feedback && (
-                <div className="mt-4 px-4 py-2.5 rounded-lg bg-[#F3F6FA] border border-[#E5EAF1] text-xs font-medium text-[#082B65]">
+                <div className="mt-4 px-4 py-2.5 rounded-lg bg-[#F3F6FA] dark:bg-slate-800 border border-[#E5EAF1] dark:border-slate-700 text-xs font-medium text-[#082B65] dark:text-blue-300">
                   {feedback}
                 </div>
               )}
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 py-6 border-b border-[#E5EAF1] text-sm">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 py-6 border-b border-[#E5EAF1] dark:border-slate-800 text-sm">
                 <div className="flex items-start gap-3">
-                  <MapPin className="w-4 h-4 text-[#082B65] mt-1 shrink-0" />
+                  <MapPin className="w-4 h-4 text-[#082B65] dark:text-blue-400 mt-1 shrink-0" />
                   <div>
-                    <span className="text-xs text-[#687386] block">Lokasi Kerja</span>
-                    <span className="font-semibold text-[#182338]">
+                    <span className="text-xs text-[#687386] dark:text-slate-400 block">Lokasi Kerja</span>
+                    <span className="font-semibold text-[#182338] dark:text-white">
                       {job.district}, {job.city}, {job.province}
                     </span>
-                    <p className="text-xs text-[#687386] mt-0.5">{job.workAddress}</p>
+                    <p className="text-xs text-[#687386] dark:text-slate-400 mt-0.5">{job.workAddress}</p>
                   </div>
                 </div>
 
                 <div className="flex items-start gap-3">
-                  <Briefcase className="w-4 h-4 text-[#082B65] mt-1 shrink-0" />
+                  <Briefcase className="w-4 h-4 text-[#082B65] dark:text-blue-400 mt-1 shrink-0" />
                   <div>
-                    <span className="text-xs text-[#687386] block">Jenis & Sistem Kerja</span>
-                    <span className="font-semibold text-[#182338]">
+                    <span className="text-xs text-[#687386] dark:text-slate-400 block">Jenis & Sistem Kerja</span>
+                    <span className="font-semibold text-[#182338] dark:text-white">
                       {job.jobType} · {job.workSystem}
                     </span>
                   </div>
                 </div>
 
                 <div className="flex items-start gap-3">
-                  <GraduationCap className="w-4 h-4 text-[#082B65] mt-1 shrink-0" />
+                  <GraduationCap className="w-4 h-4 text-[#082B65] dark:text-blue-400 mt-1 shrink-0" />
                   <div>
-                    <span className="text-xs text-[#687386] block">Pendidikan & Rentang Umur</span>
-                    <span className="font-semibold text-[#182338] tabular-nums">
+                    <span className="text-xs text-[#687386] dark:text-slate-400 block">Pendidikan & Rentang Umur</span>
+                    <span className="font-semibold text-[#182338] dark:text-white tabular-nums">
                       Min. {job.minEducation} · {job.minAge}–{job.maxAge} tahun
                     </span>
                   </div>
                 </div>
 
                 <div className="flex items-start gap-3">
-                  <Calendar className="w-4 h-4 text-[#082B65] mt-1 shrink-0" />
+                  <Calendar className="w-4 h-4 text-[#082B65] dark:text-blue-400 mt-1 shrink-0" />
                   <div>
-                    <span className="text-xs text-[#687386] block">Publikasi & Batas Lamaran</span>
-                    <span className="font-semibold text-[#182338] tabular-nums">
+                    <span className="text-xs text-[#687386] dark:text-slate-400 block">Publikasi & Batas Lamaran</span>
+                    <span className="font-semibold text-[#182338] dark:text-white tabular-nums">
                       {formatIndonesianDate(job.publishedAt || job.createdAt)} — s/d {formatIndonesianDate(job.deadline)}
                     </span>
                   </div>
                 </div>
 
                 <div className="flex items-start gap-3">
-                  <Clock className="w-4 h-4 text-[#082B65] mt-1 shrink-0" />
+                  <Clock className="w-4 h-4 text-[#082B65] dark:text-blue-400 mt-1 shrink-0" />
                   <div>
-                    <span className="text-xs text-[#687386] block">Estimasi Gaji</span>
-                    <span className="font-semibold text-[#082B65] tabular-nums">
+                    <span className="text-xs text-[#687386] dark:text-slate-400 block">Estimasi Gaji</span>
+                    <span className="font-semibold text-[#082B65] dark:text-blue-300 tabular-nums">
                       {formatSalaryRange(job.salaryMin, job.salaryMax, job.hideSalary)}
                     </span>
                   </div>
@@ -360,10 +365,10 @@ export function JobDetailPage() {
 
                 {job.headcount && (
                   <div className="flex items-start gap-3">
-                    <Users className="w-4 h-4 text-[#082B65] mt-1 shrink-0" />
+                    <Users className="w-4 h-4 text-[#082B65] dark:text-blue-400 mt-1 shrink-0" />
                     <div>
-                      <span className="text-xs text-[#687386] block">Kebutuhan Tenaga Kerja</span>
-                      <span className="font-semibold text-[#182338] tabular-nums">
+                      <span className="text-xs text-[#687386] dark:text-slate-400 block">Kebutuhan Tenaga Kerja</span>
+                      <span className="font-semibold text-[#182338] dark:text-white tabular-nums">
                         {job.headcount} orang
                       </span>
                     </div>
@@ -373,23 +378,29 @@ export function JobDetailPage() {
 
               <div className="pt-6 space-y-6">
                 <div>
-                  <h2 className="text-lg font-bold text-[#082B65] mb-2.5">Deskripsi Pekerjaan</h2>
-                  <p className="text-sm sm:text-base text-[#182338] whitespace-pre-line leading-relaxed">
+                  <h2 className="text-lg font-bold text-[#082B65] dark:text-white mb-2.5">
+                    Deskripsi Pekerjaan
+                  </h2>
+                  <p className="text-sm sm:text-base text-[#182338] dark:text-slate-200 whitespace-pre-line leading-relaxed">
                     {job.description}
                   </p>
                 </div>
 
                 <div>
-                  <h2 className="text-lg font-bold text-[#082B65] mb-2.5">Persyaratan Pelamar</h2>
-                  <p className="text-sm sm:text-base text-[#182338] whitespace-pre-line leading-relaxed">
+                  <h2 className="text-lg font-bold text-[#082B65] dark:text-white mb-2.5">
+                    Persyaratan Pelamar
+                  </h2>
+                  <p className="text-sm sm:text-base text-[#182338] dark:text-slate-200 whitespace-pre-line leading-relaxed">
                     {job.requirements}
                   </p>
                 </div>
 
                 {job.experience && (
                   <div>
-                    <h2 className="text-lg font-bold text-[#082B65] mb-1.5">Pengalaman Kerja</h2>
-                    <p className="text-sm text-[#182338]">{job.experience}</p>
+                    <h2 className="text-lg font-bold text-[#082B65] dark:text-white mb-1.5">
+                      Pengalaman Kerja
+                    </h2>
+                    <p className="text-sm text-[#182338] dark:text-slate-200">{job.experience}</p>
                   </div>
                 )}
               </div>
@@ -397,7 +408,7 @@ export function JobDetailPage() {
 
             {related.length > 0 && (
               <div className="space-y-4">
-                <h2 className="text-xl font-bold text-[#082B65]">Lowongan Terkait</h2>
+                <h2 className="text-xl font-bold text-[#082B65] dark:text-white">Lowongan Terkait</h2>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   {related.map((relJob) => (
                     <JobCard key={relJob.id} job={relJob} />
@@ -408,9 +419,9 @@ export function JobDetailPage() {
           </div>
 
           <aside className="lg:col-span-4 space-y-5 lg:sticky lg:top-24">
-            <div className="border border-[#E5EAF1] rounded-xl bg-white p-6 space-y-4">
-              <h2 className="text-base font-bold text-[#082B65]">Lamar Pekerjaan Ini</h2>
-              <p className="text-xs text-[#687386] leading-relaxed">
+            <div className="border border-[#E5EAF1] dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900 p-6 space-y-4">
+              <h2 className="text-base font-bold text-[#082B65] dark:text-white">Lamar Pekerjaan Ini</h2>
+              <p className="text-xs text-[#687386] dark:text-slate-300 leading-relaxed">
                 Lamaran dikirim langsung ke WhatsApp resmi perusahaan dengan format biodata otomatis dari profil CariKerjaan.web.id Anda.
               </p>
               <button
@@ -421,28 +432,37 @@ export function JobDetailPage() {
                 <MessageCircle className="w-4 h-4" />
                 <span>Lamar Sekarang via WhatsApp</span>
               </button>
+              {!firebaseUser && (
+                <Link
+                  to={`/login?redirect=${encodeURIComponent(`/lowongan/${job.slug}`)}`}
+                  className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg border border-[#E5EAF1] dark:border-slate-700 bg-[#F3F6FA] dark:bg-slate-800 text-xs font-semibold text-[#082B65] dark:text-white hover:bg-[#E5EAF1] dark:hover:bg-slate-700 transition-colors"
+                >
+                  <GoogleLogo className="w-4 h-4" />
+                  <span>Masuk / Daftar Pelamar</span>
+                </Link>
+              )}
               <Link
                 to={`/laporan?companyId=${encodeURIComponent(job.companyId)}&jobId=${encodeURIComponent(job.id)}`}
-                className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-lg border border-[#E5EAF1] text-xs font-semibold text-[#687386] hover:text-[#B91C1C] hover:border-[#FECACA] transition-colors"
+                className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-lg border border-[#E5EAF1] dark:border-slate-700 text-xs font-semibold text-[#687386] dark:text-slate-300 hover:text-[#B91C1C] hover:border-[#FECACA] transition-colors"
               >
                 <Flag className="w-3.5 h-3.5" />
                 <span>Laporkan Lowongan Bermasalah</span>
               </Link>
             </div>
 
-            <div className="border border-[#E5EAF1] rounded-xl bg-[#F3F6FA] p-5 space-y-3">
-              <h3 className="text-sm font-bold text-[#182338]">Informasi Perusahaan</h3>
-              <p className="text-sm font-semibold text-[#082B65]">{job.companyName}</p>
-              <p className="text-xs font-mono text-[#687386]">ID: {job.companyId}</p>
-              <p className="text-xs text-[#687386]">
+            <div className="border border-[#E5EAF1] dark:border-slate-800 rounded-xl bg-[#F3F6FA] dark:bg-slate-900 p-5 space-y-3">
+              <h3 className="text-sm font-bold text-[#182338] dark:text-white">Informasi Perusahaan</h3>
+              <p className="text-sm font-semibold text-[#082B65] dark:text-blue-300">{job.companyName}</p>
+              <p className="text-xs font-mono text-[#687386] dark:text-slate-400">ID: {job.companyId}</p>
+              <p className="text-xs text-[#687386] dark:text-slate-400">
                 Status Verifikasi:{' '}
-                <strong className="text-[#182338]">
+                <strong className="text-[#182338] dark:text-white">
                   {job.companyVerified ? 'Terverifikasi' : 'Belum Terverifikasi'}
                 </strong>
               </p>
               <Link
                 to={`/perusahaan/${job.companySlug}`}
-                className="inline-block text-xs font-semibold text-[#082B65] hover:text-[#FF8A00]"
+                className="inline-block text-xs font-semibold text-[#082B65] dark:text-blue-400 hover:text-[#FF8A00]"
               >
                 Lihat Profil Perusahaan
               </Link>
@@ -450,6 +470,8 @@ export function JobDetailPage() {
           </aside>
         </div>
       </div>
+
+      <InlineAdSlot placement="inline_bottom" pageKey="job_detail" />
     </>
   );
 }

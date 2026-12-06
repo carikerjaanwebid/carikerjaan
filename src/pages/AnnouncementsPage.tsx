@@ -7,6 +7,7 @@ import {
 } from '../services/firestoreService';
 import type { AnnouncementItem } from '../types/models';
 import { formatIndonesianDate, sanitizeRichHtml } from '../utils/format';
+import { InlineAdSlot } from '../components/common/AdManager';
 import { Breadcrumb } from '../components/common/Breadcrumb';
 import { EmptyState } from '../components/common/EmptyState';
 import { LoadingSkeleton } from '../components/common/LoadingSkeleton';
@@ -31,19 +32,23 @@ export function AnnouncementsPage() {
         canonicalPath="/pengumuman"
       />
 
-      <section className="bg-[#F3F6FA] border-b border-[#E5EAF1] py-8">
+      <section className="bg-[#F3F6FA] dark:bg-slate-900 border-b border-[#E5EAF1] dark:border-slate-800 py-8">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <Breadcrumb items={[{ label: 'Beranda', to: '/beranda' }, { label: 'Pengumuman' }]} />
-          <h1 className="text-2xl sm:text-3xl font-bold text-[#082B65]">Pengumuman Resmi</h1>
-          <p className="text-sm text-[#687386] mt-1">
+          <h1 className="text-2xl sm:text-3xl font-bold text-[#082B65] dark:text-white">
+            Pengumuman Resmi
+          </h1>
+          <p className="text-sm text-[#687386] dark:text-slate-400 mt-1">
             Pemberitahuan penting terkait operasional layanan, pembaruan sistem, dan informasi rekrutmen.
           </p>
         </div>
       </section>
 
+      <InlineAdSlot placement="inline_top" pageKey="announcements" />
+
       <section className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
         {loading ? (
-          <LoadingSkeleton rows={3} variant="cards" />
+          <LoadingSkeleton rows={3} variant="cards" label="Memuat pengumuman resmi..." />
         ) : items.length === 0 ? (
           <EmptyState
             title="Belum Ada Pengumuman"
@@ -54,20 +59,20 @@ export function AnnouncementsPage() {
             {items.map((item) => (
               <article
                 key={item.id}
-                className="border border-[#E5EAF1] rounded-xl bg-white p-5 sm:p-6 flex flex-col sm:flex-row gap-5"
+                className="border border-[#E5EAF1] dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900 p-5 sm:p-6 flex flex-col sm:flex-row sm:items-start gap-5"
               >
                 {item.imageUrl && (
                   <img
                     src={item.imageUrl}
                     alt={item.title}
-                    className="w-full sm:w-44 h-28 object-cover rounded-lg border border-[#E5EAF1] shrink-0"
+                    className="w-full sm:w-52 h-auto object-contain rounded-lg border border-[#E5EAF1] dark:border-slate-800 bg-[#F3F6FA] dark:bg-slate-800 shrink-0"
                     referrerPolicy="no-referrer"
                   />
                 )}
                 <div className="flex-1">
-                  <div className="flex items-center gap-2 text-xs text-[#687386]">
+                  <div className="flex items-center gap-2 text-xs text-[#687386] dark:text-slate-400">
                     <Megaphone className="w-3.5 h-3.5 text-[#FF8A00]" />
-                    <span className="capitalize font-semibold text-[#082B65]">
+                    <span className="capitalize font-semibold text-[#082B65] dark:text-blue-300">
                       Prioritas {item.priority}
                     </span>
                     <span aria-hidden="true">·</span>
@@ -75,13 +80,13 @@ export function AnnouncementsPage() {
                   </div>
                   <Link
                     to={`/pengumuman/${item.slug}`}
-                    className="block text-lg font-bold text-[#182338] hover:text-[#082B65] mt-1.5"
+                    className="block text-lg font-bold text-[#182338] dark:text-white hover:text-[#082B65] dark:hover:text-blue-400 mt-1.5"
                   >
                     {item.title}
                   </Link>
                   <Link
                     to={`/pengumuman/${item.slug}`}
-                    className="inline-block mt-3 text-sm font-semibold text-[#082B65] hover:text-[#FF8A00]"
+                    className="inline-block mt-3 text-sm font-semibold text-[#082B65] dark:text-blue-400 hover:text-[#FF8A00]"
                   >
                     Baca Pengumuman
                   </Link>
@@ -91,6 +96,8 @@ export function AnnouncementsPage() {
           </div>
         )}
       </section>
+
+      <InlineAdSlot placement="inline_bottom" pageKey="announcements" />
     </>
   );
 }
@@ -114,7 +121,7 @@ export function AnnouncementDetailPage() {
   if (loading) {
     return (
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
-        <LoadingSkeleton variant="detail" />
+        <LoadingSkeleton variant="detail" label="Memuat pengumuman..." />
       </div>
     );
   }
@@ -144,6 +151,7 @@ export function AnnouncementDetailPage() {
         title={item.title}
         description={`Pengumuman resmi CariKerjaan.web.id: ${item.title}`}
         canonicalPath={`/pengumuman/${item.slug}`}
+        ogImage={item.imageUrl || undefined}
       />
 
       <article className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 lg:py-12">
@@ -155,21 +163,21 @@ export function AnnouncementDetailPage() {
           ]}
         />
 
-        <header className="pb-6 border-b border-[#E5EAF1]">
+        <header className="pb-6 border-b border-[#E5EAF1] dark:border-slate-800">
           <p className="text-xs font-semibold text-[#FF8A00] capitalize">
             Prioritas {item.priority} · {formatIndonesianDate(item.publishedAt || item.createdAt)}
           </p>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-[#082B65] mt-2">
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-[#082B65] dark:text-white mt-2">
             {item.title}
           </h1>
         </header>
 
         {item.imageUrl && (
-          <div className="my-6 rounded-xl overflow-hidden border border-[#E5EAF1]">
+          <div className="my-6 rounded-xl overflow-hidden border border-[#E5EAF1] dark:border-slate-800 bg-[#F3F6FA] dark:bg-slate-900">
             <img
               src={item.imageUrl}
               alt={item.title}
-              className="w-full max-h-[420px] object-cover"
+              className="w-full h-auto object-contain mx-auto"
               referrerPolicy="no-referrer"
             />
           </div>

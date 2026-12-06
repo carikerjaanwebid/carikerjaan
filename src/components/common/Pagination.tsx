@@ -20,8 +20,8 @@ export function Pagination({
   if (!hasPrev && !hasNext && currentPage <= 1) return null;
 
   return (
-    <div className="flex items-center justify-between pt-6 border-t border-[#E5EAF1]">
-      <span className="text-sm text-[#687386] tabular-nums">
+    <div className="flex items-center justify-between pt-6 border-t border-[#E5EAF1] dark:border-slate-800">
+      <span className="text-sm text-[#687386] dark:text-slate-400 tabular-nums">
         Halaman {currentPage}
       </span>
       <div className="flex items-center gap-2">
@@ -29,7 +29,7 @@ export function Pagination({
           type="button"
           disabled={!hasPrev || loading}
           onClick={onPrev}
-          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-[#E5EAF1] text-sm font-medium text-[#182338] hover:bg-[#F3F6FA] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-[#E5EAF1] dark:border-slate-700 text-sm font-medium text-[#182338] dark:text-slate-200 hover:bg-[#F3F6FA] dark:hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
         >
           <ChevronLeft className="w-4 h-4" />
           Sebelumnya
@@ -38,7 +38,7 @@ export function Pagination({
           type="button"
           disabled={!hasNext || loading}
           onClick={onNext}
-          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-[#E5EAF1] text-sm font-medium text-[#182338] hover:bg-[#F3F6FA] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-[#E5EAF1] dark:border-slate-700 text-sm font-medium text-[#182338] dark:text-slate-200 hover:bg-[#F3F6FA] dark:hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
         >
           Berikutnya
           <ChevronRight className="w-4 h-4" />

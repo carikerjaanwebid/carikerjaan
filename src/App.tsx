@@ -1,5 +1,7 @@
 import { Route, Routes } from 'react-router-dom';
 import { AuthProvider } from './hooks/useAuth';
+import { ThemeProvider } from './hooks/useTheme';
+import { AdProvider } from './components/common/AdManager';
 import { ErrorBoundary } from './components/common/ErrorBoundary';
 import { Footer } from './components/common/Footer';
 import { Header } from './components/common/Header';
@@ -8,6 +10,7 @@ import { JobsPage } from './pages/JobsPage';
 import { JobDetailPage } from './pages/JobDetailPage';
 import { CompaniesPage, CompanyDetailPage } from './pages/CompaniesPage';
 import { ArticleDetailPage, ArticlesPage } from './pages/ArticlesPage';
+import { CariKabarDetailPage, CariKabarPage } from './pages/CariKabarPage';
 import { AnnouncementDetailPage, AnnouncementsPage } from './pages/AnnouncementsPage';
 import { ReportPage } from './pages/ReportPage';
 import {
@@ -32,42 +35,48 @@ import { AdminPortalPage } from './pages/AdminPortalPage';
 export function AppShell() {
   return (
     <ErrorBoundary>
-      <AuthProvider>
-        <div className="min-h-screen flex flex-col bg-white text-[#182338]">
-          <Header />
-          <div className="flex-1">
-            <Routes>
-              <Route path="/" element={<HomePage />} />
-              <Route path="/beranda" element={<HomePage />} />
-              <Route path="/lowongan" element={<JobsPage />} />
-              <Route path="/lowongan/:slug" element={<JobDetailPage />} />
-              <Route path="/perusahaan" element={<CompaniesPage />} />
-              <Route path="/perusahaan/:slug" element={<CompanyDetailPage />} />
-              <Route path="/artikel" element={<ArticlesPage />} />
-              <Route path="/artikel/:slug" element={<ArticleDetailPage />} />
-              <Route path="/pengumuman" element={<AnnouncementsPage />} />
-              <Route path="/pengumuman/:slug" element={<AnnouncementDetailPage />} />
-              <Route path="/laporan" element={<ReportPage />} />
-              <Route path="/tentang-kami" element={<AboutPage />} />
-              <Route path="/kontak" element={<ContactPage />} />
-              <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
-              <Route path="/terms-and-conditions" element={<TermsPage />} />
-              <Route path="/disclaimer" element={<DisclaimerPage />} />
-              <Route path="/kebijakan-pelaporan" element={<ReportingPolicyPage />} />
-              <Route path="/login" element={<LoginPage />} />
-              <Route path="/daftar" element={<RegisterPage />} />
-              <Route path="/onboarding/pencari-kerja" element={<JobSeekerOnboardingPage />} />
-              <Route path="/onboarding/penerbit" element={<EmployerOnboardingPage />} />
-              <Route path="/dashboard/pencari-kerja" element={<JobSeekerDashboard />} />
-              <Route path="/dashboard/penerbit" element={<EmployerDashboard />} />
-              <Route path="/admin" element={<AdminPortalPage />} />
-              <Route path="/404" element={<NotFoundPage />} />
-              <Route path="*" element={<NotFoundPage />} />
-            </Routes>
-          </div>
-          <Footer />
-        </div>
-      </AuthProvider>
+      <ThemeProvider>
+        <AuthProvider>
+          <AdProvider>
+            <div className="min-h-screen flex flex-col bg-white dark:bg-[#0B1220] text-[#182338] dark:text-[#F1F5F9] transition-colors">
+              <Header />
+              <div className="flex-1">
+                <Routes>
+                  <Route path="/" element={<HomePage />} />
+                  <Route path="/beranda" element={<HomePage />} />
+                  <Route path="/lowongan" element={<JobsPage />} />
+                  <Route path="/lowongan/:slug" element={<JobDetailPage />} />
+                  <Route path="/perusahaan" element={<CompaniesPage />} />
+                  <Route path="/perusahaan/:slug" element={<CompanyDetailPage />} />
+                  <Route path="/carikabar" element={<CariKabarPage />} />
+                  <Route path="/carikabar/:slug" element={<CariKabarDetailPage />} />
+                  <Route path="/artikel" element={<ArticlesPage />} />
+                  <Route path="/artikel/:slug" element={<ArticleDetailPage />} />
+                  <Route path="/pengumuman" element={<AnnouncementsPage />} />
+                  <Route path="/pengumuman/:slug" element={<AnnouncementDetailPage />} />
+                  <Route path="/laporan" element={<ReportPage />} />
+                  <Route path="/tentang-kami" element={<AboutPage />} />
+                  <Route path="/kontak" element={<ContactPage />} />
+                  <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
+                  <Route path="/terms-and-conditions" element={<TermsPage />} />
+                  <Route path="/disclaimer" element={<DisclaimerPage />} />
+                  <Route path="/kebijakan-pelaporan" element={<ReportingPolicyPage />} />
+                  <Route path="/login" element={<LoginPage />} />
+                  <Route path="/daftar" element={<RegisterPage />} />
+                  <Route path="/onboarding/pencari-kerja" element={<JobSeekerOnboardingPage />} />
+                  <Route path="/onboarding/penerbit" element={<EmployerOnboardingPage />} />
+                  <Route path="/dashboard/pencari-kerja" element={<JobSeekerDashboard />} />
+                  <Route path="/dashboard/penerbit" element={<EmployerDashboard />} />
+                  <Route path="/admin" element={<AdminPortalPage />} />
+                  <Route path="/404" element={<NotFoundPage />} />
+                  <Route path="*" element={<NotFoundPage />} />
+                </Routes>
+              </div>
+              <Footer />
+            </div>
+          </AdProvider>
+        </AuthProvider>
+      </ThemeProvider>
     </ErrorBoundary>
   );
 }

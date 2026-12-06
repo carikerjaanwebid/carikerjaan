@@ -258,6 +258,65 @@
       },
       "required": ["name", "slug", "iconName", "isActive", "order", "createdAt", "updatedAt"]
     },
+    "NewsCategory": {
+      "title": "NewsCategory",
+      "description": "CariKabar news category managed by administrator",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "slug": { "type": "string", "minLength": 2, "maxLength": 100, "pattern": "^[a-z0-9\\-]+$" },
+        "isActive": { "type": "boolean" },
+        "order": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "slug", "isActive", "order", "createdAt", "updatedAt"]
+    },
+    "News": {
+      "title": "News",
+      "description": "CariKabar news post published by administrator with custom slug and OpenGraph image",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 5, "maxLength": 180 },
+        "slug": { "type": "string", "minLength": 2, "maxLength": 200, "pattern": "^[a-z0-9\\-]+$" },
+        "categoryId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "categoryName": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "imageUrl": { "type": "string", "minLength": 0, "maxLength": 500 },
+        "summary": { "type": "string", "minLength": 10, "maxLength": 500 },
+        "content": { "type": "string", "minLength": 20, "maxLength": 30000 },
+        "metaTitle": { "type": "string", "minLength": 0, "maxLength": 180 },
+        "metaDescription": { "type": "string", "minLength": 0, "maxLength": 320 },
+        "keywords": { "type": "string", "minLength": 0, "maxLength": 300 },
+        "author": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "status": { "type": "string", "enum": ["draft", "published"] },
+        "publishedAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "slug", "categoryId", "categoryName", "summary", "content", "author", "status", "createdAt", "updatedAt"]
+    },
+    "Ad": {
+      "title": "Ad",
+      "description": "Multi-format promotional ad configured by administrator",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "adType": { "type": "string", "enum": ["poster", "text", "video"] },
+        "imageUrl": { "type": "string", "minLength": 0, "maxLength": 500 },
+        "videoUrl": { "type": "string", "minLength": 0, "maxLength": 500 },
+        "headline": { "type": "string", "minLength": 0, "maxLength": 180 },
+        "bodyText": { "type": "string", "minLength": 0, "maxLength": 1000 },
+        "ctaLabel": { "type": "string", "minLength": 0, "maxLength": 60 },
+        "targetUrl": { "type": "string", "minLength": 0, "maxLength": 500 },
+        "placementPages": { "type": "array", "description": "Target pages where the ad appears" },
+        "deliveryMode": { "type": "string", "enum": ["inline_top", "inline_bottom", "popup_before_nav"] },
+        "priority": { "type": "number" },
+        "isActive": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "adType", "placementPages", "deliveryMode", "priority", "isActive", "createdAt", "updatedAt"]
+    },
     "AdminLog": {
       "title": "AdminLog",
       "description": "Immutable audit log for administrative actions",
@@ -340,6 +399,18 @@
       "schema": { "$ref": "#/entities/Category" },
       "description": "Job categories"
     },
+    "/newsCategories/{categoryId}": {
+      "schema": { "$ref": "#/entities/NewsCategory" },
+      "description": "CariKabar news categories"
+    },
+    "/news/{newsId}": {
+      "schema": { "$ref": "#/entities/News" },
+      "description": "CariKabar news articles"
+    },
+    "/ads/{adId}": {
+      "schema": { "$ref": "#/entities/Ad" },
+      "description": "Promotional ads managed by administrator"
+    },
     "/adminLogs/{logId}": {
       "schema": { "$ref": "#/entities/AdminLog" },
       "description": "Immutable admin audit logs"
@@ -350,3 +421,4 @@
     }
   }
 }
+

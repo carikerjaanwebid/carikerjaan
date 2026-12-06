@@ -29,7 +29,7 @@ import { calculateAge, formatIndonesianDate } from '../utils/format';
 import { ConfirmationDialog } from '../components/common/ConfirmationDialog';
 import { EmptyState } from '../components/common/EmptyState';
 import { CvUploadField } from '../components/common/FileUploadField';
-import { LoadingSkeleton } from '../components/common/LoadingSkeleton';
+import { LoadingSkeleton, RealLoadingBar } from '../components/common/LoadingSkeleton';
 import { NotificationCenter } from '../components/common/NotificationCenter';
 import { SeoHead } from '../components/common/SeoHead';
 import { JobSeekerProfileForm } from '../components/forms/JobSeekerProfileForm';
@@ -151,21 +151,23 @@ export function JobSeekerDashboard() {
         noindex
       />
 
+      <RealLoadingBar active={dataLoading} />
+
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 lg:py-10">
         <div className="flex flex-col lg:flex-row gap-8 items-start">
-          <aside className="w-full lg:w-64 shrink-0 bg-white border border-[#E5EAF1] rounded-xl p-3 space-y-4">
-            <div className="flex items-center gap-3 p-2.5 border-b border-[#E5EAF1]">
+          <aside className="w-full lg:w-64 shrink-0 bg-white dark:bg-slate-900 border border-[#E5EAF1] dark:border-slate-800 rounded-xl p-3 space-y-4">
+            <div className="flex items-center gap-3 p-2.5 border-b border-[#E5EAF1] dark:border-slate-800">
               <img
                 src={jobSeekerProfile.photoUrl}
                 alt={jobSeekerProfile.fullName}
-                className="w-11 h-11 rounded-full object-cover border border-[#E5EAF1]"
+                className="w-11 h-11 rounded-full object-cover border border-[#E5EAF1] dark:border-slate-700"
                 referrerPolicy="no-referrer"
               />
               <div className="min-w-0">
-                <p className="text-sm font-bold text-[#182338] truncate">
+                <p className="text-sm font-bold text-[#182338] dark:text-white truncate">
                   {jobSeekerProfile.fullName}
                 </p>
-                <p className="text-xs text-[#687386] truncate">Pencari Kerja</p>
+                <p className="text-xs text-[#687386] dark:text-slate-400 truncate">Pencari Kerja</p>
               </div>
             </div>
 
@@ -180,8 +182,8 @@ export function JobSeekerDashboard() {
                     onClick={() => setActiveTab(item.id)}
                     className={`w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors text-left ${
                       active
-                        ? 'bg-[#082B65] text-white font-semibold'
-                        : 'text-[#182338] hover:bg-[#F3F6FA]'
+                        ? 'bg-[#082B65] dark:bg-blue-700 text-white font-semibold'
+                        : 'text-[#182338] dark:text-slate-200 hover:bg-[#F3F6FA] dark:hover:bg-slate-800'
                     }`}
                   >
                     <span className="flex items-center gap-2.5 truncate">
@@ -191,7 +193,9 @@ export function JobSeekerDashboard() {
                     {typeof item.badge === 'number' && item.badge > 0 && (
                       <span
                         className={`text-xs font-bold px-2 py-0.5 rounded tabular-nums ${
-                          active ? 'bg-[#FF8A00] text-white' : 'bg-[#F3F6FA] text-[#082B65]'
+                          active
+                            ? 'bg-[#FF8A00] text-white'
+                            : 'bg-[#F3F6FA] dark:bg-slate-800 text-[#082B65] dark:text-blue-300'
                         }`}
                       >
                         {item.badge}
@@ -204,7 +208,7 @@ export function JobSeekerDashboard() {
               <button
                 type="button"
                 onClick={() => setDeleteConfirmOpen(true)}
-                className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm font-medium text-[#B91C1C] hover:bg-[#FEF2F2] transition-colors text-left"
+                className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm font-medium text-[#B91C1C] dark:text-red-400 hover:bg-[#FEF2F2] dark:hover:bg-red-950/40 transition-colors text-left"
               >
                 <Trash2 className="w-4 h-4 shrink-0" />
                 <span>Hapus Akun</span>
@@ -216,7 +220,7 @@ export function JobSeekerDashboard() {
                   await logout();
                   navigate('/beranda', { replace: true });
                 }}
-                className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm font-medium text-[#687386] hover:bg-[#F3F6FA] transition-colors text-left"
+                className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm font-medium text-[#687386] dark:text-slate-400 hover:bg-[#F3F6FA] dark:hover:bg-slate-800 transition-colors text-left"
               >
                 <LogOut className="w-4 h-4 shrink-0" />
                 <span>Logout</span>
@@ -227,12 +231,12 @@ export function JobSeekerDashboard() {
           <main className="flex-1 min-w-0 w-full space-y-6">
             {activeTab === 'ringkasan' && (
               <div className="space-y-6">
-                <div className="border-b border-[#E5EAF1] pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="border-b border-[#E5EAF1] dark:border-slate-800 pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
-                    <h1 className="text-2xl font-bold text-[#082B65]">
+                    <h1 className="text-2xl font-bold text-[#082B65] dark:text-white">
                       Selamat Datang, {jobSeekerProfile.fullName}
                     </h1>
-                    <p className="text-sm text-[#687386] mt-0.5">
+                    <p className="text-sm text-[#687386] dark:text-slate-400 mt-0.5">
                       Kelola kesiapan profil Anda sebelum melamar lowongan kerja.
                     </p>
                   </div>
@@ -245,50 +249,60 @@ export function JobSeekerDashboard() {
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                  <div className="border border-[#E5EAF1] rounded-xl bg-white p-5">
-                    <p className="text-xs font-medium text-[#687386]">Kelengkapan Profil</p>
-                    <p className="text-2xl font-bold text-[#082B65] mt-1 tabular-nums">
+                  <div className="border border-[#E5EAF1] dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900 p-5">
+                    <p className="text-xs font-medium text-[#687386] dark:text-slate-400">
+                      Kelengkapan Profil
+                    </p>
+                    <p className="text-2xl font-bold text-[#082B65] dark:text-white mt-1 tabular-nums">
                       {jobSeekerProfile.completeness}%
                     </p>
-                    <p className="text-xs text-[#687386] mt-1">
+                    <p className="text-xs text-[#687386] dark:text-slate-400 mt-1">
                       {jobSeekerProfile.completeness === 100
                         ? 'Profil sudah lengkap'
                         : 'Lengkapi CV & pengalaman'}
                     </p>
                   </div>
 
-                  <div className="border border-[#E5EAF1] rounded-xl bg-white p-5">
-                    <p className="text-xs font-medium text-[#687386]">Lowongan Tersimpan</p>
-                    <p className="text-2xl font-bold text-[#082B65] mt-1 tabular-nums">
+                  <div className="border border-[#E5EAF1] dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900 p-5">
+                    <p className="text-xs font-medium text-[#687386] dark:text-slate-400">
+                      Lowongan Tersimpan
+                    </p>
+                    <p className="text-2xl font-bold text-[#082B65] dark:text-white mt-1 tabular-nums">
                       {savedJobs.length}
                     </p>
-                    <p className="text-xs text-[#687386] mt-1">Siap dilamar kapan saja</p>
+                    <p className="text-xs text-[#687386] dark:text-slate-400 mt-1">
+                      Siap dilamar kapan saja
+                    </p>
                   </div>
 
-                  <div className="border border-[#E5EAF1] rounded-xl bg-white p-5">
-                    <p className="text-xs font-medium text-[#687386]">Status Dokumen CV</p>
-                    <p className="text-base font-bold text-[#182338] mt-2">
+                  <div className="border border-[#E5EAF1] dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900 p-5">
+                    <p className="text-xs font-medium text-[#687386] dark:text-slate-400">
+                      Status Dokumen CV
+                    </p>
+                    <p className="text-base font-bold text-[#182338] dark:text-white mt-2">
                       {jobSeekerProfile.cvUrl || jobSeekerProfile.cvPublicId
                         ? 'Tersimpan di Profil'
                         : 'Belum Diunggah'}
                     </p>
-                    <p className="text-xs text-[#687386] mt-1">
+                    <p className="text-xs text-[#687386] dark:text-slate-400 mt-1">
                       {jobSeekerProfile.cvFileName || 'Unggah PDF/JPG/PNG di menu Upload CV'}
                     </p>
                   </div>
                 </div>
 
-                <div className="border border-[#E5EAF1] rounded-xl bg-[#F3F6FA] p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                <div className="border border-[#E5EAF1] dark:border-slate-800 rounded-xl bg-[#F3F6FA] dark:bg-slate-900 p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                   <div>
-                    <h2 className="text-base font-bold text-[#082B65]">Riwayat Lowongan Dilihat</h2>
-                    <p className="text-xs text-[#687386] mt-0.5">
+                    <h2 className="text-base font-bold text-[#082B65] dark:text-white">
+                      Riwayat Lowongan Dilihat
+                    </h2>
+                    <p className="text-xs text-[#687386] dark:text-slate-400 mt-0.5">
                       {jobViews.length} lowongan terakhir yang pernah Anda buka.
                     </p>
                   </div>
                   <button
                     type="button"
                     onClick={() => setActiveTab('riwayat')}
-                    className="text-sm font-semibold text-[#082B65] hover:underline"
+                    className="text-sm font-semibold text-[#082B65] dark:text-blue-400 hover:underline"
                   >
                     Lihat Semua Riwayat
                   </button>
@@ -297,20 +311,20 @@ export function JobSeekerDashboard() {
             )}
 
             {activeTab === 'profil' && (
-              <div className="border border-[#E5EAF1] rounded-xl bg-white p-6 space-y-6">
-                <div className="flex items-center justify-between flex-wrap gap-4 pb-5 border-b border-[#E5EAF1]">
+              <div className="border border-[#E5EAF1] dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900 p-6 space-y-6">
+                <div className="flex items-center justify-between flex-wrap gap-4 pb-5 border-b border-[#E5EAF1] dark:border-slate-800">
                   <div className="flex items-center gap-4">
                     <img
                       src={jobSeekerProfile.photoUrl}
                       alt={jobSeekerProfile.fullName}
-                      className="w-20 h-20 rounded-full object-cover border border-[#E5EAF1]"
+                      className="w-20 h-20 rounded-full object-cover border border-[#E5EAF1] dark:border-slate-700"
                       referrerPolicy="no-referrer"
                     />
                     <div>
-                      <h1 className="text-xl font-bold text-[#082B65]">
+                      <h1 className="text-xl font-bold text-[#082B65] dark:text-white">
                         {jobSeekerProfile.fullName}
                       </h1>
-                      <p className="text-sm text-[#687386]">{userAccount?.email}</p>
+                      <p className="text-sm text-[#687386] dark:text-slate-400">{userAccount?.email}</p>
                       <p className="text-xs font-semibold text-[#FF8A00] mt-1">
                         Kelengkapan Profil: {jobSeekerProfile.completeness}%
                       </p>
@@ -327,37 +341,47 @@ export function JobSeekerDashboard() {
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
                   <div>
-                    <span className="text-xs text-[#687386] block">Tempat, Tanggal Lahir</span>
-                    <span className="font-medium text-[#182338]">
+                    <span className="text-xs text-[#687386] dark:text-slate-400 block">
+                      Tempat, Tanggal Lahir
+                    </span>
+                    <span className="font-medium text-[#182338] dark:text-white">
                       {jobSeekerProfile.birthPlace}, {formatIndonesianDate(jobSeekerProfile.birthDate)} ({calculateAge(jobSeekerProfile.birthDate)} tahun)
                     </span>
                   </div>
                   <div>
-                    <span className="text-xs text-[#687386] block">Jenis Kelamin</span>
-                    <span className="font-medium text-[#182338]">{jobSeekerProfile.gender}</span>
+                    <span className="text-xs text-[#687386] dark:text-slate-400 block">Jenis Kelamin</span>
+                    <span className="font-medium text-[#182338] dark:text-white">
+                      {jobSeekerProfile.gender}
+                    </span>
                   </div>
                   <div>
-                    <span className="text-xs text-[#687386] block">Pendidikan Terakhir</span>
-                    <span className="font-medium text-[#182338]">{jobSeekerProfile.education}</span>
+                    <span className="text-xs text-[#687386] dark:text-slate-400 block">
+                      Pendidikan Terakhir
+                    </span>
+                    <span className="font-medium text-[#182338] dark:text-white">
+                      {jobSeekerProfile.education}
+                    </span>
                   </div>
                   <div>
-                    <span className="text-xs text-[#687386] block">Nomor WhatsApp</span>
-                    <span className="font-medium text-[#182338] tabular-nums">
+                    <span className="text-xs text-[#687386] dark:text-slate-400 block">Nomor WhatsApp</span>
+                    <span className="font-medium text-[#182338] dark:text-white tabular-nums">
                       {jobSeekerProfile.whatsapp}
                     </span>
                   </div>
                   <div className="sm:col-span-2">
-                    <span className="text-xs text-[#687386] block">Alamat Domisili</span>
-                    <span className="font-medium text-[#182338]">{jobSeekerProfile.address}</span>
+                    <span className="text-xs text-[#687386] dark:text-slate-400 block">Alamat Domisili</span>
+                    <span className="font-medium text-[#182338] dark:text-white">
+                      {jobSeekerProfile.address}
+                    </span>
                   </div>
                   {jobSeekerProfile.skills && jobSeekerProfile.skills.length > 0 && (
                     <div className="sm:col-span-2">
-                      <span className="text-xs text-[#687386] block mb-1.5">Keahlian</span>
+                      <span className="text-xs text-[#687386] dark:text-slate-400 block mb-1.5">Keahlian</span>
                       <div className="flex flex-wrap gap-2">
                         {jobSeekerProfile.skills.map((skill) => (
                           <span
                             key={skill}
-                            className="px-2.5 py-1 rounded-md bg-[#F3F6FA] border border-[#E5EAF1] text-xs font-medium text-[#182338]"
+                            className="px-2.5 py-1 rounded-md bg-[#F3F6FA] dark:bg-slate-800 border border-[#E5EAF1] dark:border-slate-700 text-xs font-medium text-[#182338] dark:text-slate-200"
                           >
                             {skill}
                           </span>
@@ -367,24 +391,30 @@ export function JobSeekerDashboard() {
                   )}
                   {jobSeekerProfile.workExperience && (
                     <div className="sm:col-span-2">
-                      <span className="text-xs text-[#687386] block mb-1">Pengalaman Kerja</span>
-                      <p className="text-sm text-[#182338] whitespace-pre-line">
+                      <span className="text-xs text-[#687386] dark:text-slate-400 block mb-1">
+                        Pengalaman Kerja
+                      </span>
+                      <p className="text-sm text-[#182338] dark:text-slate-200 whitespace-pre-line">
                         {jobSeekerProfile.workExperience}
                       </p>
                     </div>
                   )}
                   {jobSeekerProfile.internshipExperience && (
                     <div className="sm:col-span-2">
-                      <span className="text-xs text-[#687386] block mb-1">Pengalaman Magang</span>
-                      <p className="text-sm text-[#182338] whitespace-pre-line">
+                      <span className="text-xs text-[#687386] dark:text-slate-400 block mb-1">
+                        Pengalaman Magang
+                      </span>
+                      <p className="text-sm text-[#182338] dark:text-slate-200 whitespace-pre-line">
                         {jobSeekerProfile.internshipExperience}
                       </p>
                     </div>
                   )}
                   {jobSeekerProfile.bio && (
                     <div className="sm:col-span-2">
-                      <span className="text-xs text-[#687386] block mb-1">Tentang Saya</span>
-                      <p className="text-sm text-[#182338] whitespace-pre-line">
+                      <span className="text-xs text-[#687386] dark:text-slate-400 block mb-1">
+                        Tentang Saya
+                      </span>
+                      <p className="text-sm text-[#182338] dark:text-slate-200 whitespace-pre-line">
                         {jobSeekerProfile.bio}
                       </p>
                     </div>
@@ -394,8 +424,10 @@ export function JobSeekerDashboard() {
             )}
 
             {activeTab === 'edit_profil' && (
-              <div className="border border-[#E5EAF1] rounded-xl bg-white p-6">
-                <h1 className="text-xl font-bold text-[#082B65] mb-5">Edit Profil Pencari Kerja</h1>
+              <div className="border border-[#E5EAF1] dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900 p-6">
+                <h1 className="text-xl font-bold text-[#082B65] dark:text-white mb-5">
+                  Edit Profil Pencari Kerja
+                </h1>
                 <JobSeekerProfileForm
                   initialProfile={jobSeekerProfile}
                   onSave={async (payload) => {
@@ -407,10 +439,10 @@ export function JobSeekerDashboard() {
             )}
 
             {activeTab === 'upload_cv' && (
-              <div className="border border-[#E5EAF1] rounded-xl bg-white p-6 space-y-5">
+              <div className="border border-[#E5EAF1] dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900 p-6 space-y-5">
                 <div>
-                  <h1 className="text-xl font-bold text-[#082B65]">Dokumen CV Saya</h1>
-                  <p className="text-sm text-[#687386] mt-1">
+                  <h1 className="text-xl font-bold text-[#082B65] dark:text-white">Dokumen CV Saya</h1>
+                  <p className="text-sm text-[#687386] dark:text-slate-400 mt-1">
                     CV disimpan di profil pribadi Anda (hanya dapat dilihat oleh Anda sendiri dan administrator resmi).
                   </p>
                 </div>
@@ -443,14 +475,14 @@ export function JobSeekerDashboard() {
                 />
 
                 {(jobSeekerProfile.cvUrl || jobSeekerProfile.cvPublicId) && (
-                  <div className="border border-[#E5EAF1] rounded-xl bg-[#F3F6FA] p-4 flex items-center justify-between flex-wrap gap-3">
+                  <div className="border border-[#E5EAF1] dark:border-slate-700 rounded-xl bg-[#F3F6FA] dark:bg-slate-800 p-4 flex items-center justify-between flex-wrap gap-3">
                     <div className="flex items-center gap-2.5">
-                      <FileText className="w-5 h-5 text-[#082B65]" />
+                      <FileText className="w-5 h-5 text-[#082B65] dark:text-blue-400" />
                       <div>
-                        <p className="text-sm font-semibold text-[#182338]">
+                        <p className="text-sm font-semibold text-[#182338] dark:text-white">
                           {jobSeekerProfile.cvFileName || 'Dokumen CV'}
                         </p>
-                        <p className="text-xs text-[#687386]">
+                        <p className="text-xs text-[#687386] dark:text-slate-400">
                           Format: {(jobSeekerProfile.cvFormat || 'pdf').toUpperCase()} · Terhubung ke Profil Pribadi
                         </p>
                       </div>
@@ -466,7 +498,7 @@ export function JobSeekerDashboard() {
                         <ExternalLink className="w-3.5 h-3.5" />
                       </a>
                     ) : (
-                      <span className="text-xs text-[#687386]">
+                      <span className="text-xs text-[#687386] dark:text-slate-400">
                         Silakan unggah ulang CV untuk memperbarui tautan dokumen.
                       </span>
                     )}
@@ -477,7 +509,7 @@ export function JobSeekerDashboard() {
 
             {activeTab === 'tersimpan' && (
               <div className="space-y-4">
-                <h1 className="text-xl font-bold text-[#082B65]">Lowongan Tersimpan</h1>
+                <h1 className="text-xl font-bold text-[#082B65] dark:text-white">Lowongan Tersimpan</h1>
                 {dataLoading ? (
                   <LoadingSkeleton rows={3} />
                 ) : savedJobs.length === 0 ? (
@@ -492,16 +524,16 @@ export function JobSeekerDashboard() {
                     {savedJobs.map((item) => (
                       <div
                         key={item.id}
-                        className="border border-[#E5EAF1] rounded-xl bg-white p-4 flex items-center justify-between gap-4 flex-wrap"
+                        className="border border-[#E5EAF1] dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900 p-4 flex items-center justify-between gap-4 flex-wrap"
                       >
                         <div>
                           <Link
                             to={`/lowongan/${item.jobSlug}`}
-                            className="text-base font-bold text-[#182338] hover:text-[#082B65]"
+                            className="text-base font-bold text-[#182338] dark:text-white hover:text-[#082B65] dark:hover:text-blue-300"
                           >
                             {item.jobTitle}
                           </Link>
-                          <p className="text-xs text-[#687386] mt-1">
+                          <p className="text-xs text-[#687386] dark:text-slate-400 mt-1">
                             {item.companyName} · {item.city}, {item.province} · {item.jobType} ({item.workSystem})
                           </p>
                         </div>
@@ -515,7 +547,7 @@ export function JobSeekerDashboard() {
                           <button
                             type="button"
                             onClick={() => handleRemoveSaved(item.id)}
-                            className="px-3.5 py-2 rounded-lg border border-[#E5EAF1] text-xs font-medium text-[#B91C1C] hover:bg-[#FEF2F2]"
+                            className="px-3.5 py-2 rounded-lg border border-[#E5EAF1] dark:border-slate-700 text-xs font-medium text-[#B91C1C] dark:text-red-400 hover:bg-[#FEF2F2] dark:hover:bg-red-950/40"
                           >
                             Hapus
                           </button>
@@ -529,7 +561,9 @@ export function JobSeekerDashboard() {
 
             {activeTab === 'riwayat' && (
               <div className="space-y-4">
-                <h1 className="text-xl font-bold text-[#082B65]">Riwayat Lowongan Dilihat</h1>
+                <h1 className="text-xl font-bold text-[#082B65] dark:text-white">
+                  Riwayat Lowongan Dilihat
+                </h1>
                 {dataLoading ? (
                   <LoadingSkeleton rows={3} />
                 ) : jobViews.length === 0 ? (
@@ -540,17 +574,17 @@ export function JobSeekerDashboard() {
                     actionTo="/lowongan"
                   />
                 ) : (
-                  <div className="border border-[#E5EAF1] rounded-xl bg-white divide-y divide-[#E5EAF1]">
+                  <div className="border border-[#E5EAF1] dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900 divide-y divide-[#E5EAF1] dark:divide-slate-800">
                     {jobViews.map((v) => (
                       <div key={v.id} className="p-4 flex items-center justify-between gap-4 flex-wrap">
                         <div>
                           <Link
                             to={`/lowongan/${v.jobSlug}`}
-                            className="text-sm font-bold text-[#182338] hover:text-[#082B65]"
+                            className="text-sm font-bold text-[#182338] dark:text-white hover:text-[#082B65] dark:hover:text-blue-300"
                           >
                             {v.jobTitle}
                           </Link>
-                          <p className="text-xs text-[#687386] mt-0.5">
+                          <p className="text-xs text-[#687386] dark:text-slate-400 mt-0.5">
                             {v.companyName} · {v.city}, {v.province} · Dilihat {formatIndonesianDate(v.updatedAt)}
                           </p>
                         </div>
@@ -569,34 +603,40 @@ export function JobSeekerDashboard() {
 
             {activeTab === 'notifikasi' && (
               <div className="space-y-4">
-                <h1 className="text-xl font-bold text-[#082B65]">Notifikasi</h1>
+                <h1 className="text-xl font-bold text-[#082B65] dark:text-white">Notifikasi</h1>
                 <NotificationCenter notifications={notifications} onMarkRead={handleMarkRead} />
               </div>
             )}
 
             {activeTab === 'pengaturan' && (
-              <div className="border border-[#E5EAF1] rounded-xl bg-white p-6 space-y-6">
+              <div className="border border-[#E5EAF1] dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900 p-6 space-y-6">
                 <div>
-                  <h1 className="text-xl font-bold text-[#082B65]">Pengaturan Akun</h1>
-                  <p className="text-sm text-[#687386] mt-1">
+                  <h1 className="text-xl font-bold text-[#082B65] dark:text-white">Pengaturan Akun</h1>
+                  <p className="text-sm text-[#687386] dark:text-slate-400 mt-1">
                     Informasi akun Google dan kontrol penghapusan data pribadi.
                   </p>
                 </div>
 
-                <div className="border border-[#E5EAF1] rounded-xl bg-[#F3F6FA] p-4 grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+                <div className="border border-[#E5EAF1] dark:border-slate-700 rounded-xl bg-[#F3F6FA] dark:bg-slate-800 p-4 grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
                   <div>
-                    <span className="text-xs text-[#687386] block">Email Google</span>
-                    <span className="font-medium text-[#182338]">{userAccount?.email}</span>
+                    <span className="text-xs text-[#687386] dark:text-slate-400 block">Email Google</span>
+                    <span className="font-medium text-[#182338] dark:text-white">{userAccount?.email}</span>
                   </div>
                   <div>
-                    <span className="text-xs text-[#687386] block">Jenis Akun (Permanen)</span>
-                    <span className="font-semibold text-[#082B65]">Pencari Kerja</span>
+                    <span className="text-xs text-[#687386] dark:text-slate-400 block">
+                      Jenis Akun (Permanen)
+                    </span>
+                    <span className="font-semibold text-[#082B65] dark:text-blue-400">
+                      Pencari Kerja
+                    </span>
                   </div>
                 </div>
 
-                <div className="border border-[#FECACA] bg-[#FEF2F2] rounded-xl p-5 space-y-3">
-                  <h2 className="text-base font-bold text-[#B91C1C]">Hapus Akun Permanen</h2>
-                  <p className="text-xs text-[#182338] leading-relaxed">
+                <div className="border border-[#FECACA] dark:border-red-900 bg-[#FEF2F2] dark:bg-red-950/40 rounded-xl p-5 space-y-3">
+                  <h2 className="text-base font-bold text-[#B91C1C] dark:text-red-300">
+                    Hapus Akun Permanen
+                  </h2>
+                  <p className="text-xs text-[#182338] dark:text-slate-200 leading-relaxed">
                     Menghapus akun akan menghapus seluruh data profil pencari kerja Anda dari basis data CariKerjaan.web.id dan tidak dapat dibatalkan.
                   </p>
                   <button

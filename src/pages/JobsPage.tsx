@@ -3,10 +3,11 @@ import { useSearchParams } from 'react-router-dom';
 import type { DocumentData, QueryDocumentSnapshot } from 'firebase/firestore';
 import { getActiveCategories, getPublicJobs } from '../services/firestoreService';
 import type { JobFilterParams, JobPosting } from '../types/models';
+import { InlineAdSlot } from '../components/common/AdManager';
 import { Breadcrumb } from '../components/common/Breadcrumb';
 import { EmptyState } from '../components/common/EmptyState';
 import { ErrorState } from '../components/common/ErrorState';
-import { LoadingSkeleton } from '../components/common/LoadingSkeleton';
+import { LoadingSkeleton, RealLoadingBar } from '../components/common/LoadingSkeleton';
 import { Pagination } from '../components/common/Pagination';
 import { SeoHead } from '../components/common/SeoHead';
 import { FilterPanel } from '../components/jobs/FilterPanel';
@@ -61,7 +62,7 @@ export function JobsPage() {
 
   useEffect(() => {
     loadJobs(1, null, filters);
-  }, [filters]);
+  }, [filters, loadJobs]);
 
   const handleFilterChange = (next: JobFilterParams) => {
     setCurrentPage(1);
@@ -104,13 +105,13 @@ export function JobsPage() {
         canonicalPath="/lowongan"
       />
 
-      <section className="bg-[#F3F6FA] border-b border-[#E5EAF1] py-8">
+      <section className="bg-[#F3F6FA] dark:bg-slate-900 border-b border-[#E5EAF1] dark:border-slate-800 py-8">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <Breadcrumb items={[{ label: 'Beranda', to: '/beranda' }, { label: 'Lowongan Kerja' }]} />
-          <h1 className="text-2xl sm:text-3xl font-bold text-[#082B65]">
+          <h1 className="text-2xl sm:text-3xl font-bold text-[#082B65] dark:text-white">
             Cari Lowongan Pekerjaan
           </h1>
-          <p className="text-sm text-[#687386] mt-1 mb-6">
+          <p className="text-sm text-[#687386] dark:text-slate-300 mt-1 mb-6">
             Gunakan kata kunci dan filter di bawah untuk menyaring peluang kerja yang paling sesuai.
           </p>
           <SearchBar
@@ -122,6 +123,9 @@ export function JobsPage() {
           />
         </div>
       </section>
+
+      <RealLoadingBar active={loading} />
+      <InlineAdSlot placement="inline_top" pageKey="jobs" />
 
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
@@ -136,7 +140,7 @@ export function JobsPage() {
 
           <div className="lg:col-span-9 space-y-6">
             <div className="flex items-center justify-between flex-wrap gap-2">
-              <p className="text-sm text-[#687386] tabular-nums">
+              <p className="text-sm text-[#687386] dark:text-slate-400 tabular-nums">
                 Menampilkan {jobs.length} lowongan aktif terverifikasi moderasi
               </p>
             </div>
@@ -175,6 +179,8 @@ export function JobsPage() {
           </div>
         </div>
       </section>
+
+      <InlineAdSlot placement="inline_bottom" pageKey="jobs" />
     </>
   );
 }

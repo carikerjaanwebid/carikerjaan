@@ -1,14 +1,17 @@
 import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Menu, UserCheck } from 'lucide-react';
+import { Menu, Moon, Sun, UserCheck } from 'lucide-react';
 import { SITE_CONFIG } from '../../config/site';
 import { useAuth } from '../../hooks/useAuth';
+import { useTheme } from '../../hooks/useTheme';
+import { GoogleLogo } from './GoogleLogo';
 import { MobileNav } from './MobileNav';
 
 const NAV_ITEMS = [
   { label: 'Beranda', to: '/beranda' },
   { label: 'Lowongan', to: '/lowongan' },
   { label: 'Perusahaan', to: '/perusahaan' },
+  { label: 'CariKabar', to: '/carikabar' },
   { label: 'Artikel', to: '/artikel' },
   { label: 'Laporkan', to: '/laporan' },
 ];
@@ -16,6 +19,7 @@ const NAV_ITEMS = [
 export function Header() {
   const location = useLocation();
   const { firebaseUser, userAccount, isAdmin } = useAuth();
+  const { isDark, toggleTheme } = useTheme();
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const dashboardPath = isAdmin
@@ -32,8 +36,8 @@ export function Header() {
 
   return (
     <>
-      <header className="sticky top-0 z-40 bg-white border-b border-[#E5EAF1]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between gap-8">
+      <header className="sticky top-0 z-40 bg-white dark:bg-slate-950 border-b border-[#E5EAF1] dark:border-slate-800 transition-colors">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between gap-4 sm:gap-8">
           <Link
             to="/beranda"
             className="flex items-center shrink-0 focus-visible:outline-2 focus-visible:outline-[#082B65] rounded"
@@ -49,7 +53,7 @@ export function Header() {
 
           <nav
             aria-label="Navigasi utama"
-            className="hidden md:flex items-center gap-7 text-sm font-medium text-[#182338]"
+            className="hidden md:flex items-center gap-6 text-sm font-medium text-[#182338] dark:text-slate-200"
           >
             {NAV_ITEMS.map((item) => {
               const isActive =
@@ -62,8 +66,8 @@ export function Header() {
                   to={item.to}
                   className={`whitespace-nowrap shrink-0 py-1 border-b-2 transition-colors ${
                     isActive
-                      ? 'border-[#FF8A00] text-[#082B65] font-semibold'
-                      : 'border-transparent text-[#687386] hover:text-[#082B65]'
+                      ? 'border-[#FF8A00] text-[#082B65] dark:text-white font-semibold'
+                      : 'border-transparent text-[#687386] dark:text-slate-400 hover:text-[#082B65] dark:hover:text-white'
                   }`}
                 >
                   {item.label}
@@ -72,7 +76,17 @@ export function Header() {
             })}
           </nav>
 
-          <div className="flex items-center gap-3 shrink-0">
+          <div className="flex items-center gap-2.5 shrink-0">
+            <button
+              type="button"
+              onClick={toggleTheme}
+              className="inline-flex items-center justify-center w-10 h-10 rounded-lg border border-[#E5EAF1] dark:border-slate-700 bg-white dark:bg-slate-900 text-[#082B65] dark:text-amber-300 hover:bg-[#F3F6FA] dark:hover:bg-slate-800 transition-colors"
+              aria-label={isDark ? 'Aktifkan mode terang' : 'Aktifkan mode gelap'}
+              title={isDark ? 'Mode Terang' : 'Mode Gelap'}
+            >
+              {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+            </button>
+
             {firebaseUser ? (
               <Link
                 to={dashboardPath}
@@ -84,16 +98,19 @@ export function Header() {
             ) : (
               <Link
                 to="/login"
-                className="hidden md:inline-flex items-center justify-center px-5 py-2 rounded-lg bg-[#FF8A00] text-white text-sm font-semibold hover:bg-[#E67C00] transition-colors whitespace-nowrap shrink-0"
+                className="hidden md:inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-[#FF8A00] text-white text-sm font-semibold hover:bg-[#E67C00] transition-colors whitespace-nowrap shrink-0"
               >
-                Masuk / Daftar
+                <span className="w-5 h-5 rounded-full bg-white flex items-center justify-center shrink-0">
+                  <GoogleLogo className="w-3.5 h-3.5" />
+                </span>
+                <span>Masuk / Daftar</span>
               </Link>
             )}
 
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
-              className="md:hidden inline-flex items-center justify-center w-11 h-11 rounded-lg border border-[#E5EAF1] text-[#082B65] hover:bg-[#F3F6FA] transition-colors"
+              className="md:hidden inline-flex items-center justify-center w-10 h-10 rounded-lg border border-[#E5EAF1] dark:border-slate-700 text-[#082B65] dark:text-slate-200 hover:bg-[#F3F6FA] dark:hover:bg-slate-800 transition-colors"
               aria-label="Buka menu navigasi"
             >
               <Menu className="w-5 h-5" />

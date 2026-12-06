@@ -133,25 +133,25 @@ export function ImageCropperModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#182338]/60"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#182338]/60 dark:bg-black/75"
       role="dialog"
       aria-modal="true"
       aria-label={title}
     >
-      <div className="bg-white border border-[#E5EAF1] rounded-xl max-w-md w-full p-6 shadow-xl">
-        <div className="flex items-center justify-between pb-3 border-b border-[#E5EAF1]">
-          <h3 className="text-base font-bold text-[#182338]">{title}</h3>
+      <div className="bg-white dark:bg-slate-900 border border-[#E5EAF1] dark:border-slate-800 rounded-xl max-w-md w-full p-6 shadow-xl">
+        <div className="flex items-center justify-between pb-3 border-b border-[#E5EAF1] dark:border-slate-800">
+          <h3 className="text-base font-bold text-[#182338] dark:text-slate-100">{title}</h3>
           <button
             type="button"
             onClick={onCancel}
-            className="w-8 h-8 rounded-lg flex items-center justify-center text-[#687386] hover:bg-[#F3F6FA]"
+            className="w-8 h-8 rounded-lg flex items-center justify-center text-[#687386] dark:text-slate-400 hover:bg-[#F3F6FA] dark:hover:bg-slate-800"
             aria-label="Tutup editor gambar"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        <p className="text-xs text-[#687386] mt-3 mb-4">
+        <p className="text-xs text-[#687386] dark:text-slate-400 mt-3 mb-4">
           Geser gambar untuk memposisikan area terbaik dan gunakan penggeser pembesaran di bawah.
         </p>
 
@@ -162,14 +162,14 @@ export function ImageCropperModal({
             onPointerMove={handlePointerMove}
             onPointerUp={handlePointerUp}
             onPointerLeave={handlePointerUp}
-            className={`w-[280px] h-[280px] border border-[#E5EAF1] cursor-grab active:cursor-grabbing touch-none ${
+            className={`w-[280px] h-[280px] border border-[#E5EAF1] dark:border-slate-700 cursor-grab active:cursor-grabbing touch-none ${
               circular ? 'rounded-full' : 'rounded-xl'
             }`}
           />
         </div>
 
         <div className="mt-5 flex items-center gap-3">
-          <ZoomOut className="w-4 h-4 text-[#687386]" />
+          <ZoomOut className="w-4 h-4 text-[#687386] dark:text-slate-400" />
           <input
             type="range"
             min="1"
@@ -178,23 +178,23 @@ export function ImageCropperModal({
             value={zoom}
             onChange={(e) => setZoom(Number(e.target.value))}
             aria-label="Pembesaran gambar"
-            className="flex-1 accent-[#082B65]"
+            className="flex-1 accent-[#082B65] dark:accent-sky-500"
           />
-          <ZoomIn className="w-4 h-4 text-[#687386]" />
+          <ZoomIn className="w-4 h-4 text-[#687386] dark:text-slate-400" />
         </div>
 
         <div className="mt-6 flex items-center justify-end gap-3">
           <button
             type="button"
             onClick={onCancel}
-            className="px-4 py-2 rounded-lg border border-[#E5EAF1] text-sm font-medium text-[#182338] hover:bg-[#F3F6FA]"
+            className="px-4 py-2 rounded-lg border border-[#E5EAF1] dark:border-slate-700 text-sm font-medium text-[#182338] dark:text-slate-200 hover:bg-[#F3F6FA] dark:hover:bg-slate-800"
           >
             Batal
           </button>
           <button
             type="button"
             onClick={handleExport}
-            className="inline-flex items-center gap-2 px-5 py-2 rounded-lg bg-[#082B65] text-white text-sm font-semibold hover:bg-[#06204C]"
+            className="inline-flex items-center gap-2 px-5 py-2 rounded-lg bg-[#082B65] dark:bg-sky-600 text-white text-sm font-semibold hover:bg-[#06204C] dark:hover:bg-sky-500"
           >
             <Check className="w-4 h-4" />
             Gunakan Gambar

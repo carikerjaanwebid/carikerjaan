@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
   --font-display: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
@@ -23,10 +24,21 @@
     scroll-behavior: smooth;
   }
 
+  html.dark {
+    background-color: #0B1220;
+    color: #F1F5F9;
+    color-scheme: dark;
+  }
+
   body {
     background-color: #FFFFFF;
     color: #182338;
     overflow-x: hidden;
+  }
+
+  html.dark body {
+    background-color: #0B1220;
+    color: #F1F5F9;
   }
 
   h1, h2, h3, h4, h5, h6 {
@@ -46,6 +58,14 @@
   color: #182338;
   margin-top: 1.75rem;
   margin-bottom: 0.75rem;
+}
+
+html.dark .prose-editorial h2,
+html.dark .prose-editorial h3,
+html.dark .prose-editorial p,
+html.dark .prose-editorial ul,
+html.dark .prose-editorial ol {
+  color: #E2E8F0;
 }
 
 .prose-editorial h3 {
@@ -93,8 +113,18 @@
   font-style: italic;
 }
 
+html.dark .prose-editorial blockquote {
+  border-color: #1E293B;
+  background-color: #111A2E;
+  color: #CBD5E1;
+}
+
 .prose-editorial a {
   color: #082B65;
   text-decoration: underline;
   font-weight: 500;
+}
+
+html.dark .prose-editorial a {
+  color: #60A5FA;
 }

@@ -7,8 +7,9 @@
 4. A job posting (`jobs/{jobId}`) can only be created by an active employer (`exists(/databases/$(database)/documents/employers/$(request.auth.uid))`), with initial `status` restricted to `'draft'` or `'pending'`, and `viewsCount == 0`, `savedCount == 0`. Employers cannot set `status` to `'approved'` or `'suspended'`. Public visitors can read only `status == 'approved'` jobs.
 5. `savedJobs` and `jobViews` are strictly scoped to `uid == request.auth.uid` on read, list, create, update, and delete.
 6. `reports` can be submitted with `status == 'baru'` and `adminNote == ''` (with `reporterUid == ''` for public submissions or `reporterUid == request.auth.uid` when signed in), and can only be read, listed, or updated by the administrator.
-7. `articles`, `announcements`, `categories`, and `siteSettings` are writable only by the administrator; public reads are restricted to `status == 'published'` (or `isActive == true` for categories).
+7. `articles`, `announcements`, `categories`, `newsCategories`, `news`, `ads`, and `siteSettings` are writable only by the administrator; public reads are restricted to `status == 'published'` (or `isActive == true` for categories and ads).
 8. `adminLogs` is append-only (`create`, `get`, `list`) by the verified administrator and cannot be updated or deleted by anyone.
+9. Verified administrators may publish approved jobs directly in `jobs` (using `employerUid == request.auth.uid`) and delete an employer record together with its `companyIds/{companyId}` registry entry.
 
 ## 2. The "Dirty Dozen" Attack Payloads (Must Return PERMISSION_DENIED)
 1. **Admin Role Escalation on Create**: Authenticated user creates `/users/{uid}` with `{ role: "admin", status: "active" }`.

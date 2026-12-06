@@ -33,87 +33,87 @@ const STATUS_MAP: Record<
 > = {
   draft: {
     label: 'Draf',
-    colorClass: 'text-[#687386] bg-[#F3F6FA] border-[#E5EAF1]',
+    colorClass: 'text-[#687386] dark:text-slate-300 bg-[#F3F6FA] dark:bg-slate-800 border-[#E5EAF1] dark:border-slate-700',
     Icon: FileEdit,
   },
   pending: {
     label: 'Menunggu Moderasi',
-    colorClass: 'text-[#B45309] bg-[#FFFBEB] border-[#FDE68A]',
+    colorClass: 'text-[#B45309] dark:text-amber-300 bg-[#FFFBEB] dark:bg-amber-950/50 border-[#FDE68A] dark:border-amber-800/60',
     Icon: Clock,
   },
   approved: {
     label: 'Disetujui',
-    colorClass: 'text-[#15803D] bg-[#F0FDF4] border-[#BBF7D0]',
+    colorClass: 'text-[#15803D] dark:text-emerald-300 bg-[#F0FDF4] dark:bg-emerald-950/50 border-[#BBF7D0] dark:border-emerald-800/60',
     Icon: CheckCircle2,
   },
   published: {
     label: 'Diterbitkan',
-    colorClass: 'text-[#15803D] bg-[#F0FDF4] border-[#BBF7D0]',
+    colorClass: 'text-[#15803D] dark:text-emerald-300 bg-[#F0FDF4] dark:bg-emerald-950/50 border-[#BBF7D0] dark:border-emerald-800/60',
     Icon: CheckCircle2,
   },
   rejected: {
     label: 'Ditolak',
-    colorClass: 'text-[#B91C1C] bg-[#FEF2F2] border-[#FECACA]',
+    colorClass: 'text-[#B91C1C] dark:text-red-300 bg-[#FEF2F2] dark:bg-red-950/50 border-[#FECACA] dark:border-red-800/60',
     Icon: XCircle,
   },
   ditolak: {
     label: 'Ditolak',
-    colorClass: 'text-[#B91C1C] bg-[#FEF2F2] border-[#FECACA]',
+    colorClass: 'text-[#B91C1C] dark:text-red-300 bg-[#FEF2F2] dark:bg-red-950/50 border-[#FECACA] dark:border-red-800/60',
     Icon: XCircle,
   },
   suspended: {
     label: 'Ditangguhkan',
-    colorClass: 'text-[#B91C1C] bg-[#FEF2F2] border-[#FECACA]',
+    colorClass: 'text-[#B91C1C] dark:text-red-300 bg-[#FEF2F2] dark:bg-red-950/50 border-[#FECACA] dark:border-red-800/60',
     Icon: Ban,
   },
   closed: {
     label: 'Ditutup',
-    colorClass: 'text-[#475569] bg-[#F3F6FA] border-[#E5EAF1]',
+    colorClass: 'text-[#475569] dark:text-slate-300 bg-[#F3F6FA] dark:bg-slate-800 border-[#E5EAF1] dark:border-slate-700',
     Icon: XCircle,
   },
   expired: {
     label: 'Kedaluwarsa',
-    colorClass: 'text-[#687386] bg-[#F3F6FA] border-[#E5EAF1]',
+    colorClass: 'text-[#687386] dark:text-slate-400 bg-[#F3F6FA] dark:bg-slate-800 border-[#E5EAF1] dark:border-slate-700',
     Icon: Clock,
   },
   verified: {
     label: 'Terverifikasi',
-    colorClass: 'text-[#082B65] bg-[#EFF6FF] border-[#BFDBFE]',
+    colorClass: 'text-[#082B65] dark:text-sky-300 bg-[#EFF6FF] dark:bg-sky-950/50 border-[#BFDBFE] dark:border-sky-800/60',
     Icon: ShieldCheck,
   },
   revoked: {
     label: 'Verifikasi Dicabut',
-    colorClass: 'text-[#B91C1C] bg-[#FEF2F2] border-[#FECACA]',
+    colorClass: 'text-[#B91C1C] dark:text-red-300 bg-[#FEF2F2] dark:bg-red-950/50 border-[#FECACA] dark:border-red-800/60',
     Icon: AlertCircle,
   },
   active: {
     label: 'Aktif',
-    colorClass: 'text-[#15803D] bg-[#F0FDF4] border-[#BBF7D0]',
+    colorClass: 'text-[#15803D] dark:text-emerald-300 bg-[#F0FDF4] dark:bg-emerald-950/50 border-[#BBF7D0] dark:border-emerald-800/60',
     Icon: CheckCircle2,
   },
   blocked: {
     label: 'Diblokir',
-    colorClass: 'text-[#B91C1C] bg-[#FEF2F2] border-[#FECACA]',
+    colorClass: 'text-[#B91C1C] dark:text-red-300 bg-[#FEF2F2] dark:bg-red-950/50 border-[#FECACA] dark:border-red-800/60',
     Icon: Ban,
   },
   baru: {
     label: 'Baru',
-    colorClass: 'text-[#082B65] bg-[#EFF6FF] border-[#BFDBFE]',
+    colorClass: 'text-[#082B65] dark:text-sky-300 bg-[#EFF6FF] dark:bg-sky-950/50 border-[#BFDBFE] dark:border-sky-800/60',
     Icon: AlertCircle,
   },
   sedang_diperiksa: {
     label: 'Sedang Diperiksa',
-    colorClass: 'text-[#B45309] bg-[#FFFBEB] border-[#FDE68A]',
+    colorClass: 'text-[#B45309] dark:text-amber-300 bg-[#FFFBEB] dark:bg-amber-950/50 border-[#FDE68A] dark:border-amber-800/60',
     Icon: Clock,
   },
   ditindaklanjuti: {
     label: 'Ditindaklanjuti',
-    colorClass: 'text-[#082B65] bg-[#F3F6FA] border-[#E5EAF1]',
+    colorClass: 'text-[#082B65] dark:text-sky-300 bg-[#F3F6FA] dark:bg-slate-800 border-[#E5EAF1] dark:border-slate-700',
     Icon: ShieldCheck,
   },
   selesai: {
     label: 'Selesai',
-    colorClass: 'text-[#15803D] bg-[#F0FDF4] border-[#BBF7D0]',
+    colorClass: 'text-[#15803D] dark:text-emerald-300 bg-[#F0FDF4] dark:bg-emerald-950/50 border-[#BBF7D0] dark:border-emerald-800/60',
     Icon: CheckCircle2,
   },
 };
@@ -121,7 +121,7 @@ const STATUS_MAP: Record<
 export function StatusBadge({ status }: { status: string }) {
   const entry = STATUS_MAP[status as StatusValue] || {
     label: status,
-    colorClass: 'text-[#687386] bg-[#F3F6FA] border-[#E5EAF1]',
+    colorClass: 'text-[#687386] dark:text-slate-300 bg-[#F3F6FA] dark:bg-slate-800 border-[#E5EAF1] dark:border-slate-700',
     Icon: AlertCircle,
   };
   const { Icon } = entry;

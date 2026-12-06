@@ -19,10 +19,11 @@ export interface SitemapEntry {
 
 const SITE_DOMAIN = 'https://carikerjaan.web.id';
 const SITE_NAME = 'CariKerjaan.web.id';
+const SITE_ICON_IMAGE = 'https://carikerjaan.web.id/favicon-192x192.png';
 const DEFAULT_OG_IMAGE =
   'https://carikerjaan.web.id/assets/aistudio/file_00000000f5148211b6616dd5919ff6bb_f745941b.png';
 export const DEFAULT_SEO_KEYWORDS =
-  'loker, info loker, kerja, cari kerja, kerjaan online, kerja online, loker 2026, loker 2027, loker terbaru, loker lulusan smk, loker lulusan sma, loker 18 tahun, loker fresh graduate, loker wfh, lowongan kerja indonesia, carikerjaan';
+  'loker, info loker, kerja, cari kerja, kerjaan online, kerja online, loker 2026, loker 2027, loker terbaru, loker lulusan smk, loker lulusan sma, loker 18 tahun, loker fresh graduate, loker wfh, lowongan kerja indonesia, carikerjaan, carikabar';
 
 export function escapeHtml(input: string): string {
   return String(input)
@@ -105,7 +106,13 @@ export function buildOrganizationJsonLd(): Record<string, unknown> {
     name: SITE_NAME,
     alternateName: ['Cari Kerjaan', 'CariKerjaan', 'Portal Loker Indonesia'],
     url: SITE_DOMAIN,
-    logo: DEFAULT_OG_IMAGE,
+    logo: {
+      '@type': 'ImageObject',
+      url: SITE_ICON_IMAGE,
+      width: 192,
+      height: 192,
+    },
+    image: DEFAULT_OG_IMAGE,
     email: 'carikerjaan.web.id@gmail.com',
     areaServed: {
       '@type': 'Country',
@@ -244,10 +251,66 @@ export function buildArticleJsonLd(article: {
       name: SITE_NAME,
       logo: {
         '@type': 'ImageObject',
-        url: DEFAULT_OG_IMAGE,
+        url: SITE_ICON_IMAGE,
       },
     },
     mainEntityOfPage: `${SITE_DOMAIN}/artikel/${article.slug}`,
+  };
+}
+
+export function buildNewsArticleJsonLd(news: {
+  title: string;
+  summary: string;
+  categoryName: string;
+  imageUrl?: string;
+  publishedAt?: string;
+  createdAt?: string;
+  updatedAt?: string;
+  author: string;
+  slug: string;
+}): Record<string, unknown> {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'NewsArticle',
+    headline: news.title,
+    description: news.summary,
+    articleSection: news.categoryName || 'Berita Terbaru',
+    image: [news.imageUrl || DEFAULT_OG_IMAGE],
+    datePublished: news.publishedAt || news.createdAt,
+    dateModified: news.updatedAt || news.publishedAt || news.createdAt,
+    author: {
+      '@type': 'Person',
+      name: news.author || 'Redaksi CariKerjaan',
+    },
+    publisher: {
+      '@type': 'Organization',
+      name: SITE_NAME,
+      logo: {
+        '@type': 'ImageObject',
+        url: SITE_ICON_IMAGE,
+      },
+    },
+    mainEntityOfPage: {
+      '@type': 'WebPage',
+      '@id': `${SITE_DOMAIN}/carikabar/${news.slug}`,
+    },
+  };
+}
+
+export function buildBreadcrumbJsonLd(
+  items: Array<{ name: string; path: string }>
+): Record<string, unknown> {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: items.map((item, idx) => ({
+      '@type': 'ListItem',
+      position: idx + 1,
+      name: item.name,
+      item: item.path.startsWith('http')
+        ? item.path
+        : `${SITE_DOMAIN}${item.path.startsWith('/') ? item.path : `/${item.path}`}`,
+    })),
   };
 }
 
@@ -291,6 +354,13 @@ export function resolveStaticRouteSeo(pathname: string): SeoMetadataPayload {
         'Baca artikel karir, tips membuat CV lolos seleksi, panduan wawancara kerja, serta informasi loker dan ketenagakerjaan Indonesia.',
       keywords:
         'artikel karir, tips melamar kerja, cara membuat cv, panduan wawancara kerja, info ketenagakerjaan, loker indonesia',
+    },
+    '/carikabar': {
+      title: 'CariKabar — Portal Berita Terkini, Dunia Kerja & Informasi Indonesia',
+      description:
+        'Baca berita terbaru, kabar ketenagakerjaan, informasi ekonomi, teknologi, dan peristiwa terkini di CariKabar CariKerjaan.web.id.',
+      keywords:
+        'carikabar, berita terbaru, berita indonesia, kabar ketenagakerjaan, berita karir, info terkini, carikerjaan',
     },
     '/pengumuman': {
       title: 'Pengumuman Resmi — CariKerjaan.web.id',
@@ -444,6 +514,14 @@ export function injectSsrMetadataIntoHtml(
   out = out.replace(
     /<meta\s+property="og:image"[^>]*>/i,
     `<meta property="og:image" content="${ogImg}" />`
+  );
+  out = out.replace(
+    /<meta\s+property="og:image:secure_url"[^>]*>/i,
+    `<meta property="og:image:secure_url" content="${ogImg}" />`
+  );
+  out = out.replace(
+    /<meta\s+property="og:image:alt"[^>]*>/i,
+    `<meta property="og:image:alt" content="${fullTitle}" />`
   );
   out = out.replace(
     /<meta\s+name="twitter:title"[^>]*>/i,

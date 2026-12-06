@@ -8,6 +8,7 @@ interface SeoHeadProps {
   canonicalPath: string;
   ogType?: 'website' | 'article';
   ogImage?: string;
+  image?: string;
   noindex?: boolean;
   structuredData?: Record<string, unknown> | Array<Record<string, unknown>>;
 }
@@ -31,10 +32,13 @@ export function SeoHead({
   keywords = DEFAULT_CLIENT_KEYWORDS,
   canonicalPath,
   ogType = 'website',
-  ogImage = `${SITE_CONFIG.domain}${SITE_CONFIG.logoHorizontal}`,
+  ogImage,
+  image,
   noindex = false,
   structuredData,
 }: SeoHeadProps) {
+  const resolvedOgImage = ogImage || image || `${SITE_CONFIG.domain}${SITE_CONFIG.logoHorizontal}`;
+
   useEffect(() => {
     const fullTitle = title.includes(SITE_CONFIG.name)
       ? title
@@ -63,10 +67,12 @@ export function SeoHead({
     upsertMeta('meta[property="og:description"]', 'property', 'og:description', description);
     upsertMeta('meta[property="og:type"]', 'property', 'og:type', ogType);
     upsertMeta('meta[property="og:url"]', 'property', 'og:url', canonicalUrl);
-    upsertMeta('meta[property="og:image"]', 'property', 'og:image', ogImage);
+    upsertMeta('meta[property="og:image"]', 'property', 'og:image', resolvedOgImage);
+    upsertMeta('meta[property="og:image:secure_url"]', 'property', 'og:image:secure_url', resolvedOgImage);
+    upsertMeta('meta[property="og:image:alt"]', 'property', 'og:image:alt', fullTitle);
     upsertMeta('meta[name="twitter:title"]', 'name', 'twitter:title', fullTitle);
     upsertMeta('meta[name="twitter:description"]', 'name', 'twitter:description', description);
-    upsertMeta('meta[name="twitter:image"]', 'name', 'twitter:image', ogImage);
+    upsertMeta('meta[name="twitter:image"]', 'name', 'twitter:image', resolvedOgImage);
 
     const existingJsonLd = document.getElementById('ckwi-dynamic-jsonld');
     if (existingJsonLd) {
@@ -79,7 +85,7 @@ export function SeoHead({
       script.textContent = JSON.stringify(structuredData);
       document.head.appendChild(script);
     }
-  }, [title, description, keywords, canonicalPath, ogType, ogImage, noindex, structuredData]);
+  }, [title, description, keywords, canonicalPath, ogType, resolvedOgImage, noindex, structuredData]);
 
   return null;
 }

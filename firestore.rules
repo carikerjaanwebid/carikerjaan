@@ -275,6 +275,56 @@ service cloud.firestore {
         data.updatedAt is timestamp;
     }
 
+    function isValidNewsCategory(data) {
+      return data.keys().hasAll(['name', 'slug', 'isActive', 'order', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['name', 'slug', 'isActive', 'order', 'createdAt', 'updatedAt']) &&
+        data.name is string && data.name.size() >= 2 && data.name.size() <= 80 &&
+        isValidSlug(data.slug) &&
+        data.isActive is bool &&
+        data.order is number && data.order >= 0 && data.order <= 1000 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidNews(data) {
+      return data.keys().hasAll(['title', 'slug', 'categoryId', 'categoryName', 'summary', 'content', 'author', 'status', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['title', 'slug', 'categoryId', 'categoryName', 'imageUrl', 'summary', 'content', 'metaTitle', 'metaDescription', 'keywords', 'author', 'status', 'publishedAt', 'createdAt', 'updatedAt']) &&
+        data.title is string && data.title.size() >= 5 && data.title.size() <= 180 &&
+        isValidSlug(data.slug) &&
+        data.categoryId is string && data.categoryId.size() >= 1 && data.categoryId.size() <= 128 &&
+        data.categoryName is string && data.categoryName.size() >= 2 && data.categoryName.size() <= 80 &&
+        (!('imageUrl' in data) || (data.imageUrl is string && data.imageUrl.size() <= 500)) &&
+        data.summary is string && data.summary.size() >= 10 && data.summary.size() <= 500 &&
+        data.content is string && data.content.size() >= 20 && data.content.size() <= 30000 &&
+        (!('metaTitle' in data) || (data.metaTitle is string && data.metaTitle.size() <= 180)) &&
+        (!('metaDescription' in data) || (data.metaDescription is string && data.metaDescription.size() <= 320)) &&
+        (!('keywords' in data) || (data.keywords is string && data.keywords.size() <= 300)) &&
+        data.author is string && data.author.size() >= 2 && data.author.size() <= 100 &&
+        data.status in ['draft', 'published'] &&
+        (!('publishedAt' in data) || data.publishedAt is timestamp) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAd(data) {
+      return data.keys().hasAll(['title', 'adType', 'placementPages', 'deliveryMode', 'priority', 'isActive', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['title', 'adType', 'imageUrl', 'videoUrl', 'headline', 'bodyText', 'ctaLabel', 'targetUrl', 'placementPages', 'deliveryMode', 'priority', 'isActive', 'createdAt', 'updatedAt']) &&
+        data.title is string && data.title.size() >= 2 && data.title.size() <= 140 &&
+        data.adType in ['poster', 'text', 'video'] &&
+        (!('imageUrl' in data) || (data.imageUrl is string && data.imageUrl.size() <= 500)) &&
+        (!('videoUrl' in data) || (data.videoUrl is string && data.videoUrl.size() <= 500)) &&
+        (!('headline' in data) || (data.headline is string && data.headline.size() <= 180)) &&
+        (!('bodyText' in data) || (data.bodyText is string && data.bodyText.size() <= 1000)) &&
+        (!('ctaLabel' in data) || (data.ctaLabel is string && data.ctaLabel.size() <= 60)) &&
+        (!('targetUrl' in data) || (data.targetUrl is string && data.targetUrl.size() <= 500)) &&
+        data.placementPages is list && data.placementPages.size() >= 1 && data.placementPages.size() <= 20 &&
+        data.deliveryMode in ['inline_top', 'inline_bottom', 'popup_before_nav'] &&
+        data.priority is number && data.priority >= 0 && data.priority <= 1000 &&
+        data.isActive is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
     function isValidAdminLog(data) {
       return data.keys().hasAll(['adminUid', 'adminEmail', 'action', 'targetType', 'targetId', 'details', 'createdAt']) &&
         data.keys().hasOnly(['adminUid', 'adminEmail', 'action', 'targetType', 'targetId', 'details', 'createdAt']) &&
@@ -358,7 +408,8 @@ service cloud.firestore {
         incoming().companyId == companyId &&
         incoming().employerUid == request.auth.uid &&
         incoming().createdAt == request.time;
-      allow update, delete: if false;
+      allow update: if false;
+      allow delete: if isAdmin();
     }
 
     match /employers/{userId} {
@@ -397,24 +448,26 @@ service cloud.firestore {
         isNotBlocked() &&
         isValidJob(incoming()) &&
         incoming().employerUid == request.auth.uid &&
-        incoming().status in ['draft', 'pending'] &&
-        (!('rejectionReason' in incoming()) || incoming().rejectionReason == '') &&
         incoming().viewsCount == 0 &&
         incoming().savedCount == 0 &&
         incoming().createdAt == request.time &&
-        incoming().updatedAt == request.time &&
-        exists(/databases/$(database)/documents/employers/$(request.auth.uid)) &&
-        get(/databases/$(database)/documents/employers/$(request.auth.uid)).data.isActive == true &&
-        incoming().companyId == get(/databases/$(database)/documents/employers/$(request.auth.uid)).data.companyId;
+        incoming().updatedAt == request.time && (
+          isAdmin() || (
+            incoming().status in ['draft', 'pending'] &&
+            (!('rejectionReason' in incoming()) || incoming().rejectionReason == '') &&
+            exists(/databases/$(database)/documents/employers/$(request.auth.uid)) &&
+            get(/databases/$(database)/documents/employers/$(request.auth.uid)).data.isActive == true &&
+            incoming().companyId == get(/databases/$(database)/documents/employers/$(request.auth.uid)).data.companyId
+          )
+        );
       allow update: if isVerifiedUser() &&
         isValidId(jobId) &&
         isValidJob(incoming()) &&
         incoming().employerUid == existing().employerUid &&
-        incoming().companyId == existing().companyId &&
         incoming().createdAt == existing().createdAt &&
         incoming().updatedAt == request.time && (
-          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'rejectionReason', 'companyVerified', 'publishedAt', 'updatedAt'])) ||
-          (isOwner(existing().employerUid) && isNotBlocked() && existing().status != 'suspended' && incoming().status in ['draft', 'pending', 'closed', 'expired'] && incoming().viewsCount == existing().viewsCount && incoming().savedCount == existing().savedCount && incoming().companyVerified == existing().companyVerified && incoming().diff(existing()).affectedKeys().hasOnly(['slug', 'companyName', 'companySlug', 'companyLogoUrl', 'title', 'position', 'category', 'description', 'requirements', 'salaryMin', 'salaryMax', 'hideSalary', 'workAddress', 'province', 'city', 'district', 'minEducation', 'minAge', 'maxAge', 'experience', 'headcount', 'jobType', 'workSystem', 'whatsappNumber', 'deadline', 'status', 'rejectionReason', 'updatedAt']))
+          isAdmin() ||
+          (isOwner(existing().employerUid) && incoming().companyId == existing().companyId && isNotBlocked() && existing().status != 'suspended' && incoming().status in ['draft', 'pending', 'closed', 'expired'] && incoming().viewsCount == existing().viewsCount && incoming().savedCount == existing().savedCount && incoming().companyVerified == existing().companyVerified && incoming().diff(existing()).affectedKeys().hasOnly(['slug', 'companyName', 'companySlug', 'companyLogoUrl', 'title', 'position', 'category', 'description', 'requirements', 'salaryMin', 'salaryMax', 'hideSalary', 'workAddress', 'province', 'city', 'district', 'minEducation', 'minAge', 'maxAge', 'experience', 'headcount', 'jobType', 'workSystem', 'whatsappNumber', 'deadline', 'status', 'rejectionReason', 'updatedAt']))
         );
       allow delete: if isValidId(jobId) && ((isOwner(existing().employerUid) && isNotBlocked()) || isAdmin());
     }
@@ -543,6 +596,54 @@ service cloud.firestore {
         incoming().createdAt == existing().createdAt &&
         incoming().updatedAt == request.time;
       allow delete: if isAdmin() && isValidId(categoryId);
+    }
+
+    match /newsCategories/{categoryId} {
+      allow get: if isValidId(categoryId) && (resource.data.isActive == true || isAdmin());
+      allow list: if resource.data.isActive == true || isAdmin();
+      allow create: if isAdmin() &&
+        isValidId(categoryId) &&
+        isValidNewsCategory(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() &&
+        isValidId(categoryId) &&
+        isValidNewsCategory(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(categoryId);
+    }
+
+    match /news/{newsId} {
+      allow get: if isValidId(newsId) && (resource.data.status == 'published' || isAdmin());
+      allow list: if resource.data.status == 'published' || isAdmin();
+      allow create: if isAdmin() &&
+        isValidId(newsId) &&
+        isValidNews(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() &&
+        isValidId(newsId) &&
+        isValidNews(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(newsId);
+    }
+
+    match /ads/{adId} {
+      allow get: if isValidId(adId) && (resource.data.isActive == true || isAdmin());
+      allow list: if resource.data.isActive == true || isAdmin();
+      allow create: if isAdmin() &&
+        isValidId(adId) &&
+        isValidAd(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() &&
+        isValidId(adId) &&
+        isValidAd(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(adId);
     }
 
     match /adminLogs/{logId} {

@@ -6,9 +6,10 @@ import { optimizeCloudinaryUrl } from '../config/cloudinary';
 import { getCompanyBySlug, getPublicCompanies } from '../services/firestoreService';
 import type { EmployerProfile, JobPosting } from '../types/models';
 import { isSafeHttpUrl } from '../utils/format';
+import { InlineAdSlot } from '../components/common/AdManager';
 import { Breadcrumb } from '../components/common/Breadcrumb';
 import { EmptyState } from '../components/common/EmptyState';
-import { LoadingSkeleton } from '../components/common/LoadingSkeleton';
+import { LoadingSkeleton, RealLoadingBar } from '../components/common/LoadingSkeleton';
 import { SeoHead } from '../components/common/SeoHead';
 import { StatusBadge } from '../components/common/StatusBadge';
 import { CompanyCard } from '../components/jobs/CompanyCard';
@@ -46,33 +47,33 @@ export function CompaniesPage() {
         canonicalPath="/perusahaan"
       />
 
-      <section className="bg-[#F3F6FA] border-b border-[#E5EAF1] py-8">
+      <section className="bg-[#F3F6FA] dark:bg-slate-900 border-b border-[#E5EAF1] dark:border-slate-800 py-8">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <Breadcrumb items={[{ label: 'Beranda', to: '/beranda' }, { label: 'Perusahaan' }]} />
-          <h1 className="text-2xl sm:text-3xl font-bold text-[#082B65]">
+          <h1 className="text-2xl sm:text-3xl font-bold text-[#082B65] dark:text-white">
             Daftar Perusahaan
           </h1>
-          <p className="text-sm text-[#687386] mt-1 mb-6">
+          <p className="text-sm text-[#687386] dark:text-slate-300 mt-1 mb-6">
             Periksa profil perusahaan, lokasi, ID CKWI, dan lowongan aktif yang tersedia.
           </p>
 
-          <div className="bg-white border border-[#E5EAF1] rounded-xl p-2.5 flex flex-col sm:flex-row gap-2">
+          <div className="bg-white dark:bg-slate-800 border border-[#E5EAF1] dark:border-slate-700 rounded-xl p-2.5 flex flex-col sm:flex-row gap-2">
             <div className="flex-1 flex items-center gap-2 px-3 py-2">
-              <Search className="w-4 h-4 text-[#687386]" />
+              <Search className="w-4 h-4 text-[#687386] dark:text-slate-400" />
               <input
                 type="text"
                 value={queryText}
                 onChange={(e) => setQueryText(e.target.value)}
                 placeholder="Cari nama perusahaan atau ID CKWI..."
                 aria-label="Cari nama perusahaan atau ID CKWI"
-                className="w-full text-sm focus:outline-none"
+                className="w-full text-sm text-[#182338] dark:text-white placeholder:text-[#687386] dark:placeholder:text-slate-400 bg-transparent focus:outline-none"
               />
             </div>
             <select
               value={province}
               onChange={(e) => setProvince(e.target.value)}
               aria-label="Filter wilayah provinsi"
-              className="sm:w-56 px-3 py-2 rounded-lg border border-[#E5EAF1] text-sm bg-white"
+              className="sm:w-56 px-3 py-2 rounded-lg border border-[#E5EAF1] dark:border-slate-700 text-sm bg-white dark:bg-slate-900 text-[#182338] dark:text-white"
             >
               <option value="">Semua Provinsi</option>
               {INDONESIAN_PROVINCES.map((p) => (
@@ -84,6 +85,9 @@ export function CompaniesPage() {
           </div>
         </div>
       </section>
+
+      <RealLoadingBar active={loading} />
+      <InlineAdSlot placement="inline_top" pageKey="companies" />
 
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
         {loading ? (
@@ -101,6 +105,8 @@ export function CompaniesPage() {
           </div>
         )}
       </section>
+
+      <InlineAdSlot placement="inline_bottom" pageKey="companies" />
     </>
   );
 }
@@ -181,6 +187,7 @@ export function CompanyDetailPage() {
         title={`${company.companyName} (${company.companyId})`}
         description={`Profil resmi ${company.companyName} di ${company.city}, ${company.province}. Cek status verifikasi dan daftar lowongan kerja aktif.`}
         canonicalPath={`/perusahaan/${company.slug}`}
+        image={company.logoUrl || undefined}
         structuredData={{
           '@context': 'https://schema.org',
           '@type': 'Organization',
@@ -198,6 +205,8 @@ export function CompanyDetailPage() {
         }}
       />
 
+      <InlineAdSlot placement="inline_top" pageKey="companies" />
+
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 lg:py-12 space-y-8">
         <Breadcrumb
           items={[
@@ -207,33 +216,34 @@ export function CompanyDetailPage() {
           ]}
         />
 
-        <div className="border border-[#E5EAF1] rounded-xl bg-white p-6 sm:p-8">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6 pb-6 border-b border-[#E5EAF1]">
+        <div className="border border-[#E5EAF1] dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900 p-6 sm:p-8">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6 pb-6 border-b border-[#E5EAF1] dark:border-slate-800">
             <div className="flex items-start gap-4">
               {logoSrc ? (
                 <img
                   src={logoSrc}
                   alt={`Logo ${company.companyName}`}
-                  className="w-20 h-20 rounded-xl object-contain border border-[#E5EAF1] bg-white p-1.5 shrink-0"
+                  className="w-20 h-20 rounded-xl object-contain border border-[#E5EAF1] dark:border-slate-700 bg-white p-1.5 shrink-0"
                   referrerPolicy="no-referrer"
                 />
               ) : (
-                <div className="w-20 h-20 rounded-xl border border-[#E5EAF1] bg-[#F3F6FA] flex items-center justify-center text-[#082B65]">
+                <div className="w-20 h-20 rounded-xl border border-[#E5EAF1] dark:border-slate-700 bg-[#F3F6FA] dark:bg-slate-800 flex items-center justify-center text-[#082B65] dark:text-blue-400">
                   <Building2 className="w-8 h-8" />
                 </div>
               )}
 
               <div>
                 <div className="flex items-center flex-wrap gap-2">
-                  <h1 className="text-2xl sm:text-3xl font-bold text-[#082B65]">
+                  <h1 className="text-2xl sm:text-3xl font-bold text-[#082B65] dark:text-white">
                     {company.companyName}
                   </h1>
                   {company.verificationStatus === 'verified' && (
-                    <ShieldCheck className="w-5 h-5 text-[#082B65]" />
+                    <ShieldCheck className="w-5 h-5 text-[#082B65] dark:text-blue-400" />
                   )}
                 </div>
-                <p className="text-sm font-mono text-[#687386] mt-1">
-                  ID Perusahaan: <span className="font-semibold text-[#182338]">{company.companyId}</span>
+                <p className="text-sm font-mono text-[#687386] dark:text-slate-400 mt-1">
+                  ID Perusahaan:{' '}
+                  <span className="font-semibold text-[#182338] dark:text-white">{company.companyId}</span>
                 </p>
                 <div className="mt-2">
                   <StatusBadge status={company.verificationStatus} />
@@ -243,7 +253,7 @@ export function CompanyDetailPage() {
 
             <Link
               to={`/laporan?companyId=${encodeURIComponent(company.companyId)}`}
-              className="px-4 py-2 rounded-lg border border-[#E5EAF1] text-xs font-semibold text-[#687386] hover:text-[#B91C1C] hover:border-[#FECACA] self-start sm:self-center"
+              className="px-4 py-2 rounded-lg border border-[#E5EAF1] dark:border-slate-700 text-xs font-semibold text-[#687386] dark:text-slate-300 hover:text-[#B91C1C] hover:border-[#FECACA] self-start sm:self-center"
             >
               Laporkan Perusahaan Ini
             </Link>
@@ -251,34 +261,34 @@ export function CompanyDetailPage() {
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 pt-6">
             <div className="md:col-span-2 space-y-4">
-              <h2 className="text-lg font-bold text-[#182338]">Tentang Perusahaan</h2>
-              <p className="text-sm sm:text-base text-[#182338] whitespace-pre-line leading-relaxed">
+              <h2 className="text-lg font-bold text-[#182338] dark:text-white">Tentang Perusahaan</h2>
+              <p className="text-sm sm:text-base text-[#182338] dark:text-slate-200 whitespace-pre-line leading-relaxed">
                 {company.description}
               </p>
             </div>
 
-            <div className="space-y-4 bg-[#F3F6FA] border border-[#E5EAF1] rounded-xl p-5 text-sm">
+            <div className="space-y-4 bg-[#F3F6FA] dark:bg-slate-800/70 border border-[#E5EAF1] dark:border-slate-700 rounded-xl p-5 text-sm">
               <div className="flex items-start gap-2.5">
-                <MapPin className="w-4 h-4 text-[#082B65] mt-1 shrink-0" />
+                <MapPin className="w-4 h-4 text-[#082B65] dark:text-blue-400 mt-1 shrink-0" />
                 <div>
-                  <span className="text-xs text-[#687386] block">Lokasi</span>
-                  <span className="font-medium text-[#182338]">
+                  <span className="text-xs text-[#687386] dark:text-slate-400 block">Lokasi</span>
+                  <span className="font-medium text-[#182338] dark:text-white">
                     {company.district}, {company.city}, {company.province}
                   </span>
-                  <p className="text-xs text-[#687386] mt-0.5">{company.address}</p>
+                  <p className="text-xs text-[#687386] dark:text-slate-400 mt-0.5">{company.address}</p>
                 </div>
               </div>
 
               {isSafeHttpUrl(company.website) && (
                 <div className="flex items-start gap-2.5">
-                  <Globe className="w-4 h-4 text-[#082B65] mt-1 shrink-0" />
+                  <Globe className="w-4 h-4 text-[#082B65] dark:text-blue-400 mt-1 shrink-0" />
                   <div>
-                    <span className="text-xs text-[#687386] block">Website Resmi</span>
+                    <span className="text-xs text-[#687386] dark:text-slate-400 block">Website Resmi</span>
                     <a
                       href={company.website}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-sm font-semibold text-[#082B65] hover:underline break-all"
+                      className="text-sm font-semibold text-[#082B65] dark:text-blue-400 hover:underline break-all"
                     >
                       {company.website}
                     </a>
@@ -287,8 +297,8 @@ export function CompanyDetailPage() {
               )}
 
               {socialLinks.length > 0 && (
-                <div className="pt-2 border-t border-[#E5EAF1]">
-                  <span className="text-xs text-[#687386] block mb-2">Media Sosial</span>
+                <div className="pt-2 border-t border-[#E5EAF1] dark:border-slate-700">
+                  <span className="text-xs text-[#687386] dark:text-slate-400 block mb-2">Media Sosial</span>
                   <div className="flex flex-wrap gap-2">
                     {socialLinks.map((soc) => (
                       <a
@@ -296,7 +306,7 @@ export function CompanyDetailPage() {
                         href={soc.url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="px-3 py-1 rounded-md bg-white border border-[#E5EAF1] text-xs font-semibold text-[#082B65] hover:bg-[#082B65] hover:text-white transition-colors"
+                        className="px-3 py-1 rounded-md bg-white dark:bg-slate-900 border border-[#E5EAF1] dark:border-slate-700 text-xs font-semibold text-[#082B65] dark:text-blue-300 hover:bg-[#082B65] hover:text-white transition-colors"
                       >
                         {soc.label}
                       </a>
@@ -309,7 +319,7 @@ export function CompanyDetailPage() {
         </div>
 
         <div className="space-y-4">
-          <h2 className="text-xl font-bold text-[#082B65]">
+          <h2 className="text-xl font-bold text-[#082B65] dark:text-white">
             Lowongan Aktif ({jobs.length})
           </h2>
           {jobs.length === 0 ? (
@@ -326,6 +336,8 @@ export function CompanyDetailPage() {
           )}
         </div>
       </div>
+
+      <InlineAdSlot placement="inline_bottom" pageKey="companies" />
     </>
   );
 }

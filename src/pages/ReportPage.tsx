@@ -10,6 +10,11 @@ import { Breadcrumb } from '../components/common/Breadcrumb';
 import { ImageUploadField } from '../components/common/FileUploadField';
 import { SeoHead } from '../components/common/SeoHead';
 
+const inputCls =
+  'w-full px-3.5 py-2.5 rounded-lg border border-[#E5EAF1] dark:border-slate-700 bg-white dark:bg-slate-800 text-[#182338] dark:text-slate-100 text-sm focus:outline-none focus:border-[#082B65] dark:focus:border-blue-400';
+
+const labelCls = 'block text-sm font-semibold text-[#182338] dark:text-slate-200 mb-1.5';
+
 export function ReportPage() {
   const [searchParams] = useSearchParams();
   const { firebaseUser, userAccount } = useAuth();
@@ -102,13 +107,13 @@ export function ReportPage() {
         canonicalPath="/laporan"
       />
 
-      <section className="bg-[#F3F6FA] border-b border-[#E5EAF1] py-8">
+      <section className="bg-[#F3F6FA] dark:bg-slate-900 border-b border-[#E5EAF1] dark:border-slate-800 py-8">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
           <Breadcrumb items={[{ label: 'Beranda', to: '/beranda' }, { label: 'Pelaporan' }]} />
-          <h1 className="text-2xl sm:text-3xl font-bold text-[#082B65]">
+          <h1 className="text-2xl sm:text-3xl font-bold text-[#082B65] dark:text-white">
             Sistem Pelaporan & Keamanan
           </h1>
-          <p className="text-sm text-[#687386] mt-1">
+          <p className="text-sm text-[#687386] dark:text-slate-300 mt-1">
             Bantu kami menjaga keamanan ekosistem kerja dengan melaporkan dugaan penipuan atau perusahaan bermasalah.
           </p>
         </div>
@@ -116,19 +121,21 @@ export function ReportPage() {
 
       <section className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
         {reportId ? (
-          <div className="border border-[#BBF7D0] rounded-xl bg-[#F0FDF4] p-8 text-center space-y-3">
-            <CheckCircle2 className="w-10 h-10 text-[#15803D] mx-auto" />
-            <h2 className="text-xl font-bold text-[#15803D]">Laporan Berhasil Diterima</h2>
-            <p className="text-sm text-[#182338]">
+          <div className="border border-[#BBF7D0] dark:border-emerald-800 rounded-xl bg-[#F0FDF4] dark:bg-emerald-950/40 p-8 text-center space-y-3">
+            <CheckCircle2 className="w-10 h-10 text-[#15803D] dark:text-emerald-400 mx-auto" />
+            <h2 className="text-xl font-bold text-[#15803D] dark:text-emerald-300">
+              Laporan Berhasil Diterima
+            </h2>
+            <p className="text-sm text-[#182338] dark:text-slate-200">
               Terima kasih telah melaporkan. Tim administrator akan meninjau laporan Anda dengan nomor referensi:
             </p>
-            <p className="text-base font-mono font-bold text-[#082B65]">{reportId}</p>
+            <p className="text-base font-mono font-bold text-[#082B65] dark:text-blue-300">{reportId}</p>
           </div>
         ) : (
-          <div className="border border-[#E5EAF1] rounded-xl bg-white p-6 sm:p-8 space-y-6">
-            <div className="border border-[#E5EAF1] rounded-xl p-4 bg-[#F3F6FA] flex items-start gap-3">
+          <div className="border border-[#E5EAF1] dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900 p-6 sm:p-8 space-y-6">
+            <div className="border border-[#E5EAF1] dark:border-slate-700 rounded-xl p-4 bg-[#F3F6FA] dark:bg-slate-800 flex items-start gap-3">
               <ShieldAlert className="w-5 h-5 text-[#FF8A00] shrink-0 mt-0.5" />
-              <p className="text-xs text-[#687386] leading-relaxed">
+              <p className="text-xs text-[#687386] dark:text-slate-300 leading-relaxed">
                 Laporan yang masuk bersifat rahasia dan hanya dapat ditinjau oleh administrator resmi CariKerjaan.web.id untuk kepentingan investigasi serta penindakan akun.
               </p>
             </div>
@@ -146,7 +153,7 @@ export function ReportPage() {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label htmlFor="rep-companyId" className="block text-sm font-semibold text-[#182338] mb-1.5">
+                  <label htmlFor="rep-companyId" className={labelCls}>
                     ID Perusahaan (CKWI-XXXXXXXX) *
                   </label>
                   <input
@@ -156,12 +163,12 @@ export function ReportPage() {
                     value={companyId}
                     onChange={(e) => setCompanyId(e.target.value.toUpperCase())}
                     placeholder="CKWI-12345678"
-                    className="w-full px-3.5 py-2.5 rounded-lg border border-[#E5EAF1] text-sm font-mono"
+                    className={`${inputCls} font-mono`}
                   />
                 </div>
 
                 <div>
-                  <label htmlFor="rep-jobId" className="block text-sm font-semibold text-[#182338] mb-1.5">
+                  <label htmlFor="rep-jobId" className={labelCls}>
                     ID Lowongan (Opsional)
                   </label>
                   <input
@@ -170,12 +177,12 @@ export function ReportPage() {
                     value={jobId}
                     onChange={(e) => setJobId(e.target.value)}
                     placeholder="ID lowongan terkait jika ada"
-                    className="w-full px-3.5 py-2.5 rounded-lg border border-[#E5EAF1] text-sm"
+                    className={inputCls}
                   />
                 </div>
 
                 <div>
-                  <label htmlFor="rep-name" className="block text-sm font-semibold text-[#182338] mb-1.5">
+                  <label htmlFor="rep-name" className={labelCls}>
                     Nama Pelapor *
                   </label>
                   <input
@@ -184,12 +191,12 @@ export function ReportPage() {
                     required
                     value={reporterName}
                     onChange={(e) => setReporterName(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-lg border border-[#E5EAF1] text-sm"
+                    className={inputCls}
                   />
                 </div>
 
                 <div>
-                  <label htmlFor="rep-email" className="block text-sm font-semibold text-[#182338] mb-1.5">
+                  <label htmlFor="rep-email" className={labelCls}>
                     Email Pelapor *
                   </label>
                   <input
@@ -198,20 +205,20 @@ export function ReportPage() {
                     required
                     value={reporterEmail}
                     onChange={(e) => setReporterEmail(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-lg border border-[#E5EAF1] text-sm"
+                    className={inputCls}
                   />
                 </div>
               </div>
 
               <div>
-                <label htmlFor="rep-category" className="block text-sm font-semibold text-[#182338] mb-1.5">
+                <label htmlFor="rep-category" className={labelCls}>
                   Kategori Laporan *
                 </label>
                 <select
                   id="rep-category"
                   value={category}
                   onChange={(e) => setCategory(e.target.value as ReportCategory)}
-                  className="w-full px-3.5 py-2.5 rounded-lg border border-[#E5EAF1] text-sm bg-white"
+                  className={inputCls}
                 >
                   {REPORT_CATEGORIES.map((cat) => (
                     <option key={cat} value={cat}>
@@ -222,7 +229,7 @@ export function ReportPage() {
               </div>
 
               <div>
-                <label htmlFor="rep-desc" className="block text-sm font-semibold text-[#182338] mb-1.5">
+                <label htmlFor="rep-desc" className={labelCls}>
                   Deskripsi Laporan & Kronologi *
                 </label>
                 <textarea
@@ -232,7 +239,7 @@ export function ReportPage() {
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
                   placeholder="Jelaskan kronologi kejadian, bukti percakapan, atau ketidaksesuaian informasi secara rinci..."
-                  className="w-full px-3.5 py-2.5 rounded-lg border border-[#E5EAF1] text-sm"
+                  className={inputCls}
                 />
               </div>
 
@@ -246,7 +253,7 @@ export function ReportPage() {
               />
 
               <div className="max-w-xs">
-                <label htmlFor="rep-math" className="block text-sm font-semibold text-[#182338] mb-1.5">
+                <label htmlFor="rep-math" className={labelCls}>
                   Verifikasi Keamanan: Berapa {mathChallenge.a} + {mathChallenge.b}? *
                 </label>
                 <input
@@ -255,12 +262,12 @@ export function ReportPage() {
                   required
                   value={mathAnswer}
                   onChange={(e) => setMathAnswer(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-lg border border-[#E5EAF1] text-sm tabular-nums"
+                  className={`${inputCls} tabular-nums`}
                 />
               </div>
 
               {error && (
-                <p className="text-sm text-[#B91C1C] font-medium bg-[#FEF2F2] border border-[#FECACA] rounded-lg px-4 py-3">
+                <p className="text-sm text-[#B91C1C] dark:text-red-300 font-medium bg-[#FEF2F2] dark:bg-red-950/40 border border-[#FECACA] dark:border-red-900 rounded-lg px-4 py-3">
                   {error}
                 </p>
               )}

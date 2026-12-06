@@ -1,7 +1,9 @@
 import { getAdminFirestore, loadFirebaseAppletConfig } from './firebaseAdmin.ts';
 import {
   buildArticleJsonLd,
+  buildBreadcrumbJsonLd,
   buildJobPostingJsonLd,
+  buildNewsArticleJsonLd,
   buildOrganizationJsonLd,
   normalizeIsoDateString,
   resolveStaticRouteSeo,
@@ -15,6 +17,7 @@ interface FirestoreRestValue {
   doubleValue?: number;
   booleanValue?: boolean;
   timestampValue?: string;
+  arrayValue?: { values?: FirestoreRestValue[] };
 }
 
 interface FirestoreRestDoc {
@@ -31,6 +34,11 @@ function readRestField(fields: Record<string, FirestoreRestValue> | undefined, k
   if (v.doubleValue !== undefined) return Number(v.doubleValue);
   if (v.booleanValue !== undefined) return v.booleanValue;
   if (v.timestampValue !== undefined) return v.timestampValue;
+  if (v.arrayValue?.values) {
+    return v.arrayValue.values
+      .map((item) => item.stringValue ?? item.integerValue ?? item.doubleValue ?? item.booleanValue ?? '')
+      .filter((item) => item !== '');
+  }
   return undefined;
 }
 
@@ -207,6 +215,45 @@ export async function resolveDynamicRouteSeo(pathname: string): Promise<SeoMetad
       }
     }
 
+    if (cleanPath.startsWith('/carikabar/')) {
+      const slug = decodeURIComponent(cleanPath.slice('/carikabar/'.length));
+      const newsList = await fetchPublicCollection('news');
+      const newsItem = newsList.find((n) => n.slug === slug && n.status === 'published');
+      if (newsItem) {
+        return {
+          title: String(newsItem.metaTitle || newsItem.title),
+          description: String(newsItem.metaDescription || newsItem.summary),
+          keywords: newsItem.keywords
+            ? String(newsItem.keywords)
+            : `${String(newsItem.title || '')}, ${String(newsItem.categoryName || 'Berita')}, carikabar, carikerjaan`,
+          canonicalPath: cleanPath,
+          ogType: 'article',
+          ogImage: newsItem.imageUrl ? String(newsItem.imageUrl) : baseSeo.ogImage,
+          noindex: false,
+          googleVerification,
+          structuredData: [
+            buildOrganizationJsonLd(),
+            buildNewsArticleJsonLd({
+              title: String(newsItem.title || ''),
+              summary: String(newsItem.summary || ''),
+              categoryName: String(newsItem.categoryName || 'Berita'),
+              imageUrl: newsItem.imageUrl ? String(newsItem.imageUrl) : undefined,
+              publishedAt: normalizeIsoDateString(newsItem.publishedAt),
+              createdAt: normalizeIsoDateString(newsItem.createdAt),
+              updatedAt: normalizeIsoDateString(newsItem.updatedAt),
+              author: String(newsItem.author || 'Redaksi CariKerjaan'),
+              slug: String(newsItem.slug || slug),
+            }),
+            buildBreadcrumbJsonLd([
+              { name: 'Beranda', path: '/beranda' },
+              { name: 'CariKabar', path: '/carikabar' },
+              { name: String(newsItem.title || 'Berita'), path: cleanPath },
+            ]),
+          ],
+        };
+      }
+    }
+
     if (cleanPath.startsWith('/pengumuman/')) {
       const slug = decodeURIComponent(cleanPath.slice('/pengumuman/'.length));
       const announcements = await fetchPublicCollection('announcements');
@@ -240,6 +287,7 @@ export async function generateDynamicSitemapEntries(): Promise<SitemapEntry[]> {
     { loc: '/lowongan', changefreq: 'daily', priority: '0.9' },
     { loc: '/perusahaan', changefreq: 'daily', priority: '0.8' },
     { loc: '/artikel', changefreq: 'weekly', priority: '0.8' },
+    { loc: '/carikabar', changefreq: 'daily', priority: '0.9' },
     { loc: '/pengumuman', changefreq: 'weekly', priority: '0.7' },
     { loc: '/laporan', changefreq: 'monthly', priority: '0.6' },
     { loc: '/tentang-kami', changefreq: 'monthly', priority: '0.6' },
@@ -251,10 +299,11 @@ export async function generateDynamicSitemapEntries(): Promise<SitemapEntry[]> {
   ];
 
   try {
-    const [jobs, employers, articles, announcements] = await Promise.all([
+    const [jobs, employers, articles, newsList, announcements] = await Promise.all([
       fetchPublicCollection('jobs'),
       fetchPublicCollection('employers'),
       fetchPublicCollection('articles'),
+      fetchPublicCollection('news'),
       fetchPublicCollection('announcements'),
     ]);
 
@@ -287,6 +336,17 @@ export async function generateDynamicSitemapEntries(): Promise<SitemapEntry[]> {
           lastmod: resolveSitemapLastmod(art.updatedAt, art.publishedAt, art.createdAt),
           changefreq: 'weekly',
           priority: '0.7',
+        });
+      }
+    }
+
+    for (const newsItem of newsList) {
+      if (newsItem.status === 'published' && newsItem.slug) {
+        entries.push({
+          loc: `/carikabar/${String(newsItem.slug)}`,
+          lastmod: resolveSitemapLastmod(newsItem.updatedAt, newsItem.publishedAt, newsItem.createdAt),
+          changefreq: 'daily',
+          priority: '0.8',
         });
       }
     }

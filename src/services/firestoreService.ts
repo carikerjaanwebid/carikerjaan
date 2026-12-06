@@ -20,6 +20,10 @@ import {
 import { db, handleFirestoreError, OperationType } from '../lib/firebase';
 import { DEFAULT_JOB_CATEGORIES, SITE_CONFIG } from '../config/site';
 import type {
+  AdDeliveryMode,
+  AdItem,
+  AdPlacementPage,
+  AdType,
   AdminLogItem,
   AnnouncementItem,
   ArticleItem,
@@ -30,6 +34,8 @@ import type {
   JobSeekerProfile,
   JobStatus,
   JobView,
+  NewsCategoryItem,
+  NewsItem,
   NotificationItem,
   ReportItem,
   ReportStatus,
@@ -727,20 +733,59 @@ export async function getCompanyBySlug(slug: string): Promise<{
       limit(1)
     );
     const snap = await getDocs(q);
-    if (snap.empty) return null;
-    const company = mapEmployerDoc(snap.docs[0].id, snap.docs[0].data());
-    const jobsQ = query(
+    if (!snap.empty) {
+      const company = mapEmployerDoc(snap.docs[0].id, snap.docs[0].data());
+      const jobsQ = query(
+        collection(db, 'jobs'),
+        where('status', '==', 'approved'),
+        where('employerUid', '==', company.uid),
+        orderBy('createdAt', 'desc'),
+        limit(30)
+      );
+      const jobsSnap = await getDocs(jobsQ);
+      const jobs = jobsSnap.docs
+        .map(mapJobDoc)
+        .filter((job) => !isJobExpired(job.deadline));
+      return { company, jobs };
+    }
+
+    // Fallback for admin-published direct jobs referencing a standalone companySlug
+    // Use equality-only filters + in-memory sort so no extra composite index is required
+    const fallbackJobsQ = query(
       collection(db, 'jobs'),
       where('status', '==', 'approved'),
-      where('employerUid', '==', company.uid),
-      orderBy('createdAt', 'desc'),
+      where('companySlug', '==', slug),
       limit(30)
     );
-    const jobsSnap = await getDocs(jobsQ);
-    const jobs = jobsSnap.docs
+    const fallbackSnap = await getDocs(fallbackJobsQ);
+    const jobs = fallbackSnap.docs
       .map(mapJobDoc)
-      .filter((job) => !isJobExpired(job.deadline));
-    return { company, jobs };
+      .filter((job) => !isJobExpired(job.deadline))
+      .sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+    if (jobs.length === 0) return null;
+
+    const first = jobs[0];
+    return {
+      company: {
+        uid: first.employerUid,
+        companyId: first.companyId,
+        companyName: first.companyName,
+        slug: first.companySlug,
+        address: first.workAddress,
+        province: first.province,
+        city: first.city,
+        district: first.district,
+        phone: first.whatsappNumber,
+        whatsapp: first.whatsappNumber,
+        logoUrl: first.companyLogoUrl || '',
+        description: `Lowongan kerja resmi dari ${first.companyName} yang diterbitkan dan terkurasi melalui CariKerjaan.web.id.`,
+        verificationStatus: first.companyVerified ? 'verified' : 'pending',
+        isActive: true,
+        createdAt: first.createdAt,
+        updatedAt: first.updatedAt,
+      },
+      jobs,
+    };
   } catch (error) {
     handleFirestoreError(error, OperationType.LIST, path);
   }
@@ -1218,6 +1263,9 @@ export async function adminFetchOverviewData(): Promise<{
   articles: ArticleItem[];
   announcements: AnnouncementItem[];
   categories: CategoryItem[];
+  newsCategories: NewsCategoryItem[];
+  news: NewsItem[];
+  ads: AdItem[];
   logs: AdminLogItem[];
   settings: SiteSettings;
 }> {
@@ -1231,6 +1279,9 @@ export async function adminFetchOverviewData(): Promise<{
       articlesSnap,
       announcementsSnap,
       categoriesSnap,
+      newsCategoriesSnap,
+      newsSnap,
+      adsSnap,
       logsSnap,
       settings,
     ] = await Promise.all([
@@ -1242,6 +1293,9 @@ export async function adminFetchOverviewData(): Promise<{
       getDocs(query(collection(db, 'articles'), orderBy('createdAt', 'desc'), limit(100))),
       getDocs(query(collection(db, 'announcements'), orderBy('createdAt', 'desc'), limit(100))),
       getDocs(query(collection(db, 'categories'), orderBy('order', 'asc'), limit(50))),
+      getDocs(query(collection(db, 'newsCategories'), orderBy('order', 'asc'), limit(50))),
+      getDocs(query(collection(db, 'news'), orderBy('createdAt', 'desc'), limit(150))),
+      getDocs(query(collection(db, 'ads'), orderBy('priority', 'asc'), limit(100))),
       getDocs(query(collection(db, 'adminLogs'), orderBy('createdAt', 'desc'), limit(150))),
       getSiteSettings(),
     ]);
@@ -1376,6 +1430,64 @@ export async function adminFetchOverviewData(): Promise<{
       };
     });
 
+    const newsCategories: NewsCategoryItem[] = newsCategoriesSnap.docs.map((d) => {
+      const data = d.data();
+      return {
+        id: d.id,
+        name: String(data.name || ''),
+        slug: String(data.slug || ''),
+        isActive: Boolean(data.isActive),
+        order: Number(data.order || 0),
+        createdAt: toIsoString(data.createdAt),
+        updatedAt: toIsoString(data.updatedAt),
+      };
+    });
+
+    const news: NewsItem[] = newsSnap.docs.map((d) => {
+      const data = d.data();
+      return {
+        id: d.id,
+        title: String(data.title || ''),
+        slug: String(data.slug || ''),
+        categoryId: String(data.categoryId || ''),
+        categoryName: String(data.categoryName || ''),
+        imageUrl: data.imageUrl ? String(data.imageUrl) : '',
+        summary: String(data.summary || ''),
+        content: String(data.content || ''),
+        metaTitle: data.metaTitle ? String(data.metaTitle) : '',
+        metaDescription: data.metaDescription ? String(data.metaDescription) : '',
+        keywords: data.keywords ? String(data.keywords) : '',
+        author: String(data.author || 'Redaksi CariKerjaan'),
+        status: data.status || 'draft',
+        publishedAt: toIsoString(data.publishedAt),
+        createdAt: toIsoString(data.createdAt),
+        updatedAt: toIsoString(data.updatedAt),
+      };
+    });
+
+    const ads: AdItem[] = adsSnap.docs.map((d) => {
+      const data = d.data();
+      return {
+        id: d.id,
+        title: String(data.title || ''),
+        adType: (data.adType || 'poster') as AdType,
+        imageUrl: data.imageUrl ? String(data.imageUrl) : '',
+        videoUrl: data.videoUrl ? String(data.videoUrl) : '',
+        headline: data.headline ? String(data.headline) : '',
+        bodyText: data.bodyText ? String(data.bodyText) : '',
+        ctaLabel: data.ctaLabel ? String(data.ctaLabel) : '',
+        targetUrl: data.targetUrl ? String(data.targetUrl) : '',
+        placementPages: Array.isArray(data.placementPages)
+          ? (data.placementPages.map(String) as AdPlacementPage[])
+          : ['all'],
+        deliveryMode: (data.deliveryMode || 'inline_top') as AdDeliveryMode,
+        priority: Number(data.priority || 1),
+        isActive: data.isActive !== false,
+        createdAt: toIsoString(data.createdAt),
+        updatedAt: toIsoString(data.updatedAt),
+      };
+    });
+
     return {
       users,
       jobSeekers,
@@ -1385,6 +1497,9 @@ export async function adminFetchOverviewData(): Promise<{
       articles,
       announcements,
       categories,
+      newsCategories,
+      news,
+      ads,
       logs,
       settings,
     };
@@ -1772,3 +1887,500 @@ export async function adminBroadcastNotification(params: {
     handleFirestoreError(error, OperationType.CREATE, 'notifications');
   }
 }
+
+export async function adminDeleteCompany(params: {
+  adminUid: string;
+  adminEmail: string;
+  employer: EmployerProfile;
+}): Promise<void> {
+  const { adminUid, adminEmail, employer } = params;
+  const path = `employers/${employer.uid}`;
+  try {
+    const jobsQuery = query(
+      collection(db, 'jobs'),
+      where('employerUid', '==', employer.uid),
+      limit(200)
+    );
+    const jobsSnap = await getDocs(jobsQuery);
+    for (const jobDoc of jobsSnap.docs) {
+      await deleteDoc(doc(db, 'jobs', jobDoc.id));
+    }
+
+    await deleteDoc(doc(db, 'employers', employer.uid));
+    if (employer.companyId) {
+      await deleteDoc(doc(db, 'companyIds', employer.companyId)).catch(() => {});
+    }
+
+    await writeAdminLog({
+      adminUid,
+      adminEmail,
+      action: 'HAPUS_PERUSAHAAN',
+      targetType: 'employer',
+      targetId: employer.companyId || employer.uid,
+      details: `Perusahaan "${employer.companyName}" (${employer.companyId}) dan ${jobsSnap.size} lowongan terkait dihapus permanen.`,
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
+  }
+}
+
+export async function adminCreateOrUpdateDirectJob(params: {
+  adminUid: string;
+  adminEmail: string;
+  job: {
+    id?: string;
+    companyName: string;
+    companyLogoUrl: string;
+    companyId?: string;
+    companyVerified: boolean;
+    title: string;
+    position: string;
+    category: string;
+    description: string;
+    requirements: string;
+    salaryMin?: number;
+    salaryMax?: number;
+    hideSalary: boolean;
+    workAddress: string;
+    province: string;
+    city: string;
+    district: string;
+    minEducation: string;
+    minAge: number;
+    maxAge: number;
+    experience?: string;
+    headcount?: number;
+    jobType: JobPosting['jobType'];
+    workSystem: JobPosting['workSystem'];
+    whatsappNumber: string;
+    deadline: string;
+    status: JobStatus;
+  };
+}): Promise<JobPosting> {
+  const j = params.job;
+  const path = j.id ? `jobs/${j.id}` : 'jobs';
+  try {
+    const cleanCompanySlug = `resmi-${generateSlug(j.companyName)}`;
+    const cleanPayload: Record<string, unknown> = {
+      companyId:
+        j.companyId && /^CKWI-\d{8}$/.test(j.companyId) ? j.companyId : 'CKWI-00000000',
+      companyName: j.companyName.trim().slice(0, 150),
+      companySlug: cleanCompanySlug.slice(0, 180),
+      companyLogoUrl: (j.companyLogoUrl || '').trim().slice(0, 500),
+      companyVerified: Boolean(j.companyVerified),
+      title: j.title.trim().slice(0, 160),
+      position: j.position.trim().slice(0, 120),
+      category: j.category.trim().slice(0, 80),
+      description: j.description.trim().slice(0, 10000),
+      requirements: j.requirements.trim().slice(0, 6000),
+      hideSalary: Boolean(j.hideSalary),
+      workAddress: j.workAddress.trim().slice(0, 300),
+      province: j.province.trim().slice(0, 100),
+      city: j.city.trim().slice(0, 100),
+      district: j.district.trim().slice(0, 100),
+      minEducation: j.minEducation.trim().slice(0, 60),
+      minAge: Math.max(15, Math.min(80, Number(j.minAge || 18))),
+      maxAge: Math.max(15, Math.min(99, Number(j.maxAge || 45))),
+      experience: (j.experience || '').trim().slice(0, 200),
+      jobType: j.jobType,
+      workSystem: j.workSystem,
+      whatsappNumber: j.whatsappNumber.trim().slice(0, 20),
+      deadline: j.deadline.trim(),
+      status: j.status,
+      rejectionReason: '',
+      updatedAt: serverTimestamp(),
+    };
+
+    if (typeof j.salaryMin === 'number' && j.salaryMin > 0) {
+      cleanPayload.salaryMin = j.salaryMin;
+    }
+    if (typeof j.salaryMax === 'number' && j.salaryMax > 0) {
+      cleanPayload.salaryMax = j.salaryMax;
+    }
+    if (typeof j.headcount === 'number' && j.headcount >= 1) {
+      cleanPayload.headcount = j.headcount;
+    }
+    if (j.status === 'approved') {
+      cleanPayload.publishedAt = serverTimestamp();
+    }
+
+    let savedDoc: JobPosting;
+    if (j.id) {
+      const ref = doc(db, 'jobs', j.id);
+      const snap = await getDoc(ref);
+      const existingData = snap.data() || {};
+      cleanPayload.slug =
+        existingData.slug ||
+        `${generateSlug(`${j.title}-${j.city}`)}-${j.id.slice(0, 6).toLowerCase()}`;
+      await updateDoc(ref, cleanPayload);
+      const updated = await getDoc(ref);
+      savedDoc = mapJobDoc({ id: updated.id, data: () => updated.data() || {} });
+    } else {
+      const newRef = doc(collection(db, 'jobs'));
+      const uniqueSuffix = newRef.id.slice(0, 6).toLowerCase();
+      const slug = `${generateSlug(`${j.title}-${j.city}`)}-${uniqueSuffix}`;
+      await setDoc(newRef, {
+        ...cleanPayload,
+        slug,
+        employerUid: params.adminUid,
+        viewsCount: 0,
+        savedCount: 0,
+        createdAt: serverTimestamp(),
+      });
+      const created = await getDoc(newRef);
+      savedDoc = mapJobDoc({ id: created.id, data: () => created.data() || {} });
+    }
+
+    await writeAdminLog({
+      adminUid: params.adminUid,
+      adminEmail: params.adminEmail,
+      action: j.id ? 'PERBARUI_LOKER_ADMIN' : 'TERBITKAN_LOKER_ADMIN',
+      targetType: 'job',
+      targetId: savedDoc.id,
+      details: `Admin menerbitkan lowongan "${j.title}" untuk perusahaan "${j.companyName}".`,
+    });
+
+    return savedDoc;
+  } catch (error) {
+    handleFirestoreError(error, j.id ? OperationType.UPDATE : OperationType.CREATE, path);
+  }
+}
+
+export async function getActiveNewsCategories(): Promise<NewsCategoryItem[]> {
+  try {
+    const q = query(
+      collection(db, 'newsCategories'),
+      where('isActive', '==', true),
+      limit(40)
+    );
+    const snap = await getDocs(q);
+    return snap.docs
+      .map((d) => {
+        const data = d.data();
+        return {
+          id: d.id,
+          name: String(data.name || ''),
+          slug: String(data.slug || ''),
+          isActive: Boolean(data.isActive),
+          order: Number(data.order || 0),
+          createdAt: toIsoString(data.createdAt),
+          updatedAt: toIsoString(data.updatedAt),
+        };
+      })
+      .sort((a, b) => a.order - b.order);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, 'newsCategories');
+  }
+}
+
+export async function adminSaveNewsCategory(params: {
+  adminUid: string;
+  adminEmail: string;
+  category: { id?: string; name: string; slug?: string; isActive: boolean; order: number };
+}): Promise<void> {
+  const c = params.category;
+  try {
+    const slug = generateSlug(c.slug || c.name);
+    const payload = {
+      name: c.name.trim().slice(0, 80),
+      slug,
+      isActive: Boolean(c.isActive),
+      order: Math.max(0, Math.min(1000, Number(c.order || 0))),
+      updatedAt: serverTimestamp(),
+    };
+    if (c.id) {
+      await updateDoc(doc(db, 'newsCategories', c.id), payload);
+    } else {
+      const ref = doc(collection(db, 'newsCategories'));
+      await setDoc(ref, { ...payload, createdAt: serverTimestamp() });
+    }
+    await writeAdminLog({
+      adminUid: params.adminUid,
+      adminEmail: params.adminEmail,
+      action: c.id ? 'PERBARUI_KATEGORI_BERITA' : 'TAMBAH_KATEGORI_BERITA',
+      targetType: 'newsCategory',
+      targetId: slug,
+      details: `Kategori berita CariKabar "${c.name}" disimpan.`,
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, 'newsCategories');
+  }
+}
+
+export async function adminDeleteNewsCategory(
+  adminUid: string,
+  adminEmail: string,
+  category: NewsCategoryItem
+): Promise<void> {
+  try {
+    await deleteDoc(doc(db, 'newsCategories', category.id));
+    await writeAdminLog({
+      adminUid,
+      adminEmail,
+      action: 'HAPUS_KATEGORI_BERITA',
+      targetType: 'newsCategory',
+      targetId: category.id,
+      details: `Kategori berita CariKabar "${category.name}" dihapus.`,
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, `newsCategories/${category.id}`);
+  }
+}
+
+export async function getPublishedNews(pageLimit = 30): Promise<NewsItem[]> {
+  const mapNews = (d: { id: string; data: () => Record<string, unknown> }): NewsItem => {
+    const data = d.data();
+    return {
+      id: d.id,
+      title: String(data.title || ''),
+      slug: String(data.slug || ''),
+      categoryId: String(data.categoryId || ''),
+      categoryName: String(data.categoryName || ''),
+      imageUrl: data.imageUrl ? String(data.imageUrl) : '',
+      summary: String(data.summary || ''),
+      content: String(data.content || ''),
+      metaTitle: data.metaTitle ? String(data.metaTitle) : '',
+      metaDescription: data.metaDescription ? String(data.metaDescription) : '',
+      keywords: data.keywords ? String(data.keywords) : '',
+      author: String(data.author || 'Redaksi CariKerjaan'),
+      status: data.status as NewsItem['status'],
+      publishedAt: toIsoString(data.publishedAt),
+      createdAt: toIsoString(data.createdAt),
+      updatedAt: toIsoString(data.updatedAt),
+    };
+  };
+
+  try {
+    const q = query(
+      collection(db, 'news'),
+      where('status', '==', 'published'),
+      orderBy('publishedAt', 'desc'),
+      limit(pageLimit)
+    );
+    const snap = await getDocs(q);
+    return snap.docs.map(mapNews);
+  } catch (error) {
+    const message = error instanceof Error ? error.message.toLowerCase() : String(error).toLowerCase();
+    if (message.includes('index') || message.includes('failed-precondition')) {
+      try {
+        const fallbackQ = query(
+          collection(db, 'news'),
+          where('status', '==', 'published'),
+          limit(Math.max(pageLimit, 100))
+        );
+        const snap = await getDocs(fallbackQ);
+        return snap.docs
+          .map(mapNews)
+          .sort((a, b) =>
+            (b.publishedAt || b.createdAt || '').localeCompare(a.publishedAt || a.createdAt || '')
+          )
+          .slice(0, pageLimit);
+      } catch (fallbackErr) {
+        handleFirestoreError(fallbackErr, OperationType.LIST, 'news');
+      }
+    }
+    handleFirestoreError(error, OperationType.LIST, 'news');
+  }
+}
+
+export async function getNewsBySlug(slug: string): Promise<NewsItem | null> {
+  try {
+    const q = query(
+      collection(db, 'news'),
+      where('status', '==', 'published'),
+      where('slug', '==', slug),
+      limit(1)
+    );
+    const snap = await getDocs(q);
+    if (snap.empty) return null;
+    const d = snap.docs[0];
+    const data = d.data();
+    return {
+      id: d.id,
+      title: String(data.title || ''),
+      slug: String(data.slug || ''),
+      categoryId: String(data.categoryId || ''),
+      categoryName: String(data.categoryName || ''),
+      imageUrl: data.imageUrl ? String(data.imageUrl) : '',
+      summary: String(data.summary || ''),
+      content: String(data.content || ''),
+      metaTitle: data.metaTitle ? String(data.metaTitle) : '',
+      metaDescription: data.metaDescription ? String(data.metaDescription) : '',
+      keywords: data.keywords ? String(data.keywords) : '',
+      author: String(data.author || 'Redaksi CariKerjaan'),
+      status: data.status,
+      publishedAt: toIsoString(data.publishedAt),
+      createdAt: toIsoString(data.createdAt),
+      updatedAt: toIsoString(data.updatedAt),
+    };
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, `news?slug=${slug}`);
+  }
+}
+
+export async function adminSaveNews(params: {
+  adminUid: string;
+  adminEmail: string;
+  news: Omit<NewsItem, 'id' | 'createdAt' | 'updatedAt' | 'publishedAt'> & { id?: string };
+}): Promise<void> {
+  const n = params.news;
+  const path = n.id ? `news/${n.id}` : 'news';
+  try {
+    const cleanHtml = sanitizeRichHtml(n.content);
+    const slug = generateSlug(n.slug || n.title);
+    const payload: Record<string, unknown> = {
+      title: n.title.trim().slice(0, 180),
+      slug: slug.slice(0, 200),
+      categoryId: n.categoryId.trim().slice(0, 128),
+      categoryName: n.categoryName.trim().slice(0, 80),
+      imageUrl: (n.imageUrl || '').trim().slice(0, 500),
+      summary: n.summary.trim().slice(0, 500),
+      content: cleanHtml.slice(0, 30000),
+      metaTitle: (n.metaTitle || n.title).trim().slice(0, 180),
+      metaDescription: (n.metaDescription || n.summary).trim().slice(0, 320),
+      keywords: (n.keywords || '').trim().slice(0, 300),
+      author: n.author.trim().slice(0, 100) || 'Redaksi CariKerjaan',
+      status: n.status,
+      updatedAt: serverTimestamp(),
+    };
+    if (n.status === 'published') {
+      payload.publishedAt = serverTimestamp();
+    }
+    if (n.id) {
+      await updateDoc(doc(db, 'news', n.id), payload);
+    } else {
+      const ref = doc(collection(db, 'news'));
+      await setDoc(ref, { ...payload, createdAt: serverTimestamp() });
+    }
+    await writeAdminLog({
+      adminUid: params.adminUid,
+      adminEmail: params.adminEmail,
+      action: n.id ? 'PERBARUI_BERITA_CARIKABAR' : 'TERBITKAN_BERITA_CARIKABAR',
+      targetType: 'news',
+      targetId: String(payload.slug),
+      details: `Berita CariKabar "${n.title}" (${n.categoryName}) disimpan (${n.status}).`,
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
+  }
+}
+
+export async function adminDeleteNews(
+  adminUid: string,
+  adminEmail: string,
+  newsItem: NewsItem
+): Promise<void> {
+  try {
+    await deleteDoc(doc(db, 'news', newsItem.id));
+    await writeAdminLog({
+      adminUid,
+      adminEmail,
+      action: 'HAPUS_BERITA_CARIKABAR',
+      targetType: 'news',
+      targetId: newsItem.id,
+      details: `Berita CariKabar "${newsItem.title}" dihapus.`,
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, `news/${newsItem.id}`);
+  }
+}
+
+export async function getActiveAds(): Promise<AdItem[]> {
+  try {
+    const q = query(
+      collection(db, 'ads'),
+      where('isActive', '==', true),
+      limit(50)
+    );
+    const snap = await getDocs(q);
+    return snap.docs
+      .map((d) => {
+        const data = d.data();
+        return {
+          id: d.id,
+          title: String(data.title || ''),
+          adType: (data.adType || 'poster') as AdType,
+          imageUrl: data.imageUrl ? String(data.imageUrl) : '',
+          videoUrl: data.videoUrl ? String(data.videoUrl) : '',
+          headline: data.headline ? String(data.headline) : '',
+          bodyText: data.bodyText ? String(data.bodyText) : '',
+          ctaLabel: data.ctaLabel ? String(data.ctaLabel) : '',
+          targetUrl: data.targetUrl ? String(data.targetUrl) : '',
+          placementPages: Array.isArray(data.placementPages)
+            ? (data.placementPages.map(String) as AdPlacementPage[])
+            : (['all'] as AdPlacementPage[]),
+          deliveryMode: (data.deliveryMode || 'inline_top') as AdDeliveryMode,
+          priority: Number(data.priority || 1),
+          isActive: Boolean(data.isActive),
+          createdAt: toIsoString(data.createdAt),
+          updatedAt: toIsoString(data.updatedAt),
+        };
+      })
+      .sort((a, b) => a.priority - b.priority);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, 'ads');
+  }
+}
+
+export async function adminSaveAd(params: {
+  adminUid: string;
+  adminEmail: string;
+  ad: Omit<AdItem, 'id' | 'createdAt' | 'updatedAt'> & { id?: string };
+}): Promise<void> {
+  const ad = params.ad;
+  const path = ad.id ? `ads/${ad.id}` : 'ads';
+  try {
+    const payload = {
+      title: ad.title.trim().slice(0, 140),
+      adType: ad.adType,
+      imageUrl: (ad.imageUrl || '').trim().slice(0, 500),
+      videoUrl: (ad.videoUrl || '').trim().slice(0, 500),
+      headline: (ad.headline || '').trim().slice(0, 180),
+      bodyText: (ad.bodyText || '').trim().slice(0, 1000),
+      ctaLabel: (ad.ctaLabel || '').trim().slice(0, 60),
+      targetUrl: (ad.targetUrl || '').trim().slice(0, 500),
+      placementPages: ad.placementPages.length > 0 ? ad.placementPages.slice(0, 20) : ['all'],
+      deliveryMode: ad.deliveryMode,
+      priority: Math.max(0, Math.min(1000, Number(ad.priority || 1))),
+      isActive: Boolean(ad.isActive),
+      updatedAt: serverTimestamp(),
+    };
+    if (ad.id) {
+      await updateDoc(doc(db, 'ads', ad.id), payload);
+    } else {
+      const ref = doc(collection(db, 'ads'));
+      await setDoc(ref, { ...payload, createdAt: serverTimestamp() });
+    }
+    await writeAdminLog({
+      adminUid: params.adminUid,
+      adminEmail: params.adminEmail,
+      action: ad.id ? 'PERBARUI_IKLAN' : 'TAMBAH_IKLAN',
+      targetType: 'ad',
+      targetId: ad.id || payload.title,
+      details: `Iklan "${ad.title}" (${ad.adType} / ${ad.deliveryMode}) disimpan.`,
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
+  }
+}
+
+export async function adminDeleteAd(
+  adminUid: string,
+  adminEmail: string,
+  ad: AdItem
+): Promise<void> {
+  try {
+    await deleteDoc(doc(db, 'ads', ad.id));
+    await writeAdminLog({
+      adminUid,
+      adminEmail,
+      action: 'HAPUS_IKLAN',
+      targetType: 'ad',
+      targetId: ad.id,
+      details: `Iklan "${ad.title}" dihapus.`,
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, `ads/${ad.id}`);
+  }
+}
+

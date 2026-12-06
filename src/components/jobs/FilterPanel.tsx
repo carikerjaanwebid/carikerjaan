@@ -14,6 +14,11 @@ interface FilterPanelProps {
   onReset: () => void;
 }
 
+const fieldCls =
+  'w-full px-3 py-2 rounded-lg border border-[#E5EAF1] dark:border-slate-700 text-sm text-[#182338] dark:text-slate-100 bg-white dark:bg-slate-800 focus:outline-none focus:border-[#082B65] dark:focus:border-blue-400';
+
+const labelCls = 'block text-xs font-semibold text-[#182338] dark:text-slate-200 mb-1.5';
+
 export function FilterPanel({
   filters,
   categories,
@@ -28,9 +33,9 @@ export function FilterPanel({
   };
 
   return (
-    <aside className="bg-white border border-[#E5EAF1] rounded-xl p-5 space-y-5">
-      <div className="flex items-center justify-between pb-3 border-b border-[#E5EAF1]">
-        <div className="flex items-center gap-2 text-sm font-bold text-[#082B65]">
+    <aside className="bg-white dark:bg-slate-900 border border-[#E5EAF1] dark:border-slate-800 rounded-xl p-5 space-y-5">
+      <div className="flex items-center justify-between pb-3 border-b border-[#E5EAF1] dark:border-slate-800">
+        <div className="flex items-center gap-2 text-sm font-bold text-[#082B65] dark:text-white">
           <Filter className="w-4 h-4" />
           <span>Filter Lowongan</span>
         </div>
@@ -46,14 +51,14 @@ export function FilterPanel({
 
       <div className="space-y-4">
         <div>
-          <label htmlFor="filter-province" className="block text-xs font-semibold text-[#182338] mb-1.5">
+          <label htmlFor="filter-province" className={labelCls}>
             Provinsi
           </label>
           <select
             id="filter-province"
             value={filters.province || ''}
             onChange={(e) => updateField('province', e.target.value)}
-            className="w-full px-3 py-2 rounded-lg border border-[#E5EAF1] text-sm text-[#182338] bg-white focus:outline-none focus:border-[#082B65]"
+            className={fieldCls}
           >
             <option value="">Semua Provinsi</option>
             {INDONESIAN_PROVINCES.map((prov) => (
@@ -65,7 +70,7 @@ export function FilterPanel({
         </div>
 
         <div>
-          <label htmlFor="filter-city" className="block text-xs font-semibold text-[#182338] mb-1.5">
+          <label htmlFor="filter-city" className={labelCls}>
             Kabupaten / Kota
           </label>
           <input
@@ -74,19 +79,19 @@ export function FilterPanel({
             value={filters.city || ''}
             onChange={(e) => updateField('city', e.target.value)}
             placeholder="Contoh: Indramayu, Bandung"
-            className="w-full px-3 py-2 rounded-lg border border-[#E5EAF1] text-sm text-[#182338] focus:outline-none focus:border-[#082B65]"
+            className={fieldCls}
           />
         </div>
 
         <div>
-          <label htmlFor="filter-category" className="block text-xs font-semibold text-[#182338] mb-1.5">
+          <label htmlFor="filter-category" className={labelCls}>
             Kategori Pekerjaan
           </label>
           <select
             id="filter-category"
             value={filters.category || ''}
             onChange={(e) => updateField('category', e.target.value)}
-            className="w-full px-3 py-2 rounded-lg border border-[#E5EAF1] text-sm text-[#182338] bg-white focus:outline-none focus:border-[#082B65]"
+            className={fieldCls}
           >
             <option value="">Semua Kategori</option>
             {categories.map((cat) => (
@@ -98,14 +103,14 @@ export function FilterPanel({
         </div>
 
         <div>
-          <label htmlFor="filter-education" className="block text-xs font-semibold text-[#182338] mb-1.5">
+          <label htmlFor="filter-education" className={labelCls}>
             Pendidikan Minimal
           </label>
           <select
             id="filter-education"
             value={filters.education || ''}
             onChange={(e) => updateField('education', e.target.value)}
-            className="w-full px-3 py-2 rounded-lg border border-[#E5EAF1] text-sm text-[#182338] bg-white focus:outline-none focus:border-[#082B65]"
+            className={fieldCls}
           >
             <option value="">Semua Pendidikan</option>
             {EDUCATION_LEVELS.map((lvl) => (
@@ -117,14 +122,14 @@ export function FilterPanel({
         </div>
 
         <div>
-          <label htmlFor="filter-jobType" className="block text-xs font-semibold text-[#182338] mb-1.5">
+          <label htmlFor="filter-jobType" className={labelCls}>
             Jenis Pekerjaan
           </label>
           <select
             id="filter-jobType"
             value={filters.jobType || ''}
             onChange={(e) => updateField('jobType', e.target.value as JobType | '')}
-            className="w-full px-3 py-2 rounded-lg border border-[#E5EAF1] text-sm text-[#182338] bg-white focus:outline-none focus:border-[#082B65]"
+            className={fieldCls}
           >
             <option value="">Semua Jenis</option>
             {JOB_TYPES.map((t) => (
@@ -136,14 +141,14 @@ export function FilterPanel({
         </div>
 
         <div>
-          <label htmlFor="filter-workSystem" className="block text-xs font-semibold text-[#182338] mb-1.5">
+          <label htmlFor="filter-workSystem" className={labelCls}>
             Sistem Kerja
           </label>
           <select
             id="filter-workSystem"
             value={filters.workSystem || ''}
             onChange={(e) => updateField('workSystem', e.target.value as WorkSystem | '')}
-            className="w-full px-3 py-2 rounded-lg border border-[#E5EAF1] text-sm text-[#182338] bg-white focus:outline-none focus:border-[#082B65]"
+            className={fieldCls}
           >
             <option value="">Semua Sistem</option>
             {WORK_SYSTEMS.map((ws) => (
@@ -155,14 +160,14 @@ export function FilterPanel({
         </div>
 
         <div>
-          <label htmlFor="filter-salary" className="block text-xs font-semibold text-[#182338] mb-1.5">
+          <label htmlFor="filter-salary" className={labelCls}>
             Gaji Minimal (IDR)
           </label>
           <select
             id="filter-salary"
             value={filters.minSalary || 0}
             onChange={(e) => updateField('minSalary', Number(e.target.value))}
-            className="w-full px-3 py-2 rounded-lg border border-[#E5EAF1] text-sm text-[#182338] bg-white focus:outline-none focus:border-[#082B65]"
+            className={fieldCls}
           >
             <option value={0}>Semua Kisaran Gaji</option>
             <option value={2500000}>Minimal Rp 2.500.000</option>
@@ -173,14 +178,14 @@ export function FilterPanel({
         </div>
 
         <div>
-          <label htmlFor="filter-date" className="block text-xs font-semibold text-[#182338] mb-1.5">
+          <label htmlFor="filter-date" className={labelCls}>
             Tanggal Publikasi
           </label>
           <select
             id="filter-date"
             value={filters.publishedWithinDays || 0}
             onChange={(e) => updateField('publishedWithinDays', Number(e.target.value))}
-            className="w-full px-3 py-2 rounded-lg border border-[#E5EAF1] text-sm text-[#182338] bg-white focus:outline-none focus:border-[#082B65]"
+            className={fieldCls}
           >
             <option value={0}>Kapan Saja</option>
             <option value={1}>24 Jam Terakhir</option>

@@ -241,6 +241,67 @@ export interface CategoryItem {
   updatedAt: string;
 }
 
+export interface NewsCategoryItem {
+  id: string;
+  name: string;
+  slug: string;
+  isActive: boolean;
+  order: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface NewsItem {
+  id: string;
+  title: string;
+  slug: string;
+  categoryId: string;
+  categoryName: string;
+  imageUrl?: string;
+  summary: string;
+  content: string;
+  metaTitle?: string;
+  metaDescription?: string;
+  keywords?: string;
+  author: string;
+  status: PublishStatus;
+  publishedAt?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type AdType = 'poster' | 'text' | 'video';
+
+export type AdDeliveryMode = 'inline_top' | 'inline_bottom' | 'popup_before_nav';
+
+export type AdPlacementPage =
+  | 'all'
+  | 'home'
+  | 'jobs'
+  | 'job_detail'
+  | 'companies'
+  | 'carikabar'
+  | 'articles'
+  | 'announcements';
+
+export interface AdItem {
+  id: string;
+  title: string;
+  adType: AdType;
+  imageUrl?: string;
+  videoUrl?: string;
+  headline?: string;
+  bodyText?: string;
+  ctaLabel?: string;
+  targetUrl?: string;
+  placementPages: AdPlacementPage[];
+  deliveryMode: AdDeliveryMode;
+  priority: number;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface AdminLogItem {
   id: string;
   adminUid: string;
@@ -275,3 +336,4 @@ export interface JobFilterParams {
   category?: string;
   publishedWithinDays?: number;
 }
+

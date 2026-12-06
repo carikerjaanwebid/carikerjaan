@@ -3,6 +3,14 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script>
+      (function () {
+        try {
+          var t = localStorage.getItem('ckwi_theme');
+          if (t === 'dark') document.documentElement.classList.add('dark');
+        } catch (e) {}
+      })();
+    </script>
     <title>CariKerjaan.web.id — Info Loker Terbaru & Lowongan Kerja Indonesia</title>
     <meta
       name="description"
@@ -13,16 +21,15 @@
       content="loker, info loker, kerja, cari kerja, kerjaan online, kerja online, loker 2026, loker 2027, loker terbaru, loker lulusan smk, loker lulusan sma, loker 18 tahun, loker fresh graduate, loker wfh, lowongan kerja indonesia, carikerjaan"
     />
     <meta name="robots" content="index, follow" />
+    <meta name="theme-color" content="#082B65" />
     <link rel="canonical" href="https://carikerjaan.web.id/beranda" />
-    <link
-      rel="icon"
-      type="image/png"
-      href="/assets/aistudio/file_000000001c9c82119d28e210a74d1711_3f924a7a.png"
-    />
-    <link
-      rel="apple-touch-icon"
-      href="/assets/aistudio/file_000000001c9c82119d28e210a74d1711_3f924a7a.png"
-    />
+    <link rel="shortcut icon" href="/favicon.ico" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48x48.png" />
+    <link rel="icon" type="image/png" sizes="96x96" href="/favicon-96x96.png" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192x192.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="id_ID" />
     <meta property="og:site_name" content="CariKerjaan.web.id" />
@@ -36,6 +43,11 @@
       property="og:image"
       content="https://carikerjaan.web.id/assets/aistudio/file_00000000f5148211b6616dd5919ff6bb_f745941b.png"
     />
+    <meta
+      property="og:image:secure_url"
+      content="https://carikerjaan.web.id/assets/aistudio/file_00000000f5148211b6616dd5919ff6bb_f745941b.png"
+    />
+    <meta property="og:image:alt" content="CariKerjaan.web.id — Info Loker Terbaru Indonesia" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="CariKerjaan.web.id — Info Loker Terbaru & Lowongan Kerja Indonesia" />
     <meta
@@ -60,7 +72,7 @@
     ></script>
     <meta name="ssr-head-slot" content="true" />
   </head>
-  <body class="bg-white text-[#182338] antialiased selection:bg-[#082B65] selection:text-white">
+  <body class="bg-white text-[#182338] dark:bg-[#0B1220] dark:text-[#F1F5F9] antialiased selection:bg-[#082B65] selection:text-white transition-colors duration-200">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

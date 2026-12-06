@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
   Activity,
   AlertTriangle,
@@ -6,37 +7,60 @@ import {
   Briefcase,
   Building2,
   CheckCircle2,
+  Copy,
+  FilePlus2,
   FileText,
   FolderTree,
   LayoutDashboard,
   Lock,
-  LogIn,
   Megaphone,
+  Newspaper,
   Plus,
   RefreshCw,
   Settings,
   ShieldCheck,
+  Tag,
   Trash2,
+  Tv,
   Users,
 } from 'lucide-react';
-import { SITE_CONFIG } from '../config/site';
+import {
+  DEFAULT_JOB_CATEGORIES,
+  EDUCATION_LEVELS,
+  INDONESIAN_PROVINCES,
+  JOB_TYPES,
+  SITE_CONFIG,
+  WORK_SYSTEMS,
+} from '../config/site';
 import { useAuth } from '../hooks/useAuth';
 import {
   adminBroadcastNotification,
+  adminCreateOrUpdateDirectJob,
+  adminDeleteAd,
   adminDeleteAnnouncement,
   adminDeleteArticle,
   adminDeleteCategory,
+  adminDeleteCompany,
+  adminDeleteNews,
+  adminDeleteNewsCategory,
   adminFetchOverviewData,
   adminModerateJob,
+  adminSaveAd,
   adminSaveAnnouncement,
   adminSaveArticle,
   adminSaveCategory,
+  adminSaveNews,
+  adminSaveNewsCategory,
   adminSaveSiteSettings,
   adminUpdateEmployerVerification,
   adminUpdateReportStatus,
   adminUpdateUserStatus,
 } from '../services/firestoreService';
 import type {
+  AdDeliveryMode,
+  AdItem,
+  AdPlacementPage,
+  AdType,
   AdminLogItem,
   AnnouncementItem,
   AnnouncementPriority,
@@ -45,6 +69,10 @@ import type {
   EmployerProfile,
   JobPosting,
   JobSeekerProfile,
+  JobStatus,
+  JobType,
+  NewsCategoryItem,
+  NewsItem,
   NotificationType,
   PublishStatus,
   ReportItem,
@@ -52,8 +80,9 @@ import type {
   SiteSettings,
   UserAccount,
   VerificationStatus,
+  WorkSystem,
 } from '../types/models';
-import { formatIndonesianDate } from '../utils/format';
+import { formatIndonesianDate, generateSlug, getTodayIsoDate } from '../utils/format';
 import {
   AdminHeader,
   AdminSidebar,
@@ -61,9 +90,11 @@ import {
   DataTable,
   type AdminNavItem,
 } from '../components/admin/AdminComponents';
+import { useAds } from '../components/common/AdManager';
 import { ConfirmationDialog } from '../components/common/ConfirmationDialog';
 import { ImageUploadField } from '../components/common/FileUploadField';
-import { LoadingSkeleton } from '../components/common/LoadingSkeleton';
+import { GoogleLogo } from '../components/common/GoogleLogo';
+import { LoadingSkeleton, RealLoadingBar } from '../components/common/LoadingSkeleton';
 import { RichTextEditor } from '../components/common/RichTextEditor';
 import { SeoHead } from '../components/common/SeoHead';
 import { StatusBadge } from '../components/common/StatusBadge';
@@ -75,6 +106,10 @@ type AdminTab =
   | 'verifikasi'
   | 'moderasi'
   | 'all_jobs'
+  | 'admin_post_job'
+  | 'news'
+  | 'news_categories'
+  | 'ads'
   | 'reports'
   | 'articles'
   | 'announcements'
@@ -83,12 +118,30 @@ type AdminTab =
   | 'logs'
   | 'settings';
 
+const AD_PAGE_OPTIONS: Array<{ value: AdPlacementPage; label: string }> = [
+  { value: 'all', label: 'Semua Halaman' },
+  { value: 'home', label: 'Beranda' },
+  { value: 'jobs', label: 'Daftar Lowongan' },
+  { value: 'job_detail', label: 'Detail Lowongan' },
+  { value: 'companies', label: 'Daftar Perusahaan' },
+  { value: 'carikabar', label: 'CariKabar (Berita)' },
+  { value: 'articles', label: 'Artikel Karir' },
+  { value: 'announcements', label: 'Pengumuman' },
+];
+
+const inputCls =
+  'w-full px-3.5 py-2 rounded-lg border border-[#E5EAF1] dark:border-slate-700 bg-white dark:bg-slate-800 text-[#182338] dark:text-slate-100 text-sm focus:outline-none focus:border-[#082B65] dark:focus:border-blue-400';
+
+const labelCls = 'block text-xs font-semibold text-[#182338] dark:text-slate-200 mb-1';
+
 export function AdminPortalPage() {
   const { firebaseUser, isAdmin, loading, signInWithGoogle, logout, authError } = useAuth();
+  const adsCtx = useAds();
 
   const [activeTab, setActiveTab] = useState<AdminTab>('dashboard');
   const [signingIn, setSigningIn] = useState(false);
   const [dataLoading, setDataLoading] = useState(false);
+  const [savingAction, setSavingAction] = useState(false);
   const [dataError, setDataError] = useState<string | null>(null);
   const [actionMessage, setActionMessage] = useState<string | null>(null);
 
@@ -100,6 +153,9 @@ export function AdminPortalPage() {
   const [articles, setArticles] = useState<ArticleItem[]>([]);
   const [announcements, setAnnouncements] = useState<AnnouncementItem[]>([]);
   const [categories, setCategories] = useState<CategoryItem[]>([]);
+  const [newsCategories, setNewsCategories] = useState<NewsCategoryItem[]>([]);
+  const [newsList, setNewsList] = useState<NewsItem[]>([]);
+  const [adsList, setAdsList] = useState<AdItem[]>([]);
   const [logs, setLogs] = useState<AdminLogItem[]>([]);
   const [settings, setSettings] = useState<SiteSettings>({
     siteName: SITE_CONFIG.name,
@@ -159,6 +215,103 @@ export function AdminPortalPage() {
     isActive: true,
   });
 
+  const [newsCategoryInput, setNewsCategoryInput] = useState({
+    id: '',
+    name: '',
+    slug: '',
+    order: 1,
+    isActive: true,
+  });
+
+  const [newsForm, setNewsForm] = useState<{
+    id?: string;
+    title: string;
+    slug: string;
+    categoryId: string;
+    categoryName: string;
+    imageUrl: string;
+    summary: string;
+    content: string;
+    metaTitle: string;
+    metaDescription: string;
+    keywords: string;
+    author: string;
+    status: PublishStatus;
+  } | null>(null);
+
+  const [adForm, setAdForm] = useState<{
+    id?: string;
+    title: string;
+    adType: AdType;
+    imageUrl: string;
+    videoUrl: string;
+    headline: string;
+    bodyText: string;
+    ctaLabel: string;
+    targetUrl: string;
+    placementPages: AdPlacementPage[];
+    deliveryMode: AdDeliveryMode;
+    priority: number;
+    isActive: boolean;
+  } | null>(null);
+
+  const [directJobForm, setDirectJobForm] = useState<{
+    id?: string;
+    companyName: string;
+    companyLogoUrl: string;
+    companyId: string;
+    companyVerified: boolean;
+    title: string;
+    position: string;
+    category: string;
+    description: string;
+    requirements: string;
+    salaryMin: string;
+    salaryMax: string;
+    hideSalary: boolean;
+    workAddress: string;
+    province: string;
+    city: string;
+    district: string;
+    minEducation: string;
+    minAge: string;
+    maxAge: string;
+    experience: string;
+    headcount: string;
+    jobType: JobType;
+    workSystem: WorkSystem;
+    whatsappNumber: string;
+    deadline: string;
+    status: JobStatus;
+  }>({
+    companyName: '',
+    companyLogoUrl: '',
+    companyId: '',
+    companyVerified: true,
+    title: '',
+    position: '',
+    category: DEFAULT_JOB_CATEGORIES[0].name,
+    description: '',
+    requirements: '',
+    salaryMin: '',
+    salaryMax: '',
+    hideSalary: false,
+    workAddress: '',
+    province: INDONESIAN_PROVINCES[11],
+    city: '',
+    district: '',
+    minEducation: EDUCATION_LEVELS[1],
+    minAge: '18',
+    maxAge: '40',
+    experience: '',
+    headcount: '1',
+    jobType: 'Full Time',
+    workSystem: 'WFO',
+    whatsappNumber: '',
+    deadline: '',
+    status: 'approved',
+  });
+
   const [notifForm, setNotifForm] = useState({
     recipientUid: '',
     title: '',
@@ -186,6 +339,9 @@ export function AdminPortalPage() {
       setArticles(overview.articles);
       setAnnouncements(overview.announcements);
       setCategories(overview.categories);
+      setNewsCategories(overview.newsCategories);
+      setNewsList(overview.news);
+      setAdsList(overview.ads);
       setLogs(overview.logs);
       setSettings(overview.settings);
     } catch (err) {
@@ -206,7 +362,38 @@ export function AdminPortalPage() {
 
   const showToast = (msg: string) => {
     setActionMessage(msg);
-    setTimeout(() => setActionMessage(null), 4000);
+    setTimeout(() => setActionMessage(null), 4500);
+  };
+
+  const resetDirectJobForm = () => {
+    setDirectJobForm({
+      companyName: '',
+      companyLogoUrl: '',
+      companyId: '',
+      companyVerified: true,
+      title: '',
+      position: '',
+      category: categories[0]?.name || DEFAULT_JOB_CATEGORIES[0].name,
+      description: '',
+      requirements: '',
+      salaryMin: '',
+      salaryMax: '',
+      hideSalary: false,
+      workAddress: '',
+      province: INDONESIAN_PROVINCES[11],
+      city: '',
+      district: '',
+      minEducation: EDUCATION_LEVELS[1],
+      minAge: '18',
+      maxAge: '40',
+      experience: '',
+      headcount: '1',
+      jobType: 'Full Time',
+      workSystem: 'WFO',
+      whatsappNumber: '',
+      deadline: '',
+      status: 'approved',
+    });
   };
 
   if (loading) {
@@ -227,15 +414,15 @@ export function AdminPortalPage() {
           noindex
         />
         <section className="max-w-md mx-auto px-4 sm:px-6 py-16">
-          <div className="border border-[#E5EAF1] rounded-2xl bg-white p-6 sm:p-8 space-y-5 text-center">
-            <div className="w-12 h-12 rounded-xl bg-[#F3F6FA] text-[#082B65] flex items-center justify-center mx-auto">
+          <div className="border border-[#E5EAF1] dark:border-slate-800 rounded-2xl bg-white dark:bg-slate-900 p-6 sm:p-8 space-y-5 text-center">
+            <div className="w-12 h-12 rounded-xl bg-[#F3F6FA] dark:bg-slate-800 text-[#082B65] dark:text-blue-400 flex items-center justify-center mx-auto">
               <Lock className="w-6 h-6" />
             </div>
             <div className="space-y-1.5">
-              <h1 className="text-xl font-bold text-[#082B65]">Portal Administrator</h1>
-              <p className="text-sm text-[#687386] leading-relaxed">
+              <h1 className="text-xl font-bold text-[#082B65] dark:text-white">Portal Administrator</h1>
+              <p className="text-sm text-[#687386] dark:text-slate-300 leading-relaxed">
                 Halaman ini dikunci khusus untuk akun Google administrator resmi{' '}
-                <span className="font-mono font-semibold text-[#182338]">
+                <span className="font-mono font-semibold text-[#182338] dark:text-white">
                   {SITE_CONFIG.adminEmail}
                 </span>
                 .
@@ -243,16 +430,18 @@ export function AdminPortalPage() {
             </div>
 
             {firebaseUser && !isAdmin && (
-              <div className="border border-[#FECACA] bg-[#FEF2F2] rounded-lg p-3.5 text-xs text-[#B91C1C] text-left">
+              <div className="border border-[#FECACA] bg-[#FEF2F2] dark:bg-red-950/40 dark:border-red-900 rounded-lg p-3.5 text-xs text-[#B91C1C] dark:text-red-300 text-left">
                 Akun yang sedang masuk ({firebaseUser.email}) bukan akun administrator resmi. Silakan keluar dan masuk dengan akun resmi admin.
               </div>
             )}
 
             {authError && (
-              <div className="border border-[#FECACA] bg-[#FEF2F2] rounded-lg p-3.5 text-xs text-[#B91C1C] text-left">
+              <div className="border border-[#FECACA] bg-[#FEF2F2] dark:bg-red-950/40 dark:border-red-900 rounded-lg p-3.5 text-xs text-[#B91C1C] dark:text-red-300 text-left">
                 {authError}
               </div>
             )}
+
+            <RealLoadingBar active={signingIn} />
 
             <button
               type="button"
@@ -267,17 +456,19 @@ export function AdminPortalPage() {
                   setSigningIn(false);
                 }
               }}
-              className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-lg bg-[#082B65] text-white text-sm font-semibold hover:bg-[#06204C] transition-colors"
+              className="w-full inline-flex items-center justify-center gap-2.5 px-5 py-3 rounded-lg bg-[#082B65] text-white text-sm font-semibold hover:bg-[#06204C] transition-colors disabled:opacity-60"
             >
-              <LogIn className="w-4 h-4" />
-              <span>{signingIn ? 'Memverifikasi...' : 'Masuk Sebagai Administrator'}</span>
+              <span className="w-5 h-5 rounded-full bg-white flex items-center justify-center shrink-0">
+                <GoogleLogo className="w-3.5 h-3.5" />
+              </span>
+              <span>{signingIn ? 'Memverifikasi Akun Google...' : 'Masuk Sebagai Administrator'}</span>
             </button>
 
             {firebaseUser && !isAdmin && (
               <button
                 type="button"
                 onClick={() => logout()}
-                className="text-xs font-semibold text-[#687386] hover:text-[#182338]"
+                className="text-xs font-semibold text-[#687386] dark:text-slate-400 hover:text-[#182338] dark:hover:text-white"
               >
                 Keluar dari Akun Saat Ini
               </button>
@@ -291,14 +482,22 @@ export function AdminPortalPage() {
   const pendingJobs = jobs.filter((j) => j.status === 'pending');
   const openReports = reports.filter((r) => r.status === 'baru' || r.status === 'sedang_diperiksa');
   const pendingEmployers = employers.filter((e) => e.verificationStatus === 'pending');
+  const availableJobCategories =
+    categories.length > 0
+      ? categories.map((c) => c.name)
+      : DEFAULT_JOB_CATEGORIES.map((c) => c.name);
 
   const navItems: AdminNavItem[] = [
     { id: 'dashboard', label: 'Dashboard Admin', Icon: LayoutDashboard },
+    { id: 'admin_post_job', label: 'Terbitkan Loker', Icon: FilePlus2 },
     { id: 'job_seekers', label: 'Manajemen Pencari Kerja', Icon: Users },
     { id: 'employers', label: 'Manajemen Penerbit', Icon: Building2 },
     { id: 'verifikasi', label: 'Verifikasi Perusahaan', Icon: ShieldCheck, badgeCount: pendingEmployers.length },
     { id: 'moderasi', label: 'Moderasi Lowongan', Icon: CheckCircle2, badgeCount: pendingJobs.length },
     { id: 'all_jobs', label: 'Semua Lowongan', Icon: Briefcase },
+    { id: 'news', label: 'CMS CariKabar', Icon: Newspaper },
+    { id: 'news_categories', label: 'Kategori CariKabar', Icon: Tag },
+    { id: 'ads', label: 'Manajemen Iklan', Icon: Tv },
     { id: 'reports', label: 'Inbox Laporan', Icon: AlertTriangle, badgeCount: openReports.length },
     { id: 'articles', label: 'CMS Artikel', Icon: FileText },
     { id: 'announcements', label: 'CMS Pengumuman', Icon: Megaphone },
@@ -370,6 +569,154 @@ export function AdminPortalPage() {
     await loadAllAdminData();
   };
 
+  const handleSaveDirectJob = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setDataError(null);
+    if (directJobForm.companyName.trim().length < 2) {
+      setDataError('Nama perusahaan wajib diisi.');
+      return;
+    }
+    if (directJobForm.title.trim().length < 3 || directJobForm.position.trim().length < 2) {
+      setDataError('Judul lowongan dan posisi wajib diisi.');
+      return;
+    }
+    if (directJobForm.description.trim().length < 20 || directJobForm.requirements.trim().length < 10) {
+      setDataError('Deskripsi pekerjaan minimal 20 karakter dan persyaratan minimal 10 karakter.');
+      return;
+    }
+    if (directJobForm.whatsappNumber.replace(/\D/g, '').length < 8) {
+      setDataError('Nomor WhatsApp perusahaan wajib diisi agar pelamar dapat melamar langsung.');
+      return;
+    }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(directJobForm.deadline)) {
+      setDataError('Tanggal batas akhir lamaran wajib dipilih.');
+      return;
+    }
+
+    setSavingAction(true);
+    try {
+      await adminCreateOrUpdateDirectJob({
+        adminUid,
+        adminEmail,
+        job: {
+          id: directJobForm.id,
+          companyName: directJobForm.companyName,
+          companyLogoUrl: directJobForm.companyLogoUrl,
+          companyId: directJobForm.companyId || undefined,
+          companyVerified: directJobForm.companyVerified,
+          title: directJobForm.title,
+          position: directJobForm.position,
+          category: directJobForm.category,
+          description: directJobForm.description,
+          requirements: directJobForm.requirements,
+          salaryMin: directJobForm.salaryMin ? Number(directJobForm.salaryMin) : undefined,
+          salaryMax: directJobForm.salaryMax ? Number(directJobForm.salaryMax) : undefined,
+          hideSalary: directJobForm.hideSalary,
+          workAddress: directJobForm.workAddress,
+          province: directJobForm.province,
+          city: directJobForm.city,
+          district: directJobForm.district,
+          minEducation: directJobForm.minEducation,
+          minAge: Number(directJobForm.minAge || 18),
+          maxAge: Number(directJobForm.maxAge || 45),
+          experience: directJobForm.experience,
+          headcount: directJobForm.headcount ? Number(directJobForm.headcount) : undefined,
+          jobType: directJobForm.jobType,
+          workSystem: directJobForm.workSystem,
+          whatsappNumber: directJobForm.whatsappNumber,
+          deadline: directJobForm.deadline,
+          status: directJobForm.status,
+        },
+      });
+      showToast(
+        directJobForm.id
+          ? 'Lowongan berhasil diperbarui.'
+          : 'Lowongan admin berhasil diterbitkan sejajar dengan lowongan perusahaan lainnya.'
+      );
+      resetDirectJobForm();
+      await loadAllAdminData();
+    } catch (err) {
+      setDataError(err instanceof Error ? err.message : 'Gagal menerbitkan lowongan.');
+    } finally {
+      setSavingAction(false);
+    }
+  };
+
+  const handleSaveNews = async () => {
+    if (!newsForm) return;
+    setDataError(null);
+    if (newsForm.title.trim().length < 3) {
+      setDataError('Judul berita CariKabar minimal 3 karakter.');
+      return;
+    }
+    if (!newsForm.categoryId) {
+      setDataError('Pilih kategori berita terlebih dahulu (buat kategori di tab Kategori CariKabar jika belum ada).');
+      return;
+    }
+    if (newsForm.summary.trim().length < 10) {
+      setDataError('Ringkasan berita minimal 10 karakter.');
+      return;
+    }
+    setSavingAction(true);
+    try {
+      await adminSaveNews({
+        adminUid,
+        adminEmail,
+        news: {
+          ...newsForm,
+          slug: generateSlug(newsForm.slug || newsForm.title),
+        },
+      });
+      setNewsForm(null);
+      showToast('Berita CariKabar berhasil disimpan & siap diindeks.');
+      await loadAllAdminData();
+    } catch (err) {
+      setDataError(err instanceof Error ? err.message : 'Gagal menyimpan berita.');
+    } finally {
+      setSavingAction(false);
+    }
+  };
+
+  const handleSaveAd = async () => {
+    if (!adForm) return;
+    setDataError(null);
+    if (adForm.title.trim().length < 2) {
+      setDataError('Nama/judul kampanye iklan wajib diisi.');
+      return;
+    }
+    if (adForm.adType === 'poster' && !adForm.imageUrl) {
+      setDataError('Poster iklan wajib diunggah untuk jenis iklan Poster.');
+      return;
+    }
+    if (adForm.adType === 'video' && !adForm.videoUrl.trim()) {
+      setDataError('URL Video (MP4 / YouTube) wajib diisi untuk jenis iklan Video.');
+      return;
+    }
+    if (adForm.adType === 'text' && !adForm.headline.trim() && !adForm.bodyText.trim()) {
+      setDataError('Isi judul atau teks promosi untuk iklan Teks.');
+      return;
+    }
+    setSavingAction(true);
+    try {
+      await adminSaveAd({
+        adminUid,
+        adminEmail,
+        ad: adForm,
+      });
+      setAdForm(null);
+      showToast('Iklan berhasil disimpan dan penayangan diperbarui.');
+      await Promise.all([loadAllAdminData(), adsCtx?.refreshAds()]);
+    } catch (err) {
+      setDataError(err instanceof Error ? err.message : 'Gagal menyimpan iklan.');
+    } finally {
+      setSavingAction(false);
+    }
+  };
+
+  const directAdminJobs = jobs.filter(
+    (j) => j.employerUid === adminUid || j.companySlug.startsWith('resmi-')
+  );
+
   return (
     <>
       <SeoHead
@@ -384,36 +731,41 @@ export function AdminPortalPage() {
           <AdminSidebar
             items={navItems}
             activeId={activeTab}
-            onSelect={(id) => setActiveTab(id as AdminTab)}
+            onSelect={(id) => {
+              setDataError(null);
+              setActiveTab(id as AdminTab);
+            }}
             onLogout={() => logout()}
           />
 
           <main className="flex-1 min-w-0 w-full space-y-6">
             <AdminHeader
               title={navItems.find((i) => i.id === activeTab)?.label || 'Portal Admin'}
-              subtitle="Kelola pengguna, verifikasi perusahaan, moderasi lowongan, laporan, dan konten publik."
+              subtitle="Kelola pengguna, perusahaan, lowongan admin, berita CariKabar, iklan, laporan, dan SEO."
               adminEmail={adminEmail}
               actions={
                 <button
                   type="button"
                   onClick={loadAllAdminData}
                   disabled={dataLoading}
-                  className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border border-[#E5EAF1] bg-white text-xs font-semibold text-[#082B65] hover:bg-[#F3F6FA]"
+                  className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border border-[#E5EAF1] dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold text-[#082B65] dark:text-slate-100 hover:bg-[#F3F6FA] dark:hover:bg-slate-700 disabled:opacity-60"
                 >
-                  <RefreshCw className={`w-3.5 h-3.5 ${dataLoading ? 'animate-spin' : ''}`} />
-                  Muat Ulang Data
+                  <RefreshCw className="w-3.5 h-3.5" />
+                  <span>{dataLoading ? 'Memuat...' : 'Muat Ulang Data'}</span>
                 </button>
               }
             />
 
+            <RealLoadingBar active={dataLoading || savingAction} />
+
             {actionMessage && (
-              <div className="border border-[#BBF7D0] bg-[#F0FDF4] text-[#15803D] rounded-lg px-4 py-3 text-sm font-medium">
+              <div className="border border-[#BBF7D0] dark:border-emerald-800 bg-[#F0FDF4] dark:bg-emerald-950/40 text-[#15803D] dark:text-emerald-300 rounded-lg px-4 py-3 text-sm font-medium">
                 {actionMessage}
               </div>
             )}
 
             {dataError && (
-              <div className="border border-[#FECACA] bg-[#FEF2F2] text-[#B91C1C] rounded-lg px-4 py-3 text-sm font-medium">
+              <div className="border border-[#FECACA] dark:border-red-900 bg-[#FEF2F2] dark:bg-red-950/40 text-[#B91C1C] dark:text-red-300 rounded-lg px-4 py-3 text-sm font-medium">
                 {dataError}
               </div>
             )}
@@ -440,16 +792,18 @@ export function AdminPortalPage() {
                         subtext={`${jobs.filter((j) => j.status === 'approved').length} sedang tayang`}
                       />
                       <DashboardStatistic
-                        label="Laporan Masuk"
-                        value={openReports.length}
-                        subtext={`${reports.length} total aduan`}
+                        label="Berita CariKabar & Iklan"
+                        value={newsList.length}
+                        subtext={`${adsList.filter((a) => a.isActive).length} iklan aktif · ${openReports.length} aduan`}
                       />
                     </div>
 
                     <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                      <div className="border border-[#E5EAF1] rounded-xl bg-white p-5 space-y-3">
+                      <div className="border border-[#E5EAF1] dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900 p-5 space-y-3">
                         <div className="flex items-center justify-between">
-                          <h2 className="text-base font-bold text-[#082B65]">Antrean Moderasi Terbaru</h2>
+                          <h2 className="text-base font-bold text-[#082B65] dark:text-white">
+                            Antrean Moderasi Terbaru
+                          </h2>
                           <button
                             type="button"
                             onClick={() => setActiveTab('moderasi')}
@@ -459,16 +813,18 @@ export function AdminPortalPage() {
                           </button>
                         </div>
                         {pendingJobs.length === 0 ? (
-                          <p className="text-xs text-[#687386]">Tidak ada lowongan menunggu moderasi.</p>
+                          <p className="text-xs text-[#687386] dark:text-slate-400">
+                            Tidak ada lowongan menunggu moderasi.
+                          </p>
                         ) : (
-                          <div className="divide-y divide-[#E5EAF1]">
+                          <div className="divide-y divide-[#E5EAF1] dark:divide-slate-800">
                             {pendingJobs.slice(0, 5).map((job) => (
                               <div key={job.id} className="py-2.5 flex items-center justify-between gap-2">
                                 <div className="min-w-0">
-                                  <p className="text-sm font-semibold text-[#182338] truncate">
+                                  <p className="text-sm font-semibold text-[#182338] dark:text-white truncate">
                                     {job.title}
                                   </p>
-                                  <p className="text-xs text-[#687386] truncate">
+                                  <p className="text-xs text-[#687386] dark:text-slate-400 truncate">
                                     {job.companyName} ({job.companyId})
                                   </p>
                                 </div>
@@ -485,9 +841,11 @@ export function AdminPortalPage() {
                         )}
                       </div>
 
-                      <div className="border border-[#E5EAF1] rounded-xl bg-white p-5 space-y-3">
+                      <div className="border border-[#E5EAF1] dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900 p-5 space-y-3">
                         <div className="flex items-center justify-between">
-                          <h2 className="text-base font-bold text-[#082B65]">Laporan Penipuan Terbaru</h2>
+                          <h2 className="text-base font-bold text-[#082B65] dark:text-white">
+                            Laporan Penipuan Terbaru
+                          </h2>
                           <button
                             type="button"
                             onClick={() => setActiveTab('reports')}
@@ -497,16 +855,16 @@ export function AdminPortalPage() {
                           </button>
                         </div>
                         {openReports.length === 0 ? (
-                          <p className="text-xs text-[#687386]">Belum ada laporan baru.</p>
+                          <p className="text-xs text-[#687386] dark:text-slate-400">Belum ada laporan baru.</p>
                         ) : (
-                          <div className="divide-y divide-[#E5EAF1]">
+                          <div className="divide-y divide-[#E5EAF1] dark:divide-slate-800">
                             {openReports.slice(0, 5).map((rep) => (
                               <div key={rep.id} className="py-2.5 flex items-center justify-between gap-2">
                                 <div className="min-w-0">
-                                  <p className="text-sm font-semibold text-[#182338] truncate">
+                                  <p className="text-sm font-semibold text-[#182338] dark:text-white truncate">
                                     {rep.category} — {rep.companyId}
                                   </p>
-                                  <p className="text-xs text-[#687386] truncate">
+                                  <p className="text-xs text-[#687386] dark:text-slate-400 truncate">
                                     Pelapor: {rep.reporterName}
                                   </p>
                                 </div>
@@ -517,6 +875,486 @@ export function AdminPortalPage() {
                         )}
                       </div>
                     </div>
+                  </div>
+                )}
+
+                {activeTab === 'admin_post_job' && (
+                  <div className="space-y-6">
+                    <form
+                      onSubmit={handleSaveDirectJob}
+                      className="border border-[#E5EAF1] dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900 p-6 space-y-5"
+                    >
+                      <div className="flex items-center justify-between flex-wrap gap-3 border-b border-[#E5EAF1] dark:border-slate-800 pb-4">
+                        <div>
+                          <h2 className="text-lg font-bold text-[#082B65] dark:text-white">
+                            {directJobForm.id
+                              ? 'Edit Lowongan Terbitan Admin'
+                              : 'Terbitkan Lowongan Langsung (Admin)'}
+                          </h2>
+                          <p className="text-xs text-[#687386] dark:text-slate-400 mt-0.5">
+                            Lowongan ini langsung tayang sejajar dengan lowongan perusahaan lain & pelamar diarahkan ke WhatsApp perusahaan yang diinput.
+                          </p>
+                        </div>
+                        {directJobForm.id && (
+                          <button
+                            type="button"
+                            onClick={resetDirectJobForm}
+                            className="px-3 py-1.5 rounded-lg border border-[#E5EAF1] dark:border-slate-700 text-xs font-semibold"
+                          >
+                            Buat Loker Baru
+                          </button>
+                        )}
+                      </div>
+
+                      <ImageUploadField
+                        label="Logo Perusahaan"
+                        helperText="Unggah logo perusahaan terkait (opsional namun sangat disarankan)."
+                        valueUrl={directJobForm.companyLogoUrl}
+                        subFolder="logos"
+                        enableCrop={false}
+                        onUploaded={({ secureUrl }) =>
+                          setDirectJobForm({ ...directJobForm, companyLogoUrl: secureUrl })
+                        }
+                      />
+
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                          <label className={labelCls}>Nama Perusahaan *</label>
+                          <input
+                            type="text"
+                            required
+                            value={directJobForm.companyName}
+                            onChange={(e) =>
+                              setDirectJobForm({ ...directJobForm, companyName: e.target.value })
+                            }
+                            placeholder="PT Contoh Sejahtera"
+                            className={inputCls}
+                          />
+                        </div>
+                        <div>
+                          <label className={labelCls}>Nomor WhatsApp Perusahaan (Tujuan Lamaran) *</label>
+                          <input
+                            type="tel"
+                            required
+                            value={directJobForm.whatsappNumber}
+                            onChange={(e) =>
+                              setDirectJobForm({ ...directJobForm, whatsappNumber: e.target.value })
+                            }
+                            placeholder="08xxxxxxxxxx (akan membuka WA otomatis saat dilamar)"
+                            className={`${inputCls} tabular-nums`}
+                          />
+                        </div>
+                        <div>
+                          <label className={labelCls}>ID CKWI (Opsional, format CKWI-12345678)</label>
+                          <input
+                            type="text"
+                            value={directJobForm.companyId}
+                            onChange={(e) =>
+                              setDirectJobForm({ ...directJobForm, companyId: e.target.value.toUpperCase() })
+                            }
+                            placeholder="Kosongkan untuk CKWI-00000000"
+                            className={`${inputCls} font-mono`}
+                          />
+                        </div>
+                        <div className="flex items-end pb-2">
+                          <label className="inline-flex items-center gap-2 text-xs font-semibold text-[#182338] dark:text-slate-200 cursor-pointer">
+                            <input
+                              type="checkbox"
+                              checked={directJobForm.companyVerified}
+                              onChange={(e) =>
+                                setDirectJobForm({
+                                  ...directJobForm,
+                                  companyVerified: e.target.checked,
+                                })
+                              }
+                              className="w-4 h-4 accent-[#082B65]"
+                            />
+                            <span>Tampilkan Lencana Perusahaan Terverifikasi</span>
+                          </label>
+                        </div>
+
+                        <div>
+                          <label className={labelCls}>Judul Lowongan *</label>
+                          <input
+                            type="text"
+                            required
+                            value={directJobForm.title}
+                            onChange={(e) =>
+                              setDirectJobForm({ ...directJobForm, title: e.target.value })
+                            }
+                            placeholder="Lowongan Operator Produksi"
+                            className={inputCls}
+                          />
+                        </div>
+                        <div>
+                          <label className={labelCls}>Nama Posisi *</label>
+                          <input
+                            type="text"
+                            required
+                            value={directJobForm.position}
+                            onChange={(e) =>
+                              setDirectJobForm({ ...directJobForm, position: e.target.value })
+                            }
+                            placeholder="Operator Produksi"
+                            className={inputCls}
+                          />
+                        </div>
+                        <div>
+                          <label className={labelCls}>Kategori Pekerjaan *</label>
+                          <select
+                            value={directJobForm.category}
+                            onChange={(e) =>
+                              setDirectJobForm({ ...directJobForm, category: e.target.value })
+                            }
+                            className={inputCls}
+                          >
+                            {availableJobCategories.map((c) => (
+                              <option key={c} value={c}>
+                                {c}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                        <div>
+                          <label className={labelCls}>Pendidikan Minimal *</label>
+                          <select
+                            value={directJobForm.minEducation}
+                            onChange={(e) =>
+                              setDirectJobForm({ ...directJobForm, minEducation: e.target.value })
+                            }
+                            className={inputCls}
+                          >
+                            {EDUCATION_LEVELS.map((lvl) => (
+                              <option key={lvl} value={lvl}>
+                                {lvl}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                        <div className="md:col-span-2">
+                          <label className={labelCls}>Deskripsi Pekerjaan *</label>
+                          <textarea
+                            rows={4}
+                            required
+                            value={directJobForm.description}
+                            onChange={(e) =>
+                              setDirectJobForm({ ...directJobForm, description: e.target.value })
+                            }
+                            className={inputCls}
+                          />
+                        </div>
+                        <div className="md:col-span-2">
+                          <label className={labelCls}>Persyaratan Pelamar *</label>
+                          <textarea
+                            rows={4}
+                            required
+                            value={directJobForm.requirements}
+                            onChange={(e) =>
+                              setDirectJobForm({ ...directJobForm, requirements: e.target.value })
+                            }
+                            className={inputCls}
+                          />
+                        </div>
+                        <div>
+                          <label className={labelCls}>Gaji Minimum (IDR)</label>
+                          <input
+                            type="number"
+                            min={0}
+                            disabled={directJobForm.hideSalary}
+                            value={directJobForm.salaryMin}
+                            onChange={(e) =>
+                              setDirectJobForm({ ...directJobForm, salaryMin: e.target.value })
+                            }
+                            className={`${inputCls} tabular-nums`}
+                          />
+                        </div>
+                        <div>
+                          <label className={labelCls}>Gaji Maksimum (IDR)</label>
+                          <input
+                            type="number"
+                            min={0}
+                            disabled={directJobForm.hideSalary}
+                            value={directJobForm.salaryMax}
+                            onChange={(e) =>
+                              setDirectJobForm({ ...directJobForm, salaryMax: e.target.value })
+                            }
+                            className={`${inputCls} tabular-nums`}
+                          />
+                        </div>
+                        <div className="md:col-span-2">
+                          <label className="inline-flex items-center gap-2 text-xs font-semibold text-[#182338] dark:text-slate-200 cursor-pointer">
+                            <input
+                              type="checkbox"
+                              checked={directJobForm.hideSalary}
+                              onChange={(e) =>
+                                setDirectJobForm({ ...directJobForm, hideSalary: e.target.checked })
+                              }
+                              className="w-4 h-4 accent-[#082B65]"
+                            />
+                            <span>Sembunyikan nominal gaji</span>
+                          </label>
+                        </div>
+                        <div className="md:col-span-2">
+                          <label className={labelCls}>Alamat Lengkap Lokasi Kerja *</label>
+                          <input
+                            type="text"
+                            required
+                            value={directJobForm.workAddress}
+                            onChange={(e) =>
+                              setDirectJobForm({ ...directJobForm, workAddress: e.target.value })
+                            }
+                            className={inputCls}
+                          />
+                        </div>
+                        <div>
+                          <label className={labelCls}>Provinsi *</label>
+                          <select
+                            value={directJobForm.province}
+                            onChange={(e) =>
+                              setDirectJobForm({ ...directJobForm, province: e.target.value })
+                            }
+                            className={inputCls}
+                          >
+                            {INDONESIAN_PROVINCES.map((p) => (
+                              <option key={p} value={p}>
+                                {p}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                        <div>
+                          <label className={labelCls}>Kabupaten / Kota *</label>
+                          <input
+                            type="text"
+                            required
+                            value={directJobForm.city}
+                            onChange={(e) =>
+                              setDirectJobForm({ ...directJobForm, city: e.target.value })
+                            }
+                            className={inputCls}
+                          />
+                        </div>
+                        <div>
+                          <label className={labelCls}>Kecamatan *</label>
+                          <input
+                            type="text"
+                            required
+                            value={directJobForm.district}
+                            onChange={(e) =>
+                              setDirectJobForm({ ...directJobForm, district: e.target.value })
+                            }
+                            className={inputCls}
+                          />
+                        </div>
+                        <div className="grid grid-cols-2 gap-3">
+                          <div>
+                            <label className={labelCls}>Umur Min *</label>
+                            <input
+                              type="number"
+                              min={15}
+                              max={80}
+                              value={directJobForm.minAge}
+                              onChange={(e) =>
+                                setDirectJobForm({ ...directJobForm, minAge: e.target.value })
+                              }
+                              className={`${inputCls} tabular-nums`}
+                            />
+                          </div>
+                          <div>
+                            <label className={labelCls}>Umur Maks *</label>
+                            <input
+                              type="number"
+                              min={15}
+                              max={99}
+                              value={directJobForm.maxAge}
+                              onChange={(e) =>
+                                setDirectJobForm({ ...directJobForm, maxAge: e.target.value })
+                              }
+                              className={`${inputCls} tabular-nums`}
+                            />
+                          </div>
+                        </div>
+                        <div>
+                          <label className={labelCls}>Jenis Pekerjaan *</label>
+                          <select
+                            value={directJobForm.jobType}
+                            onChange={(e) =>
+                              setDirectJobForm({ ...directJobForm, jobType: e.target.value as JobType })
+                            }
+                            className={inputCls}
+                          >
+                            {JOB_TYPES.map((t) => (
+                              <option key={t} value={t}>
+                                {t}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                        <div>
+                          <label className={labelCls}>Sistem Kerja *</label>
+                          <select
+                            value={directJobForm.workSystem}
+                            onChange={(e) =>
+                              setDirectJobForm({
+                                ...directJobForm,
+                                workSystem: e.target.value as WorkSystem,
+                              })
+                            }
+                            className={inputCls}
+                          >
+                            {WORK_SYSTEMS.map((ws) => (
+                              <option key={ws} value={ws}>
+                                {ws}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                        <div>
+                          <label className={labelCls}>Pengalaman Kerja</label>
+                          <input
+                            type="text"
+                            value={directJobForm.experience}
+                            onChange={(e) =>
+                              setDirectJobForm({ ...directJobForm, experience: e.target.value })
+                            }
+                            placeholder="Fresh graduate / Min. 1 tahun"
+                            className={inputCls}
+                          />
+                        </div>
+                        <div>
+                          <label className={labelCls}>Jumlah Kebutuhan</label>
+                          <input
+                            type="number"
+                            min={1}
+                            value={directJobForm.headcount}
+                            onChange={(e) =>
+                              setDirectJobForm({ ...directJobForm, headcount: e.target.value })
+                            }
+                            className={`${inputCls} tabular-nums`}
+                          />
+                        </div>
+                        <div>
+                          <label className={labelCls}>Batas Akhir Lamaran *</label>
+                          <input
+                            type="date"
+                            required
+                            min={getTodayIsoDate()}
+                            value={directJobForm.deadline}
+                            onChange={(e) =>
+                              setDirectJobForm({ ...directJobForm, deadline: e.target.value })
+                            }
+                            className={`${inputCls} tabular-nums`}
+                          />
+                        </div>
+                        <div>
+                          <label className={labelCls}>Status Tayang</label>
+                          <select
+                            value={directJobForm.status}
+                            onChange={(e) =>
+                              setDirectJobForm({ ...directJobForm, status: e.target.value as JobStatus })
+                            }
+                            className={inputCls}
+                          >
+                            <option value="approved">Langsung Tayang (Approved)</option>
+                            <option value="pending">Pending Moderasi</option>
+                            <option value="draft">Draf</option>
+                          </select>
+                        </div>
+                      </div>
+
+                      <div className="flex justify-end gap-3 pt-3 border-t border-[#E5EAF1] dark:border-slate-800">
+                        <button
+                          type="submit"
+                          disabled={savingAction}
+                          className="px-6 py-2.5 rounded-lg bg-[#FF8A00] text-white text-sm font-semibold hover:bg-[#E67C00] disabled:opacity-60"
+                        >
+                          {savingAction
+                            ? 'Menyimpan...'
+                            : directJobForm.id
+                              ? 'Simpan Perubahan Loker'
+                              : 'Terbitkan Lowongan Sekarang'}
+                        </button>
+                      </div>
+                    </form>
+
+                    <DataTable
+                      keyExtractor={(row) => row.id}
+                      emptyText="Belum ada lowongan yang diterbitkan langsung oleh admin."
+                      rows={directAdminJobs}
+                      columns={[
+                        {
+                          key: 'job',
+                          header: 'Lowongan & Perusahaan',
+                          render: (j) => (
+                            <div>
+                              <p className="font-semibold text-[#182338] dark:text-white">{j.title}</p>
+                              <p className="text-xs text-[#687386] dark:text-slate-400">
+                                {j.companyName} · WA: {j.whatsappNumber}
+                              </p>
+                            </div>
+                          ),
+                        },
+                        {
+                          key: 'status',
+                          header: 'Status',
+                          render: (j) => <StatusBadge status={j.status} />,
+                        },
+                        {
+                          key: 'actions',
+                          header: 'Kelola',
+                          align: 'right',
+                          render: (j) => (
+                            <div className="inline-flex items-center gap-2">
+                              {j.status === 'approved' && (
+                                <Link
+                                  to={`/lowongan/${j.slug}`}
+                                  className="px-3 py-1.5 rounded-lg border border-[#E5EAF1] dark:border-slate-700 text-xs font-semibold"
+                                >
+                                  Lihat
+                                </Link>
+                              )}
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setDirectJobForm({
+                                    id: j.id,
+                                    companyName: j.companyName,
+                                    companyLogoUrl: j.companyLogoUrl || '',
+                                    companyId: j.companyId,
+                                    companyVerified: j.companyVerified,
+                                    title: j.title,
+                                    position: j.position,
+                                    category: j.category,
+                                    description: j.description,
+                                    requirements: j.requirements,
+                                    salaryMin: j.salaryMin ? String(j.salaryMin) : '',
+                                    salaryMax: j.salaryMax ? String(j.salaryMax) : '',
+                                    hideSalary: j.hideSalary,
+                                    workAddress: j.workAddress,
+                                    province: j.province,
+                                    city: j.city,
+                                    district: j.district,
+                                    minEducation: j.minEducation,
+                                    minAge: String(j.minAge),
+                                    maxAge: String(j.maxAge),
+                                    experience: j.experience || '',
+                                    headcount: j.headcount ? String(j.headcount) : '1',
+                                    jobType: j.jobType,
+                                    workSystem: j.workSystem,
+                                    whatsappNumber: j.whatsappNumber,
+                                    deadline: j.deadline,
+                                    status: j.status,
+                                  })
+                                }
+                                className="px-3 py-1.5 rounded-lg bg-[#082B65] text-white text-xs font-semibold"
+                              >
+                                Edit
+                              </button>
+                            </div>
+                          ),
+                        },
+                      ]}
+                    />
                   </div>
                 )}
 
@@ -533,10 +1371,10 @@ export function AdminPortalPage() {
                           const seeker = jobSeekers.find((s) => s.uid === u.uid);
                           return (
                             <div>
-                              <p className="font-semibold text-[#182338]">
+                              <p className="font-semibold text-[#182338] dark:text-white">
                                 {seeker?.fullName || u.displayName}
                               </p>
-                              <p className="text-xs text-[#687386]">{u.email}</p>
+                              <p className="text-xs text-[#687386] dark:text-slate-400">{u.email}</p>
                             </div>
                           );
                         },
@@ -547,11 +1385,13 @@ export function AdminPortalPage() {
                         render: (u) => {
                           const seeker = jobSeekers.find((s) => s.uid === u.uid);
                           return seeker ? (
-                            <span className="text-xs text-[#687386]">
+                            <span className="text-xs text-[#687386] dark:text-slate-400">
                               {seeker.education} · {seeker.completeness}%
                             </span>
                           ) : (
-                            <span className="text-xs text-[#687386]">Belum lengkapi profil</span>
+                            <span className="text-xs text-[#687386] dark:text-slate-400">
+                              Belum lengkapi profil
+                            </span>
                           );
                         },
                       },
@@ -571,7 +1411,7 @@ export function AdminPortalPage() {
                             className={`px-3 py-1.5 rounded-lg text-xs font-semibold ${
                               u.status === 'blocked'
                                 ? 'bg-[#082B65] text-white'
-                                : 'border border-[#FECACA] text-[#B91C1C] hover:bg-[#FEF2F2]'
+                                : 'border border-[#FECACA] dark:border-red-900 text-[#B91C1C] dark:text-red-400 hover:bg-[#FEF2F2] dark:hover:bg-red-950/40'
                             }`}
                           >
                             {u.status === 'blocked' ? 'Buka Blokir' : 'Blokir Akun'}
@@ -593,8 +1433,12 @@ export function AdminPortalPage() {
                         header: 'Perusahaan & ID CKWI',
                         render: (emp) => (
                           <div>
-                            <p className="font-semibold text-[#182338]">{emp.companyName}</p>
-                            <p className="text-xs font-mono text-[#082B65]">{emp.companyId}</p>
+                            <p className="font-semibold text-[#182338] dark:text-white">
+                              {emp.companyName}
+                            </p>
+                            <p className="text-xs font-mono text-[#082B65] dark:text-blue-400">
+                              {emp.companyId}
+                            </p>
                           </div>
                         ),
                       },
@@ -602,7 +1446,7 @@ export function AdminPortalPage() {
                         key: 'location',
                         header: 'Lokasi & Kontak',
                         render: (emp) => (
-                          <div className="text-xs text-[#687386]">
+                          <div className="text-xs text-[#687386] dark:text-slate-400">
                             <p>
                               {emp.city}, {emp.province}
                             </p>
@@ -622,16 +1466,41 @@ export function AdminPortalPage() {
                         render: (emp) => {
                           const userObj = users.find((u) => u.uid === emp.uid);
                           return (
-                            <div className="inline-flex items-center gap-2">
+                            <div className="inline-flex items-center flex-wrap justify-end gap-2">
                               {userObj && (
                                 <button
                                   type="button"
                                   onClick={() => handleToggleUserBlock(userObj)}
-                                  className="px-3 py-1.5 rounded-lg border border-[#E5EAF1] text-xs font-semibold text-[#B91C1C] hover:bg-[#FEF2F2]"
+                                  className="px-3 py-1.5 rounded-lg border border-[#E5EAF1] dark:border-slate-700 text-xs font-semibold text-[#B91C1C] dark:text-red-400 hover:bg-[#FEF2F2] dark:hover:bg-red-950/40"
                                 >
                                   {userObj.status === 'blocked' ? 'Buka Blokir' : 'Blokir'}
                                 </button>
                               )}
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setConfirmDelete({
+                                    title: 'Hapus Perusahaan Secara Permanen',
+                                    description: `Hapus perusahaan "${emp.companyName}" (${emp.companyId}) beserta seluruh lowongannya dari CariKerjaan.web.id? Setelah dihapus, profil dan lowongan perusahaan akan langsung hilang dari tampilan publik.`,
+                                    onConfirm: async () => {
+                                      await adminDeleteCompany({
+                                        adminUid,
+                                        adminEmail,
+                                        employer: emp,
+                                      });
+                                      setConfirmDelete(null);
+                                      showToast(
+                                        `Perusahaan "${emp.companyName}" dan seluruh lowongannya telah dihapus permanen.`
+                                      );
+                                      await loadAllAdminData();
+                                    },
+                                  })
+                                }
+                                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[#FECACA] dark:border-red-900 bg-[#FEF2F2] dark:bg-red-950/40 text-xs font-semibold text-[#B91C1C] dark:text-red-300 hover:bg-red-100"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                                Hapus
+                              </button>
                             </div>
                           );
                         },
@@ -651,9 +1520,15 @@ export function AdminPortalPage() {
                         header: 'Perusahaan',
                         render: (emp) => (
                           <div>
-                            <p className="font-semibold text-[#182338]">{emp.companyName}</p>
-                            <p className="text-xs font-mono text-[#082B65]">{emp.companyId}</p>
-                            <p className="text-xs text-[#687386] mt-0.5">{emp.address}</p>
+                            <p className="font-semibold text-[#182338] dark:text-white">
+                              {emp.companyName}
+                            </p>
+                            <p className="text-xs font-mono text-[#082B65] dark:text-blue-400">
+                              {emp.companyId}
+                            </p>
+                            <p className="text-xs text-[#687386] dark:text-slate-400 mt-0.5">
+                              {emp.address}
+                            </p>
                           </div>
                         ),
                       },
@@ -694,7 +1569,7 @@ export function AdminPortalPage() {
                                   reason: '',
                                 })
                               }
-                              className="px-3 py-1.5 rounded-lg border border-[#E5EAF1] text-xs font-semibold text-[#182338]"
+                              className="px-3 py-1.5 rounded-lg border border-[#E5EAF1] dark:border-slate-700 text-xs font-semibold text-[#182338] dark:text-slate-200"
                             >
                               Tolak
                             </button>
@@ -707,7 +1582,7 @@ export function AdminPortalPage() {
                                   reason: '',
                                 })
                               }
-                              className="px-3 py-1.5 rounded-lg border border-[#FECACA] text-xs font-semibold text-[#B91C1C]"
+                              className="px-3 py-1.5 rounded-lg border border-[#FECACA] dark:border-red-900 text-xs font-semibold text-[#B91C1C] dark:text-red-400"
                             >
                               Cabut
                             </button>
@@ -733,11 +1608,11 @@ export function AdminPortalPage() {
                         header: 'Lowongan & Perusahaan',
                         render: (job) => (
                           <div>
-                            <p className="font-semibold text-[#182338]">{job.title}</p>
-                            <p className="text-xs text-[#687386]">
+                            <p className="font-semibold text-[#182338] dark:text-white">{job.title}</p>
+                            <p className="text-xs text-[#687386] dark:text-slate-400">
                               {job.companyName} ({job.companyId}) · {job.city}, {job.province}
                             </p>
-                            <p className="text-xs text-[#687386] mt-0.5">
+                            <p className="text-xs text-[#687386] dark:text-slate-400 mt-0.5">
                               Batas lamaran: {formatIndonesianDate(job.deadline)}
                             </p>
                           </div>
@@ -770,7 +1645,7 @@ export function AdminPortalPage() {
                                   reason: '',
                                 })
                               }
-                              className="px-3 py-1.5 rounded-lg border border-[#E5EAF1] text-xs font-semibold text-[#182338]"
+                              className="px-3 py-1.5 rounded-lg border border-[#E5EAF1] dark:border-slate-700 text-xs font-semibold text-[#182338] dark:text-slate-200"
                             >
                               Tolak
                             </button>
@@ -783,7 +1658,7 @@ export function AdminPortalPage() {
                                   reason: '',
                                 })
                               }
-                              className="px-3 py-1.5 rounded-lg border border-[#FECACA] text-xs font-semibold text-[#B91C1C]"
+                              className="px-3 py-1.5 rounded-lg border border-[#FECACA] dark:border-red-900 text-xs font-semibold text-[#B91C1C] dark:text-red-400"
                             >
                               Tangguhkan
                             </button>
@@ -792,6 +1667,790 @@ export function AdminPortalPage() {
                       },
                     ]}
                   />
+                )}
+
+                {activeTab === 'news_categories' && (
+                  <div className="space-y-6">
+                    <div className="border border-[#E5EAF1] dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900 p-5 grid grid-cols-1 sm:grid-cols-5 gap-3 items-end">
+                      <div className="sm:col-span-2">
+                        <label className={labelCls}>Nama Kategori Berita *</label>
+                        <input
+                          type="text"
+                          value={newsCategoryInput.name}
+                          onChange={(e) =>
+                            setNewsCategoryInput({ ...newsCategoryInput, name: e.target.value })
+                          }
+                          placeholder="Contoh: Ekonomi & Bisnis"
+                          className={inputCls}
+                        />
+                      </div>
+                      <div>
+                        <label className={labelCls}>Slug (Opsional)</label>
+                        <input
+                          type="text"
+                          value={newsCategoryInput.slug}
+                          onChange={(e) =>
+                            setNewsCategoryInput({ ...newsCategoryInput, slug: e.target.value })
+                          }
+                          placeholder="ekonomi-bisnis"
+                          className={inputCls}
+                        />
+                      </div>
+                      <div>
+                        <label className={labelCls}>Urutan</label>
+                        <input
+                          type="number"
+                          min={0}
+                          value={newsCategoryInput.order}
+                          onChange={(e) =>
+                            setNewsCategoryInput({
+                              ...newsCategoryInput,
+                              order: Number(e.target.value),
+                            })
+                          }
+                          className={`${inputCls} tabular-nums`}
+                        />
+                      </div>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          if (!newsCategoryInput.name.trim()) return;
+                          await adminSaveNewsCategory({
+                            adminUid,
+                            adminEmail,
+                            category: {
+                              id: newsCategoryInput.id || undefined,
+                              name: newsCategoryInput.name,
+                              slug: newsCategoryInput.slug || undefined,
+                              isActive: newsCategoryInput.isActive,
+                              order: newsCategoryInput.order,
+                            },
+                          });
+                          setNewsCategoryInput({
+                            id: '',
+                            name: '',
+                            slug: '',
+                            order: newsCategories.length + 1,
+                            isActive: true,
+                          });
+                          showToast('Kategori berita CariKabar disimpan.');
+                          await loadAllAdminData();
+                        }}
+                        className="px-4 py-2 rounded-lg bg-[#082B65] text-white text-sm font-semibold"
+                      >
+                        {newsCategoryInput.id ? 'Perbarui' : 'Tambah'}
+                      </button>
+                    </div>
+
+                    <DataTable
+                      keyExtractor={(row) => row.id}
+                      emptyText="Belum ada kategori berita CariKabar."
+                      rows={newsCategories}
+                      columns={[
+                        {
+                          key: 'name',
+                          header: 'Kategori Berita',
+                          render: (cat) => (
+                            <div>
+                              <p className="font-semibold text-[#182338] dark:text-white">{cat.name}</p>
+                              <p className="text-xs font-mono text-[#687386] dark:text-slate-400">
+                                /{cat.slug} · Urutan #{cat.order}
+                              </p>
+                            </div>
+                          ),
+                        },
+                        {
+                          key: 'status',
+                          header: 'Status',
+                          render: (cat) => (
+                            <StatusBadge status={cat.isActive ? 'active' : 'closed'} />
+                          ),
+                        },
+                        {
+                          key: 'actions',
+                          header: 'Kelola',
+                          align: 'right',
+                          render: (cat) => (
+                            <div className="inline-flex items-center gap-2">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setNewsCategoryInput({
+                                    id: cat.id,
+                                    name: cat.name,
+                                    slug: cat.slug,
+                                    order: cat.order,
+                                    isActive: cat.isActive,
+                                  })
+                                }
+                                className="px-3 py-1.5 rounded-lg border border-[#E5EAF1] dark:border-slate-700 text-xs font-semibold"
+                              >
+                                Edit
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setConfirmDelete({
+                                    title: 'Hapus Kategori Berita',
+                                    description: `Hapus kategori berita "${cat.name}"?`,
+                                    onConfirm: async () => {
+                                      await adminDeleteNewsCategory(adminUid, adminEmail, cat);
+                                      setConfirmDelete(null);
+                                      showToast('Kategori berita dihapus.');
+                                      await loadAllAdminData();
+                                    },
+                                  })
+                                }
+                                className="px-3 py-1.5 rounded-lg border border-[#FECACA] dark:border-red-900 text-xs font-semibold text-[#B91C1C] dark:text-red-400"
+                              >
+                                Hapus
+                              </button>
+                            </div>
+                          ),
+                        },
+                      ]}
+                    />
+                  </div>
+                )}
+
+                {activeTab === 'news' && (
+                  <div className="space-y-6">
+                    <div className="flex items-center justify-between flex-wrap gap-3">
+                      <p className="text-xs text-[#687386] dark:text-slate-400">
+                        Berita diterbitkan di <span className="font-mono">/carikabar/&lt;custom-slug&gt;</span> lengkap dengan og:image agar tampil di WhatsApp & Google Search Console.
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const firstCat = newsCategories[0];
+                          setNewsForm({
+                            title: '',
+                            slug: '',
+                            categoryId: firstCat?.id || '',
+                            categoryName: firstCat?.name || '',
+                            imageUrl: '',
+                            summary: '',
+                            content: '<p>Tulis isi berita CariKabar di sini...</p>',
+                            metaTitle: '',
+                            metaDescription: '',
+                            keywords: '',
+                            author: SITE_CONFIG.creator,
+                            status: 'published',
+                          });
+                        }}
+                        className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#FF8A00] text-white text-xs font-semibold hover:bg-[#E67C00]"
+                      >
+                        <Plus className="w-4 h-4" />
+                        Tulis Berita CariKabar
+                      </button>
+                    </div>
+
+                    {newsForm && (
+                      <div className="border border-[#E5EAF1] dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900 p-6 space-y-4">
+                        <h2 className="text-lg font-bold text-[#082B65] dark:text-white">
+                          {newsForm.id ? 'Edit Berita CariKabar' : 'Buat Berita CariKabar Baru'}
+                        </h2>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                          <div>
+                            <label className={labelCls}>Judul Berita *</label>
+                            <input
+                              type="text"
+                              value={newsForm.title}
+                              onChange={(e) =>
+                                setNewsForm({ ...newsForm, title: e.target.value })
+                              }
+                              className={inputCls}
+                            />
+                          </div>
+                          <div>
+                            <label className={labelCls}>Kategori Berita *</label>
+                            <select
+                              value={newsForm.categoryId}
+                              onChange={(e) => {
+                                const selected = newsCategories.find((c) => c.id === e.target.value);
+                                setNewsForm({
+                                  ...newsForm,
+                                  categoryId: e.target.value,
+                                  categoryName: selected?.name || '',
+                                });
+                              }}
+                              className={inputCls}
+                            >
+                              <option value="">-- Pilih Kategori Berita --</option>
+                              {newsCategories.map((c) => (
+                                <option key={c.id} value={c.id}>
+                                  {c.name}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+                          <div className="md:col-span-2">
+                            <div className="flex items-center justify-between mb-1">
+                              <label className={labelCls}>Custom Slug URL *</label>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setNewsForm({
+                                    ...newsForm,
+                                    slug: generateSlug(newsForm.title),
+                                  })
+                                }
+                                className="text-[11px] font-semibold text-[#FF8A00] hover:underline"
+                              >
+                                Buat Otomatis dari Judul
+                              </button>
+                            </div>
+                            <input
+                              type="text"
+                              value={newsForm.slug}
+                              onChange={(e) =>
+                                setNewsForm({
+                                  ...newsForm,
+                                  slug: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '-'),
+                                })
+                              }
+                              placeholder="contoh-berita-terbaru-hari-ini"
+                              className={`${inputCls} font-mono`}
+                            />
+                            <p className="text-[11px] text-[#687386] dark:text-slate-400 mt-1 font-mono">
+                              Pratinjau URL: {SITE_CONFIG.domain}/carikabar/
+                              {generateSlug(newsForm.slug || newsForm.title || 'judul-berita')}
+                            </p>
+                          </div>
+                          <div className="md:col-span-2">
+                            <ImageUploadField
+                              label="Gambar Utama Berita (Muncul di Artikel & Pratinjau WhatsApp) *"
+                              helperText="Unggah gambar dengan ukuran asli tanpa terpotong. Otomatis dipakai sebagai og:image saat link dibagikan di WhatsApp."
+                              valueUrl={newsForm.imageUrl}
+                              subFolder="news"
+                              enableCrop={false}
+                              onUploaded={({ secureUrl }) =>
+                                setNewsForm({ ...newsForm, imageUrl: secureUrl })
+                              }
+                            />
+                          </div>
+                          <div className="md:col-span-2">
+                            <label className={labelCls}>Ringkasan Berita *</label>
+                            <textarea
+                              rows={2}
+                              value={newsForm.summary}
+                              onChange={(e) =>
+                                setNewsForm({ ...newsForm, summary: e.target.value })
+                              }
+                              className={inputCls}
+                            />
+                          </div>
+                          <div className="md:col-span-2">
+                            <RichTextEditor
+                              label="Isi Berita Lengkap *"
+                              value={newsForm.content}
+                              onChange={(html) => setNewsForm({ ...newsForm, content: html })}
+                            />
+                          </div>
+                          <div>
+                            <label className={labelCls}>Meta Title SEO (Opsional)</label>
+                            <input
+                              type="text"
+                              value={newsForm.metaTitle}
+                              onChange={(e) =>
+                                setNewsForm({ ...newsForm, metaTitle: e.target.value })
+                              }
+                              className={inputCls}
+                            />
+                          </div>
+                          <div>
+                            <label className={labelCls}>Meta Description SEO (Opsional)</label>
+                            <input
+                              type="text"
+                              value={newsForm.metaDescription}
+                              onChange={(e) =>
+                                setNewsForm({ ...newsForm, metaDescription: e.target.value })
+                              }
+                              className={inputCls}
+                            />
+                          </div>
+                          <div>
+                            <label className={labelCls}>Keywords SEO (Opsional)</label>
+                            <input
+                              type="text"
+                              value={newsForm.keywords}
+                              onChange={(e) =>
+                                setNewsForm({ ...newsForm, keywords: e.target.value })
+                              }
+                              placeholder="berita kerja, info terkini, karir"
+                              className={inputCls}
+                            />
+                          </div>
+                          <div className="grid grid-cols-2 gap-3">
+                            <div>
+                              <label className={labelCls}>Penulis</label>
+                              <input
+                                type="text"
+                                value={newsForm.author}
+                                onChange={(e) =>
+                                  setNewsForm({ ...newsForm, author: e.target.value })
+                                }
+                                className={inputCls}
+                              />
+                            </div>
+                            <div>
+                              <label className={labelCls}>Status Publikasi</label>
+                              <select
+                                value={newsForm.status}
+                                onChange={(e) =>
+                                  setNewsForm({
+                                    ...newsForm,
+                                    status: e.target.value as PublishStatus,
+                                  })
+                                }
+                                className={inputCls}
+                              >
+                                <option value="published">Diterbitkan</option>
+                                <option value="draft">Draf</option>
+                              </select>
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="flex justify-end gap-3 pt-3 border-t border-[#E5EAF1] dark:border-slate-800">
+                          <button
+                            type="button"
+                            onClick={() => setNewsForm(null)}
+                            className="px-4 py-2 rounded-lg border border-[#E5EAF1] dark:border-slate-700 text-xs font-semibold"
+                          >
+                            Batal
+                          </button>
+                          <button
+                            type="button"
+                            disabled={savingAction}
+                            onClick={handleSaveNews}
+                            className="px-5 py-2 rounded-lg bg-[#082B65] text-white text-xs font-semibold disabled:opacity-60"
+                          >
+                            {savingAction ? 'Menyimpan...' : 'Simpan Berita'}
+                          </button>
+                        </div>
+                      </div>
+                    )}
+
+                    <DataTable
+                      keyExtractor={(row) => row.id}
+                      emptyText="Belum ada berita CariKabar."
+                      rows={newsList}
+                      columns={[
+                        {
+                          key: 'title',
+                          header: 'Judul & URL Berita',
+                          render: (item) => (
+                            <div>
+                              <p className="font-semibold text-[#182338] dark:text-white">{item.title}</p>
+                              <p className="text-xs font-mono text-[#687386] dark:text-slate-400">
+                                /carikabar/{item.slug} · {item.categoryName}
+                              </p>
+                            </div>
+                          ),
+                        },
+                        {
+                          key: 'status',
+                          header: 'Status',
+                          render: (item) => <StatusBadge status={item.status} />,
+                        },
+                        {
+                          key: 'actions',
+                          header: 'Kelola',
+                          align: 'right',
+                          render: (item) => (
+                            <div className="inline-flex items-center flex-wrap justify-end gap-2">
+                              <button
+                                type="button"
+                                onClick={async () => {
+                                  const url = `${SITE_CONFIG.domain}/carikabar/${item.slug}`;
+                                  await navigator.clipboard.writeText(url).catch(() => {});
+                                  showToast(`Tautan disalin: ${url}`);
+                                }}
+                                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#E5EAF1] dark:border-slate-700 text-xs font-semibold"
+                              >
+                                <Copy className="w-3.5 h-3.5" />
+                                Salin URL
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setNewsForm({
+                                    id: item.id,
+                                    title: item.title,
+                                    slug: item.slug,
+                                    categoryId: item.categoryId,
+                                    categoryName: item.categoryName,
+                                    imageUrl: item.imageUrl || '',
+                                    summary: item.summary,
+                                    content: item.content,
+                                    metaTitle: item.metaTitle || '',
+                                    metaDescription: item.metaDescription || '',
+                                    keywords: item.keywords || '',
+                                    author: item.author,
+                                    status: item.status,
+                                  })
+                                }
+                                className="px-3 py-1.5 rounded-lg border border-[#E5EAF1] dark:border-slate-700 text-xs font-semibold"
+                              >
+                                Edit
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setConfirmDelete({
+                                    title: 'Hapus Berita CariKabar',
+                                    description: `Hapus berita "${item.title}" secara permanen?`,
+                                    onConfirm: async () => {
+                                      await adminDeleteNews(adminUid, adminEmail, item);
+                                      setConfirmDelete(null);
+                                      showToast('Berita CariKabar dihapus.');
+                                      await loadAllAdminData();
+                                    },
+                                  })
+                                }
+                                className="px-3 py-1.5 rounded-lg border border-[#FECACA] dark:border-red-900 text-xs font-semibold text-[#B91C1C] dark:text-red-400"
+                              >
+                                Hapus
+                              </button>
+                            </div>
+                          ),
+                        },
+                      ]}
+                    />
+                  </div>
+                )}
+
+                {activeTab === 'ads' && (
+                  <div className="space-y-6">
+                    <div className="flex items-center justify-between flex-wrap gap-3">
+                      <p className="text-xs text-[#687386] dark:text-slate-400">
+                        Buat iklan Poster (dengan link tujuan), Iklan Teks, atau Iklan Video (MP4 / YouTube), lalu atur halaman tayang dan metode pop-up sebelum pindah halaman.
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setAdForm({
+                            title: '',
+                            adType: 'poster',
+                            imageUrl: '',
+                            videoUrl: '',
+                            headline: '',
+                            bodyText: '',
+                            ctaLabel: 'Kunjungi Sekarang',
+                            targetUrl: '',
+                            placementPages: ['all'],
+                            deliveryMode: 'inline_top',
+                            priority: adsList.length + 1,
+                            isActive: true,
+                          })
+                        }
+                        className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#FF8A00] text-white text-xs font-semibold hover:bg-[#E67C00]"
+                      >
+                        <Plus className="w-4 h-4" />
+                        Buat Iklan Baru
+                      </button>
+                    </div>
+
+                    {adForm && (
+                      <div className="border border-[#E5EAF1] dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900 p-6 space-y-5">
+                        <h2 className="text-lg font-bold text-[#082B65] dark:text-white">
+                          {adForm.id ? 'Edit Iklan' : 'Tambah Iklan Baru'}
+                        </h2>
+
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                          <div>
+                            <label className={labelCls}>Nama Kampanye Iklan *</label>
+                            <input
+                              type="text"
+                              value={adForm.title}
+                              onChange={(e) => setAdForm({ ...adForm, title: e.target.value })}
+                              placeholder="Contoh: Promo Pelatihan Kerja Mei"
+                              className={inputCls}
+                            />
+                          </div>
+
+                          <div>
+                            <label className={labelCls}>Jenis Iklan *</label>
+                            <select
+                              value={adForm.adType}
+                              onChange={(e) =>
+                                setAdForm({ ...adForm, adType: e.target.value as AdType })
+                              }
+                              className={inputCls}
+                            >
+                              <option value="poster">Iklan Poster / Gambar (+ Link Tujuan)</option>
+                              <option value="text">Iklan Teks (+ Tombol Link Tujuan)</option>
+                              <option value="video">Iklan Video URL (MP4 / YouTube)</option>
+                            </select>
+                          </div>
+
+                          {adForm.adType === 'poster' && (
+                            <div className="md:col-span-2">
+                              <ImageUploadField
+                                label="Poster Iklan *"
+                                helperText="Unggah poster/banner iklan tanpa pemotongan otomatis."
+                                valueUrl={adForm.imageUrl}
+                                subFolder="ads"
+                                enableCrop={false}
+                                onUploaded={({ secureUrl }) =>
+                                  setAdForm({ ...adForm, imageUrl: secureUrl })
+                                }
+                              />
+                            </div>
+                          )}
+
+                          {adForm.adType === 'video' && (
+                            <div className="md:col-span-2">
+                              <label className={labelCls}>URL Video (YouTube atau tautan langsung .mp4) *</label>
+                              <input
+                                type="url"
+                                value={adForm.videoUrl}
+                                onChange={(e) => setAdForm({ ...adForm, videoUrl: e.target.value })}
+                                placeholder="https://www.youtube.com/watch?v=... atau https://.../video.mp4"
+                                className={inputCls}
+                              />
+                            </div>
+                          )}
+
+                          <div>
+                            <label className={labelCls}>
+                              Judul Teks Iklan {adForm.adType === 'text' ? '*' : '(Opsional)'}
+                            </label>
+                            <input
+                              type="text"
+                              value={adForm.headline}
+                              onChange={(e) => setAdForm({ ...adForm, headline: e.target.value })}
+                              className={inputCls}
+                            />
+                          </div>
+
+                          <div>
+                            <label className={labelCls}>Link Tujuan Saat Iklan Diklik (https://...)</label>
+                            <input
+                              type="url"
+                              value={adForm.targetUrl}
+                              onChange={(e) => setAdForm({ ...adForm, targetUrl: e.target.value })}
+                              placeholder="https://contoh-tujuan.com"
+                              className={inputCls}
+                            />
+                          </div>
+
+                          <div>
+                            <label className={labelCls}>Teks Tombol / CTA (Opsional)</label>
+                            <input
+                              type="text"
+                              value={adForm.ctaLabel}
+                              onChange={(e) => setAdForm({ ...adForm, ctaLabel: e.target.value })}
+                              placeholder="Kunjungi Sekarang"
+                              className={inputCls}
+                            />
+                          </div>
+
+                          <div>
+                            <label className={labelCls}>Metode & Posisi Penayangan *</label>
+                            <select
+                              value={adForm.deliveryMode}
+                              onChange={(e) =>
+                                setAdForm({
+                                  ...adForm,
+                                  deliveryMode: e.target.value as AdDeliveryMode,
+                                })
+                              }
+                              className={inputCls}
+                            >
+                              <option value="inline_top">Banner Atas Halaman (Inline Top)</option>
+                              <option value="inline_bottom">Banner Bawah Halaman (Inline Bottom)</option>
+                              <option value="popup_before_nav">Pop-Up Sebelum Pindah Halaman</option>
+                            </select>
+                          </div>
+
+                          {(adForm.adType === 'text' || adForm.adType === 'video') && (
+                            <div className="md:col-span-2">
+                              <label className={labelCls}>Deskripsi / Isi Pesan Iklan</label>
+                              <textarea
+                                rows={2}
+                                value={adForm.bodyText}
+                                onChange={(e) => setAdForm({ ...adForm, bodyText: e.target.value })}
+                                className={inputCls}
+                              />
+                            </div>
+                          )}
+
+                          <div className="md:col-span-2">
+                            <span className={labelCls}>Pilih Halaman Penayangan *</span>
+                            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
+                              {AD_PAGE_OPTIONS.map((opt) => {
+                                const checked = adForm.placementPages.includes(opt.value);
+                                return (
+                                  <label
+                                    key={opt.value}
+                                    className="inline-flex items-center gap-2 text-xs text-[#182338] dark:text-slate-200 cursor-pointer border border-[#E5EAF1] dark:border-slate-700 rounded-lg px-2.5 py-2 bg-[#F3F6FA] dark:bg-slate-800/70"
+                                  >
+                                    <input
+                                      type="checkbox"
+                                      checked={checked}
+                                      onChange={(e) => {
+                                        const isOn = e.target.checked;
+                                        let next = [...adForm.placementPages];
+                                        if (isOn) {
+                                          if (opt.value === 'all') {
+                                            next = ['all'];
+                                          } else {
+                                            next = next.filter((p) => p !== 'all');
+                                            next.push(opt.value);
+                                          }
+                                        } else {
+                                          next = next.filter((p) => p !== opt.value);
+                                        }
+                                        setAdForm({
+                                          ...adForm,
+                                          placementPages: next.length > 0 ? next : ['all'],
+                                        });
+                                      }}
+                                      className="w-4 h-4 accent-[#082B65]"
+                                    />
+                                    <span>{opt.label}</span>
+                                  </label>
+                                );
+                              })}
+                            </div>
+                          </div>
+
+                          <div>
+                            <label className={labelCls}>Prioritas Urutan</label>
+                            <input
+                              type="number"
+                              min={1}
+                              value={adForm.priority}
+                              onChange={(e) =>
+                                setAdForm({ ...adForm, priority: Number(e.target.value) })
+                              }
+                              className={`${inputCls} tabular-nums`}
+                            />
+                          </div>
+
+                          <div className="flex items-end pb-2">
+                            <label className="inline-flex items-center gap-2 text-xs font-semibold text-[#182338] dark:text-slate-200 cursor-pointer">
+                              <input
+                                type="checkbox"
+                                checked={adForm.isActive}
+                                onChange={(e) =>
+                                  setAdForm({ ...adForm, isActive: e.target.checked })
+                                }
+                                className="w-4 h-4 accent-[#082B65]"
+                              />
+                              <span>Aktifkan Penayangan Iklan Ini</span>
+                            </label>
+                          </div>
+                        </div>
+
+                        <div className="flex justify-end gap-3 pt-3 border-t border-[#E5EAF1] dark:border-slate-800">
+                          <button
+                            type="button"
+                            onClick={() => setAdForm(null)}
+                            className="px-4 py-2 rounded-lg border border-[#E5EAF1] dark:border-slate-700 text-xs font-semibold"
+                          >
+                            Batal
+                          </button>
+                          <button
+                            type="button"
+                            disabled={savingAction}
+                            onClick={handleSaveAd}
+                            className="px-5 py-2 rounded-lg bg-[#082B65] text-white text-xs font-semibold disabled:opacity-60"
+                          >
+                            {savingAction ? 'Menyimpan...' : 'Simpan Iklan'}
+                          </button>
+                        </div>
+                      </div>
+                    )}
+
+                    <DataTable
+                      keyExtractor={(row) => row.id}
+                      emptyText="Belum ada iklan terdaftar."
+                      rows={adsList}
+                      columns={[
+                        {
+                          key: 'title',
+                          header: 'Kampanye & Jenis',
+                          render: (ad) => (
+                            <div>
+                              <p className="font-semibold text-[#182338] dark:text-white">{ad.title}</p>
+                              <p className="text-xs text-[#687386] dark:text-slate-400">
+                                {ad.adType.toUpperCase()} · {ad.deliveryMode} · Prioritas #{ad.priority}
+                              </p>
+                            </div>
+                          ),
+                        },
+                        {
+                          key: 'pages',
+                          header: 'Halaman Tayang',
+                          render: (ad) => (
+                            <span className="text-xs text-[#687386] dark:text-slate-300">
+                              {ad.placementPages.join(', ')}
+                            </span>
+                          ),
+                        },
+                        {
+                          key: 'status',
+                          header: 'Status',
+                          render: (ad) => (
+                            <StatusBadge status={ad.isActive ? 'active' : 'closed'} />
+                          ),
+                        },
+                        {
+                          key: 'actions',
+                          header: 'Kelola',
+                          align: 'right',
+                          render: (ad) => (
+                            <div className="inline-flex items-center gap-2">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setAdForm({
+                                    id: ad.id,
+                                    title: ad.title,
+                                    adType: ad.adType,
+                                    imageUrl: ad.imageUrl || '',
+                                    videoUrl: ad.videoUrl || '',
+                                    headline: ad.headline || '',
+                                    bodyText: ad.bodyText || '',
+                                    ctaLabel: ad.ctaLabel || '',
+                                    targetUrl: ad.targetUrl || '',
+                                    placementPages: ad.placementPages,
+                                    deliveryMode: ad.deliveryMode,
+                                    priority: ad.priority,
+                                    isActive: ad.isActive,
+                                  })
+                                }
+                                className="px-3 py-1.5 rounded-lg border border-[#E5EAF1] dark:border-slate-700 text-xs font-semibold"
+                              >
+                                Edit
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setConfirmDelete({
+                                    title: 'Hapus Iklan',
+                                    description: `Hapus iklan "${ad.title}" secara permanen?`,
+                                    onConfirm: async () => {
+                                      await adminDeleteAd(adminUid, adminEmail, ad);
+                                      setConfirmDelete(null);
+                                      showToast('Iklan dihapus.');
+                                      await Promise.all([loadAllAdminData(), adsCtx?.refreshAds()]);
+                                    },
+                                  })
+                                }
+                                className="px-3 py-1.5 rounded-lg border border-[#FECACA] dark:border-red-900 text-xs font-semibold text-[#B91C1C] dark:text-red-400"
+                              >
+                                Hapus
+                              </button>
+                            </div>
+                          ),
+                        },
+                      ]}
+                    />
+                  </div>
                 )}
 
                 {activeTab === 'reports' && (
@@ -805,11 +2464,13 @@ export function AdminPortalPage() {
                         header: 'Target & Pelapor',
                         render: (rep) => (
                           <div>
-                            <p className="font-mono font-bold text-[#082B65]">{rep.companyId}</p>
-                            <p className="text-xs font-semibold text-[#182338] mt-0.5">
+                            <p className="font-mono font-bold text-[#082B65] dark:text-blue-400">
+                              {rep.companyId}
+                            </p>
+                            <p className="text-xs font-semibold text-[#182338] dark:text-white mt-0.5">
                               {rep.category}
                             </p>
-                            <p className="text-xs text-[#687386]">
+                            <p className="text-xs text-[#687386] dark:text-slate-400">
                               {rep.reporterName} ({rep.reporterEmail})
                             </p>
                           </div>
@@ -820,13 +2481,15 @@ export function AdminPortalPage() {
                         header: 'Kronologi',
                         render: (rep) => (
                           <div className="max-w-sm space-y-1">
-                            <p className="text-xs text-[#182338] line-clamp-3">{rep.description}</p>
+                            <p className="text-xs text-[#182338] dark:text-slate-200 line-clamp-3">
+                              {rep.description}
+                            </p>
                             {rep.evidenceUrl && (
                               <a
                                 href={rep.evidenceUrl}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="text-xs font-semibold text-[#082B65] underline"
+                                className="text-xs font-semibold text-[#082B65] dark:text-blue-400 underline"
                               >
                                 Lihat Bukti Gambar
                               </a>
@@ -890,28 +2553,24 @@ export function AdminPortalPage() {
                     </div>
 
                     {articleForm && (
-                      <div className="border border-[#E5EAF1] rounded-xl bg-white p-6 space-y-4">
-                        <h2 className="text-lg font-bold text-[#082B65]">
+                      <div className="border border-[#E5EAF1] dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900 p-6 space-y-4">
+                        <h2 className="text-lg font-bold text-[#082B65] dark:text-white">
                           {articleForm.id ? 'Edit Artikel' : 'Buat Artikel Baru'}
                         </h2>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                           <div>
-                            <label className="block text-xs font-semibold text-[#182338] mb-1">
-                              Judul Artikel *
-                            </label>
+                            <label className={labelCls}>Judul Artikel *</label>
                             <input
                               type="text"
                               value={articleForm.title}
                               onChange={(e) =>
                                 setArticleForm({ ...articleForm, title: e.target.value })
                               }
-                              className="w-full px-3.5 py-2 rounded-lg border border-[#E5EAF1] text-sm"
+                              className={inputCls}
                             />
                           </div>
                           <div>
-                            <label className="block text-xs font-semibold text-[#182338] mb-1">
-                              Slug URL (Opsional)
-                            </label>
+                            <label className={labelCls}>Slug URL (Opsional)</label>
                             <input
                               type="text"
                               value={articleForm.slug}
@@ -919,12 +2578,12 @@ export function AdminPortalPage() {
                                 setArticleForm({ ...articleForm, slug: e.target.value })
                               }
                               placeholder="otomatis-dari-judul"
-                              className="w-full px-3.5 py-2 rounded-lg border border-[#E5EAF1] text-sm"
+                              className={inputCls}
                             />
                           </div>
                           <div className="md:col-span-2">
                             <ImageUploadField
-                              label="Thumbnail Artikel"
+                              label="Thumbnail Artikel (Ukuran Penuh Tanpa Potong)"
                               valueUrl={articleForm.thumbnailUrl}
                               subFolder="articles"
                               enableCrop={false}
@@ -934,16 +2593,14 @@ export function AdminPortalPage() {
                             />
                           </div>
                           <div className="md:col-span-2">
-                            <label className="block text-xs font-semibold text-[#182338] mb-1">
-                              Ringkasan Singkat *
-                            </label>
+                            <label className={labelCls}>Ringkasan Singkat *</label>
                             <textarea
                               rows={2}
                               value={articleForm.summary}
                               onChange={(e) =>
                                 setArticleForm({ ...articleForm, summary: e.target.value })
                               }
-                              className="w-full px-3.5 py-2 rounded-lg border border-[#E5EAF1] text-sm"
+                              className={inputCls}
                             />
                           </div>
                           <div className="md:col-span-2">
@@ -956,22 +2613,18 @@ export function AdminPortalPage() {
                             />
                           </div>
                           <div>
-                            <label className="block text-xs font-semibold text-[#182338] mb-1">
-                              Meta Title SEO
-                            </label>
+                            <label className={labelCls}>Meta Title SEO</label>
                             <input
                               type="text"
                               value={articleForm.metaTitle}
                               onChange={(e) =>
                                 setArticleForm({ ...articleForm, metaTitle: e.target.value })
                               }
-                              className="w-full px-3.5 py-2 rounded-lg border border-[#E5EAF1] text-sm"
+                              className={inputCls}
                             />
                           </div>
                           <div>
-                            <label className="block text-xs font-semibold text-[#182338] mb-1">
-                              Status Publikasi
-                            </label>
+                            <label className={labelCls}>Status Publikasi</label>
                             <select
                               value={articleForm.status}
                               onChange={(e) =>
@@ -980,7 +2633,7 @@ export function AdminPortalPage() {
                                   status: e.target.value as PublishStatus,
                                 })
                               }
-                              className="w-full px-3.5 py-2 rounded-lg border border-[#E5EAF1] text-sm bg-white"
+                              className={inputCls}
                             >
                               <option value="published">Diterbitkan</option>
                               <option value="draft">Draf</option>
@@ -988,11 +2641,11 @@ export function AdminPortalPage() {
                           </div>
                         </div>
 
-                        <div className="flex justify-end gap-3 pt-3 border-t border-[#E5EAF1]">
+                        <div className="flex justify-end gap-3 pt-3 border-t border-[#E5EAF1] dark:border-slate-800">
                           <button
                             type="button"
                             onClick={() => setArticleForm(null)}
-                            className="px-4 py-2 rounded-lg border border-[#E5EAF1] text-xs font-semibold"
+                            className="px-4 py-2 rounded-lg border border-[#E5EAF1] dark:border-slate-700 text-xs font-semibold"
                           >
                             Batal
                           </button>
@@ -1026,8 +2679,10 @@ export function AdminPortalPage() {
                           header: 'Judul Artikel',
                           render: (art) => (
                             <div>
-                              <p className="font-semibold text-[#182338]">{art.title}</p>
-                              <p className="text-xs text-[#687386]">/artikel/{art.slug}</p>
+                              <p className="font-semibold text-[#182338] dark:text-white">{art.title}</p>
+                              <p className="text-xs text-[#687386] dark:text-slate-400">
+                                /artikel/{art.slug}
+                              </p>
                             </div>
                           ),
                         },
@@ -1059,7 +2714,7 @@ export function AdminPortalPage() {
                                     status: art.status,
                                   })
                                 }
-                                className="px-3 py-1.5 rounded-lg border border-[#E5EAF1] text-xs font-semibold"
+                                className="px-3 py-1.5 rounded-lg border border-[#E5EAF1] dark:border-slate-700 text-xs font-semibold"
                               >
                                 Edit
                               </button>
@@ -1077,7 +2732,7 @@ export function AdminPortalPage() {
                                     },
                                   })
                                 }
-                                className="px-3 py-1.5 rounded-lg border border-[#FECACA] text-xs font-semibold text-[#B91C1C]"
+                                className="px-3 py-1.5 rounded-lg border border-[#FECACA] dark:border-red-900 text-xs font-semibold text-[#B91C1C] dark:text-red-400"
                               >
                                 Hapus
                               </button>
@@ -1113,15 +2768,13 @@ export function AdminPortalPage() {
                     </div>
 
                     {announcementForm && (
-                      <div className="border border-[#E5EAF1] rounded-xl bg-white p-6 space-y-4">
-                        <h2 className="text-lg font-bold text-[#082B65]">
+                      <div className="border border-[#E5EAF1] dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900 p-6 space-y-4">
+                        <h2 className="text-lg font-bold text-[#082B65] dark:text-white">
                           {announcementForm.id ? 'Edit Pengumuman' : 'Buat Pengumuman'}
                         </h2>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                           <div>
-                            <label className="block text-xs font-semibold text-[#182338] mb-1">
-                              Judul Pengumuman *
-                            </label>
+                            <label className={labelCls}>Judul Pengumuman *</label>
                             <input
                               type="text"
                               value={announcementForm.title}
@@ -1131,13 +2784,11 @@ export function AdminPortalPage() {
                                   title: e.target.value,
                                 })
                               }
-                              className="w-full px-3.5 py-2 rounded-lg border border-[#E5EAF1] text-sm"
+                              className={inputCls}
                             />
                           </div>
                           <div>
-                            <label className="block text-xs font-semibold text-[#182338] mb-1">
-                              Prioritas
-                            </label>
+                            <label className={labelCls}>Prioritas</label>
                             <select
                               value={announcementForm.priority}
                               onChange={(e) =>
@@ -1146,7 +2797,7 @@ export function AdminPortalPage() {
                                   priority: e.target.value as AnnouncementPriority,
                                 })
                               }
-                              className="w-full px-3.5 py-2 rounded-lg border border-[#E5EAF1] text-sm bg-white"
+                              className={inputCls}
                             >
                               <option value="normal">Normal</option>
                               <option value="tinggi">Tinggi</option>
@@ -1155,7 +2806,7 @@ export function AdminPortalPage() {
                           </div>
                           <div className="md:col-span-2">
                             <ImageUploadField
-                              label="Gambar Pendukung (Opsional)"
+                              label="Gambar Pendukung (Opsional, Ukuran Penuh Tanpa Potong)"
                               valueUrl={announcementForm.imageUrl}
                               subFolder="announcements"
                               enableCrop={false}
@@ -1177,9 +2828,7 @@ export function AdminPortalPage() {
                             />
                           </div>
                           <div>
-                            <label className="block text-xs font-semibold text-[#182338] mb-1">
-                              Status
-                            </label>
+                            <label className={labelCls}>Status</label>
                             <select
                               value={announcementForm.status}
                               onChange={(e) =>
@@ -1188,16 +2837,14 @@ export function AdminPortalPage() {
                                   status: e.target.value as PublishStatus,
                                 })
                               }
-                              className="w-full px-3.5 py-2 rounded-lg border border-[#E5EAF1] text-sm bg-white"
+                              className={inputCls}
                             >
                               <option value="published">Diterbitkan</option>
                               <option value="draft">Draf</option>
                             </select>
                           </div>
                           <div>
-                            <label className="block text-xs font-semibold text-[#182338] mb-1">
-                              Tanggal Berakhir (Opsional)
-                            </label>
+                            <label className={labelCls}>Tanggal Berakhir (Opsional)</label>
                             <input
                               type="date"
                               value={announcementForm.expiresAt}
@@ -1207,16 +2854,16 @@ export function AdminPortalPage() {
                                   expiresAt: e.target.value,
                                 })
                               }
-                              className="w-full px-3.5 py-2 rounded-lg border border-[#E5EAF1] text-sm"
+                              className={inputCls}
                             />
                           </div>
                         </div>
 
-                        <div className="flex justify-end gap-3 pt-3 border-t border-[#E5EAF1]">
+                        <div className="flex justify-end gap-3 pt-3 border-t border-[#E5EAF1] dark:border-slate-800">
                           <button
                             type="button"
                             onClick={() => setAnnouncementForm(null)}
-                            className="px-4 py-2 rounded-lg border border-[#E5EAF1] text-xs font-semibold"
+                            className="px-4 py-2 rounded-lg border border-[#E5EAF1] dark:border-slate-700 text-xs font-semibold"
                           >
                             Batal
                           </button>
@@ -1250,8 +2897,10 @@ export function AdminPortalPage() {
                           header: 'Judul Pengumuman',
                           render: (ann) => (
                             <div>
-                              <p className="font-semibold text-[#182338]">{ann.title}</p>
-                              <p className="text-xs text-[#687386]">Prioritas: {ann.priority}</p>
+                              <p className="font-semibold text-[#182338] dark:text-white">{ann.title}</p>
+                              <p className="text-xs text-[#687386] dark:text-slate-400">
+                                Prioritas: {ann.priority}
+                              </p>
                             </div>
                           ),
                         },
@@ -1280,7 +2929,7 @@ export function AdminPortalPage() {
                                     expiresAt: ann.expiresAt || '',
                                   })
                                 }
-                                className="px-3 py-1.5 rounded-lg border border-[#E5EAF1] text-xs font-semibold"
+                                className="px-3 py-1.5 rounded-lg border border-[#E5EAF1] dark:border-slate-700 text-xs font-semibold"
                               >
                                 Edit
                               </button>
@@ -1298,7 +2947,7 @@ export function AdminPortalPage() {
                                     },
                                   })
                                 }
-                                className="px-3 py-1.5 rounded-lg border border-[#FECACA] text-xs font-semibold text-[#B91C1C]"
+                                className="px-3 py-1.5 rounded-lg border border-[#FECACA] dark:border-red-900 text-xs font-semibold text-[#B91C1C] dark:text-red-400"
                               >
                                 Hapus
                               </button>
@@ -1312,11 +2961,9 @@ export function AdminPortalPage() {
 
                 {activeTab === 'categories' && (
                   <div className="space-y-6">
-                    <div className="border border-[#E5EAF1] rounded-xl bg-white p-5 grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
+                    <div className="border border-[#E5EAF1] dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900 p-5 grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
                       <div className="sm:col-span-2">
-                        <label className="block text-xs font-semibold text-[#182338] mb-1">
-                          Nama Kategori Pekerjaan
-                        </label>
+                        <label className={labelCls}>Nama Kategori Pekerjaan</label>
                         <input
                           type="text"
                           value={categoryInput.name}
@@ -1324,13 +2971,11 @@ export function AdminPortalPage() {
                             setCategoryInput({ ...categoryInput, name: e.target.value })
                           }
                           placeholder="Contoh: Teknologi Informasi"
-                          className="w-full px-3.5 py-2 rounded-lg border border-[#E5EAF1] text-sm"
+                          className={inputCls}
                         />
                       </div>
                       <div>
-                        <label className="block text-xs font-semibold text-[#182338] mb-1">
-                          Urutan
-                        </label>
+                        <label className={labelCls}>Urutan</label>
                         <input
                           type="number"
                           min={0}
@@ -1341,7 +2986,7 @@ export function AdminPortalPage() {
                               order: Number(e.target.value),
                             })
                           }
-                          className="w-full px-3.5 py-2 rounded-lg border border-[#E5EAF1] text-sm tabular-nums"
+                          className={`${inputCls} tabular-nums`}
                         />
                       </div>
                       <button
@@ -1385,8 +3030,8 @@ export function AdminPortalPage() {
                           header: 'Nama Kategori',
                           render: (cat) => (
                             <div>
-                              <p className="font-semibold text-[#182338]">{cat.name}</p>
-                              <p className="text-xs text-[#687386]">Urutan #{cat.order}</p>
+                              <p className="font-semibold text-[#182338] dark:text-white">{cat.name}</p>
+                              <p className="text-xs text-[#687386] dark:text-slate-400">Urutan #{cat.order}</p>
                             </div>
                           ),
                         },
@@ -1416,7 +3061,7 @@ export function AdminPortalPage() {
                                   },
                                 })
                               }
-                              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[#FECACA] text-xs font-semibold text-[#B91C1C]"
+                              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[#FECACA] dark:border-red-900 text-xs font-semibold text-[#B91C1C] dark:text-red-400"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                               Hapus
@@ -1429,18 +3074,18 @@ export function AdminPortalPage() {
                 )}
 
                 {activeTab === 'notifications' && (
-                  <div className="border border-[#E5EAF1] rounded-xl bg-white p-6 space-y-4 max-w-2xl">
-                    <h2 className="text-lg font-bold text-[#082B65]">Kirim Notifikasi ke Pengguna</h2>
+                  <div className="border border-[#E5EAF1] dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900 p-6 space-y-4 max-w-2xl">
+                    <h2 className="text-lg font-bold text-[#082B65] dark:text-white">
+                      Kirim Notifikasi ke Pengguna
+                    </h2>
                     <div>
-                      <label className="block text-xs font-semibold text-[#182338] mb-1">
-                        Pilih Akun Penerima *
-                      </label>
+                      <label className={labelCls}>Pilih Akun Penerima *</label>
                       <select
                         value={notifForm.recipientUid}
                         onChange={(e) =>
                           setNotifForm({ ...notifForm, recipientUid: e.target.value })
                         }
-                        className="w-full px-3.5 py-2.5 rounded-lg border border-[#E5EAF1] text-sm bg-white"
+                        className={inputCls}
                       >
                         <option value="">-- Pilih Pengguna --</option>
                         {users.map((u) => (
@@ -1451,25 +3096,21 @@ export function AdminPortalPage() {
                       </select>
                     </div>
                     <div>
-                      <label className="block text-xs font-semibold text-[#182338] mb-1">
-                        Judul Notifikasi *
-                      </label>
+                      <label className={labelCls}>Judul Notifikasi *</label>
                       <input
                         type="text"
                         value={notifForm.title}
                         onChange={(e) => setNotifForm({ ...notifForm, title: e.target.value })}
-                        className="w-full px-3.5 py-2.5 rounded-lg border border-[#E5EAF1] text-sm"
+                        className={inputCls}
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-semibold text-[#182338] mb-1">
-                        Isi Pesan *
-                      </label>
+                      <label className={labelCls}>Isi Pesan *</label>
                       <textarea
                         rows={3}
                         value={notifForm.message}
                         onChange={(e) => setNotifForm({ ...notifForm, message: e.target.value })}
-                        className="w-full px-3.5 py-2.5 rounded-lg border border-[#E5EAF1] text-sm"
+                        className={inputCls}
                       />
                     </div>
                     <button
@@ -1512,7 +3153,7 @@ export function AdminPortalPage() {
                         key: 'action',
                         header: 'Aksi',
                         render: (l) => (
-                          <span className="font-mono text-xs font-bold text-[#082B65]">
+                          <span className="font-mono text-xs font-bold text-[#082B65] dark:text-blue-400">
                             {l.action}
                           </span>
                         ),
@@ -1520,14 +3161,16 @@ export function AdminPortalPage() {
                       {
                         key: 'details',
                         header: 'Rincian',
-                        render: (l) => <span className="text-xs text-[#182338]">{l.details}</span>,
+                        render: (l) => (
+                          <span className="text-xs text-[#182338] dark:text-slate-200">{l.details}</span>
+                        ),
                       },
                       {
                         key: 'date',
                         header: 'Waktu',
                         align: 'right',
                         render: (l) => (
-                          <span className="text-xs text-[#687386]">
+                          <span className="text-xs text-[#687386] dark:text-slate-400">
                             {formatIndonesianDate(l.createdAt)}
                           </span>
                         ),
@@ -1537,59 +3180,53 @@ export function AdminPortalPage() {
                 )}
 
                 {activeTab === 'settings' && (
-                  <div className="border border-[#E5EAF1] rounded-xl bg-white p-6 space-y-4 max-w-2xl">
-                    <h2 className="text-lg font-bold text-[#082B65]">Pengaturan Situs Global</h2>
+                  <div className="border border-[#E5EAF1] dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900 p-6 space-y-4 max-w-2xl">
+                    <h2 className="text-lg font-bold text-[#082B65] dark:text-white">
+                      Pengaturan Situs Global
+                    </h2>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div>
-                        <label className="block text-xs font-semibold text-[#182338] mb-1">
-                          Nama Situs
-                        </label>
+                        <label className={labelCls}>Nama Situs</label>
                         <input
                           type="text"
                           value={settings.siteName}
                           onChange={(e) => setSettings({ ...settings, siteName: e.target.value })}
-                          className="w-full px-3.5 py-2 rounded-lg border border-[#E5EAF1] text-sm"
+                          className={inputCls}
                         />
                       </div>
                       <div>
-                        <label className="block text-xs font-semibold text-[#182338] mb-1">
-                          Slogan
-                        </label>
+                        <label className={labelCls}>Slogan</label>
                         <input
                           type="text"
                           value={settings.slogan}
                           onChange={(e) => setSettings({ ...settings, slogan: e.target.value })}
-                          className="w-full px-3.5 py-2 rounded-lg border border-[#E5EAF1] text-sm"
+                          className={inputCls}
                         />
                       </div>
                       <div>
-                        <label className="block text-xs font-semibold text-[#182338] mb-1">
-                          Email Resmi
-                        </label>
+                        <label className={labelCls}>Email Resmi</label>
                         <input
                           type="email"
                           value={settings.contactEmail}
                           onChange={(e) =>
                             setSettings({ ...settings, contactEmail: e.target.value })
                           }
-                          className="w-full px-3.5 py-2 rounded-lg border border-[#E5EAF1] text-sm"
+                          className={inputCls}
                         />
                       </div>
                       <div>
-                        <label className="block text-xs font-semibold text-[#182338] mb-1">
-                          WhatsApp Resmi
-                        </label>
+                        <label className={labelCls}>WhatsApp Resmi</label>
                         <input
                           type="text"
                           value={settings.contactWhatsapp}
                           onChange={(e) =>
                             setSettings({ ...settings, contactWhatsapp: e.target.value })
                           }
-                          className="w-full px-3.5 py-2 rounded-lg border border-[#E5EAF1] text-sm tabular-nums"
+                          className={`${inputCls} tabular-nums`}
                         />
                       </div>
                       <div className="sm:col-span-2">
-                        <label className="block text-xs font-semibold text-[#182338] mb-1">
+                        <label className={labelCls}>
                           Kode Verifikasi Google Search Console (Opsional)
                         </label>
                         <input
@@ -1601,7 +3238,7 @@ export function AdminPortalPage() {
                               googleSearchConsoleVerification: e.target.value,
                             })
                           }
-                          className="w-full px-3.5 py-2 rounded-lg border border-[#E5EAF1] text-sm"
+                          className={inputCls}
                         />
                       </div>
                     </div>
@@ -1630,24 +3267,26 @@ export function AdminPortalPage() {
 
       {reasonModal && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#182338]/60"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#182338]/60 dark:bg-black/70"
           role="dialog"
           aria-modal="true"
         >
-          <div className="bg-white border border-[#E5EAF1] rounded-xl max-w-md w-full p-6 space-y-4">
-            <h3 className="text-base font-bold text-[#082B65]">Masukkan Alasan / Catatan</h3>
+          <div className="bg-white dark:bg-slate-900 border border-[#E5EAF1] dark:border-slate-700 rounded-xl max-w-md w-full p-6 space-y-4">
+            <h3 className="text-base font-bold text-[#082B65] dark:text-white">
+              Masukkan Alasan / Catatan
+            </h3>
             <textarea
               rows={3}
               value={reasonModal.reason}
               onChange={(e) => setReasonModal({ ...reasonModal, reason: e.target.value })}
               placeholder="Tuliskan alasan yang jelas untuk penerbit lowongan..."
-              className="w-full px-3.5 py-2.5 rounded-lg border border-[#E5EAF1] text-sm"
+              className={inputCls}
             />
             <div className="flex justify-end gap-2">
               <button
                 type="button"
                 onClick={() => setReasonModal(null)}
-                className="px-4 py-2 rounded-lg border border-[#E5EAF1] text-xs font-semibold"
+                className="px-4 py-2 rounded-lg border border-[#E5EAF1] dark:border-slate-700 text-xs font-semibold"
               >
                 Batal
               </button>
@@ -1665,16 +3304,16 @@ export function AdminPortalPage() {
 
       {reportModal && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#182338]/60"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#182338]/60 dark:bg-black/70"
           role="dialog"
           aria-modal="true"
         >
-          <div className="bg-white border border-[#E5EAF1] rounded-xl max-w-md w-full p-6 space-y-4">
-            <h3 className="text-base font-bold text-[#082B65]">
+          <div className="bg-white dark:bg-slate-900 border border-[#E5EAF1] dark:border-slate-700 rounded-xl max-w-md w-full p-6 space-y-4">
+            <h3 className="text-base font-bold text-[#082B65] dark:text-white">
               Tindak Lanjut Laporan ({reportModal.report.companyId})
             </h3>
             <div>
-              <label className="block text-xs font-semibold text-[#182338] mb-1">Status Laporan</label>
+              <label className={labelCls}>Status Laporan</label>
               <select
                 value={reportModal.status}
                 onChange={(e) =>
@@ -1683,7 +3322,7 @@ export function AdminPortalPage() {
                     status: e.target.value as ReportStatus,
                   })
                 }
-                className="w-full px-3.5 py-2 rounded-lg border border-[#E5EAF1] text-sm bg-white"
+                className={inputCls}
               >
                 <option value="baru">Baru</option>
                 <option value="sedang_diperiksa">Sedang Diperiksa</option>
@@ -1693,21 +3332,21 @@ export function AdminPortalPage() {
               </select>
             </div>
             <div>
-              <label className="block text-xs font-semibold text-[#182338] mb-1">Catatan Admin</label>
+              <label className={labelCls}>Catatan Admin</label>
               <textarea
                 rows={3}
                 value={reportModal.adminNote}
                 onChange={(e) =>
                   setReportModal({ ...reportModal, adminNote: e.target.value })
                 }
-                className="w-full px-3.5 py-2 rounded-lg border border-[#E5EAF1] text-sm"
+                className={inputCls}
               />
             </div>
             <div className="flex justify-end gap-2">
               <button
                 type="button"
                 onClick={() => setReportModal(null)}
-                className="px-4 py-2 rounded-lg border border-[#E5EAF1] text-xs font-semibold"
+                className="px-4 py-2 rounded-lg border border-[#E5EAF1] dark:border-slate-700 text-xs font-semibold"
               >
                 Batal
               </button>

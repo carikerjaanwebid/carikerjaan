@@ -4,6 +4,7 @@ import { SITE_CONFIG } from '../config/site';
 import { getArticleBySlug, getPublishedArticles } from '../services/firestoreService';
 import type { ArticleItem } from '../types/models';
 import { formatIndonesianDate, sanitizeRichHtml } from '../utils/format';
+import { InlineAdSlot } from '../components/common/AdManager';
 import { Breadcrumb } from '../components/common/Breadcrumb';
 import { EmptyState } from '../components/common/EmptyState';
 import { LoadingSkeleton } from '../components/common/LoadingSkeleton';
@@ -28,19 +29,23 @@ export function ArticlesPage() {
         canonicalPath="/artikel"
       />
 
-      <section className="bg-[#F3F6FA] border-b border-[#E5EAF1] py-8">
+      <section className="bg-[#F3F6FA] dark:bg-slate-900 border-b border-[#E5EAF1] dark:border-slate-800 py-8">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <Breadcrumb items={[{ label: 'Beranda', to: '/beranda' }, { label: 'Artikel' }]} />
-          <h1 className="text-2xl sm:text-3xl font-bold text-[#082B65]">Artikel & Panduan Karir</h1>
-          <p className="text-sm text-[#687386] mt-1">
+          <h1 className="text-2xl sm:text-3xl font-bold text-[#082B65] dark:text-white">
+            Artikel & Panduan Karir
+          </h1>
+          <p className="text-sm text-[#687386] dark:text-slate-400 mt-1">
             Wawasan seputar dunia kerja, penyusunan lamaran, dan pengembangan profesional.
           </p>
         </div>
       </section>
 
+      <InlineAdSlot placement="inline_top" pageKey="articles" />
+
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
         {loading ? (
-          <LoadingSkeleton rows={3} variant="cards" />
+          <LoadingSkeleton rows={3} variant="cards" label="Memuat artikel karir..." />
         ) : articles.length === 0 ? (
           <EmptyState
             title="Belum Ada Artikel Diterbitkan"
@@ -51,28 +56,33 @@ export function ArticlesPage() {
             {articles.map((art) => (
               <article
                 key={art.id}
-                className="border border-[#E5EAF1] rounded-xl bg-white overflow-hidden flex flex-col justify-between"
+                className="border border-[#E5EAF1] dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900 overflow-hidden flex flex-col justify-between"
               >
                 <div>
                   {art.thumbnailUrl && (
-                    <img
-                      src={art.thumbnailUrl}
-                      alt={art.title}
-                      className="w-full h-44 object-cover border-b border-[#E5EAF1]"
-                      referrerPolicy="no-referrer"
-                    />
+                    <Link
+                      to={`/artikel/${art.slug}`}
+                      className="block bg-[#F3F6FA] dark:bg-slate-800 border-b border-[#E5EAF1] dark:border-slate-800"
+                    >
+                      <img
+                        src={art.thumbnailUrl}
+                        alt={art.title}
+                        className="w-full h-auto object-contain"
+                        referrerPolicy="no-referrer"
+                      />
+                    </Link>
                   )}
                   <div className="p-5">
-                    <p className="text-xs text-[#687386]">
+                    <p className="text-xs text-[#687386] dark:text-slate-400">
                       {art.author} · {formatIndonesianDate(art.publishedAt || art.createdAt)}
                     </p>
                     <Link
                       to={`/artikel/${art.slug}`}
-                      className="block text-lg font-bold text-[#182338] hover:text-[#082B65] mt-2 leading-snug"
+                      className="block text-lg font-bold text-[#182338] dark:text-white hover:text-[#082B65] dark:hover:text-blue-400 mt-2 leading-snug"
                     >
                       {art.title}
                     </Link>
-                    <p className="text-sm text-[#687386] mt-2 line-clamp-3 leading-relaxed">
+                    <p className="text-sm text-[#687386] dark:text-slate-400 mt-2 line-clamp-3 leading-relaxed">
                       {art.summary}
                     </p>
                   </div>
@@ -80,7 +90,7 @@ export function ArticlesPage() {
                 <div className="px-5 pb-5">
                   <Link
                     to={`/artikel/${art.slug}`}
-                    className="text-sm font-semibold text-[#082B65] hover:text-[#FF8A00]"
+                    className="text-sm font-semibold text-[#082B65] dark:text-blue-400 hover:text-[#FF8A00]"
                   >
                     Baca Selengkapnya
                   </Link>
@@ -90,6 +100,8 @@ export function ArticlesPage() {
           </div>
         )}
       </section>
+
+      <InlineAdSlot placement="inline_bottom" pageKey="articles" />
     </>
   );
 }
@@ -113,7 +125,7 @@ export function ArticleDetailPage() {
   if (loading) {
     return (
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
-        <LoadingSkeleton variant="detail" />
+        <LoadingSkeleton variant="detail" label="Memuat artikel..." />
       </div>
     );
   }
@@ -154,7 +166,7 @@ export function ArticleDetailPage() {
       name: SITE_CONFIG.name,
       logo: {
         '@type': 'ImageObject',
-        url: `${SITE_CONFIG.domain}${SITE_CONFIG.logoHorizontal}`,
+        url: `${SITE_CONFIG.domain}/favicon-192x192.png`,
       },
     },
   };
@@ -164,6 +176,7 @@ export function ArticleDetailPage() {
       <SeoHead
         title={article.metaTitle || article.title}
         description={article.metaDescription || article.summary}
+        keywords={article.keywords}
         canonicalPath={`/artikel/${article.slug}`}
         ogType="article"
         ogImage={article.thumbnailUrl || `${SITE_CONFIG.domain}${SITE_CONFIG.logoHorizontal}`}
@@ -179,22 +192,24 @@ export function ArticleDetailPage() {
           ]}
         />
 
-        <header className="space-y-3 pb-6 border-b border-[#E5EAF1]">
-          <p className="text-xs text-[#687386]">
+        <header className="space-y-3 pb-6 border-b border-[#E5EAF1] dark:border-slate-800">
+          <p className="text-xs text-[#687386] dark:text-slate-400">
             {article.author} · {formatIndonesianDate(article.publishedAt || article.createdAt)}
           </p>
-          <h1 className="text-2xl sm:text-4xl font-extrabold text-[#082B65] leading-tight">
+          <h1 className="text-2xl sm:text-4xl font-extrabold text-[#082B65] dark:text-white leading-tight">
             {article.title}
           </h1>
-          <p className="text-base text-[#687386] leading-relaxed">{article.summary}</p>
+          <p className="text-base text-[#687386] dark:text-slate-300 leading-relaxed">
+            {article.summary}
+          </p>
         </header>
 
         {article.thumbnailUrl && (
-          <div className="my-6 rounded-xl overflow-hidden border border-[#E5EAF1]">
+          <div className="my-6 rounded-xl overflow-hidden border border-[#E5EAF1] dark:border-slate-800 bg-[#F3F6FA] dark:bg-slate-900">
             <img
               src={article.thumbnailUrl}
               alt={article.title}
-              className="w-full max-h-[420px] object-cover"
+              className="w-full h-auto object-contain mx-auto"
               referrerPolicy="no-referrer"
             />
           </div>
