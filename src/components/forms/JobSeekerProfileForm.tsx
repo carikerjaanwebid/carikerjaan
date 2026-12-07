@@ -1,6 +1,5 @@
 import React, { useMemo, useState } from 'react';
 import { EDUCATION_LEVELS } from '../../config/site';
-import { useAuth } from '../../hooks/useAuth';
 import type { GenderOption, JobSeekerProfile } from '../../types/models';
 import {
   calculateAge,
@@ -8,7 +7,6 @@ import {
   normalizeWhatsappNumber,
 } from '../../utils/format';
 import { CvUploadField, ImageUploadField } from '../common/FileUploadField';
-import { OtpVerificationModal } from '../common/OtpVerificationModal';
 
 interface JobSeekerProfileFormProps {
   initialProfile?: JobSeekerProfile | null;
@@ -30,7 +28,6 @@ export function JobSeekerProfileForm({
   onSave,
   submitLabel = 'Simpan Profil Pencari Kerja',
 }: JobSeekerProfileFormProps) {
-  const { getIdToken } = useAuth();
   const [fullName, setFullName] = useState(initialProfile?.fullName || defaultName);
   const [birthPlace, setBirthPlace] = useState(initialProfile?.birthPlace || '');
   const [birthDate, setBirthDate] = useState(initialProfile?.birthDate || '');
@@ -60,10 +57,6 @@ export function JobSeekerProfileForm({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
-  const [otpModalOpen, setOtpModalOpen] = useState(false);
-  const [verifiedWhatsapp, setVerifiedWhatsapp] = useState(
-    initialProfile?.whatsapp ? normalizeWhatsappNumber(initialProfile.whatsapp) : ''
-  );
 
   const computedAge = useMemo(() => calculateAge(birthDate), [birthDate]);
   const skillsArray = useMemo(
@@ -134,7 +127,6 @@ export function JobSeekerProfileForm({
         cvResourceType,
         cvFormat,
       });
-      setVerifiedWhatsapp(normalizeWhatsappNumber(whatsapp));
       setSuccessMessage('Profil pencari kerja berhasil disimpan.');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Gagal menyimpan profil.');
@@ -174,31 +166,11 @@ export function JobSeekerProfileForm({
       return;
     }
 
-    const needsOtp = !initialProfile || normalizedWa !== verifiedWhatsapp;
-    if (needsOtp) {
-      setOtpModalOpen(true);
-      return;
-    }
-
     await performSave();
   };
 
   return (
-    <>
-      <OtpVerificationModal
-        open={otpModalOpen}
-        phone={whatsapp}
-        role="job_seeker"
-        recipientName={fullName}
-        getIdToken={getIdToken}
-        onClose={() => setOtpModalOpen(false)}
-        onVerified={async () => {
-          setVerifiedWhatsapp(normalizeWhatsappNumber(whatsapp));
-          setOtpModalOpen(false);
-          await performSave();
-        }}
-      />
-      <form onSubmit={handleSubmit} className="space-y-6">
+    <form onSubmit={handleSubmit} className="space-y-6">
       <div className="border border-[#E5EAF1] dark:border-slate-700 rounded-xl p-4 bg-[#F3F6FA] dark:bg-slate-800/70">
         <div className="flex items-center justify-between text-sm mb-2">
           <span className="font-semibold text-[#182338] dark:text-white">Kelengkapan Profil</span>
@@ -322,7 +294,7 @@ export function JobSeekerProfileForm({
 
         <div>
           <label htmlFor="js-whatsapp" className={labelCls}>
-            Nomor WhatsApp Aktif (Verifikasi OTP) *
+            Nomor WhatsApp Aktif *
           </label>
           <input
             id="js-whatsapp"
@@ -444,6 +416,5 @@ export function JobSeekerProfileForm({
         </button>
       </div>
       </form>
-    </>
   );
 }

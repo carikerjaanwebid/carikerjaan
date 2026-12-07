@@ -565,9 +565,21 @@ async function saveJobSeekerProfile(uid, input) {
 			uid,
 			createdAt: serverTimestamp()
 		});
-		await updateDoc(doc(db, "users", uid), {
+		const userRef = doc(db, "users", uid);
+		if ((await getDoc(userRef)).exists()) await updateDoc(userRef, {
 			displayName: input.fullName.trim().slice(0, 120),
 			profileCompleted: true,
+			updatedAt: serverTimestamp()
+		});
+		else await setDoc(userRef, {
+			uid,
+			email: (auth.currentUser?.email || "").slice(0, 200),
+			displayName: input.fullName.trim().slice(0, 120),
+			photoURL: (auth.currentUser?.photoURL || "").slice(0, 500),
+			role: "job_seeker",
+			status: "active",
+			profileCompleted: true,
+			createdAt: serverTimestamp(),
 			updatedAt: serverTimestamp()
 		});
 		const saved = await getJobSeekerProfile(uid);
@@ -613,9 +625,21 @@ async function registerOrUpdateEmployerProfile(uid, input) {
 				description: input.description.trim().slice(0, 4e3),
 				updatedAt: serverTimestamp()
 			});
-			await updateDoc(doc(db, "users", uid), {
+			const userRef = doc(db, "users", uid);
+			if ((await getDoc(userRef)).exists()) await updateDoc(userRef, {
 				displayName: input.companyName.trim().slice(0, 120),
 				profileCompleted: true,
+				updatedAt: serverTimestamp()
+			});
+			else await setDoc(userRef, {
+				uid,
+				email: (auth.currentUser?.email || "").slice(0, 200),
+				displayName: input.companyName.trim().slice(0, 120),
+				photoURL: (auth.currentUser?.photoURL || "").slice(0, 500),
+				role: "employer",
+				status: "active",
+				profileCompleted: true,
+				createdAt: serverTimestamp(),
 				updatedAt: serverTimestamp()
 			});
 			const updated = await getEmployerProfile(uid);
@@ -870,8 +894,8 @@ async function getCompanyBySlug(slug) {
 				jobs: (await getDocs(jobsQ)).docs.map(mapJobDoc).filter((job) => !isJobExpired(job.deadline))
 			};
 		}
-		const fallbackJobsQ = query(collection(db, "jobs"), where("status", "==", "approved"), where("companySlug", "==", slug), orderBy("createdAt", "desc"), limit(30));
-		const jobs = (await getDocs(fallbackJobsQ)).docs.map(mapJobDoc).filter((job) => !isJobExpired(job.deadline));
+		const fallbackJobsQ = query(collection(db, "jobs"), where("status", "==", "approved"), where("companySlug", "==", slug), limit(30));
+		const jobs = (await getDocs(fallbackJobsQ)).docs.map(mapJobDoc).filter((job) => !isJobExpired(job.deadline)).sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || ""));
 		if (jobs.length === 0) return null;
 		const first = jobs[0];
 		return {
@@ -943,14 +967,14 @@ async function toggleSaveJob(uid, job) {
 		await setDoc(ref, {
 			uid,
 			jobId: job.id,
-			jobSlug: job.slug,
-			jobTitle: job.title,
-			companyName: job.companyName,
-			companyLogoUrl: job.companyLogoUrl || "",
-			city: job.city,
-			province: job.province,
-			jobType: job.jobType,
-			workSystem: job.workSystem,
+			jobSlug: job.slug.trim().slice(0, 200),
+			jobTitle: job.title.trim().slice(0, 160),
+			companyName: job.companyName.trim().slice(0, 150),
+			companyLogoUrl: (job.companyLogoUrl || "").trim().slice(0, 500),
+			city: job.city.trim().slice(0, 100),
+			province: job.province.trim().slice(0, 100),
+			jobType: job.jobType.trim().slice(0, 40),
+			workSystem: job.workSystem.trim().slice(0, 40),
 			createdAt: serverTimestamp()
 		});
 		return true;
@@ -1869,7 +1893,7 @@ async function adminCreateOrUpdateDirectJob(params) {
 }
 async function getActiveNewsCategories() {
 	try {
-		const q = query(collection(db, "newsCategories"), where("isActive", "==", true), orderBy("order", "asc"), limit(40));
+		const q = query(collection(db, "newsCategories"), where("isActive", "==", true), limit(40));
 		return (await getDocs(q)).docs.map((d) => {
 			const data = d.data();
 			return {
@@ -1881,7 +1905,7 @@ async function getActiveNewsCategories() {
 				createdAt: toIsoString(data.createdAt),
 				updatedAt: toIsoString(data.updatedAt)
 			};
-		});
+		}).sort((a, b) => a.order - b.order);
 	} catch (error) {
 		handleFirestoreError(error, OperationType.LIST, "newsCategories");
 	}
@@ -1933,30 +1957,38 @@ async function adminDeleteNewsCategory(adminUid, adminEmail, category) {
 	}
 }
 async function getPublishedNews(pageLimit = 30) {
+	const mapNews = (d) => {
+		const data = d.data();
+		return {
+			id: d.id,
+			title: String(data.title || ""),
+			slug: String(data.slug || ""),
+			categoryId: String(data.categoryId || ""),
+			categoryName: String(data.categoryName || ""),
+			imageUrl: data.imageUrl ? String(data.imageUrl) : "",
+			summary: String(data.summary || ""),
+			content: String(data.content || ""),
+			metaTitle: data.metaTitle ? String(data.metaTitle) : "",
+			metaDescription: data.metaDescription ? String(data.metaDescription) : "",
+			keywords: data.keywords ? String(data.keywords) : "",
+			author: String(data.author || "Redaksi CariKerjaan"),
+			status: data.status,
+			publishedAt: toIsoString(data.publishedAt),
+			createdAt: toIsoString(data.createdAt),
+			updatedAt: toIsoString(data.updatedAt)
+		};
+	};
 	try {
 		const q = query(collection(db, "news"), where("status", "==", "published"), orderBy("publishedAt", "desc"), limit(pageLimit));
-		return (await getDocs(q)).docs.map((d) => {
-			const data = d.data();
-			return {
-				id: d.id,
-				title: String(data.title || ""),
-				slug: String(data.slug || ""),
-				categoryId: String(data.categoryId || ""),
-				categoryName: String(data.categoryName || ""),
-				imageUrl: data.imageUrl ? String(data.imageUrl) : "",
-				summary: String(data.summary || ""),
-				content: String(data.content || ""),
-				metaTitle: data.metaTitle ? String(data.metaTitle) : "",
-				metaDescription: data.metaDescription ? String(data.metaDescription) : "",
-				keywords: data.keywords ? String(data.keywords) : "",
-				author: String(data.author || "Redaksi CariKerjaan"),
-				status: data.status,
-				publishedAt: toIsoString(data.publishedAt),
-				createdAt: toIsoString(data.createdAt),
-				updatedAt: toIsoString(data.updatedAt)
-			};
-		});
+		return (await getDocs(q)).docs.map(mapNews);
 	} catch (error) {
+		const message = error instanceof Error ? error.message.toLowerCase() : String(error).toLowerCase();
+		if (message.includes("index") || message.includes("failed-precondition")) try {
+			const fallbackQ = query(collection(db, "news"), where("status", "==", "published"), limit(Math.max(pageLimit, 100)));
+			return (await getDocs(fallbackQ)).docs.map(mapNews).sort((a, b) => (b.publishedAt || b.createdAt || "").localeCompare(a.publishedAt || a.createdAt || "")).slice(0, pageLimit);
+		} catch (fallbackErr) {
+			handleFirestoreError(fallbackErr, OperationType.LIST, "news");
+		}
 		handleFirestoreError(error, OperationType.LIST, "news");
 	}
 }
@@ -2048,7 +2080,7 @@ async function adminDeleteNews(adminUid, adminEmail, newsItem) {
 }
 async function getActiveAds() {
 	try {
-		const q = query(collection(db, "ads"), where("isActive", "==", true), orderBy("priority", "asc"), limit(50));
+		const q = query(collection(db, "ads"), where("isActive", "==", true), limit(50));
 		return (await getDocs(q)).docs.map((d) => {
 			const data = d.data();
 			return {
@@ -2068,7 +2100,7 @@ async function getActiveAds() {
 				createdAt: toIsoString(data.createdAt),
 				updatedAt: toIsoString(data.updatedAt)
 			};
-		});
+		}).sort((a, b) => a.priority - b.priority);
 	} catch (error) {
 		handleFirestoreError(error, OperationType.LIST, "ads");
 	}
@@ -2144,7 +2176,11 @@ function AuthProvider({ children }) {
 			setEmployerProfile(null);
 			setIsAdmin(false);
 			setLoading(false);
-			return;
+			return {
+				account: null,
+				jobSeekerProfile: null,
+				employerProfile: null
+			};
 		}
 		try {
 			const tokenResult = await user.getIdTokenResult();
@@ -2163,21 +2199,25 @@ function AuthProvider({ children }) {
 				}
 			} else setIsAdmin(false);
 			const account = await getUserAccount(user.uid);
+			let seeker = null;
+			let employer = null;
+			if (account?.role === "job_seeker") seeker = await getJobSeekerProfile(user.uid);
+			else if (account?.role === "employer") employer = await getEmployerProfile(user.uid);
 			setUserAccount(account);
-			if (account?.role === "job_seeker") {
-				const seeker = await getJobSeekerProfile(user.uid);
-				setJobSeekerProfile(seeker);
-				setEmployerProfile(null);
-			} else if (account?.role === "employer") {
-				const employer = await getEmployerProfile(user.uid);
-				setEmployerProfile(employer);
-				setJobSeekerProfile(null);
-			} else {
-				setJobSeekerProfile(null);
-				setEmployerProfile(null);
-			}
+			setJobSeekerProfile(seeker);
+			setEmployerProfile(employer);
+			return {
+				account,
+				jobSeekerProfile: seeker,
+				employerProfile: employer
+			};
 		} catch (err) {
 			setAuthError(err instanceof Error ? err.message : "Gagal memuat profil pengguna.");
+			return {
+				account: null,
+				jobSeekerProfile: null,
+				employerProfile: null
+			};
 		} finally {
 			setLoading(false);
 		}
@@ -2191,7 +2231,7 @@ function AuthProvider({ children }) {
 		return () => unsubscribe();
 	}, [loadUserContext]);
 	const refreshProfile = useCallback(async () => {
-		await loadUserContext(auth.currentUser);
+		return loadUserContext(auth.currentUser);
 	}, [loadUserContext]);
 	const signInWithGoogle = useCallback(async (options) => {
 		setAuthError(null);
@@ -3101,68 +3141,51 @@ function EmptyState({ title, description, actionLabel, actionTo, onAction }) {
 	});
 }
 // src/components/common/LoadingSkeleton.tsx
-function RealLoadingBar({ label = "Memuat data...", active = true }) {
+function RealLoadingBar({ active = true }) {
 	if (!active) return null;
-	return /* @__PURE__ */ jsxs("div", {
-		className: "border border-[#E5EAF1] dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900 p-4 space-y-2.5",
-		children: [/* @__PURE__ */ jsxs("div", {
-			className: "flex items-center justify-between text-xs font-medium text-[#082B65] dark:text-blue-300",
-			children: [/* @__PURE__ */ jsx("span", { children: label }), /* @__PURE__ */ jsx("span", {
-				className: "text-[#687386] dark:text-slate-400",
-				children: "Menghubungkan ke database..."
-			})]
-		}), /* @__PURE__ */ jsx("div", {
-			className: "w-full h-2 rounded-full bg-[#F3F6FA] dark:bg-slate-800 overflow-hidden",
-			children: /* @__PURE__ */ jsx("div", { className: "h-full w-2/3 rounded-full bg-[#082B65] dark:bg-blue-500 animate-pulse" })
-		})]
+	return /* @__PURE__ */ jsx("div", {
+		className: "w-full h-0.5 bg-[#E5EAF1] dark:bg-slate-800 overflow-hidden",
+		"aria-hidden": "true",
+		children: /* @__PURE__ */ jsx("div", { className: "h-full w-1/3 bg-[#082B65] dark:bg-sky-400 animate-pulse" })
 	});
 }
-function LoadingSkeleton({ rows = 3, variant = "cards", label }) {
+function LoadingSkeleton({ rows = 3, variant = "cards" }) {
 	if (variant === "detail") return /* @__PURE__ */ jsxs("div", {
-		className: "space-y-6",
-		children: [/* @__PURE__ */ jsx(RealLoadingBar, { label: label || "Memuat rincian halaman..." }), /* @__PURE__ */ jsxs("div", {
-			className: "animate-pulse space-y-5",
-			children: [
-				/* @__PURE__ */ jsx("div", { className: "h-8 bg-[#F3F6FA] dark:bg-slate-800 rounded w-2/3" }),
-				/* @__PURE__ */ jsx("div", { className: "h-4 bg-[#F3F6FA] dark:bg-slate-800 rounded w-1/3" }),
-				/* @__PURE__ */ jsx("div", { className: "h-48 bg-[#F3F6FA] dark:bg-slate-800 rounded-xl" }),
-				/* @__PURE__ */ jsx("div", { className: "h-32 bg-[#F3F6FA] dark:bg-slate-800 rounded-xl" })
-			]
-		})]
+		className: "animate-pulse space-y-5",
+		children: [
+			/* @__PURE__ */ jsx("div", { className: "h-8 bg-[#F3F6FA] dark:bg-slate-800 rounded w-2/3" }),
+			/* @__PURE__ */ jsx("div", { className: "h-4 bg-[#F3F6FA] dark:bg-slate-800 rounded w-1/3" }),
+			/* @__PURE__ */ jsx("div", { className: "h-48 bg-[#F3F6FA] dark:bg-slate-800 rounded-xl" }),
+			/* @__PURE__ */ jsx("div", { className: "h-32 bg-[#F3F6FA] dark:bg-slate-800 rounded-xl" })
+		]
 	});
 	if (variant === "table") return /* @__PURE__ */ jsxs("div", {
-		className: "space-y-4",
-		children: [/* @__PURE__ */ jsx(RealLoadingBar, { label: label || "Mengambil data tabel..." }), /* @__PURE__ */ jsxs("div", {
-			className: "animate-pulse border border-[#E5EAF1] dark:border-slate-800 rounded-xl overflow-hidden bg-white dark:bg-slate-900",
-			children: [/* @__PURE__ */ jsx("div", { className: "h-10 bg-[#F3F6FA] dark:bg-slate-800 border-b border-[#E5EAF1] dark:border-slate-800" }), Array.from({ length: rows }).map((_, i) => /* @__PURE__ */ jsxs("div", {
-				className: "h-12 border-b border-[#E5EAF1] dark:border-slate-800 px-4 flex items-center gap-4",
-				children: [
-					/* @__PURE__ */ jsx("div", { className: "h-3.5 bg-[#F3F6FA] dark:bg-slate-800 rounded w-1/4" }),
-					/* @__PURE__ */ jsx("div", { className: "h-3.5 bg-[#F3F6FA] dark:bg-slate-800 rounded w-1/3" }),
-					/* @__PURE__ */ jsx("div", { className: "h-3.5 bg-[#F3F6FA] dark:bg-slate-800 rounded w-1/5" })
-				]
-			}, i))]
-		})]
+		className: "animate-pulse border border-[#E5EAF1] dark:border-slate-800 rounded-xl overflow-hidden bg-white dark:bg-slate-900",
+		children: [/* @__PURE__ */ jsx("div", { className: "h-10 bg-[#F3F6FA] dark:bg-slate-800 border-b border-[#E5EAF1] dark:border-slate-800" }), Array.from({ length: rows }).map((_, i) => /* @__PURE__ */ jsxs("div", {
+			className: "h-12 border-b border-[#E5EAF1] dark:border-slate-800 px-4 flex items-center gap-4",
+			children: [
+				/* @__PURE__ */ jsx("div", { className: "h-3.5 bg-[#F3F6FA] dark:bg-slate-800 rounded w-1/4" }),
+				/* @__PURE__ */ jsx("div", { className: "h-3.5 bg-[#F3F6FA] dark:bg-slate-800 rounded w-1/3" }),
+				/* @__PURE__ */ jsx("div", { className: "h-3.5 bg-[#F3F6FA] dark:bg-slate-800 rounded w-1/5" })
+			]
+		}, i))]
 	});
-	return /* @__PURE__ */ jsxs("div", {
-		className: "space-y-4",
-		children: [label && /* @__PURE__ */ jsx(RealLoadingBar, { label }), /* @__PURE__ */ jsx("div", {
-			className: "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5",
-			children: Array.from({ length: rows }).map((_, i) => /* @__PURE__ */ jsxs("div", {
-				className: "animate-pulse border border-[#E5EAF1] dark:border-slate-800 rounded-xl p-5 bg-white dark:bg-slate-900 space-y-4",
-				children: [
-					/* @__PURE__ */ jsxs("div", {
-						className: "flex items-center gap-3",
-						children: [/* @__PURE__ */ jsx("div", { className: "w-11 h-11 rounded-lg bg-[#F3F6FA] dark:bg-slate-800" }), /* @__PURE__ */ jsxs("div", {
-							className: "space-y-2 flex-1",
-							children: [/* @__PURE__ */ jsx("div", { className: "h-4 bg-[#F3F6FA] dark:bg-slate-800 rounded w-3/4" }), /* @__PURE__ */ jsx("div", { className: "h-3 bg-[#F3F6FA] dark:bg-slate-800 rounded w-1/2" })]
-						})]
-					}),
-					/* @__PURE__ */ jsx("div", { className: "h-3 bg-[#F3F6FA] dark:bg-slate-800 rounded w-full" }),
-					/* @__PURE__ */ jsx("div", { className: "h-3 bg-[#F3F6FA] dark:bg-slate-800 rounded w-2/3" })
-				]
-			}, i))
-		})]
+	return /* @__PURE__ */ jsx("div", {
+		className: "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5",
+		children: Array.from({ length: rows }).map((_, i) => /* @__PURE__ */ jsxs("div", {
+			className: "animate-pulse border border-[#E5EAF1] dark:border-slate-800 rounded-xl p-5 bg-white dark:bg-slate-900 space-y-4",
+			children: [
+				/* @__PURE__ */ jsxs("div", {
+					className: "flex items-center gap-3",
+					children: [/* @__PURE__ */ jsx("div", { className: "w-11 h-11 rounded-lg bg-[#F3F6FA] dark:bg-slate-800" }), /* @__PURE__ */ jsxs("div", {
+						className: "space-y-2 flex-1",
+						children: [/* @__PURE__ */ jsx("div", { className: "h-4 bg-[#F3F6FA] dark:bg-slate-800 rounded w-3/4" }), /* @__PURE__ */ jsx("div", { className: "h-3 bg-[#F3F6FA] dark:bg-slate-800 rounded w-1/2" })]
+					})]
+				}),
+				/* @__PURE__ */ jsx("div", { className: "h-3 bg-[#F3F6FA] dark:bg-slate-800 rounded w-full" }),
+				/* @__PURE__ */ jsx("div", { className: "h-3 bg-[#F3F6FA] dark:bg-slate-800 rounded w-2/3" })
+			]
+		}, i))
 	});
 }
 // src/components/common/SeoHead.tsx
@@ -3843,10 +3866,10 @@ function HomePage() {
 									children: "02."
 								}), /* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("h3", {
 									className: "text-base font-bold text-[#182338] dark:text-white",
-									children: "Daftar & Verifikasi WhatsApp OTP"
+									children: "Daftar & Lengkapi Profil Kerja"
 								}), /* @__PURE__ */ jsx("p", {
 									className: "text-sm text-[#687386] dark:text-slate-400 mt-1 leading-relaxed",
-									children: "Daftar dengan Google, verifikasi kode OTP 4 angka ke WhatsApp Anda, lengkapi data diri dan foto formal, serta simpan CV secara privat."
+									children: "Daftar dengan Google, lengkapi data diri dan foto formal, serta simpan CV secara privat tanpa biaya apa pun."
 								})] })]
 							}),
 							/* @__PURE__ */ jsxs("div", {
@@ -4463,6 +4486,7 @@ function JobDetailPage() {
 	const [related, setRelated] = useState([]);
 	const [saved, setSaved] = useState(false);
 	const [loading, setLoading] = useState(true);
+	const [savingJob, setSavingJob] = useState(false);
 	const [feedback, setFeedback] = useState(null);
 	useEffect(() => {
 		let active = true;
@@ -4505,17 +4529,27 @@ function JobDetailPage() {
 		userAccount
 	]);
 	const handleToggleSave = async () => {
-		if (!job) return;
+		if (!job || savingJob) return;
 		if (!firebaseUser) {
 			navigate(`/login?redirect=${encodeURIComponent(`/lowongan/${job.slug}`)}`);
 			return;
 		}
+		setSavingJob(true);
 		try {
 			const nextState = await toggleSaveJob(firebaseUser.uid, job);
 			setSaved(nextState);
 			setFeedback(nextState ? "Lowongan disimpan ke daftar Anda." : "Lowongan dihapus dari daftar simpan.");
 		} catch (err) {
-			setFeedback(err instanceof Error ? err.message : "Gagal memperbarui status simpan.");
+			let friendly = "Gagal memperbarui status simpan lowongan. Silakan coba lagi.";
+			if (err instanceof Error && err.message) try {
+				const parsed = JSON.parse(err.message);
+				if (parsed?.error) friendly = parsed.error.toLowerCase().includes("permission") ? "Anda belum memiliki izin atau akun Anda sedang dibatasi untuk menyimpan lowongan." : parsed.error;
+			} catch {
+				friendly = err.message;
+			}
+			setFeedback(friendly);
+		} finally {
+			setSavingJob(false);
 		}
 	};
 	const handleShare = async () => {
@@ -4685,9 +4719,10 @@ function JobDetailPage() {
 									className: "flex items-center gap-2 shrink-0",
 									children: [/* @__PURE__ */ jsxs("button", {
 										type: "button",
+										disabled: savingJob,
 										onClick: handleToggleSave,
-										className: `inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border text-xs font-semibold transition-colors ${saved ? "border-[#082B65] bg-[#082B65] text-white" : "border-[#E5EAF1] dark:border-slate-700 bg-white dark:bg-slate-800 text-[#182338] dark:text-slate-200 hover:bg-[#F3F6FA] dark:hover:bg-slate-700"}`,
-										children: [/* @__PURE__ */ jsx(Bookmark, { className: "w-4 h-4" }), /* @__PURE__ */ jsx("span", { children: saved ? "Tersimpan" : "Simpan" })]
+										className: `inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border text-xs font-semibold transition-colors disabled:opacity-60 ${saved ? "border-[#082B65] bg-[#082B65] text-white" : "border-[#E5EAF1] dark:border-slate-700 bg-white dark:bg-slate-800 text-[#182338] dark:text-slate-200 hover:bg-[#F3F6FA] dark:hover:bg-slate-700"}`,
+										children: [/* @__PURE__ */ jsx(Bookmark, { className: "w-4 h-4" }), /* @__PURE__ */ jsx("span", { children: savingJob ? "Menyimpan..." : saved ? "Tersimpan" : "Simpan" })]
 									}), /* @__PURE__ */ jsxs("button", {
 										type: "button",
 										onClick: handleShare,
@@ -7181,200 +7216,10 @@ function NotFoundPage() {
 		]
 	})] });
 }
-// src/components/common/OtpVerificationModal.tsx
-function OtpVerificationModal({ open, phone, role, getIdToken, onClose, onVerified }) {
-	const [code, setCode] = useState("");
-	const [sending, setSending] = useState(false);
-	const [verifying, setVerifying] = useState(false);
-	const [cooldown, setCooldown] = useState(0);
-	const [error, setError] = useState(null);
-	const [info, setInfo] = useState(null);
-	const normalizedPhone = normalizeWhatsappNumber(phone);
-	const requestOtp = async () => {
-		setError(null);
-		setInfo(null);
-		setSending(true);
-		try {
-			const token = await getIdToken();
-			const resp = await fetch("/api/otp/send", {
-				method: "POST",
-				headers: {
-					"Content-Type": "application/json",
-					Authorization: `Bearer ${token}`
-				},
-				body: JSON.stringify({
-					phone,
-					role
-				})
-			});
-			const data = await resp.json().catch(() => ({}));
-			if (!resp.ok) {
-				if (typeof data.retryAfterSeconds === "number") setCooldown(data.retryAfterSeconds);
-				throw new Error(data.error || "Gagal mengirim kode OTP WhatsApp.");
-			}
-			setCooldown(data.resendInSeconds || 45);
-			setInfo(`Kode OTP 4 angka telah dikirim ke WhatsApp +${normalizedPhone}. Silakan periksa pesan masuk Anda.`);
-		} catch (err) {
-			setError(err instanceof Error ? err.message : "Gagal mengirim OTP.");
-		} finally {
-			setSending(false);
-		}
-	};
-	useEffect(() => {
-		if (!open) {
-			setCode("");
-			setError(null);
-			setInfo(null);
-			return;
-		}
-		requestOtp();
-	}, [open, normalizedPhone]);
-	useEffect(() => {
-		if (cooldown <= 0) return;
-		const timer = window.setInterval(() => {
-			setCooldown((prev) => prev <= 1 ? 0 : prev - 1);
-		}, 1e3);
-		return () => window.clearInterval(timer);
-	}, [cooldown]);
-	if (!open) return null;
-	const handleVerify = async (e) => {
-		e.preventDefault();
-		const cleanCode = code.replace(/\D/g, "").slice(0, 4);
-		if (cleanCode.length !== 4) {
-			setError("Masukkan tepat 4 digit kode OTP dari WhatsApp Anda.");
-			return;
-		}
-		setError(null);
-		setVerifying(true);
-		try {
-			const token = await getIdToken();
-			const resp = await fetch("/api/otp/verify", {
-				method: "POST",
-				headers: {
-					"Content-Type": "application/json",
-					Authorization: `Bearer ${token}`
-				},
-				body: JSON.stringify({
-					phone,
-					code: cleanCode
-				})
-			});
-			const data = await resp.json().catch(() => ({}));
-			if (!resp.ok || !data.verified || !data.verificationToken) throw new Error(data.error || "Verifikasi kode OTP gagal.");
-			await onVerified(data.verificationToken);
-		} catch (err) {
-			setError(err instanceof Error ? err.message : "Gagal memverifikasi kode OTP.");
-		} finally {
-			setVerifying(false);
-		}
-	};
-	return /* @__PURE__ */ jsx("div", {
-		className: "fixed inset-0 z-50 bg-[#0B1220]/65 backdrop-blur-xs flex items-center justify-center p-4",
-		role: "dialog",
-		"aria-modal": "true",
-		"aria-labelledby": "otp-modal-title",
-		children: /* @__PURE__ */ jsxs("div", {
-			className: "w-full max-w-md rounded-2xl border border-[#E5EAF1] dark:border-slate-700 bg-white dark:bg-slate-900 p-6 space-y-5 shadow-xl",
-			children: [
-				/* @__PURE__ */ jsxs("div", {
-					className: "flex items-start justify-between gap-3",
-					children: [/* @__PURE__ */ jsxs("div", {
-						className: "flex items-center gap-3",
-						children: [/* @__PURE__ */ jsx("div", {
-							className: "w-10 h-10 rounded-xl bg-[#F0FDF4] dark:bg-emerald-950 text-[#15803D] dark:text-emerald-400 flex items-center justify-center shrink-0",
-							children: /* @__PURE__ */ jsx(MessageCircle, { className: "w-5 h-5" })
-						}), /* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("h2", {
-							id: "otp-modal-title",
-							className: "text-lg font-bold text-[#082B65] dark:text-white",
-							children: "Verifikasi WhatsApp OTP"
-						}), /* @__PURE__ */ jsxs("p", {
-							className: "text-xs text-[#687386] dark:text-slate-400",
-							children: ["Nomor tujuan: +", normalizedPhone]
-						})] })]
-					}), /* @__PURE__ */ jsx("button", {
-						type: "button",
-						onClick: onClose,
-						className: "w-8 h-8 rounded-lg border border-[#E5EAF1] dark:border-slate-700 flex items-center justify-center text-[#687386] dark:text-slate-400 hover:bg-[#F3F6FA] dark:hover:bg-slate-800",
-						"aria-label": "Tutup dialog OTP",
-						children: /* @__PURE__ */ jsx(X, { className: "w-4 h-4" })
-					})]
-				}),
-				sending && /* @__PURE__ */ jsxs("div", {
-					className: "space-y-1.5",
-					children: [/* @__PURE__ */ jsx("p", {
-						className: "text-xs font-medium text-[#082B65] dark:text-blue-300",
-						children: "Mengirim kode OTP 4 digit ke WhatsApp Anda..."
-					}), /* @__PURE__ */ jsx("div", {
-						className: "w-full h-1.5 rounded-full bg-[#F3F6FA] dark:bg-slate-800 overflow-hidden",
-						children: /* @__PURE__ */ jsx("div", { className: "h-full w-2/3 bg-[#082B65] dark:bg-blue-500 animate-pulse" })
-					})]
-				}),
-				info && /* @__PURE__ */ jsx("div", {
-					className: "rounded-lg border border-[#BBF7D0] dark:border-emerald-800 bg-[#F0FDF4] dark:bg-emerald-950/60 px-3.5 py-2.5 text-xs text-[#15803D] dark:text-emerald-300",
-					children: info
-				}),
-				/* @__PURE__ */ jsxs("form", {
-					onSubmit: handleVerify,
-					className: "space-y-4",
-					children: [
-						/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
-							htmlFor: "otp-code-input",
-							className: "block text-sm font-semibold text-[#182338] dark:text-slate-200 mb-1.5",
-							children: "Masukkan 4 Angka Kode OTP *"
-						}), /* @__PURE__ */ jsx("input", {
-							id: "otp-code-input",
-							type: "text",
-							inputMode: "numeric",
-							autoComplete: "one-time-code",
-							maxLength: 4,
-							value: code,
-							onChange: (e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 4)),
-							placeholder: "Contoh: 4829",
-							className: "w-full px-4 py-3 rounded-xl border border-[#E5EAF1] dark:border-slate-700 bg-white dark:bg-slate-800 text-center font-mono text-2xl font-bold tracking-[0.5em] text-[#082B65] dark:text-white focus:outline-2 focus:outline-[#082B65]",
-							autoFocus: true
-						})] }),
-						error && /* @__PURE__ */ jsx("p", {
-							className: "text-xs text-[#B91C1C] dark:text-red-400 bg-[#FEF2F2] dark:bg-red-950/60 border border-[#FECACA] dark:border-red-900 rounded-lg px-3.5 py-2.5 font-medium",
-							children: error
-						}),
-						/* @__PURE__ */ jsxs("div", {
-							className: "flex items-center justify-between gap-3 text-xs",
-							children: [/* @__PURE__ */ jsxs("span", {
-								className: "inline-flex items-center gap-1 text-[#687386] dark:text-slate-400",
-								children: [/* @__PURE__ */ jsx(ShieldCheck, { className: "w-3.5 h-3.5 text-[#082B65] dark:text-blue-400" }), "Kode berlaku 5 menit"]
-							}), /* @__PURE__ */ jsx("button", {
-								type: "button",
-								disabled: sending || cooldown > 0,
-								onClick: requestOtp,
-								className: "font-semibold text-[#082B65] dark:text-blue-400 hover:text-[#FF8A00] disabled:opacity-50",
-								children: cooldown > 0 ? `Kirim ulang (${cooldown}s)` : "Kirim Ulang Kode"
-							})]
-						}),
-						/* @__PURE__ */ jsxs("div", {
-							className: "flex items-center justify-end gap-2.5 pt-2 border-t border-[#E5EAF1] dark:border-slate-800",
-							children: [/* @__PURE__ */ jsx("button", {
-								type: "button",
-								onClick: onClose,
-								className: "px-4 py-2.5 rounded-lg border border-[#E5EAF1] dark:border-slate-700 text-xs font-semibold text-[#687386] dark:text-slate-300 hover:bg-[#F3F6FA] dark:hover:bg-slate-800",
-								children: "Batal"
-							}), /* @__PURE__ */ jsx("button", {
-								type: "submit",
-								disabled: verifying || code.length !== 4,
-								className: "px-5 py-2.5 rounded-lg bg-[#FF8A00] text-white text-xs font-semibold hover:bg-[#E67C00] disabled:opacity-50 transition-colors",
-								children: verifying ? "Memverifikasi..." : "Verifikasi & Simpan Data"
-							})]
-						})
-					]
-				})
-			]
-		})
-	});
-}
 // src/components/forms/JobSeekerProfileForm.tsx
 var inputCls$3 = "w-full px-3.5 py-2.5 rounded-lg border border-[#E5EAF1] dark:border-slate-700 bg-white dark:bg-slate-800 text-[#182338] dark:text-slate-100 text-sm focus:outline-none focus:border-[#082B65] dark:focus:border-blue-400";
 var labelCls$3 = "block text-sm font-semibold text-[#182338] dark:text-slate-200 mb-1.5";
 function JobSeekerProfileForm({ initialProfile, defaultName = "", onSave, submitLabel = "Simpan Profil Pencari Kerja" }) {
-	const { getIdToken } = useAuth();
 	const [fullName, setFullName] = useState(initialProfile?.fullName || defaultName);
 	const [birthPlace, setBirthPlace] = useState(initialProfile?.birthPlace || "");
 	const [birthDate, setBirthDate] = useState(initialProfile?.birthDate || "");
@@ -7396,8 +7241,6 @@ function JobSeekerProfileForm({ initialProfile, defaultName = "", onSave, submit
 	const [saving, setSaving] = useState(false);
 	const [error, setError] = useState(null);
 	const [successMessage, setSuccessMessage] = useState(null);
-	const [otpModalOpen, setOtpModalOpen] = useState(false);
-	const [verifiedWhatsapp, setVerifiedWhatsapp] = useState(initialProfile?.whatsapp ? normalizeWhatsappNumber(initialProfile.whatsapp) : "");
 	const computedAge = useMemo(() => calculateAge(birthDate), [birthDate]);
 	const skillsArray = useMemo(() => skillsText.split(",").map((s) => s.trim()).filter(Boolean).slice(0, 20), [skillsText]);
 	const completeness = useMemo(() => calculateProfileCompleteness({
@@ -7453,7 +7296,6 @@ function JobSeekerProfileForm({ initialProfile, defaultName = "", onSave, submit
 				cvResourceType,
 				cvFormat
 			});
-			setVerifiedWhatsapp(normalizeWhatsappNumber(whatsapp));
 			setSuccessMessage("Profil pencari kerja berhasil disimpan.");
 		} catch (err) {
 			setError(err instanceof Error ? err.message : "Gagal menyimpan profil.");
@@ -7490,27 +7332,12 @@ function JobSeekerProfileForm({ initialProfile, defaultName = "", onSave, submit
 			setError("Foto profil formal wajib diunggah.");
 			return;
 		}
-		if (!initialProfile || normalizedWa !== verifiedWhatsapp) {
-			setOtpModalOpen(true);
-			return;
-		}
 		await performSave();
 	};
 	return /* @__PURE__ */ jsxs("form", {
 		onSubmit: handleSubmit,
 		className: "space-y-6",
 		children: [
-			/* @__PURE__ */ jsx(OtpVerificationModal, {
-				open: otpModalOpen,
-				phone: whatsapp,
-				role: "job_seeker",
-				getIdToken,
-				onClose: () => setOtpModalOpen(false),
-				onVerified: async () => {
-					setOtpModalOpen(false);
-					await performSave();
-				}
-			}),
 			/* @__PURE__ */ jsxs("div", {
 				className: "border border-[#E5EAF1] dark:border-slate-700 rounded-xl p-4 bg-[#F3F6FA] dark:bg-slate-800/70",
 				children: [
@@ -7638,7 +7465,7 @@ function JobSeekerProfileForm({ initialProfile, defaultName = "", onSave, submit
 					/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 						htmlFor: "js-whatsapp",
 						className: labelCls$3,
-						children: "Nomor WhatsApp Aktif (Verifikasi OTP) *"
+						children: "Nomor WhatsApp Aktif *"
 					}), /* @__PURE__ */ jsx("input", {
 						id: "js-whatsapp",
 						type: "tel",
@@ -7756,7 +7583,6 @@ function JobSeekerProfileForm({ initialProfile, defaultName = "", onSave, submit
 var inputCls$2 = "w-full px-3.5 py-2.5 rounded-lg border border-[#E5EAF1] dark:border-slate-700 bg-white dark:bg-slate-800 text-[#182338] dark:text-slate-100 text-sm focus:outline-none focus:border-[#082B65] dark:focus:border-blue-400";
 var labelCls$2 = "block text-sm font-semibold text-[#182338] dark:text-slate-200 mb-1.5";
 function EmployerProfileForm({ initialProfile, onSave, submitLabel = "Simpan Profil Perusahaan" }) {
-	const { getIdToken } = useAuth();
 	const [companyName, setCompanyName] = useState(initialProfile?.companyName || "");
 	const [address, setAddress] = useState(initialProfile?.address || "");
 	const [province, setProvince] = useState(initialProfile?.province || INDONESIAN_PROVINCES[11]);
@@ -7775,8 +7601,6 @@ function EmployerProfileForm({ initialProfile, onSave, submitLabel = "Simpan Pro
 	const [saving, setSaving] = useState(false);
 	const [error, setError] = useState(null);
 	const [successMessage, setSuccessMessage] = useState(null);
-	const [otpModalOpen, setOtpModalOpen] = useState(false);
-	const [verifiedWhatsapp, setVerifiedWhatsapp] = useState(initialProfile?.whatsapp ? normalizeWhatsappNumber(initialProfile.whatsapp) : "");
 	const performSave = async () => {
 		setSaving(true);
 		setError(null);
@@ -7798,7 +7622,6 @@ function EmployerProfileForm({ initialProfile, onSave, submitLabel = "Simpan Pro
 				logoPublicId,
 				description: description.trim()
 			});
-			setVerifiedWhatsapp(normalizeWhatsappNumber(whatsapp));
 			setSuccessMessage("Profil perusahaan berhasil disimpan.");
 		} catch (err) {
 			setError(err instanceof Error ? err.message : "Gagal menyimpan profil perusahaan.");
@@ -7839,27 +7662,12 @@ function EmployerProfileForm({ initialProfile, onSave, submitLabel = "Simpan Pro
 			setError("Deskripsi profil perusahaan minimal 10 karakter.");
 			return;
 		}
-		if (!initialProfile || normalizedWa !== verifiedWhatsapp) {
-			setOtpModalOpen(true);
-			return;
-		}
 		await performSave();
 	};
 	return /* @__PURE__ */ jsxs("form", {
 		onSubmit: handleSubmit,
 		className: "space-y-6",
 		children: [
-			/* @__PURE__ */ jsx(OtpVerificationModal, {
-				open: otpModalOpen,
-				phone: whatsapp,
-				role: "employer",
-				getIdToken,
-				onClose: () => setOtpModalOpen(false),
-				onVerified: async () => {
-					setOtpModalOpen(false);
-					await performSave();
-				}
-			}),
 			initialProfile?.companyId && /* @__PURE__ */ jsxs("div", {
 				className: "border border-[#E5EAF1] dark:border-slate-700 rounded-xl p-4 bg-[#F3F6FA] dark:bg-slate-800/70 flex items-center justify-between flex-wrap gap-2",
 				children: [/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("span", {
@@ -7971,7 +7779,7 @@ function EmployerProfileForm({ initialProfile, onSave, submitLabel = "Simpan Pro
 					/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 						htmlFor: "emp-whatsapp",
 						className: labelCls$2,
-						children: "Nomor WhatsApp Perusahaan (Verifikasi OTP) *"
+						children: "Nomor WhatsApp Perusahaan *"
 					}), /* @__PURE__ */ jsx("input", {
 						id: "emp-whatsapp",
 						type: "tel",
@@ -8090,21 +7898,15 @@ function EmployerProfileForm({ initialProfile, onSave, submitLabel = "Simpan Pro
 }
 // src/pages/AuthPages.tsx
 function GoogleButton({ label, disabled, loading, onClick }) {
-	return /* @__PURE__ */ jsxs("div", {
-		className: "space-y-2",
-		children: [/* @__PURE__ */ jsxs("button", {
-			type: "button",
-			disabled: disabled || loading,
-			onClick,
-			className: "w-full inline-flex items-center justify-center gap-3 px-5 py-3 rounded-lg bg-[#082B65] text-white text-sm font-semibold hover:bg-[#06204C] disabled:opacity-50 disabled:cursor-not-allowed transition-colors",
-			children: [/* @__PURE__ */ jsx("span", {
-				className: "w-6 h-6 rounded-full bg-white flex items-center justify-center shrink-0",
-				children: /* @__PURE__ */ jsx(GoogleLogo, { className: "w-4 h-4" })
-			}), /* @__PURE__ */ jsx("span", { children: loading ? "Menghubungkan ke Google..." : label })]
-		}), loading && /* @__PURE__ */ jsx("div", {
-			className: "w-full h-1.5 rounded-full bg-[#E5EAF1] dark:bg-slate-700 overflow-hidden",
-			children: /* @__PURE__ */ jsx("div", { className: "h-full w-2/3 rounded-full bg-[#FF8A00] animate-pulse" })
-		})]
+	return /* @__PURE__ */ jsxs("button", {
+		type: "button",
+		disabled: disabled || loading,
+		onClick,
+		className: "w-full inline-flex items-center justify-center gap-3 px-5 py-3 rounded-lg bg-[#082B65] text-white text-sm font-semibold hover:bg-[#06204C] disabled:opacity-50 disabled:cursor-not-allowed transition-colors",
+		children: [/* @__PURE__ */ jsx("span", {
+			className: "w-6 h-6 rounded-full bg-white flex items-center justify-center shrink-0",
+			children: /* @__PURE__ */ jsx(GoogleLogo, { className: "w-4 h-4" })
+		}), /* @__PURE__ */ jsx("span", { children: loading ? "Menghubungkan ke Google..." : label })]
 	});
 }
 function LoginPage() {
@@ -8261,7 +8063,7 @@ function RegisterPage() {
 							}),
 							/* @__PURE__ */ jsx("p", {
 								className: "text-xs text-[#687386] dark:text-slate-400 mt-1.5 leading-relaxed",
-								children: "Lengkapi profil pribadi, verifikasi OTP WhatsApp, unggah CV privat, dan lamar langsung via WhatsApp perusahaan."
+								children: "Lengkapi profil pribadi, unggah CV privat, dan lamar langsung via WhatsApp perusahaan."
 							})
 						]
 					}), /* @__PURE__ */ jsxs("button", {
@@ -8284,7 +8086,7 @@ function RegisterPage() {
 							}),
 							/* @__PURE__ */ jsx("p", {
 								className: "text-xs text-[#687386] dark:text-slate-400 mt-1.5 leading-relaxed",
-								children: "Dapatkan ID perusahaan unik CKWI, verifikasi WhatsApp OTP, pasang lowongan kerja, dan kelola pelamar."
+								children: "Dapatkan ID perusahaan unik CKWI, pasang lowongan kerja, dan kelola pelamar."
 							})
 						]
 					})]
@@ -8342,8 +8144,8 @@ function JobSeekerOnboardingPage() {
 		navigate
 	]);
 	if (loading || !firebaseUser) return /* @__PURE__ */ jsx("div", {
-		className: "max-w-4xl mx-auto px-4 py-16",
-		children: /* @__PURE__ */ jsx(RealLoadingBar, { label: "Memuat halaman pendaftaran pencari kerja..." })
+		className: "max-w-3xl mx-auto px-4 py-12",
+		children: /* @__PURE__ */ jsx(LoadingSkeleton, { variant: "detail" })
 	});
 	return /* @__PURE__ */ jsxs(Fragment, { children: [/* @__PURE__ */ jsx(SeoHead, {
 		title: "Lengkapi Profil Pencari Kerja",
@@ -8365,7 +8167,7 @@ function JobSeekerOnboardingPage() {
 				}),
 				/* @__PURE__ */ jsx("p", {
 					className: "text-sm text-[#687386] dark:text-slate-400 mt-1",
-					children: "Isi biodata lengkap dan nomor WhatsApp aktif untuk menerima kode OTP 4 angka saat mendaftar."
+					children: "Isi biodata lengkap Anda agar proses lamaran ke perusahaan berjalan cepat dan profesional."
 				})
 			]
 		}), /* @__PURE__ */ jsx("div", {
@@ -8373,11 +8175,11 @@ function JobSeekerOnboardingPage() {
 			children: /* @__PURE__ */ jsx(JobSeekerProfileForm, {
 				initialProfile: jobSeekerProfile,
 				defaultName: firebaseUser.displayName || "",
-				submitLabel: "Verifikasi OTP & Buka Dashboard",
+				submitLabel: "Simpan & Buka Dashboard",
 				onSave: async (payload) => {
 					await saveJobSeekerProfile(firebaseUser.uid, payload);
-					await refreshProfile();
-					navigate("/dashboard/pencari-kerja", { replace: true });
+					const fresh = await refreshProfile();
+					if (fresh.account?.profileCompleted && fresh.jobSeekerProfile) navigate("/dashboard/pencari-kerja", { replace: true });
 				}
 			})
 		})]
@@ -8405,8 +8207,8 @@ function EmployerOnboardingPage() {
 		navigate
 	]);
 	if (loading || !firebaseUser) return /* @__PURE__ */ jsx("div", {
-		className: "max-w-4xl mx-auto px-4 py-16",
-		children: /* @__PURE__ */ jsx(RealLoadingBar, { label: "Memuat halaman pendaftaran perusahaan..." })
+		className: "max-w-3xl mx-auto px-4 py-12",
+		children: /* @__PURE__ */ jsx(LoadingSkeleton, { variant: "detail" })
 	});
 	return /* @__PURE__ */ jsxs(Fragment, { children: [/* @__PURE__ */ jsx(SeoHead, {
 		title: "Lengkapi Profil Perusahaan",
@@ -8428,18 +8230,18 @@ function EmployerOnboardingPage() {
 				}),
 				/* @__PURE__ */ jsx("p", {
 					className: "text-sm text-[#687386] dark:text-slate-400 mt-1",
-					children: "Setelah verifikasi OTP WhatsApp dan simpan profil, sistem akan membuatkan ID Perusahaan unik (CKWI-XXXXXXXX)."
+					children: "Setelah simpan profil, sistem akan membuatkan ID Perusahaan unik (CKWI-XXXXXXXX) untuk perusahaan Anda."
 				})
 			]
 		}), /* @__PURE__ */ jsx("div", {
 			className: "border border-[#E5EAF1] dark:border-slate-800 rounded-2xl bg-white dark:bg-slate-900 p-6 sm:p-8",
 			children: /* @__PURE__ */ jsx(EmployerProfileForm, {
 				initialProfile: employerProfile,
-				submitLabel: "Verifikasi OTP & Buat ID Perusahaan",
+				submitLabel: "Simpan & Buat ID Perusahaan",
 				onSave: async (payload) => {
 					await registerOrUpdateEmployerProfile(firebaseUser.uid, payload);
-					await refreshProfile();
-					navigate("/dashboard/penerbit", { replace: true });
+					const fresh = await refreshProfile();
+					if (fresh.account?.profileCompleted && fresh.employerProfile) navigate("/dashboard/penerbit", { replace: true });
 				}
 			})
 		})]
@@ -8546,6 +8348,7 @@ function JobSeekerDashboard() {
 	const [dataLoading, setDataLoading] = useState(true);
 	const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
 	const [deletingAccount, setDeletingAccount] = useState(false);
+	const syncedAfterMountRef = useRef(false);
 	const loadDashboardData = useCallback(async (uid) => {
 		setDataLoading(true);
 		try {
@@ -8572,6 +8375,13 @@ function JobSeekerDashboard() {
 			return;
 		}
 		if (!userAccount?.profileCompleted || !jobSeekerProfile) {
+			if (!syncedAfterMountRef.current) {
+				syncedAfterMountRef.current = true;
+				refreshProfile().then((fresh) => {
+					if (!fresh.account?.profileCompleted || !fresh.jobSeekerProfile) navigate("/onboarding/pencari-kerja", { replace: true });
+				});
+				return;
+			}
 			navigate("/onboarding/pencari-kerja", { replace: true });
 			return;
 		}
@@ -8582,7 +8392,8 @@ function JobSeekerDashboard() {
 		userAccount,
 		jobSeekerProfile,
 		navigate,
-		loadDashboardData
+		loadDashboardData,
+		refreshProfile
 	]);
 	const handleRemoveSaved = async (savedId) => {
 		await removeSavedJob(savedId);
@@ -9770,6 +9581,7 @@ function EmployerDashboard() {
 	const [deleteTargetJob, setDeleteTargetJob] = useState(null);
 	const [deleteAccountOpen, setDeleteAccountOpen] = useState(false);
 	const [busyAction, setBusyAction] = useState(false);
+	const syncedAfterMountRef = useRef(false);
 	const loadEmployerData = useCallback(async (uid) => {
 		setDataLoading(true);
 		try {
@@ -9796,6 +9608,13 @@ function EmployerDashboard() {
 			return;
 		}
 		if (!userAccount?.profileCompleted || !employerProfile) {
+			if (!syncedAfterMountRef.current) {
+				syncedAfterMountRef.current = true;
+				refreshProfile().then((fresh) => {
+					if (!fresh.account?.profileCompleted || !fresh.employerProfile) navigate("/onboarding/penerbit", { replace: true });
+				});
+				return;
+			}
 			navigate("/onboarding/penerbit", { replace: true });
 			return;
 		}
@@ -9806,7 +9625,8 @@ function EmployerDashboard() {
 		userAccount,
 		employerProfile,
 		navigate,
-		loadEmployerData
+		loadEmployerData,
+		refreshProfile
 	]);
 	const counts = useMemo(() => {
 		return {

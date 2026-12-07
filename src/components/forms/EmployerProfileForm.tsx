@@ -1,10 +1,8 @@
 import React, { useState } from 'react';
 import { INDONESIAN_PROVINCES } from '../../config/site';
-import { useAuth } from '../../hooks/useAuth';
 import type { EmployerProfile } from '../../types/models';
 import { normalizeWhatsappNumber } from '../../utils/format';
 import { ImageUploadField } from '../common/FileUploadField';
-import { OtpVerificationModal } from '../common/OtpVerificationModal';
 
 interface EmployerProfileFormProps {
   initialProfile?: EmployerProfile | null;
@@ -34,7 +32,6 @@ export function EmployerProfileForm({
   onSave,
   submitLabel = 'Simpan Profil Perusahaan',
 }: EmployerProfileFormProps) {
-  const { getIdToken } = useAuth();
   const [companyName, setCompanyName] = useState(initialProfile?.companyName || '');
   const [address, setAddress] = useState(initialProfile?.address || '');
   const [province, setProvince] = useState(
@@ -55,10 +52,6 @@ export function EmployerProfileForm({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
-  const [otpModalOpen, setOtpModalOpen] = useState(false);
-  const [verifiedWhatsapp, setVerifiedWhatsapp] = useState(
-    initialProfile?.whatsapp ? normalizeWhatsappNumber(initialProfile.whatsapp) : ''
-  );
 
   const performSave = async () => {
     setSaving(true);
@@ -81,7 +74,6 @@ export function EmployerProfileForm({
         logoPublicId,
         description: description.trim(),
       });
-      setVerifiedWhatsapp(normalizeWhatsappNumber(whatsapp));
       setSuccessMessage('Profil perusahaan berhasil disimpan.');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Gagal menyimpan profil perusahaan.');
@@ -125,31 +117,11 @@ export function EmployerProfileForm({
       return;
     }
 
-    const needsOtp = !initialProfile || normalizedWa !== verifiedWhatsapp;
-    if (needsOtp) {
-      setOtpModalOpen(true);
-      return;
-    }
-
     await performSave();
   };
 
   return (
-    <>
-      <OtpVerificationModal
-        open={otpModalOpen}
-        phone={whatsapp}
-        role="employer"
-        recipientName={companyName}
-        getIdToken={getIdToken}
-        onClose={() => setOtpModalOpen(false)}
-        onVerified={async () => {
-          setVerifiedWhatsapp(normalizeWhatsappNumber(whatsapp));
-          setOtpModalOpen(false);
-          await performSave();
-        }}
-      />
-      <form onSubmit={handleSubmit} className="space-y-6">
+    <form onSubmit={handleSubmit} className="space-y-6">
       {initialProfile?.companyId && (
         <div className="border border-[#E5EAF1] dark:border-slate-700 rounded-xl p-4 bg-[#F3F6FA] dark:bg-slate-800/70 flex items-center justify-between flex-wrap gap-2">
           <div>
@@ -268,7 +240,7 @@ export function EmployerProfileForm({
 
         <div>
           <label htmlFor="emp-whatsapp" className={labelCls}>
-            Nomor WhatsApp Perusahaan (Verifikasi OTP) *
+            Nomor WhatsApp Perusahaan *
           </label>
           <input
             id="emp-whatsapp"
@@ -390,6 +362,5 @@ export function EmployerProfileForm({
         </button>
       </div>
       </form>
-    </>
   );
 }

@@ -406,10 +406,10 @@ export function HomePage() {
                 <span className="text-sm font-mono font-bold text-[#FF8A00] shrink-0">02.</span>
                 <div>
                   <h3 className="text-base font-bold text-[#182338] dark:text-white">
-                    Daftar & Verifikasi WhatsApp OTP
+                    Daftar & Lengkapi Profil Kerja
                   </h3>
                   <p className="text-sm text-[#687386] dark:text-slate-400 mt-1 leading-relaxed">
-                    Daftar dengan Google, verifikasi kode OTP 4 angka ke WhatsApp Anda, lengkapi data diri dan foto formal, serta simpan CV secara privat.
+                    Daftar dengan Google, lengkapi data diri dan foto formal, serta simpan CV secara privat tanpa biaya apa pun.
                   </p>
                 </div>
               </div>

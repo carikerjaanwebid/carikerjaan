@@ -230,7 +230,7 @@ export function RegisterPage() {
               </div>
               <h2 className="text-base font-bold text-[#182338] dark:text-white">Pencari Kerja</h2>
               <p className="text-xs text-[#687386] dark:text-slate-400 mt-1.5 leading-relaxed">
-                Lengkapi profil pribadi, verifikasi OTP WhatsApp, unggah CV privat, dan lamar langsung via WhatsApp perusahaan.
+                Lengkapi profil pribadi, unggah CV privat, dan lamar langsung via WhatsApp perusahaan.
               </p>
             </button>
 
@@ -255,7 +255,7 @@ export function RegisterPage() {
               </div>
               <h2 className="text-base font-bold text-[#182338] dark:text-white">Penerbit Lowongan</h2>
               <p className="text-xs text-[#687386] dark:text-slate-400 mt-1.5 leading-relaxed">
-                Dapatkan ID perusahaan unik CKWI, verifikasi WhatsApp OTP, pasang lowongan kerja, dan kelola pelamar.
+                Dapatkan ID perusahaan unik CKWI, pasang lowongan kerja, dan kelola pelamar.
               </p>
             </button>
           </div>
@@ -347,7 +347,7 @@ export function JobSeekerOnboardingPage() {
             Lengkapi Profil Pencari Kerja
           </h1>
           <p className="text-sm text-[#687386] dark:text-slate-400 mt-1">
-            Isi biodata lengkap dan nomor WhatsApp aktif untuk menerima kode OTP 4 angka saat mendaftar.
+            Isi biodata lengkap Anda agar proses lamaran ke perusahaan berjalan cepat dan profesional.
           </p>
         </div>
 
@@ -355,7 +355,7 @@ export function JobSeekerOnboardingPage() {
           <JobSeekerProfileForm
             initialProfile={jobSeekerProfile}
             defaultName={firebaseUser.displayName || ''}
-            submitLabel="Verifikasi OTP & Buka Dashboard"
+            submitLabel="Simpan & Buka Dashboard"
             onSave={async (payload) => {
               await saveJobSeekerProfile(firebaseUser.uid, payload);
               const fresh = await refreshProfile();
@@ -418,14 +418,14 @@ export function EmployerOnboardingPage() {
             Lengkapi Profil Perusahaan
           </h1>
           <p className="text-sm text-[#687386] dark:text-slate-400 mt-1">
-            Setelah verifikasi OTP WhatsApp dan simpan profil, sistem akan membuatkan ID Perusahaan unik (CKWI-XXXXXXXX).
+            Setelah simpan profil, sistem akan membuatkan ID Perusahaan unik (CKWI-XXXXXXXX) untuk perusahaan Anda.
           </p>
         </div>
 
         <div className="border border-[#E5EAF1] dark:border-slate-800 rounded-2xl bg-white dark:bg-slate-900 p-6 sm:p-8">
           <EmployerProfileForm
             initialProfile={employerProfile}
-            submitLabel="Verifikasi OTP & Buat ID Perusahaan"
+            submitLabel="Simpan & Buat ID Perusahaan"
             onSave={async (payload) => {
               await registerOrUpdateEmployerProfile(firebaseUser.uid, payload);
               const fresh = await refreshProfile();
