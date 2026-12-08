@@ -299,18 +299,20 @@ export function HomePage() {
               {newsList.map((n) => (
                 <article
                   key={n.id}
-                  className="border border-[#E5EAF1] dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900 overflow-hidden flex flex-col justify-between"
+                  className={`border border-[#E5EAF1] dark:border-slate-800 ${
+                    n.imageUrl ? 'rounded-t-none rounded-b-xl' : 'rounded-xl'
+                  } bg-white dark:bg-slate-900 overflow-hidden flex flex-col justify-between`}
                 >
                   <div>
                     {n.imageUrl && (
                       <Link
                         to={`/carikabar/${n.slug}`}
-                        className="block bg-[#F3F6FA] dark:bg-slate-800 border-b border-[#E5EAF1] dark:border-slate-800"
+                        className="block rounded-none bg-[#F3F6FA] dark:bg-slate-800 border-b border-[#E5EAF1] dark:border-slate-800"
                       >
                         <img
                           src={n.imageUrl}
                           alt={n.title}
-                          className="w-full h-auto object-contain"
+                          className="w-full h-auto object-contain rounded-none"
                           referrerPolicy="no-referrer"
                         />
                       </Link>
@@ -486,7 +488,7 @@ export function HomePage() {
                       <img
                         src={art.thumbnailUrl}
                         alt={art.title}
-                        className="w-full sm:w-44 h-auto object-contain rounded-lg border border-[#E5EAF1] dark:border-slate-800 bg-[#F3F6FA] dark:bg-slate-800 shrink-0"
+                        className="w-full sm:w-44 h-auto object-contain rounded-none border border-[#E5EAF1] dark:border-slate-800 bg-[#F3F6FA] dark:bg-slate-800 shrink-0"
                         referrerPolicy="no-referrer"
                       />
                     )}

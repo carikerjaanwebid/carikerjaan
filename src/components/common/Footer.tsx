@@ -99,6 +99,11 @@ export function Footer() {
                 </Link>
               </li>
               <li>
+                <Link to="/founder" className="hover:text-[#082B65] dark:hover:text-white transition-colors">
+                  Profil Founder
+                </Link>
+              </li>
+              <li>
                 <Link to="/kontak" className="hover:text-[#082B65] dark:hover:text-white transition-colors">
                   Hubungi Kami
                 </Link>

@@ -126,7 +126,9 @@ export function buildOrganizationJsonLd(): Record<string, unknown> {
     ],
     founder: {
       '@type': 'Person',
-      name: 'Denis',
+      name: 'Logis Denis Prabowo',
+      birthDate: '2008-02-08',
+      url: `${SITE_DOMAIN}/founder`,
     },
     address: {
       '@type': 'PostalAddress',
@@ -297,6 +299,33 @@ export function buildNewsArticleJsonLd(news: {
   };
 }
 
+export function buildFounderJsonLd(): Record<string, unknown> {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'ProfilePage',
+    url: `${SITE_DOMAIN}/founder`,
+    name: 'Founder CariKerjaan.web.id — Logis Denis Prabowo',
+    mainEntity: {
+      '@type': 'Person',
+      name: 'Logis Denis Prabowo',
+      birthDate: '2008-02-08',
+      birthPlace: {
+        '@type': 'Place',
+        name: 'Indramayu, Jawa Barat, Indonesia',
+      },
+      jobTitle: 'Founder & Pengembang',
+      worksFor: {
+        '@type': 'Organization',
+        name: SITE_NAME,
+        url: SITE_DOMAIN,
+      },
+      url: `${SITE_DOMAIN}/founder`,
+      image: `${SITE_DOMAIN}/assets/aistudio/file_000000007af48207907fdba170b3c31b_e51bede6.png`,
+      sameAs: [SITE_DOMAIN, 'https://wa.me/6282379474173'],
+    },
+  };
+}
+
 export function buildBreadcrumbJsonLd(
   items: Array<{ name: string; path: string }>
 ): Record<string, unknown> {
@@ -375,7 +404,14 @@ export function resolveStaticRouteSeo(pathname: string): SeoMetadataPayload {
     '/tentang-kami': {
       title: 'Tentang Kami — CariKerjaan.web.id',
       description:
-        'Mengenal CariKerjaan.web.id, platform lowongan kerja yang dikembangkan oleh Denis di Indramayu, Jawa Barat.',
+        'Mengenal CariKerjaan.web.id, platform lowongan kerja yang dikembangkan oleh Logis Denis Prabowo di Indramayu, Jawa Barat.',
+    },
+    '/founder': {
+      title: 'Founder CariKerjaan.web.id — Logis Denis Prabowo',
+      description:
+        'Profil resmi Logis Denis Prabowo (Indramayu, 08 Februari 2008), Founder dan pengembang carikerjaan.web.id. Hubungi kerja sama via WhatsApp 082379474173.',
+      keywords:
+        'Logis Denis Prabowo, founder carikerjaan.web.id, pendiri carikerjaan, pembuat carikerjaan, kerja sama carikerjaan, Indramayu',
     },
     '/kontak': {
       title: 'Hubungi Kami — CariKerjaan.web.id',
@@ -443,7 +479,9 @@ export function resolveStaticRouteSeo(pathname: string): SeoMetadataPayload {
       structuredData:
         cleanPath === '/' || cleanPath === '/beranda'
           ? [baseOrg, buildWebSiteJsonLd()]
-          : [baseOrg],
+          : cleanPath === '/founder'
+            ? [baseOrg, buildFounderJsonLd()]
+            : [baseOrg],
     };
   }
 
@@ -583,6 +621,12 @@ export function buildSitemapXml(entries: SitemapEntry[]): string {
 
 export function buildRobotsTxt(): string {
   return [
+    'User-agent: Googlebot',
+    'Allow: /',
+    '',
+    'User-agent: Googlebot-Image',
+    'Allow: /',
+    '',
     'User-agent: *',
     'Allow: /',
     'Disallow: /admin',

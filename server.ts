@@ -144,6 +144,7 @@ export async function createServerApp() {
 
   app.get('/sitemap.xml', async (_req, res) => {
     const entries = await generateDynamicSitemapEntries();
+    res.set('Cache-Control', 'public, max-age=300, s-maxage=300');
     res.type('application/xml').send(buildSitemapXml(entries));
   });
 

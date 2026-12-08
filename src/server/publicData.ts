@@ -53,20 +53,80 @@ function restDocToRecord(doc: FirestoreRestDoc): Record<string, unknown> {
   return result;
 }
 
+type PublicFilterSpec =
+  | { field: string; stringValue: string }
+  | { field: string; booleanValue: boolean };
+
+const PUBLIC_COLLECTION_FILTERS: Record<string, PublicFilterSpec> = {
+  jobs: { field: 'status', stringValue: 'approved' },
+  employers: { field: 'isActive', booleanValue: true },
+  articles: { field: 'status', stringValue: 'published' },
+  news: { field: 'status', stringValue: 'published' },
+  announcements: { field: 'status', stringValue: 'published' },
+};
+
 async function fetchCollectionPublicRest(collectionName: string): Promise<Array<Record<string, unknown>>> {
   const cfg = loadFirebaseAppletConfig();
   const dbId = cfg.firestoreDatabaseId || '(default)';
-  const url = `https://firestore.googleapis.com/v1/projects/${cfg.projectId}/databases/${dbId}/documents/${collectionName}?pageSize=100`;
-  const resp = await fetch(url);
+
+  if (collectionName === 'siteSettings') {
+    const docUrl = `https://firestore.googleapis.com/v1/projects/${cfg.projectId}/databases/${dbId}/documents/siteSettings/general`;
+    const resp = await fetch(docUrl);
+    if (!resp.ok) return [];
+    const doc = (await resp.json()) as FirestoreRestDoc;
+    return doc?.name ? [restDocToRecord(doc)] : [];
+  }
+
+  const filter = PUBLIC_COLLECTION_FILTERS[collectionName];
+  if (!filter) return [];
+
+  const queryUrl = `https://firestore.googleapis.com/v1/projects/${cfg.projectId}/databases/${dbId}/documents:runQuery`;
+  const resp = await fetch(queryUrl, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      structuredQuery: {
+        from: [{ collectionId: collectionName }],
+        where: {
+          fieldFilter: {
+            field: { fieldPath: filter.field },
+            op: 'EQUAL',
+            value:
+              'stringValue' in filter
+                ? { stringValue: filter.stringValue }
+                : { booleanValue: filter.booleanValue },
+          },
+        },
+        limit: 1000,
+      },
+    }),
+  });
   if (!resp.ok) return [];
-  const data = (await resp.json()) as { documents?: FirestoreRestDoc[] };
-  return (data.documents || []).map(restDocToRecord);
+  const rows = (await resp.json()) as Array<{ document?: FirestoreRestDoc }>;
+  return rows
+    .map((row) => row.document)
+    .filter((doc): doc is FirestoreRestDoc => Boolean(doc && doc.name))
+    .map(restDocToRecord);
 }
 
 async function fetchPublicCollection(collectionName: string): Promise<Array<Record<string, unknown>>> {
   try {
     const db = getAdminFirestore();
-    const snap = await db.collection(collectionName).limit(100).get();
+    if (collectionName === 'siteSettings') {
+      const snap = await db.collection('siteSettings').doc('general').get();
+      return snap.exists ? [{ id: snap.id, ...snap.data() }] : [];
+    }
+    const filter = PUBLIC_COLLECTION_FILTERS[collectionName];
+    if (filter) {
+      const val = 'stringValue' in filter ? filter.stringValue : filter.booleanValue;
+      const snap = await db
+        .collection(collectionName)
+        .where(filter.field, '==', val)
+        .limit(1000)
+        .get();
+      return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    }
+    const snap = await db.collection(collectionName).limit(200).get();
     return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
   } catch {
     return fetchCollectionPublicRest(collectionName);
@@ -291,6 +351,7 @@ export async function generateDynamicSitemapEntries(): Promise<SitemapEntry[]> {
     { loc: '/pengumuman', changefreq: 'weekly', priority: '0.7' },
     { loc: '/laporan', changefreq: 'monthly', priority: '0.6' },
     { loc: '/tentang-kami', changefreq: 'monthly', priority: '0.6' },
+    { loc: '/founder', changefreq: 'monthly', priority: '0.8' },
     { loc: '/kontak', changefreq: 'monthly', priority: '0.6' },
     { loc: '/privacy-policy', changefreq: 'monthly', priority: '0.4' },
     { loc: '/terms-and-conditions', changefreq: 'monthly', priority: '0.4' },
@@ -308,7 +369,8 @@ export async function generateDynamicSitemapEntries(): Promise<SitemapEntry[]> {
     ]);
 
     for (const job of jobs) {
-      if (job.status === 'approved' && isFutureOrTodayDeadline(job.deadline) && job.slug) {
+      const hasValidDeadline = !job.deadline || isFutureOrTodayDeadline(job.deadline);
+      if (job.status === 'approved' && hasValidDeadline && job.slug) {
         entries.push({
           loc: `/lowongan/${String(job.slug)}`,
           lastmod: resolveSitemapLastmod(job.updatedAt, job.publishedAt, job.createdAt),

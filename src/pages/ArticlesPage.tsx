@@ -56,18 +56,20 @@ export function ArticlesPage() {
             {articles.map((art) => (
               <article
                 key={art.id}
-                className="border border-[#E5EAF1] dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900 overflow-hidden flex flex-col justify-between"
+                className={`border border-[#E5EAF1] dark:border-slate-800 ${
+                  art.thumbnailUrl ? 'rounded-t-none rounded-b-xl' : 'rounded-xl'
+                } bg-white dark:bg-slate-900 overflow-hidden flex flex-col justify-between`}
               >
                 <div>
                   {art.thumbnailUrl && (
                     <Link
                       to={`/artikel/${art.slug}`}
-                      className="block bg-[#F3F6FA] dark:bg-slate-800 border-b border-[#E5EAF1] dark:border-slate-800"
+                      className="block rounded-none bg-[#F3F6FA] dark:bg-slate-800 border-b border-[#E5EAF1] dark:border-slate-800"
                     >
                       <img
                         src={art.thumbnailUrl}
                         alt={art.title}
-                        className="w-full h-auto object-contain"
+                        className="w-full h-auto object-contain rounded-none"
                         referrerPolicy="no-referrer"
                       />
                     </Link>
@@ -205,11 +207,11 @@ export function ArticleDetailPage() {
         </header>
 
         {article.thumbnailUrl && (
-          <div className="my-6 rounded-xl overflow-hidden border border-[#E5EAF1] dark:border-slate-800 bg-[#F3F6FA] dark:bg-slate-900">
+          <div className="my-6 rounded-none overflow-hidden border border-[#E5EAF1] dark:border-slate-800 bg-[#F3F6FA] dark:bg-slate-900">
             <img
               src={article.thumbnailUrl}
               alt={article.title}
-              className="w-full h-auto object-contain mx-auto"
+              className="w-full h-auto object-contain mx-auto rounded-none"
               referrerPolicy="no-referrer"
             />
           </div>

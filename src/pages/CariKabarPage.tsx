@@ -133,15 +133,20 @@ export function CariKabarPage() {
             {filteredNews.map((item) => (
               <article
                 key={item.id}
-                className="border border-[#E5EAF1] dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900 overflow-hidden flex flex-col justify-between"
+                className={`border border-[#E5EAF1] dark:border-slate-800 ${
+                  item.imageUrl ? 'rounded-t-none rounded-b-xl' : 'rounded-xl'
+                } bg-white dark:bg-slate-900 overflow-hidden flex flex-col justify-between`}
               >
                 <div>
                   {item.imageUrl && (
-                    <Link to={`/carikabar/${item.slug}`} className="block bg-[#F3F6FA] dark:bg-slate-800 border-b border-[#E5EAF1] dark:border-slate-800">
+                    <Link
+                      to={`/carikabar/${item.slug}`}
+                      className="block rounded-none bg-[#F3F6FA] dark:bg-slate-800 border-b border-[#E5EAF1] dark:border-slate-800"
+                    >
                       <img
                         src={item.imageUrl}
                         alt={item.title}
-                        className="w-full h-auto object-contain"
+                        className="w-full h-auto object-contain rounded-none"
                         referrerPolicy="no-referrer"
                       />
                     </Link>
@@ -327,11 +332,11 @@ export function CariKabarDetailPage() {
         </header>
 
         {newsItem.imageUrl && (
-          <div className="my-6 rounded-xl overflow-hidden border border-[#E5EAF1] dark:border-slate-800 bg-[#F3F6FA] dark:bg-slate-900">
+          <div className="my-6 rounded-none overflow-hidden border border-[#E5EAF1] dark:border-slate-800 bg-[#F3F6FA] dark:bg-slate-900">
             <img
               src={newsItem.imageUrl}
               alt={newsItem.title}
-              className="w-full h-auto object-contain mx-auto"
+              className="w-full h-auto object-contain mx-auto rounded-none"
               referrerPolicy="no-referrer"
             />
           </div>

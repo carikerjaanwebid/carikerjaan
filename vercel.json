@@ -5,10 +5,38 @@
   "outputDirectory": "dist",
   "functions": {
     "api/index.ts": {
-      "includeFiles": "{server.ts,src/server/**,dist/**,dist-ssr/**,firebase-applet-config.json}"
+      "includeFiles": "{server.ts,src/server/**,dist/**,dist-ssr/**,public/**,firebase-applet-config.json}"
     }
   },
   "rewrites": [
+    {
+      "source": "/favicon.ico",
+      "destination": "/favicon.ico"
+    },
+    {
+      "source": "/favicon-48x48.png",
+      "destination": "/favicon-48x48.png"
+    },
+    {
+      "source": "/favicon-96x96.png",
+      "destination": "/favicon-96x96.png"
+    },
+    {
+      "source": "/favicon-192x192.png",
+      "destination": "/favicon-192x192.png"
+    },
+    {
+      "source": "/apple-touch-icon.png",
+      "destination": "/apple-touch-icon.png"
+    },
+    {
+      "source": "/site.webmanifest",
+      "destination": "/site.webmanifest"
+    },
+    {
+      "source": "/ads.txt",
+      "destination": "/ads.txt"
+    },
     {
       "source": "/assets/(.*)",
       "destination": "/assets/$1"

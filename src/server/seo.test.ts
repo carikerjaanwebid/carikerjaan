@@ -14,6 +14,9 @@ test('resolveStaticRouteSeo assigns noindex to admin and dashboards', () => {
   assert.equal(resolveStaticRouteSeo('/dashboard/pencari-kerja').noindex, true);
   assert.equal(resolveStaticRouteSeo('/onboarding/penerbit').noindex, true);
   assert.equal(resolveStaticRouteSeo('/beranda').noindex, false);
+  const founderSeo = resolveStaticRouteSeo('/founder');
+  assert.equal(founderSeo.noindex, false);
+  assert.ok(founderSeo.title.includes('Logis Denis Prabowo'));
 });
 
 test('buildJobPostingJsonLd generates valid Schema.org JobPosting with IDR salary', () => {

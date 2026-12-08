@@ -2823,6 +2823,11 @@ function Footer() {
 								children: "Tentang Kami"
 							}) }),
 							/* @__PURE__ */ jsx("li", { children: /* @__PURE__ */ jsx(Link, {
+								to: "/founder",
+								className: "hover:text-[#082B65] dark:hover:text-white transition-colors",
+								children: "Profil Founder"
+							}) }),
+							/* @__PURE__ */ jsx("li", { children: /* @__PURE__ */ jsx(Link, {
 								to: "/kontak",
 								className: "hover:text-[#082B65] dark:hover:text-white transition-colors",
 								children: "Hubungi Kami"
@@ -3757,14 +3762,14 @@ function HomePage() {
 				}), /* @__PURE__ */ jsx("div", {
 					className: "grid grid-cols-1 md:grid-cols-3 gap-5",
 					children: newsList.map((n) => /* @__PURE__ */ jsx("article", {
-						className: "border border-[#E5EAF1] dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900 overflow-hidden flex flex-col justify-between",
+						className: `border border-[#E5EAF1] dark:border-slate-800 ${n.imageUrl ? "rounded-t-none rounded-b-xl" : "rounded-xl"} bg-white dark:bg-slate-900 overflow-hidden flex flex-col justify-between`,
 						children: /* @__PURE__ */ jsxs("div", { children: [n.imageUrl && /* @__PURE__ */ jsx(Link, {
 							to: `/carikabar/${n.slug}`,
-							className: "block bg-[#F3F6FA] dark:bg-slate-800 border-b border-[#E5EAF1] dark:border-slate-800",
+							className: "block rounded-none bg-[#F3F6FA] dark:bg-slate-800 border-b border-[#E5EAF1] dark:border-slate-800",
 							children: /* @__PURE__ */ jsx("img", {
 								src: n.imageUrl,
 								alt: n.title,
-								className: "w-full h-auto object-contain",
+								className: "w-full h-auto object-contain rounded-none",
 								referrerPolicy: "no-referrer"
 							})
 						}), /* @__PURE__ */ jsxs("div", {
@@ -3949,7 +3954,7 @@ function HomePage() {
 							children: [art.thumbnailUrl && /* @__PURE__ */ jsx("img", {
 								src: art.thumbnailUrl,
 								alt: art.title,
-								className: "w-full sm:w-44 h-auto object-contain rounded-lg border border-[#E5EAF1] dark:border-slate-800 bg-[#F3F6FA] dark:bg-slate-800 shrink-0",
+								className: "w-full sm:w-44 h-auto object-contain rounded-none border border-[#E5EAF1] dark:border-slate-800 bg-[#F3F6FA] dark:bg-slate-800 shrink-0",
 								referrerPolicy: "no-referrer"
 							}), /* @__PURE__ */ jsxs("div", {
 								className: "min-w-0",
@@ -5434,14 +5439,14 @@ function ArticlesPage() {
 			}) : /* @__PURE__ */ jsx("div", {
 				className: "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6",
 				children: articles.map((art) => /* @__PURE__ */ jsxs("article", {
-					className: "border border-[#E5EAF1] dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900 overflow-hidden flex flex-col justify-between",
+					className: `border border-[#E5EAF1] dark:border-slate-800 ${art.thumbnailUrl ? "rounded-t-none rounded-b-xl" : "rounded-xl"} bg-white dark:bg-slate-900 overflow-hidden flex flex-col justify-between`,
 					children: [/* @__PURE__ */ jsxs("div", { children: [art.thumbnailUrl && /* @__PURE__ */ jsx(Link, {
 						to: `/artikel/${art.slug}`,
-						className: "block bg-[#F3F6FA] dark:bg-slate-800 border-b border-[#E5EAF1] dark:border-slate-800",
+						className: "block rounded-none bg-[#F3F6FA] dark:bg-slate-800 border-b border-[#E5EAF1] dark:border-slate-800",
 						children: /* @__PURE__ */ jsx("img", {
 							src: art.thumbnailUrl,
 							alt: art.title,
-							className: "w-full h-auto object-contain",
+							className: "w-full h-auto object-contain rounded-none",
 							referrerPolicy: "no-referrer"
 						})
 					}), /* @__PURE__ */ jsxs("div", {
@@ -5579,11 +5584,11 @@ function ArticleDetailPage() {
 				]
 			}),
 			article.thumbnailUrl && /* @__PURE__ */ jsx("div", {
-				className: "my-6 rounded-xl overflow-hidden border border-[#E5EAF1] dark:border-slate-800 bg-[#F3F6FA] dark:bg-slate-900",
+				className: "my-6 rounded-none overflow-hidden border border-[#E5EAF1] dark:border-slate-800 bg-[#F3F6FA] dark:bg-slate-900",
 				children: /* @__PURE__ */ jsx("img", {
 					src: article.thumbnailUrl,
 					alt: article.title,
-					className: "w-full h-auto object-contain mx-auto",
+					className: "w-full h-auto object-contain mx-auto rounded-none",
 					referrerPolicy: "no-referrer"
 				})
 			}),
@@ -5699,14 +5704,14 @@ function CariKabarPage() {
 			}) : /* @__PURE__ */ jsx("div", {
 				className: "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6",
 				children: filteredNews.map((item) => /* @__PURE__ */ jsxs("article", {
-					className: "border border-[#E5EAF1] dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900 overflow-hidden flex flex-col justify-between",
+					className: `border border-[#E5EAF1] dark:border-slate-800 ${item.imageUrl ? "rounded-t-none rounded-b-xl" : "rounded-xl"} bg-white dark:bg-slate-900 overflow-hidden flex flex-col justify-between`,
 					children: [/* @__PURE__ */ jsxs("div", { children: [item.imageUrl && /* @__PURE__ */ jsx(Link, {
 						to: `/carikabar/${item.slug}`,
-						className: "block bg-[#F3F6FA] dark:bg-slate-800 border-b border-[#E5EAF1] dark:border-slate-800",
+						className: "block rounded-none bg-[#F3F6FA] dark:bg-slate-800 border-b border-[#E5EAF1] dark:border-slate-800",
 						children: /* @__PURE__ */ jsx("img", {
 							src: item.imageUrl,
 							alt: item.title,
-							className: "w-full h-auto object-contain",
+							className: "w-full h-auto object-contain rounded-none",
 							referrerPolicy: "no-referrer"
 						})
 					}), /* @__PURE__ */ jsxs("div", {
@@ -5877,11 +5882,11 @@ function CariKabarDetailPage() {
 				]
 			}),
 			newsItem.imageUrl && /* @__PURE__ */ jsx("div", {
-				className: "my-6 rounded-xl overflow-hidden border border-[#E5EAF1] dark:border-slate-800 bg-[#F3F6FA] dark:bg-slate-900",
+				className: "my-6 rounded-none overflow-hidden border border-[#E5EAF1] dark:border-slate-800 bg-[#F3F6FA] dark:bg-slate-900",
 				children: /* @__PURE__ */ jsx("img", {
 					src: newsItem.imageUrl,
 					alt: newsItem.title,
-					className: "w-full h-auto object-contain mx-auto",
+					className: "w-full h-auto object-contain mx-auto rounded-none",
 					referrerPolicy: "no-referrer"
 				})
 			}),
@@ -6780,6 +6785,195 @@ function ReportPage() {
 		})
 	] });
 }
+// src/pages/FounderPage.tsx
+var FOUNDER_WHATSAPP_URL = "https://wa.me/6282379474173?text=" + encodeURIComponent("Halo Logis Denis Prabowo, saya ingin menghubungi terkait kerja sama dengan carikerjaan.web.id.");
+function FounderPage() {
+	const founderSchema = [{
+		"@context": "https://schema.org",
+		"@type": "ProfilePage",
+		url: `${SITE_CONFIG.domain}/founder`,
+		name: "Profil Founder CariKerjaan.web.id — Logis Denis Prabowo",
+		mainEntity: {
+			"@type": "Person",
+			name: "Logis Denis Prabowo",
+			birthDate: "2008-02-08",
+			birthPlace: {
+				"@type": "Place",
+				name: "Indramayu, Jawa Barat, Indonesia"
+			},
+			jobTitle: "Founder & Pengembang",
+			worksFor: {
+				"@type": "Organization",
+				name: "CariKerjaan.web.id",
+				url: SITE_CONFIG.domain
+			},
+			url: `${SITE_CONFIG.domain}/founder`,
+			image: `${SITE_CONFIG.domain}/assets/aistudio/file_000000007af48207907fdba170b3c31b_e51bede6.png`,
+			sameAs: [SITE_CONFIG.domain, FOUNDER_WHATSAPP_URL]
+		}
+	}];
+	return /* @__PURE__ */ jsxs(Fragment, { children: [
+		/* @__PURE__ */ jsx(SeoHead, {
+			title: "Founder CariKerjaan.web.id — Logis Denis Prabowo",
+			description: "Profil resmi Logis Denis Prabowo (Indramayu, 08 Februari 2008), Founder dan pengembang platform portal lowongan kerja Indonesia carikerjaan.web.id. Hubungi kerja sama via WhatsApp.",
+			keywords: "Logis Denis Prabowo, founder carikerjaan.web.id, pendiri carikerjaan, pembuat carikerjaan, kerja sama carikerjaan, Indramayu",
+			canonicalPath: "/founder",
+			ogImage: `${SITE_CONFIG.domain}/assets/aistudio/file_000000007af48207907fdba170b3c31b_e51bede6.png`,
+			structuredData: founderSchema
+		}),
+		/* @__PURE__ */ jsx("section", {
+			className: "bg-[#F3F6FA] dark:bg-slate-900 border-b border-[#E5EAF1] dark:border-slate-800 py-10 transition-colors",
+			children: /* @__PURE__ */ jsxs("div", {
+				className: "max-w-5xl mx-auto px-4 sm:px-6 lg:px-8",
+				children: [
+					/* @__PURE__ */ jsx(Breadcrumb, { items: [{
+						label: "Beranda",
+						to: "/beranda"
+					}, { label: "Founder" }] }),
+					/* @__PURE__ */ jsx("p", {
+						className: "text-xs font-semibold text-[#FF8A00] mb-1",
+						children: "Profil Pendiri & Pengembang Platform"
+					}),
+					/* @__PURE__ */ jsx("h1", {
+						className: "text-3xl sm:text-4xl font-bold text-[#082B65] dark:text-white",
+						children: "Logis Denis Prabowo"
+					}),
+					/* @__PURE__ */ jsxs("p", {
+						className: "text-base text-[#687386] dark:text-slate-300 mt-2 max-w-2xl leading-relaxed",
+						children: [
+							"Founder dan pengembang di balik portal lowongan kerja serta berita ketenagakerjaan Indonesia",
+							" ",
+							/* @__PURE__ */ jsx("strong", {
+								className: "text-[#182338] dark:text-white",
+								children: "carikerjaan.web.id"
+							}),
+							"."
+						]
+					})
+				]
+			})
+		}),
+		/* @__PURE__ */ jsx("section", {
+			className: "max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-10",
+			children: /* @__PURE__ */ jsxs("div", {
+				className: "grid grid-cols-1 md:grid-cols-12 gap-8 items-start",
+				children: [/* @__PURE__ */ jsx("div", {
+					className: "md:col-span-5",
+					children: /* @__PURE__ */ jsx("div", {
+						className: "border border-[#E5EAF1] dark:border-slate-800 rounded-2xl bg-[#F3F6FA] dark:bg-slate-900 overflow-hidden",
+						children: /* @__PURE__ */ jsx("img", {
+							src: "/assets/aistudio/file_000000007af48207907fdba170b3c31b_e51bede6.png",
+							alt: "Logis Denis Prabowo — Founder carikerjaan.web.id",
+							className: "w-full h-auto object-contain block"
+						})
+					})
+				}), /* @__PURE__ */ jsxs("div", {
+					className: "md:col-span-7 space-y-6",
+					children: [/* @__PURE__ */ jsxs("div", {
+						className: "border border-[#E5EAF1] dark:border-slate-800 rounded-2xl bg-white dark:bg-slate-900 p-6 sm:p-8 space-y-5",
+						children: [/* @__PURE__ */ jsx("h2", {
+							className: "text-xl font-bold text-[#082B65] dark:text-white",
+							children: "Identitas & Kontak Kerja Sama"
+						}), /* @__PURE__ */ jsxs("dl", {
+							className: "divide-y divide-[#E5EAF1] dark:divide-slate-800 text-sm",
+							children: [
+								/* @__PURE__ */ jsxs("div", {
+									className: "py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-1",
+									children: [/* @__PURE__ */ jsxs("dt", {
+										className: "text-[#687386] dark:text-slate-400 inline-flex items-center gap-2 font-medium",
+										children: [/* @__PURE__ */ jsx(UserCheck, { className: "w-4 h-4 text-[#082B65] dark:text-blue-400 shrink-0" }), /* @__PURE__ */ jsx("span", { children: "Nama" })]
+									}), /* @__PURE__ */ jsx("dd", {
+										className: "font-bold text-[#182338] dark:text-white",
+										children: "Logis Denis Prabowo"
+									})]
+								}),
+								/* @__PURE__ */ jsxs("div", {
+									className: "py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-1",
+									children: [/* @__PURE__ */ jsxs("dt", {
+										className: "text-[#687386] dark:text-slate-400 inline-flex items-center gap-2 font-medium",
+										children: [/* @__PURE__ */ jsx(Calendar, { className: "w-4 h-4 text-[#082B65] dark:text-blue-400 shrink-0" }), /* @__PURE__ */ jsx("span", { children: "Tempat, Tanggal Lahir" })]
+									}), /* @__PURE__ */ jsx("dd", {
+										className: "font-semibold text-[#182338] dark:text-white",
+										children: "Indramayu, 08 Februari 2008"
+									})]
+								}),
+								/* @__PURE__ */ jsxs("div", {
+									className: "py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-1",
+									children: [/* @__PURE__ */ jsxs("dt", {
+										className: "text-[#687386] dark:text-slate-400 inline-flex items-center gap-2 font-medium",
+										children: [/* @__PURE__ */ jsx(Globe, { className: "w-4 h-4 text-[#082B65] dark:text-blue-400 shrink-0" }), /* @__PURE__ */ jsx("span", { children: "Founder" })]
+									}), /* @__PURE__ */ jsx("dd", {
+										className: "font-semibold text-[#082B65] dark:text-blue-400",
+										children: /* @__PURE__ */ jsx(Link, {
+											to: "/beranda",
+											className: "hover:underline",
+											children: "carikerjaan.web.id"
+										})
+									})]
+								}),
+								/* @__PURE__ */ jsxs("div", {
+									className: "py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2",
+									children: [/* @__PURE__ */ jsxs("dt", {
+										className: "text-[#687386] dark:text-slate-400 inline-flex items-center gap-2 font-medium",
+										children: [/* @__PURE__ */ jsx(MapPin, { className: "w-4 h-4 text-[#082B65] dark:text-blue-400 shrink-0" }), /* @__PURE__ */ jsx("span", { children: "Asal Daerah" })]
+									}), /* @__PURE__ */ jsx("dd", {
+										className: "font-semibold text-[#182338] dark:text-white",
+										children: "Indramayu, Jawa Barat, Indonesia"
+									})]
+								}),
+								/* @__PURE__ */ jsxs("div", {
+									className: "pt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3",
+									children: [/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("dt", {
+										className: "text-[#687386] dark:text-slate-400 font-medium",
+										children: "Kerja Sama"
+									}), /* @__PURE__ */ jsx("dd", {
+										className: "text-base font-bold text-[#182338] dark:text-white tabular-nums mt-0.5",
+										children: "082379474173"
+									})] }), /* @__PURE__ */ jsxs("a", {
+										href: FOUNDER_WHATSAPP_URL,
+										target: "_blank",
+										rel: "noopener noreferrer",
+										className: "inline-flex items-center justify-center gap-2 px-5 py-3 rounded-lg bg-[#15803D] hover:bg-[#166534] text-white text-sm font-semibold transition-colors whitespace-nowrap",
+										children: [/* @__PURE__ */ jsx(MessageCircle, { className: "w-4 h-4" }), /* @__PURE__ */ jsx("span", { children: "WhatsApp" })]
+									})]
+								})
+							]
+						})]
+					}), /* @__PURE__ */ jsxs("div", {
+						className: "border border-[#E5EAF1] dark:border-slate-800 rounded-2xl bg-[#F3F6FA] dark:bg-slate-900 p-6 space-y-3",
+						children: [
+							/* @__PURE__ */ jsxs("div", {
+								className: "inline-flex items-center gap-2 text-xs font-semibold text-[#082B65] dark:text-blue-400",
+								children: [/* @__PURE__ */ jsx(ShieldCheck, { className: "w-4 h-4 text-[#FF8A00]" }), /* @__PURE__ */ jsx("span", { children: "Misi Membangun carikerjaan.web.id" })]
+							}),
+							/* @__PURE__ */ jsxs("p", {
+								className: "text-sm text-[#182338] dark:text-slate-200 leading-relaxed",
+								children: [
+									/* @__PURE__ */ jsx("strong", { children: "carikerjaan.web.id" }),
+									" dibangun oleh Logis Denis Prabowo untuk menghadirkan akses informasi lowongan kerja Indonesia yang transparan, aman dari penipuan rekrutmen, terverifikasi melalui ID perusahaan CKWI, serta terintegrasi langsung dengan portal berita ketenagakerjaan ",
+									/* @__PURE__ */ jsx("strong", { children: "CariKabar" }),
+									"."
+								]
+							}),
+							/* @__PURE__ */ jsxs("div", {
+								className: "pt-2 flex flex-wrap gap-3",
+								children: [/* @__PURE__ */ jsxs(Link, {
+									to: "/lowongan",
+									className: "inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#082B65] text-white text-xs font-semibold hover:bg-[#06204C] transition-colors",
+									children: [/* @__PURE__ */ jsx("span", { children: "Jelajahi Lowongan" }), /* @__PURE__ */ jsx(ArrowRight, { className: "w-3.5 h-3.5" })]
+								}), /* @__PURE__ */ jsx(Link, {
+									to: "/tentang-kami",
+									className: "inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-[#E5EAF1] dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold text-[#182338] dark:text-slate-200 hover:border-[#082B65]/40 transition-colors",
+									children: /* @__PURE__ */ jsx("span", { children: "Tentang Platform" })
+								})]
+							})
+						]
+					})]
+				})]
+			})
+		})
+	] });
+}
 // src/pages/StaticAndLegalPages.tsx
 function AboutPage() {
 	return /* @__PURE__ */ jsxs(Fragment, { children: [
@@ -6822,9 +7016,15 @@ function AboutPage() {
 						/* @__PURE__ */ jsxs("p", {
 							className: "text-sm text-[#182338] dark:text-slate-200 leading-relaxed",
 							children: [
-								"CariKerjaan.web.id didirikan dan dikembangkan oleh ",
-								/* @__PURE__ */ jsx("strong", { children: SITE_CONFIG.creator }),
-								" yang berbasis di ",
+								"CariKerjaan.web.id didirikan dan dikembangkan oleh",
+								" ",
+								/* @__PURE__ */ jsx(Link, {
+									to: "/founder",
+									className: "font-bold text-[#082B65] dark:text-blue-400 hover:underline",
+									children: "Logis Denis Prabowo"
+								}),
+								" ",
+								"yang berbasis di ",
 								/* @__PURE__ */ jsx("strong", { children: SITE_CONFIG.location }),
 								". Platform ini hadir untuk menjawab kebutuhan masyarakat Indonesia akan portal informasi lowongan kerja yang bersih dari iklan penipuan, jelas identitas perusahaannya, serta mudah menghubungkan pelamar langsung kepada pihak rekrutmen resmi."
 							]
@@ -13790,8 +13990,21 @@ function AdminPortalPage() {
 	] });
 }
 // src/App.tsx
+function ScrollToTop() {
+	const { pathname } = useLocation();
+	useEffect(() => {
+		window.scrollTo({
+			top: 0,
+			left: 0,
+			behavior: "auto"
+		});
+		document.documentElement.scrollTop = 0;
+		document.body.scrollTop = 0;
+	}, [pathname]);
+	return null;
+}
 function AppShell() {
-	return /* @__PURE__ */ jsx(ErrorBoundary, { children: /* @__PURE__ */ jsx(ThemeProvider, { children: /* @__PURE__ */ jsx(AuthProvider, { children: /* @__PURE__ */ jsx(AdProvider, { children: /* @__PURE__ */ jsxs("div", {
+	return /* @__PURE__ */ jsx(ErrorBoundary, { children: /* @__PURE__ */ jsx(ThemeProvider, { children: /* @__PURE__ */ jsx(AuthProvider, { children: /* @__PURE__ */ jsxs(AdProvider, { children: [/* @__PURE__ */ jsx(ScrollToTop, {}), /* @__PURE__ */ jsxs("div", {
 		className: "min-h-screen flex flex-col bg-white dark:bg-[#0B1220] text-[#182338] dark:text-[#F1F5F9] transition-colors",
 		children: [
 			/* @__PURE__ */ jsx(Header, {}),
@@ -13855,6 +14068,10 @@ function AppShell() {
 						element: /* @__PURE__ */ jsx(AboutPage, {})
 					}),
 					/* @__PURE__ */ jsx(Route, {
+						path: "/founder",
+						element: /* @__PURE__ */ jsx(FounderPage, {})
+					}),
+					/* @__PURE__ */ jsx(Route, {
 						path: "/kontak",
 						element: /* @__PURE__ */ jsx(ContactPage, {})
 					}),
@@ -13914,7 +14131,7 @@ function AppShell() {
 			}),
 			/* @__PURE__ */ jsx(Footer, {})
 		]
-	}) }) }) }) });
+	})] }) }) }) });
 }
 // src/entry-server.tsx
 function render(url) {

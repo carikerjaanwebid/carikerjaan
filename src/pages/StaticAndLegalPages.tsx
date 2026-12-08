@@ -43,7 +43,11 @@ export function AboutPage() {
               Visi & Latar Belakang Platform
             </h2>
             <p className="text-sm text-[#182338] dark:text-slate-200 leading-relaxed">
-              CariKerjaan.web.id didirikan dan dikembangkan oleh <strong>{SITE_CONFIG.creator}</strong> yang berbasis di <strong>{SITE_CONFIG.location}</strong>. Platform ini hadir untuk menjawab kebutuhan masyarakat Indonesia akan portal informasi lowongan kerja yang bersih dari iklan penipuan, jelas identitas perusahaannya, serta mudah menghubungkan pelamar langsung kepada pihak rekrutmen resmi.
+              CariKerjaan.web.id didirikan dan dikembangkan oleh{' '}
+              <Link to="/founder" className="font-bold text-[#082B65] dark:text-blue-400 hover:underline">
+                Logis Denis Prabowo
+              </Link>{' '}
+              yang berbasis di <strong>{SITE_CONFIG.location}</strong>. Platform ini hadir untuk menjawab kebutuhan masyarakat Indonesia akan portal informasi lowongan kerja yang bersih dari iklan penipuan, jelas identitas perusahaannya, serta mudah menghubungkan pelamar langsung kepada pihak rekrutmen resmi.
             </p>
             <p className="text-sm text-[#687386] dark:text-slate-400 leading-relaxed">
               Setiap perusahaan yang bergabung memperoleh ID perusahaan unik berformat <span className="font-mono font-semibold text-[#082B65] dark:text-blue-400">CKWI-XXXXXXXX</span> yang memudahkan pelacakan akuntabilitas, verifikasi profil instansi, dan perlindungan pelamar dari praktik rekrutmen ilegal.

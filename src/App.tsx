@@ -1,4 +1,5 @@
-import { Route, Routes } from 'react-router-dom';
+import { useEffect } from 'react';
+import { Route, Routes, useLocation } from 'react-router-dom';
 import { AuthProvider } from './hooks/useAuth';
 import { ThemeProvider } from './hooks/useTheme';
 import { AdProvider } from './components/common/AdManager';
@@ -13,6 +14,7 @@ import { ArticleDetailPage, ArticlesPage } from './pages/ArticlesPage';
 import { CariKabarDetailPage, CariKabarPage } from './pages/CariKabarPage';
 import { AnnouncementDetailPage, AnnouncementsPage } from './pages/AnnouncementsPage';
 import { ReportPage } from './pages/ReportPage';
+import { FounderPage } from './pages/FounderPage';
 import {
   AboutPage,
   ContactPage,
@@ -32,12 +34,25 @@ import { JobSeekerDashboard } from './pages/JobSeekerDashboard';
 import { EmployerDashboard } from './pages/EmployerDashboard';
 import { AdminPortalPage } from './pages/AdminPortalPage';
 
+function ScrollToTop() {
+  const { pathname } = useLocation();
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+    document.documentElement.scrollTop = 0;
+    document.body.scrollTop = 0;
+  }, [pathname]);
+
+  return null;
+}
+
 export function AppShell() {
   return (
     <ErrorBoundary>
       <ThemeProvider>
         <AuthProvider>
           <AdProvider>
+            <ScrollToTop />
             <div className="min-h-screen flex flex-col bg-white dark:bg-[#0B1220] text-[#182338] dark:text-[#F1F5F9] transition-colors">
               <Header />
               <div className="flex-1">
@@ -56,6 +71,7 @@ export function AppShell() {
                   <Route path="/pengumuman/:slug" element={<AnnouncementDetailPage />} />
                   <Route path="/laporan" element={<ReportPage />} />
                   <Route path="/tentang-kami" element={<AboutPage />} />
+                  <Route path="/founder" element={<FounderPage />} />
                   <Route path="/kontak" element={<ContactPage />} />
                   <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
                   <Route path="/terms-and-conditions" element={<TermsPage />} />
