@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import express, { type NextFunction, type Request, type Response } from 'express';
 import { FieldValue } from 'firebase-admin/firestore';
 import {
@@ -148,7 +148,21 @@ export async function createServerApp() {
     res.type('application/xml').send(buildSitemapXml(entries));
   });
 
-  const publicDir = path.resolve(process.cwd(), 'public');
+  const moduleDir = path.dirname(fileURLToPath(import.meta.url));
+  const resolveAppDir = (folder: string) => {
+    const candidates = [
+      path.resolve(process.cwd(), folder),
+      path.resolve(process.cwd(), '..', folder),
+      path.resolve(moduleDir, folder),
+      path.resolve(moduleDir, '..', folder),
+    ];
+    for (const candidate of candidates) {
+      if (fs.existsSync(candidate)) return candidate;
+    }
+    return candidates[0];
+  };
+
+  const publicDir = resolveAppDir('public');
   if (fs.existsSync(publicDir)) {
     app.use(express.static(publicDir, { index: false, maxAge: '7d' }));
   }
@@ -162,7 +176,7 @@ export async function createServerApp() {
     app.use(vite.middlewares);
 
     app.use('*', async (req, res, next) => {
-      const url = req.originalUrl;
+      const url = req.originalUrl || req.url || '/';
       try {
         const templatePath = path.resolve(process.cwd(), 'index.html');
         let template = fs.readFileSync(templatePath, 'utf-8');
@@ -178,21 +192,34 @@ export async function createServerApp() {
       }
     });
   } else {
-    const resolveAppDir = (folder: string) => {
-      const cwdCandidate = path.resolve(process.cwd(), folder);
-      if (fs.existsSync(cwdCandidate)) return cwdCandidate;
-      return path.resolve(process.cwd(), '..', folder);
-    };
     const distDir = resolveAppDir('dist');
     const distSsrDir = resolveAppDir('dist-ssr');
     const ssrEntryFile = path.join(distSsrDir, 'entry-server.js');
     const ssrEntryPath = pathToFileURL(ssrEntryFile).href;
-    app.use(express.static(distDir, { index: false }));
+    if (fs.existsSync(distDir)) {
+      app.use(express.static(distDir, { index: false }));
+    }
+
+    const resolveHtmlTemplatePath = () => {
+      const candidates = [
+        path.join(distDir, 'index.html'),
+        path.resolve(process.cwd(), 'dist', 'index.html'),
+        path.resolve(process.cwd(), 'index.html'),
+        path.resolve(moduleDir, 'dist', 'index.html'),
+      ];
+      for (const candidate of candidates) {
+        if (fs.existsSync(candidate)) return candidate;
+      }
+      return candidates[0];
+    };
 
     app.use('*', async (req, res, next) => {
-      const url = req.originalUrl;
+      const url = req.originalUrl || req.url || '/';
       try {
-        const template = fs.readFileSync(path.join(distDir, 'index.html'), 'utf-8');
+        const templatePath = resolveHtmlTemplatePath();
+        const template = fs.existsSync(templatePath)
+          ? fs.readFileSync(templatePath, 'utf-8')
+          : '<!doctype html><html lang="id"><head><meta charset="UTF-8" /><title>CariKerjaan.web.id</title><meta name="description" content="" /><meta name="keywords" content="" /><meta name="robots" content="index, follow" /><link rel="canonical" href="" /><meta property="og:type" content="website" /><meta property="og:title" content="" /><meta property="og:description" content="" /><meta property="og:url" content="" /><meta property="og:image" content="" /><meta name="twitter:title" content="" /><meta name="twitter:description" content="" /><meta name="twitter:image" content="" /><meta name="ssr-head-slot" content="true" /></head><body><div id="root"></div></body></html>';
         let appHtml = '';
         if (fs.existsSync(ssrEntryFile)) {
           try {
@@ -211,10 +238,24 @@ export async function createServerApp() {
     });
   }
 
+  app.use((err: unknown, req: Request, res: Response, _next: NextFunction) => {
+    console.error('Unhandled server error:', req.method, req.originalUrl || req.url, err);
+    if (res.headersSent) return;
+    if ((req.originalUrl || req.url || '').startsWith('/api/')) {
+      res.status(500).json({ error: 'Terjadi kesalahan pada server.' });
+      return;
+    }
+    res.status(500).type('text/plain').send('Internal Server Error');
+  });
+
   return app;
 }
 
-if (!process.env.VERCEL) {
+const currentServerFile = path.resolve(fileURLToPath(import.meta.url));
+const entryArgFile = process.argv[1] ? path.resolve(process.argv[1]) : '';
+const isDirectServerExecution = entryArgFile === currentServerFile;
+
+if (!process.env.VERCEL && isDirectServerExecution) {
   const port = Number(process.env.PORT || 3000);
   createServerApp()
     .then((app) => {

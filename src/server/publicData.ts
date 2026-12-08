@@ -1,5 +1,5 @@
 import { getAdminFirestore, loadFirebaseAppletConfig } from './firebaseAdmin.ts';
-import { DEFAULT_JOB_CATEGORIES } from '../config/site.ts';
+import { SERVER_JOB_CATEGORIES } from './categoriesCatalog.ts';
 import {
   buildArticleJsonLd,
   buildBreadcrumbJsonLd,
@@ -340,7 +340,7 @@ export async function resolveDynamicRouteSeo(pathname: string): Promise<SeoMetad
       const dbMatch = dbCats.find(
         (c) => String(c.slug || '').toLowerCase() === slug && c.isActive !== false
       );
-      const defMatch = DEFAULT_JOB_CATEGORIES.find((d) => d.slug.toLowerCase() === slug);
+      const defMatch = SERVER_JOB_CATEGORIES.find((d) => d.slug.toLowerCase() === slug);
       const catName = dbMatch ? String(dbMatch.name) : defMatch?.name;
       const catSubs = Array.isArray(dbMatch?.subcategories)
         ? dbMatch.subcategories.map(String)
@@ -426,7 +426,7 @@ export async function generateDynamicSitemapEntries(): Promise<SitemapEntry[]> {
       }
     }
     if (dbCategories.length < 30) {
-      for (const defCat of DEFAULT_JOB_CATEGORIES) {
+      for (const defCat of SERVER_JOB_CATEGORIES) {
         if (!seenCategorySlugs.has(defCat.slug.toLowerCase())) {
           entries.push({
             loc: `/kategori/${defCat.slug}`,

@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { applicationDefault, cert, getApps, initializeApp, type App } from 'firebase-admin/app';
 import { getAuth, type DecodedIdToken } from 'firebase-admin/auth';
 import { getFirestore, type Firestore } from 'firebase-admin/firestore';
@@ -11,10 +12,22 @@ interface FirebaseAppletConfig {
   firestoreDatabaseId?: string;
 }
 
+const SERVER_DIR = path.dirname(fileURLToPath(import.meta.url));
+
 export function loadFirebaseAppletConfig(): FirebaseAppletConfig {
-  const configPath = path.resolve(process.cwd(), 'firebase-applet-config.json');
-  const raw = fs.readFileSync(configPath, 'utf8');
-  return JSON.parse(raw) as FirebaseAppletConfig;
+  const candidates = [
+    path.resolve(process.cwd(), 'firebase-applet-config.json'),
+    path.resolve(process.cwd(), '..', 'firebase-applet-config.json'),
+    path.resolve(SERVER_DIR, 'firebase-applet-config.json'),
+    path.resolve(SERVER_DIR, '..', '..', 'firebase-applet-config.json'),
+  ];
+  for (const configPath of candidates) {
+    if (fs.existsSync(configPath)) {
+      const raw = fs.readFileSync(configPath, 'utf8');
+      return JSON.parse(raw) as FirebaseAppletConfig;
+    }
+  }
+  throw new Error('firebase-applet-config.json tidak ditemukan.');
 }
 
 let cachedApp: App | null = null;
