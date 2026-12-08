@@ -7,6 +7,7 @@ import {
   Calendar,
   Clock,
   Flag,
+  FolderTree,
   GraduationCap,
   MapPin,
   MessageCircle,
@@ -14,7 +15,11 @@ import {
   ShieldCheck,
   Users,
 } from 'lucide-react';
-import { SITE_CONFIG } from '../config/site';
+import {
+  DEFAULT_JOB_CATEGORIES,
+  SITE_CONFIG,
+  normalizeCategoryKey,
+} from '../config/site';
 import { optimizeCloudinaryUrl } from '../config/cloudinary';
 import { useAuth } from '../hooks/useAuth';
 import {
@@ -29,6 +34,7 @@ import {
   buildJobApplicationWhatsappUrl,
   formatIndonesianDate,
   formatSalaryRange,
+  generateSlug,
 } from '../utils/format';
 import { InlineAdSlot } from '../components/common/AdManager';
 import { Breadcrumb } from '../components/common/Breadcrumb';
@@ -389,6 +395,39 @@ export function JobDetailPage() {
                       <span className="font-semibold text-[#182338] dark:text-white tabular-nums">
                         {job.headcount} orang
                       </span>
+                    </div>
+                  </div>
+                )}
+
+                {job.category && (
+                  <div className="flex items-start gap-3">
+                    <FolderTree className="w-4 h-4 text-[#082B65] dark:text-blue-400 mt-1 shrink-0" />
+                    <div>
+                      <span className="text-xs text-[#687386] dark:text-slate-400 block">Kategori Pekerjaan</span>
+                      {(() => {
+                        const matchedCat = DEFAULT_JOB_CATEGORIES.find(
+                          (c) => normalizeCategoryKey(c.name) === normalizeCategoryKey(job.category)
+                        );
+                        const catSlug = matchedCat?.slug || generateSlug(job.category);
+                        return (
+                          <div className="font-semibold text-[#082B65] dark:text-blue-300 flex flex-wrap items-center gap-x-1.5">
+                            <Link to={`/kategori/${catSlug}`} className="hover:underline">
+                              {matchedCat?.name || job.category}
+                            </Link>
+                            {job.subcategory && (
+                              <>
+                                <span className="text-[#687386] dark:text-slate-500" aria-hidden="true">/</span>
+                                <Link
+                                  to={`/kategori/${catSlug}?sub=${encodeURIComponent(job.subcategory)}`}
+                                  className="text-[#182338] dark:text-slate-200 hover:underline"
+                                >
+                                  {job.subcategory}
+                                </Link>
+                              </>
+                            )}
+                          </div>
+                        );
+                      })()}
                     </div>
                   </div>
                 )}

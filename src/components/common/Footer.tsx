@@ -53,6 +53,11 @@ export function Footer() {
                 </Link>
               </li>
               <li>
+                <Link to="/kategori" className="hover:text-[#082B65] dark:hover:text-white transition-colors">
+                  Kategori Pekerjaan
+                </Link>
+              </li>
+              <li>
                 <Link to="/perusahaan" className="hover:text-[#082B65] dark:hover:text-white transition-colors">
                   Daftar Perusahaan
                 </Link>

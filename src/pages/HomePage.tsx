@@ -1,24 +1,22 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   ArrowRight,
-  Briefcase,
   Building2,
-  Calculator,
-  Code2,
-  Factory,
-  FileText,
-  HeartHandshake,
   Megaphone,
   Newspaper,
-  PenTool,
+  Search,
   ShieldCheck,
-  TrendingUp,
-  Truck,
+  X,
 } from 'lucide-react';
-import { DEFAULT_JOB_CATEGORIES, SITE_CONFIG } from '../config/site';
+import {
+  DEFAULT_JOB_CATEGORIES,
+  SITE_CONFIG,
+  normalizeCategoryKey,
+} from '../config/site';
 import {
   getActiveCategories,
+  getCategoryJobCounts,
   getPublishedAnnouncements,
   getPublishedArticles,
   getPublishedNews,
@@ -37,6 +35,7 @@ import type {
 } from '../types/models';
 import { formatIndonesianDate } from '../utils/format';
 import { InlineAdSlot } from '../components/common/AdManager';
+import { CategoryIcon } from '../components/common/CategoryIcon';
 import { EmptyState } from '../components/common/EmptyState';
 import { GoogleLogo } from '../components/common/GoogleLogo';
 import { LoadingSkeleton } from '../components/common/LoadingSkeleton';
@@ -45,23 +44,12 @@ import { CompanyCard } from '../components/jobs/CompanyCard';
 import { JobCard } from '../components/jobs/JobCard';
 import { SearchBar } from '../components/jobs/SearchBar';
 
-const CATEGORY_ICONS: Record<string, typeof Briefcase> = {
-  FileText,
-  Code2,
-  TrendingUp,
-  Calculator,
-  Factory,
-  Truck,
-  PenTool,
-  HeartHandshake,
-  Briefcase,
-};
-
 const FALLBACK_CATEGORIES: CategoryItem[] = DEFAULT_JOB_CATEGORIES.map((c, idx) => ({
   id: c.slug,
   name: c.name,
   slug: c.slug,
   iconName: c.iconName,
+  subcategories: [...c.subcategories],
   isActive: true,
   order: idx + 1,
   createdAt: '',
@@ -74,6 +62,9 @@ export function HomePage() {
   const [jobs, setJobs] = useState<JobPosting[]>([]);
   const [companies, setCompanies] = useState<EmployerProfile[]>([]);
   const [categories, setCategories] = useState<CategoryItem[]>(FALLBACK_CATEGORIES);
+  const [categoryCounts, setCategoryCounts] = useState<Record<string, number>>({});
+  const [categorySearch, setCategorySearch] = useState('');
+  const [showAllCategories, setShowAllCategories] = useState(false);
   const [articles, setArticles] = useState<ArticleItem[]>([]);
   const [newsList, setNewsList] = useState<NewsItem[]>([]);
   const [announcements, setAnnouncements] = useState<AnnouncementItem[]>([]);
@@ -90,6 +81,7 @@ export function HomePage() {
         getPublishedAnnouncements(3),
         getSiteSettings(),
         getPublishedNews(3),
+        getCategoryJobCounts(),
       ]);
       if (!active) return;
       if (results[0].status === 'fulfilled') setJobs(results[0].value.jobs);
@@ -101,6 +93,7 @@ export function HomePage() {
       if (results[4].status === 'fulfilled') setAnnouncements(results[4].value);
       if (results[5].status === 'fulfilled') setSettings(results[5].value);
       if (results[6].status === 'fulfilled') setNewsList(results[6].value);
+      if (results[7].status === 'fulfilled') setCategoryCounts(results[7].value.counts);
       setLoading(false);
     }
     loadHomeData();
@@ -108,6 +101,22 @@ export function HomePage() {
       active = false;
     };
   }, []);
+
+  const filteredHomeCategories = useMemo(() => {
+    const q = categorySearch.trim().toLowerCase();
+    if (!q) return categories;
+    return categories.filter((cat) => {
+      if (cat.name.toLowerCase().includes(q) || cat.slug.toLowerCase().includes(q)) {
+        return true;
+      }
+      return (cat.subcategories || []).some((sub) => sub.toLowerCase().includes(q));
+    });
+  }, [categories, categorySearch]);
+
+  const visibleHomeCategories =
+    categorySearch.trim() || showAllCategories
+      ? filteredHomeCategories
+      : filteredHomeCategories.slice(0, 15);
 
   const organizationLd = {
     '@context': 'https://schema.org',
@@ -234,43 +243,113 @@ export function HomePage() {
 
       <section className="bg-[#F3F6FA] dark:bg-slate-900 border-b border-[#E5EAF1] dark:border-slate-800 transition-colors">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-14">
-          <div className="flex items-end justify-between gap-4 mb-7">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
             <div>
               <h2 className="text-2xl font-bold text-[#082B65] dark:text-white">
-                Kategori Pekerjaan Populer
+                Kategori Pekerjaan
               </h2>
               <p className="text-sm text-[#687386] dark:text-slate-400 mt-1">
-                Pilih bidang karir yang sesuai dengan keahlian dan minat Anda.
+                Pilih atau cari dari {categories.length} bidang karir yang sesuai dengan keahlian Anda.
               </p>
             </div>
-            <Link
-              to="/lowongan"
-              className="hidden sm:inline-flex items-center gap-1.5 text-sm font-semibold text-[#082B65] dark:text-blue-400 hover:text-[#FF8A00] whitespace-nowrap"
-            >
-              <span>Semua Lowongan</span>
-              <ArrowRight className="w-4 h-4" />
-            </Link>
+            <div className="flex items-center gap-3 flex-wrap">
+              <div className="relative w-full sm:w-72">
+                <Search
+                  className="w-4 h-4 text-[#687386] dark:text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                  aria-hidden="true"
+                />
+                <input
+                  type="text"
+                  value={categorySearch}
+                  onChange={(e) => setCategorySearch(e.target.value)}
+                  placeholder="Cari kategori atau bidang..."
+                  aria-label="Cari kategori pekerjaan"
+                  className="w-full pl-9 pr-8 py-2 rounded-lg border border-[#E5EAF1] dark:border-slate-700 bg-white dark:bg-slate-800 text-xs sm:text-sm text-[#182338] dark:text-slate-100 placeholder:text-[#687386] dark:placeholder:text-slate-400 focus:outline-none focus:border-[#082B65] dark:focus:border-blue-400"
+                />
+                {categorySearch && (
+                  <button
+                    type="button"
+                    onClick={() => setCategorySearch('')}
+                    aria-label="Hapus pencarian kategori"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#687386] hover:text-[#182338] dark:text-slate-400 dark:hover:text-white"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+              <Link
+                to="/kategori"
+                className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#082B65] dark:text-blue-400 hover:text-[#FF8A00] whitespace-nowrap"
+              >
+                <span>Semua Kategori</span>
+                <ArrowRight className="w-4 h-4" />
+              </Link>
+            </div>
           </div>
 
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            {categories.slice(0, 8).map((cat) => {
-              const Icon = CATEGORY_ICONS[cat.iconName] || Briefcase;
-              return (
-                <Link
-                  key={cat.id}
-                  to={`/lowongan?kategori=${encodeURIComponent(cat.name)}`}
-                  className="bg-white dark:bg-slate-800 border border-[#E5EAF1] dark:border-slate-700 rounded-xl p-4 hover:border-[#082B65]/40 dark:hover:border-blue-400/50 transition-colors flex items-center gap-3.5"
-                >
-                  <div className="w-10 h-10 rounded-lg bg-[#F3F6FA] dark:bg-slate-900 text-[#082B65] dark:text-blue-300 flex items-center justify-center shrink-0">
-                    <Icon className="w-5 h-5" />
-                  </div>
-                  <span className="text-sm font-semibold text-[#182338] dark:text-slate-100 line-clamp-2">
-                    {cat.name}
-                  </span>
-                </Link>
-              );
-            })}
-          </div>
+          {visibleHomeCategories.length === 0 ? (
+            <p className="py-6 text-sm text-[#687386] dark:text-slate-400">
+              Tidak ditemukan kategori yang cocok dengan "{categorySearch}".{' '}
+              <button
+                type="button"
+                onClick={() => setCategorySearch('')}
+                className="font-semibold text-[#082B65] dark:text-blue-400 hover:underline"
+              >
+                Reset pencarian
+              </button>
+            </p>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-8">
+              {visibleHomeCategories.map((cat) => {
+                const normKey = normalizeCategoryKey(cat.name);
+                const count =
+                  categoryCounts[normKey] ??
+                  categoryCounts[cat.slug.toLowerCase()] ??
+                  categoryCounts[cat.name.toLowerCase()] ??
+                  0;
+                return (
+                  <Link
+                    key={cat.id}
+                    to={`/kategori/${cat.slug}`}
+                    className="group py-3 border-b border-[#E5EAF1] dark:border-slate-800 hover:border-[#082B65] dark:hover:border-blue-400 transition-colors flex items-center justify-between gap-3"
+                  >
+                    <span className="inline-flex items-center gap-2.5 min-w-0">
+                      <CategoryIcon
+                        iconName={cat.iconName}
+                        className="w-4 h-4 text-[#082B65] dark:text-blue-400 group-hover:text-[#FF8A00] transition-colors shrink-0"
+                      />
+                      <span className="text-sm font-medium text-[#182338] dark:text-slate-100 group-hover:text-[#082B65] dark:group-hover:text-blue-300 transition-colors truncate">
+                        {cat.name}
+                      </span>
+                    </span>
+                    <span className="text-xs text-[#687386] dark:text-slate-400 tabular-nums whitespace-nowrap shrink-0">
+                      {count} lowongan
+                    </span>
+                  </Link>
+                );
+              })}
+            </div>
+          )}
+
+          {!categorySearch.trim() && filteredHomeCategories.length > 15 && (
+            <div className="mt-6 flex items-center justify-between flex-wrap gap-3">
+              <button
+                type="button"
+                onClick={() => setShowAllCategories((prev) => !prev)}
+                className="text-sm font-semibold text-[#082B65] dark:text-blue-400 hover:text-[#FF8A00] transition-colors"
+              >
+                {showAllCategories
+                  ? 'Tampilkan lebih ringkas'
+                  : `Tampilkan semua ${filteredHomeCategories.length} kategori`}
+              </button>
+              <Link
+                to="/kategori"
+                className="text-xs font-medium text-[#687386] dark:text-slate-400 hover:text-[#082B65] dark:hover:text-white transition-colors"
+              >
+                Buka direktori kategori & subkategori →
+              </Link>
+            </div>
+          )}
         </div>
       </section>
 

@@ -80,6 +80,13 @@ export function MobileNav({
               );
             })}
             <Link
+              to="/kategori"
+              onClick={onClose}
+              className="px-3 py-3 rounded-lg text-sm font-medium text-[#182338] dark:text-slate-300 hover:bg-[#F3F6FA] dark:hover:bg-slate-800"
+            >
+              Kategori Pekerjaan
+            </Link>
+            <Link
               to="/pengumuman"
               onClick={onClose}
               className="px-3 py-3 rounded-lg text-sm font-medium text-[#182338] dark:text-slate-300 hover:bg-[#F3F6FA] dark:hover:bg-slate-800"

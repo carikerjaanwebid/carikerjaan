@@ -132,7 +132,7 @@ service cloud.firestore {
 
     function isValidJob(data) {
       return data.keys().hasAll(['slug', 'employerUid', 'companyId', 'companyName', 'companySlug', 'companyVerified', 'title', 'position', 'category', 'description', 'requirements', 'hideSalary', 'workAddress', 'province', 'city', 'district', 'minEducation', 'minAge', 'maxAge', 'jobType', 'workSystem', 'whatsappNumber', 'deadline', 'status', 'viewsCount', 'savedCount', 'createdAt', 'updatedAt']) &&
-        data.keys().hasOnly(['slug', 'employerUid', 'companyId', 'companyName', 'companySlug', 'companyLogoUrl', 'companyVerified', 'title', 'position', 'category', 'description', 'requirements', 'salaryMin', 'salaryMax', 'hideSalary', 'workAddress', 'province', 'city', 'district', 'minEducation', 'minAge', 'maxAge', 'experience', 'headcount', 'jobType', 'workSystem', 'whatsappNumber', 'deadline', 'status', 'rejectionReason', 'viewsCount', 'savedCount', 'publishedAt', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['slug', 'employerUid', 'companyId', 'companyName', 'companySlug', 'companyLogoUrl', 'companyVerified', 'title', 'position', 'category', 'subcategory', 'description', 'requirements', 'salaryMin', 'salaryMax', 'hideSalary', 'workAddress', 'province', 'city', 'district', 'minEducation', 'minAge', 'maxAge', 'experience', 'headcount', 'jobType', 'workSystem', 'whatsappNumber', 'deadline', 'status', 'rejectionReason', 'viewsCount', 'savedCount', 'publishedAt', 'createdAt', 'updatedAt']) &&
         isValidSlug(data.slug) &&
         isValidId(data.employerUid) &&
         isValidCkwiId(data.companyId) &&
@@ -143,6 +143,7 @@ service cloud.firestore {
         data.title is string && data.title.size() >= 3 && data.title.size() <= 160 &&
         data.position is string && data.position.size() >= 2 && data.position.size() <= 120 &&
         data.category is string && data.category.size() >= 2 && data.category.size() <= 80 &&
+        (!('subcategory' in data) || (data.subcategory is string && data.subcategory.size() <= 80)) &&
         data.description is string && data.description.size() >= 20 && data.description.size() <= 10000 &&
         data.requirements is string && data.requirements.size() >= 10 && data.requirements.size() <= 6000 &&
         (!('salaryMin' in data) || (data.salaryMin is number && data.salaryMin >= 0 && data.salaryMin <= 1000000000)) &&
@@ -265,10 +266,11 @@ service cloud.firestore {
 
     function isValidCategory(data) {
       return data.keys().hasAll(['name', 'slug', 'iconName', 'isActive', 'order', 'createdAt', 'updatedAt']) &&
-        data.keys().hasOnly(['name', 'slug', 'iconName', 'isActive', 'order', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['name', 'slug', 'iconName', 'subcategories', 'isActive', 'order', 'createdAt', 'updatedAt']) &&
         data.name is string && data.name.size() >= 2 && data.name.size() <= 80 &&
         isValidSlug(data.slug) &&
         data.iconName is string && data.iconName.size() >= 1 && data.iconName.size() <= 60 &&
+        (!('subcategories' in data) || (data.subcategories is list && data.subcategories.size() <= 30 && (data.subcategories.size() == 0 || data.subcategories[0] is string))) &&
         data.isActive is bool &&
         data.order is number && data.order >= 0 && data.order <= 1000 &&
         data.createdAt is timestamp &&
@@ -467,7 +469,7 @@ service cloud.firestore {
         incoming().createdAt == existing().createdAt &&
         incoming().updatedAt == request.time && (
           isAdmin() ||
-          (isOwner(existing().employerUid) && incoming().companyId == existing().companyId && isNotBlocked() && existing().status != 'suspended' && incoming().status in ['draft', 'pending', 'closed', 'expired'] && incoming().viewsCount == existing().viewsCount && incoming().savedCount == existing().savedCount && incoming().companyVerified == existing().companyVerified && incoming().diff(existing()).affectedKeys().hasOnly(['slug', 'companyName', 'companySlug', 'companyLogoUrl', 'title', 'position', 'category', 'description', 'requirements', 'salaryMin', 'salaryMax', 'hideSalary', 'workAddress', 'province', 'city', 'district', 'minEducation', 'minAge', 'maxAge', 'experience', 'headcount', 'jobType', 'workSystem', 'whatsappNumber', 'deadline', 'status', 'rejectionReason', 'updatedAt']))
+          (isOwner(existing().employerUid) && incoming().companyId == existing().companyId && isNotBlocked() && existing().status != 'suspended' && incoming().status in ['draft', 'pending', 'closed', 'expired'] && incoming().viewsCount == existing().viewsCount && incoming().savedCount == existing().savedCount && incoming().companyVerified == existing().companyVerified && incoming().diff(existing()).affectedKeys().hasOnly(['slug', 'companyName', 'companySlug', 'companyLogoUrl', 'title', 'position', 'category', 'subcategory', 'description', 'requirements', 'salaryMin', 'salaryMax', 'hideSalary', 'workAddress', 'province', 'city', 'district', 'minEducation', 'minAge', 'maxAge', 'experience', 'headcount', 'jobType', 'workSystem', 'whatsappNumber', 'deadline', 'status', 'rejectionReason', 'updatedAt']))
         );
       allow delete: if isValidId(jobId) && ((isOwner(existing().employerUid) && isNotBlocked()) || isAdmin());
     }

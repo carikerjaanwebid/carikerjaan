@@ -8,6 +8,7 @@ import {
   Building2,
   CheckCircle2,
   Copy,
+  Edit3,
   FilePlus2,
   FileText,
   FolderTree,
@@ -17,6 +18,7 @@ import {
   Newspaper,
   Plus,
   RefreshCw,
+  Search,
   Settings,
   ShieldCheck,
   Tag,
@@ -31,6 +33,7 @@ import {
   JOB_TYPES,
   SITE_CONFIG,
   WORK_SYSTEMS,
+  normalizeCategoryKey,
 } from '../config/site';
 import { useAuth } from '../hooks/useAuth';
 import {
@@ -52,6 +55,7 @@ import {
   adminSaveNews,
   adminSaveNewsCategory,
   adminSaveSiteSettings,
+  adminSyncDefaultCategories,
   adminUpdateEmployerVerification,
   adminUpdateReportStatus,
   adminUpdateUserStatus,
@@ -97,6 +101,7 @@ import { GoogleLogo } from '../components/common/GoogleLogo';
 import { LoadingSkeleton, RealLoadingBar } from '../components/common/LoadingSkeleton';
 import { RichTextEditor } from '../components/common/RichTextEditor';
 import { SeoHead } from '../components/common/SeoHead';
+import { CATEGORY_ICON_OPTIONS, CategoryIcon } from '../components/common/CategoryIcon';
 import { StatusBadge } from '../components/common/StatusBadge';
 
 type AdminTab =
@@ -207,10 +212,13 @@ export function AdminPortalPage() {
     expiresAt: string;
   } | null>(null);
 
+  const [categorySearch, setCategorySearch] = useState('');
   const [categoryInput, setCategoryInput] = useState({
     id: '',
     name: '',
+    slug: '',
     iconName: 'Briefcase',
+    subcategoriesText: '',
     order: 1,
     isActive: true,
   });
@@ -264,6 +272,7 @@ export function AdminPortalPage() {
     title: string;
     position: string;
     category: string;
+    subcategory: string;
     description: string;
     requirements: string;
     salaryMin: string;
@@ -291,6 +300,7 @@ export function AdminPortalPage() {
     title: '',
     position: '',
     category: DEFAULT_JOB_CATEGORIES[0].name,
+    subcategory: '',
     description: '',
     requirements: '',
     salaryMin: '',
@@ -374,6 +384,7 @@ export function AdminPortalPage() {
       title: '',
       position: '',
       category: categories[0]?.name || DEFAULT_JOB_CATEGORIES[0].name,
+      subcategory: '',
       description: '',
       requirements: '',
       salaryMin: '',
@@ -482,10 +493,39 @@ export function AdminPortalPage() {
   const pendingJobs = jobs.filter((j) => j.status === 'pending');
   const openReports = reports.filter((r) => r.status === 'baru' || r.status === 'sedang_diperiksa');
   const pendingEmployers = employers.filter((e) => e.verificationStatus === 'pending');
-  const availableJobCategories =
-    categories.length > 0
-      ? categories.map((c) => c.name)
-      : DEFAULT_JOB_CATEGORIES.map((c) => c.name);
+  const mergedCategoriesCatalog: CategoryItem[] = (() => {
+    if (categories.length >= 30) return categories;
+    const existingKeys = new Set<string>();
+    for (const c of categories) {
+      existingKeys.add(c.slug.toLowerCase());
+      existingKeys.add(normalizeCategoryKey(c.name));
+    }
+    const missing = DEFAULT_JOB_CATEGORIES.map((d, idx) => ({
+      id: d.slug,
+      name: d.name,
+      slug: d.slug,
+      iconName: d.iconName,
+      subcategories: [...d.subcategories],
+      isActive: true,
+      order: idx + 1,
+      createdAt: '',
+      updatedAt: '',
+    })).filter(
+      (d) =>
+        !existingKeys.has(d.slug.toLowerCase()) &&
+        !existingKeys.has(normalizeCategoryKey(d.name))
+    );
+    return [...categories, ...missing].sort((a, b) => a.order - b.order);
+  })();
+
+  const availableJobCategories = mergedCategoriesCatalog
+    .filter((c) => c.isActive)
+    .map((c) => c.name);
+
+  const directJobSubcategories =
+    mergedCategoriesCatalog.find(
+      (c) => normalizeCategoryKey(c.name) === normalizeCategoryKey(directJobForm.category)
+    )?.subcategories || [];
 
   const navItems: AdminNavItem[] = [
     { id: 'dashboard', label: 'Dashboard Admin', Icon: LayoutDashboard },
@@ -607,6 +647,7 @@ export function AdminPortalPage() {
           title: directJobForm.title,
           position: directJobForm.position,
           category: directJobForm.category,
+          subcategory: directJobForm.subcategory || undefined,
           description: directJobForm.description,
           requirements: directJobForm.requirements,
           salaryMin: directJobForm.salaryMin ? Number(directJobForm.salaryMin) : undefined,
@@ -1004,7 +1045,11 @@ export function AdminPortalPage() {
                           <select
                             value={directJobForm.category}
                             onChange={(e) =>
-                              setDirectJobForm({ ...directJobForm, category: e.target.value })
+                              setDirectJobForm({
+                                ...directJobForm,
+                                category: e.target.value,
+                                subcategory: '',
+                              })
                             }
                             className={inputCls}
                           >
@@ -1015,6 +1060,28 @@ export function AdminPortalPage() {
                             ))}
                           </select>
                         </div>
+                        {directJobSubcategories.length > 0 && (
+                          <div>
+                            <label className={labelCls}>Subkategori Pekerjaan</label>
+                            <select
+                              value={directJobForm.subcategory}
+                              onChange={(e) =>
+                                setDirectJobForm({
+                                  ...directJobForm,
+                                  subcategory: e.target.value,
+                                })
+                              }
+                              className={inputCls}
+                            >
+                              <option value="">Umum / Sesuai Kategori</option>
+                              {directJobSubcategories.map((sub) => (
+                                <option key={sub} value={sub}>
+                                  {sub}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+                        )}
                         <div>
                           <label className={labelCls}>Pendidikan Minimal *</label>
                           <select
@@ -1325,6 +1392,7 @@ export function AdminPortalPage() {
                                     title: j.title,
                                     position: j.position,
                                     category: j.category,
+                                    subcategory: j.subcategory || '',
                                     description: j.description,
                                     requirements: j.requirements,
                                     salaryMin: j.salaryMin ? String(j.salaryMin) : '',
@@ -2959,119 +3027,351 @@ export function AdminPortalPage() {
                   </div>
                 )}
 
-                {activeTab === 'categories' && (
-                  <div className="space-y-6">
-                    <div className="border border-[#E5EAF1] dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900 p-5 grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
-                      <div className="sm:col-span-2">
-                        <label className={labelCls}>Nama Kategori Pekerjaan</label>
-                        <input
-                          type="text"
-                          value={categoryInput.name}
-                          onChange={(e) =>
-                            setCategoryInput({ ...categoryInput, name: e.target.value })
-                          }
-                          placeholder="Contoh: Teknologi Informasi"
-                          className={inputCls}
-                        />
-                      </div>
-                      <div>
-                        <label className={labelCls}>Urutan</label>
-                        <input
-                          type="number"
-                          min={0}
-                          value={categoryInput.order}
-                          onChange={(e) =>
-                            setCategoryInput({
-                              ...categoryInput,
-                              order: Number(e.target.value),
-                            })
-                          }
-                          className={`${inputCls} tabular-nums`}
-                        />
-                      </div>
-                      <button
-                        type="button"
-                        onClick={async () => {
-                          if (!categoryInput.name.trim()) return;
-                          await adminSaveCategory({
-                            adminUid,
-                            adminEmail,
-                            category: {
-                              id: categoryInput.id || undefined,
-                              name: categoryInput.name,
-                              iconName: categoryInput.iconName,
-                              isActive: categoryInput.isActive,
-                              order: categoryInput.order,
-                            },
-                          });
-                          setCategoryInput({
-                            id: '',
-                            name: '',
-                            iconName: 'Briefcase',
-                            order: categories.length + 1,
-                            isActive: true,
-                          });
-                          showToast('Kategori pekerjaan disimpan.');
-                          await loadAllAdminData();
-                        }}
-                        className="px-4 py-2 rounded-lg bg-[#082B65] text-white text-sm font-semibold"
-                      >
-                        {categoryInput.id ? 'Perbarui' : 'Tambah Kategori'}
-                      </button>
-                    </div>
+                {activeTab === 'categories' && (() => {
+                  const filteredAdminCategories = mergedCategoriesCatalog.filter((cat) => {
+                    const q = categorySearch.trim().toLowerCase();
+                    if (!q) return true;
+                    return (
+                      cat.name.toLowerCase().includes(q) ||
+                      cat.slug.toLowerCase().includes(q) ||
+                      (cat.subcategories || []).some((s) => s.toLowerCase().includes(q))
+                    );
+                  });
 
-                    <DataTable
-                      keyExtractor={(row) => row.id}
-                      emptyText="Belum ada kategori kustom tersimpan (sedang memakai daftar bawaan)."
-                      rows={categories}
-                      columns={[
-                        {
-                          key: 'name',
-                          header: 'Nama Kategori',
-                          render: (cat) => (
-                            <div>
-                              <p className="font-semibold text-[#182338] dark:text-white">{cat.name}</p>
-                              <p className="text-xs text-[#687386] dark:text-slate-400">Urutan #{cat.order}</p>
-                            </div>
-                          ),
-                        },
-                        {
-                          key: 'status',
-                          header: 'Status',
-                          render: (cat) => (
-                            <StatusBadge status={cat.isActive ? 'active' : 'closed'} />
-                          ),
-                        },
-                        {
-                          key: 'actions',
-                          header: 'Kelola',
-                          align: 'right',
-                          render: (cat) => (
+                  const resetCategoryInput = () =>
+                    setCategoryInput({
+                      id: '',
+                      name: '',
+                      slug: '',
+                      iconName: 'Briefcase',
+                      subcategoriesText: '',
+                      order: mergedCategoriesCatalog.length + 1,
+                      isActive: true,
+                    });
+
+                  return (
+                    <div className="space-y-6">
+                      <div className="border border-[#E5EAF1] dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900 p-5 space-y-4">
+                        <div className="flex items-center justify-between flex-wrap gap-2">
+                          <h2 className="text-base font-bold text-[#082B65] dark:text-white">
+                            {categoryInput.id
+                              ? `Edit Kategori: ${categoryInput.name}`
+                              : 'Tambah Kategori & Subkategori Pekerjaan'}
+                          </h2>
+                          {categories.length < 40 && (
                             <button
                               type="button"
-                              onClick={() =>
-                                setConfirmDelete({
-                                  title: 'Hapus Kategori',
-                                  description: `Hapus kategori "${cat.name}"?`,
-                                  onConfirm: async () => {
-                                    await adminDeleteCategory(adminUid, adminEmail, cat);
-                                    setConfirmDelete(null);
-                                    showToast('Kategori dihapus.');
-                                    await loadAllAdminData();
-                                  },
+                              disabled={savingAction}
+                              onClick={async () => {
+                                setSavingAction(true);
+                                try {
+                                  const added = await adminSyncDefaultCategories({
+                                    adminUid,
+                                    adminEmail,
+                                  });
+                                  showToast(
+                                    added > 0
+                                      ? `${added} kategori standar Indonesia berhasil disinkronkan ke database.`
+                                      : 'Seluruh 40 kategori standar sudah tersimpan di database.'
+                                  );
+                                  await loadAllAdminData();
+                                } finally {
+                                  setSavingAction(false);
+                                }
+                              }}
+                              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-[#082B65] text-xs font-semibold text-[#082B65] dark:border-blue-400 dark:text-blue-300 hover:bg-[#F3F6FA] dark:hover:bg-slate-800"
+                            >
+                              <RefreshCw className="w-3.5 h-3.5" />
+                              <span>Sinkronkan 40 Kategori Standar</span>
+                            </button>
+                          )}
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
+                          <div className="lg:col-span-2">
+                            <label className={labelCls}>Nama Kategori Pekerjaan *</label>
+                            <input
+                              type="text"
+                              value={categoryInput.name}
+                              onChange={(e) =>
+                                setCategoryInput({ ...categoryInput, name: e.target.value })
+                              }
+                              placeholder="Contoh: IT & Software Development"
+                              className={inputCls}
+                            />
+                          </div>
+                          <div>
+                            <label className={labelCls}>Slug URL SEO (Opsional)</label>
+                            <input
+                              type="text"
+                              value={categoryInput.slug}
+                              onChange={(e) =>
+                                setCategoryInput({ ...categoryInput, slug: e.target.value })
+                              }
+                              placeholder="Otomatis dari nama"
+                              className={`${inputCls} font-mono`}
+                            />
+                          </div>
+                          <div>
+                            <label className={labelCls}>Urutan</label>
+                            <input
+                              type="number"
+                              min={0}
+                              value={categoryInput.order}
+                              onChange={(e) =>
+                                setCategoryInput({
+                                  ...categoryInput,
+                                  order: Number(e.target.value),
                                 })
                               }
-                              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[#FECACA] dark:border-red-900 text-xs font-semibold text-[#B91C1C] dark:text-red-400"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                              Hapus
-                            </button>
-                          ),
-                        },
-                      ]}
-                    />
-                  </div>
-                )}
+                              className={`${inputCls} tabular-nums`}
+                            />
+                          </div>
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
+                          <div>
+                            <label className={labelCls}>Ikon Kategori</label>
+                            <div className="flex items-center gap-2">
+                              <span className="w-9 h-9 rounded-lg border border-[#E5EAF1] dark:border-slate-700 flex items-center justify-center text-[#082B65] dark:text-blue-400 shrink-0">
+                                <CategoryIcon iconName={categoryInput.iconName} className="w-4 h-4" />
+                              </span>
+                              <select
+                                value={categoryInput.iconName}
+                                onChange={(e) =>
+                                  setCategoryInput({
+                                    ...categoryInput,
+                                    iconName: e.target.value,
+                                  })
+                                }
+                                className={inputCls}
+                              >
+                                {CATEGORY_ICON_OPTIONS.map((opt) => (
+                                  <option key={opt.value} value={opt.value}>
+                                    {opt.label}
+                                  </option>
+                                ))}
+                              </select>
+                            </div>
+                          </div>
+
+                          <div className="lg:col-span-2">
+                            <label className={labelCls}>
+                              Subkategori (pisahkan dengan koma)
+                            </label>
+                            <input
+                              type="text"
+                              value={categoryInput.subcategoriesText}
+                              onChange={(e) =>
+                                setCategoryInput({
+                                  ...categoryInput,
+                                  subcategoriesText: e.target.value,
+                                })
+                              }
+                              placeholder="Contoh: Frontend Developer, Backend Developer, UI/UX Designer"
+                              className={inputCls}
+                            />
+                          </div>
+
+                          <div className="flex items-center justify-between gap-3">
+                            <label className="inline-flex items-center gap-2 text-xs font-semibold text-[#182338] dark:text-slate-200 cursor-pointer">
+                              <input
+                                type="checkbox"
+                                checked={categoryInput.isActive}
+                                onChange={(e) =>
+                                  setCategoryInput({
+                                    ...categoryInput,
+                                    isActive: e.target.checked,
+                                  })
+                                }
+                                className="w-4 h-4 accent-[#082B65]"
+                              />
+                              <span>Aktif</span>
+                            </label>
+
+                            <div className="flex items-center gap-2">
+                              {categoryInput.id && (
+                                <button
+                                  type="button"
+                                  onClick={resetCategoryInput}
+                                  className="px-3 py-2 rounded-lg border border-[#E5EAF1] dark:border-slate-700 text-xs font-semibold text-[#687386] dark:text-slate-300"
+                                >
+                                  Batal
+                                </button>
+                              )}
+                              <button
+                                type="button"
+                                disabled={savingAction}
+                                onClick={async () => {
+                                  if (!categoryInput.name.trim()) return;
+                                  setSavingAction(true);
+                                  try {
+                                    const subcategories = categoryInput.subcategoriesText
+                                      .split(',')
+                                      .map((s) => s.trim())
+                                      .filter(Boolean);
+                                    await adminSaveCategory({
+                                      adminUid,
+                                      adminEmail,
+                                      category: {
+                                        id: categoryInput.id || undefined,
+                                        name: categoryInput.name,
+                                        slug: categoryInput.slug || undefined,
+                                        iconName: categoryInput.iconName,
+                                        subcategories,
+                                        isActive: categoryInput.isActive,
+                                        order: categoryInput.order,
+                                      },
+                                    });
+                                    resetCategoryInput();
+                                    showToast('Kategori & subkategori pekerjaan disimpan.');
+                                    await loadAllAdminData();
+                                  } finally {
+                                    setSavingAction(false);
+                                  }
+                                }}
+                                className="px-4 py-2 rounded-lg bg-[#082B65] text-white text-sm font-semibold whitespace-nowrap"
+                              >
+                                {categoryInput.id ? 'Perbarui' : 'Tambah Kategori'}
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center justify-between flex-wrap gap-3">
+                        <div className="relative w-full sm:w-80">
+                          <Search className="w-4 h-4 text-[#687386] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                          <input
+                            type="text"
+                            value={categorySearch}
+                            onChange={(e) => setCategorySearch(e.target.value)}
+                            placeholder="Cari kategori atau subkategori..."
+                            className={`${inputCls} pl-9`}
+                          />
+                        </div>
+                        <p className="text-xs text-[#687386] dark:text-slate-400 tabular-nums">
+                          Menampilkan {filteredAdminCategories.length} dari{' '}
+                          {mergedCategoriesCatalog.length} kategori
+                        </p>
+                      </div>
+
+                      <DataTable
+                        keyExtractor={(row) => row.id}
+                        emptyText="Tidak ada kategori yang cocok."
+                        rows={filteredAdminCategories}
+                        columns={[
+                          {
+                            key: 'name',
+                            header: 'Kategori & Slug',
+                            render: (cat) => (
+                              <div className="flex items-start gap-2.5">
+                                <CategoryIcon
+                                  iconName={cat.iconName}
+                                  className="w-4 h-4 text-[#082B65] dark:text-blue-400 mt-1 shrink-0"
+                                />
+                                <div>
+                                  <p className="font-semibold text-[#182338] dark:text-white">
+                                    {cat.name}
+                                  </p>
+                                  <p className="text-xs font-mono text-[#687386] dark:text-slate-400">
+                                    /kategori/{cat.slug} · #{cat.order}
+                                  </p>
+                                </div>
+                              </div>
+                            ),
+                          },
+                          {
+                            key: 'subcategories',
+                            header: 'Subkategori',
+                            render: (cat) => (
+                              <p className="text-xs text-[#687386] dark:text-slate-300 max-w-xs line-clamp-2">
+                                {(cat.subcategories || []).length > 0
+                                  ? (cat.subcategories || []).join(', ')
+                                  : 'Belum ada subkategori'}
+                              </p>
+                            ),
+                          },
+                          {
+                            key: 'jobCount',
+                            header: 'Lowongan Aktif',
+                            render: (cat) => {
+                              const count = jobs.filter(
+                                (j) =>
+                                  j.status === 'approved' &&
+                                  normalizeCategoryKey(j.category) ===
+                                    normalizeCategoryKey(cat.name)
+                              ).length;
+                              return (
+                                <span className="text-xs font-semibold tabular-nums text-[#082B65] dark:text-blue-300">
+                                  {count} lowongan
+                                </span>
+                              );
+                            },
+                          },
+                          {
+                            key: 'status',
+                            header: 'Status',
+                            render: (cat) => (
+                              <StatusBadge status={cat.isActive ? 'active' : 'closed'} />
+                            ),
+                          },
+                          {
+                            key: 'actions',
+                            header: 'Kelola',
+                            align: 'right',
+                            render: (cat) => {
+                              const isPersistedInDb = categories.some((c) => c.id === cat.id);
+                              return (
+                                <div className="inline-flex items-center gap-2">
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setCategoryInput({
+                                        id: cat.id,
+                                        name: cat.name,
+                                        slug: cat.slug,
+                                        iconName: cat.iconName || 'Briefcase',
+                                        subcategoriesText: (cat.subcategories || []).join(', '),
+                                        order: cat.order,
+                                        isActive: cat.isActive,
+                                      })
+                                    }
+                                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[#E5EAF1] dark:border-slate-700 text-xs font-semibold text-[#082B65] dark:text-blue-300"
+                                  >
+                                    <Edit3 className="w-3.5 h-3.5" />
+                                    Edit
+                                  </button>
+                                  {isPersistedInDb && (
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        setConfirmDelete({
+                                          title: 'Hapus Kategori',
+                                          description: `Hapus kategori "${cat.name}" dari database?`,
+                                          onConfirm: async () => {
+                                            await adminDeleteCategory(adminUid, adminEmail, cat);
+                                            setConfirmDelete(null);
+                                            showToast('Kategori dihapus.');
+                                            await loadAllAdminData();
+                                          },
+                                        })
+                                      }
+                                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[#FECACA] dark:border-red-900 text-xs font-semibold text-[#B91C1C] dark:text-red-400"
+                                    >
+                                      <Trash2 className="w-3.5 h-3.5" />
+                                      Hapus
+                                    </button>
+                                  )}
+                                </div>
+                              );
+                            },
+                          },
+                        ]}
+                      />
+                    </div>
+                  );
+                })()}
 
                 {activeTab === 'notifications' && (
                   <div className="border border-[#E5EAF1] dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900 p-6 space-y-4 max-w-2xl">

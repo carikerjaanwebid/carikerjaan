@@ -1,15 +1,18 @@
 import { Filter, RotateCcw } from 'lucide-react';
 import {
+  DEFAULT_JOB_CATEGORIES,
   EDUCATION_LEVELS,
   INDONESIAN_PROVINCES,
   JOB_TYPES,
   WORK_SYSTEMS,
+  normalizeCategoryKey,
 } from '../../config/site';
-import type { JobFilterParams, JobType, WorkSystem } from '../../types/models';
+import type { CategoryItem, JobFilterParams, JobType, WorkSystem } from '../../types/models';
 
 interface FilterPanelProps {
   filters: JobFilterParams;
   categories: string[];
+  categoryItems?: CategoryItem[];
   onChange: (next: JobFilterParams) => void;
   onReset: () => void;
 }
@@ -22,6 +25,7 @@ const labelCls = 'block text-xs font-semibold text-[#182338] dark:text-slate-200
 export function FilterPanel({
   filters,
   categories,
+  categoryItems,
   onChange,
   onReset,
 }: FilterPanelProps) {
@@ -31,6 +35,16 @@ export function FilterPanel({
   ) => {
     onChange({ ...filters, [key]: value });
   };
+
+  const activeCategoryObj = filters.category
+    ? (categoryItems || []).find(
+        (c) => normalizeCategoryKey(c.name) === normalizeCategoryKey(filters.category || '')
+      ) ||
+      DEFAULT_JOB_CATEGORIES.find(
+        (c) => normalizeCategoryKey(c.name) === normalizeCategoryKey(filters.category || '')
+      )
+    : undefined;
+  const activeSubcategories = activeCategoryObj?.subcategories || [];
 
   return (
     <aside className="bg-white dark:bg-slate-900 border border-[#E5EAF1] dark:border-slate-800 rounded-xl p-5 space-y-5">
@@ -90,7 +104,9 @@ export function FilterPanel({
           <select
             id="filter-category"
             value={filters.category || ''}
-            onChange={(e) => updateField('category', e.target.value)}
+            onChange={(e) =>
+              onChange({ ...filters, category: e.target.value, subcategory: '' })
+            }
             className={fieldCls}
           >
             <option value="">Semua Kategori</option>
@@ -101,6 +117,27 @@ export function FilterPanel({
             ))}
           </select>
         </div>
+
+        {activeSubcategories.length > 0 && (
+          <div>
+            <label htmlFor="filter-subcategory" className={labelCls}>
+              Subkategori Pekerjaan
+            </label>
+            <select
+              id="filter-subcategory"
+              value={filters.subcategory || ''}
+              onChange={(e) => updateField('subcategory', e.target.value)}
+              className={fieldCls}
+            >
+              <option value="">Semua Subkategori</option>
+              {activeSubcategories.map((sub) => (
+                <option key={sub} value={sub}>
+                  {sub}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
 
         <div>
           <label htmlFor="filter-education" className={labelCls}>

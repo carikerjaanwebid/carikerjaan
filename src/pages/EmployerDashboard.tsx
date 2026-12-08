@@ -31,7 +31,7 @@ import {
   markNotificationAsRead,
   registerOrUpdateEmployerProfile,
 } from '../services/firestoreService';
-import type { JobPosting, NotificationItem } from '../types/models';
+import type { CategoryItem, JobPosting, NotificationItem } from '../types/models';
 import { formatIndonesianDate } from '../utils/format';
 import { ConfirmationDialog } from '../components/common/ConfirmationDialog';
 import { EmptyState } from '../components/common/EmptyState';
@@ -72,6 +72,7 @@ export function EmployerDashboard() {
   const [activeTab, setActiveTab] = useState<EmployerTab>('ringkasan');
   const [jobs, setJobs] = useState<JobPosting[]>([]);
   const [categories, setCategories] = useState<string[]>([]);
+  const [categoryItems, setCategoryItems] = useState<CategoryItem[]>([]);
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [dataLoading, setDataLoading] = useState(true);
   const [editingJob, setEditingJob] = useState<JobPosting | null>(null);
@@ -90,6 +91,7 @@ export function EmployerDashboard() {
         getUserNotifications(uid),
       ]);
       setJobs(jobList);
+      setCategoryItems(catList);
       setCategories(catList.map((c) => c.name));
       setNotifications(notifList);
     } finally {
@@ -154,6 +156,7 @@ export function EmployerDashboard() {
         title: job.title,
         position: job.position,
         category: job.category,
+        subcategory: job.subcategory,
         description: job.description,
         requirements: job.requirements,
         salaryMin: job.salaryMin,
@@ -506,6 +509,7 @@ export function EmployerDashboard() {
                   employer={employerProfile}
                   initialJob={editingJob}
                   categories={categories}
+                  categoryItems={categoryItems}
                   onCancel={editingJob ? () => setEditingJob(null) : undefined}
                   onSubmit={async (payload) => {
                     await createOrUpdateJob(employerProfile, payload);

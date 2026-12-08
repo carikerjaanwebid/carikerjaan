@@ -6,19 +6,28 @@ import {
   INDONESIAN_PROVINCES,
   JOB_TYPES,
   WORK_SYSTEMS,
+  normalizeCategoryKey,
 } from '../../config/site';
-import type { EmployerProfile, JobPosting, JobType, WorkSystem } from '../../types/models';
+import type {
+  CategoryItem,
+  EmployerProfile,
+  JobPosting,
+  JobType,
+  WorkSystem,
+} from '../../types/models';
 import { formatIndonesianDate, formatSalaryRange, getTodayIsoDate } from '../../utils/format';
 
 interface JobFormProps {
   employer: EmployerProfile;
   initialJob?: JobPosting | null;
   categories?: string[];
+  categoryItems?: CategoryItem[];
   onSubmit: (payload: {
     id?: string;
     title: string;
     position: string;
     category: string;
+    subcategory?: string;
     description: string;
     requirements: string;
     salaryMin?: number;
@@ -51,6 +60,7 @@ export function JobForm({
   employer,
   initialJob,
   categories,
+  categoryItems,
   onSubmit,
   onCancel,
 }: JobFormProps) {
@@ -62,6 +72,16 @@ export function JobForm({
   const [title, setTitle] = useState(initialJob?.title || '');
   const [position, setPosition] = useState(initialJob?.position || '');
   const [category, setCategory] = useState(initialJob?.category || categoryOptions[0]);
+  const [subcategory, setSubcategory] = useState(initialJob?.subcategory || '');
+
+  const currentSubcategoryOptions =
+    (categoryItems || []).find(
+      (c) => normalizeCategoryKey(c.name) === normalizeCategoryKey(category)
+    )?.subcategories ||
+    DEFAULT_JOB_CATEGORIES.find(
+      (c) => normalizeCategoryKey(c.name) === normalizeCategoryKey(category)
+    )?.subcategories ||
+    [];
   const [description, setDescription] = useState(initialJob?.description || '');
   const [requirements, setRequirements] = useState(initialJob?.requirements || '');
   const [salaryMin, setSalaryMin] = useState(
@@ -136,6 +156,7 @@ export function JobForm({
         title: title.trim(),
         position: position.trim(),
         category,
+        subcategory: subcategory.trim() || undefined,
         description: description.trim(),
         requirements: requirements.trim(),
         salaryMin: salaryMin ? Number(salaryMin) : undefined,
@@ -230,8 +251,12 @@ export function JobForm({
             </label>
             <select
               id="job-category"
+              required
               value={category}
-              onChange={(e) => setCategory(e.target.value)}
+              onChange={(e) => {
+                setCategory(e.target.value);
+                setSubcategory('');
+              }}
               className={inputCls}
             >
               {categoryOptions.map((cat) => (
@@ -241,6 +266,27 @@ export function JobForm({
               ))}
             </select>
           </div>
+
+          {currentSubcategoryOptions.length > 0 && (
+            <div>
+              <label htmlFor="job-subcategory" className={labelCls}>
+                Subkategori Pekerjaan
+              </label>
+              <select
+                id="job-subcategory"
+                value={subcategory}
+                onChange={(e) => setSubcategory(e.target.value)}
+                className={inputCls}
+              >
+                <option value="">Umum / Sesuai Kategori Utama</option>
+                {currentSubcategoryOptions.map((sub) => (
+                  <option key={sub} value={sub}>
+                    {sub}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
 
           <div>
             <label htmlFor="job-education" className={labelCls}>

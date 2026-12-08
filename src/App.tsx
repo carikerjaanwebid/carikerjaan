@@ -9,6 +9,7 @@ import { Header } from './components/common/Header';
 import { HomePage } from './pages/HomePage';
 import { JobsPage } from './pages/JobsPage';
 import { JobDetailPage } from './pages/JobDetailPage';
+import { CategoriesPage, CategoryDetailPage } from './pages/CategoriesPage';
 import { CompaniesPage, CompanyDetailPage } from './pages/CompaniesPage';
 import { ArticleDetailPage, ArticlesPage } from './pages/ArticlesPage';
 import { CariKabarDetailPage, CariKabarPage } from './pages/CariKabarPage';
@@ -61,6 +62,8 @@ export function AppShell() {
                   <Route path="/beranda" element={<HomePage />} />
                   <Route path="/lowongan" element={<JobsPage />} />
                   <Route path="/lowongan/:slug" element={<JobDetailPage />} />
+                  <Route path="/kategori" element={<CategoriesPage />} />
+                  <Route path="/kategori/:slug" element={<CategoryDetailPage />} />
                   <Route path="/perusahaan" element={<CompaniesPage />} />
                   <Route path="/perusahaan/:slug" element={<CompanyDetailPage />} />
                   <Route path="/carikabar" element={<CariKabarPage />} />

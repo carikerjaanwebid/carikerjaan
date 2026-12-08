@@ -1,4 +1,5 @@
 import { getAdminFirestore, loadFirebaseAppletConfig } from './firebaseAdmin.ts';
+import { DEFAULT_JOB_CATEGORIES } from '../config/site.ts';
 import {
   buildArticleJsonLd,
   buildBreadcrumbJsonLd,
@@ -63,6 +64,7 @@ const PUBLIC_COLLECTION_FILTERS: Record<string, PublicFilterSpec> = {
   articles: { field: 'status', stringValue: 'published' },
   news: { field: 'status', stringValue: 'published' },
   announcements: { field: 'status', stringValue: 'published' },
+  categories: { field: 'isActive', booleanValue: true },
 };
 
 async function fetchCollectionPublicRest(collectionName: string): Promise<Array<Record<string, unknown>>> {
@@ -332,6 +334,46 @@ export async function resolveDynamicRouteSeo(pathname: string): Promise<SeoMetad
       }
     }
 
+    if (cleanPath.startsWith('/kategori/')) {
+      const slug = decodeURIComponent(cleanPath.slice('/kategori/'.length)).toLowerCase();
+      const dbCats = await fetchPublicCollection('categories');
+      const dbMatch = dbCats.find(
+        (c) => String(c.slug || '').toLowerCase() === slug && c.isActive !== false
+      );
+      const defMatch = DEFAULT_JOB_CATEGORIES.find((d) => d.slug.toLowerCase() === slug);
+      const catName = dbMatch ? String(dbMatch.name) : defMatch?.name;
+      const catSubs = Array.isArray(dbMatch?.subcategories)
+        ? dbMatch.subcategories.map(String)
+        : defMatch?.subcategories || [];
+      if (catName) {
+        return {
+          title: `Lowongan Kerja ${catName} Terbaru — CariKerjaan.web.id`,
+          description: `Daftar lowongan kerja ${catName}${
+            catSubs.length > 0 ? ` (${catSubs.slice(0, 3).join(', ')})` : ''
+          } terbaru di seluruh Indonesia. Lamar langsung tanpa perantara di CariKerjaan.web.id.`,
+          keywords: [
+            `loker ${catName}`.toLowerCase(),
+            `lowongan kerja ${catName}`.toLowerCase(),
+            ...catSubs.slice(0, 4).map((s) => `loker ${s}`.toLowerCase()),
+            'carikerjaan',
+          ].join(', '),
+          canonicalPath: cleanPath,
+          ogType: 'website',
+          ogImage: baseSeo.ogImage,
+          noindex: false,
+          googleVerification,
+          structuredData: [
+            buildOrganizationJsonLd(),
+            buildBreadcrumbJsonLd([
+              { name: 'Beranda', path: '/beranda' },
+              { name: 'Kategori Pekerjaan', path: '/kategori' },
+              { name: catName, path: cleanPath },
+            ]),
+          ],
+        };
+      }
+    }
+
     return {
       ...baseSeo,
       googleVerification,
@@ -345,6 +387,7 @@ export async function generateDynamicSitemapEntries(): Promise<SitemapEntry[]> {
   const entries: SitemapEntry[] = [
     { loc: '/beranda', changefreq: 'daily', priority: '1.0' },
     { loc: '/lowongan', changefreq: 'daily', priority: '0.9' },
+    { loc: '/kategori', changefreq: 'weekly', priority: '0.9' },
     { loc: '/perusahaan', changefreq: 'daily', priority: '0.8' },
     { loc: '/artikel', changefreq: 'weekly', priority: '0.8' },
     { loc: '/carikabar', changefreq: 'daily', priority: '0.9' },
@@ -360,13 +403,39 @@ export async function generateDynamicSitemapEntries(): Promise<SitemapEntry[]> {
   ];
 
   try {
-    const [jobs, employers, articles, newsList, announcements] = await Promise.all([
+    const [jobs, employers, articles, newsList, announcements, dbCategories] = await Promise.all([
       fetchPublicCollection('jobs'),
       fetchPublicCollection('employers'),
       fetchPublicCollection('articles'),
       fetchPublicCollection('news'),
       fetchPublicCollection('announcements'),
+      fetchPublicCollection('categories'),
     ]);
+
+    const seenCategorySlugs = new Set<string>();
+    for (const cat of dbCategories) {
+      if (cat.isActive !== false && cat.slug) {
+        const slug = String(cat.slug);
+        seenCategorySlugs.add(slug.toLowerCase());
+        entries.push({
+          loc: `/kategori/${slug}`,
+          lastmod: resolveSitemapLastmod(cat.updatedAt, cat.createdAt),
+          changefreq: 'weekly',
+          priority: '0.8',
+        });
+      }
+    }
+    if (dbCategories.length < 30) {
+      for (const defCat of DEFAULT_JOB_CATEGORIES) {
+        if (!seenCategorySlugs.has(defCat.slug.toLowerCase())) {
+          entries.push({
+            loc: `/kategori/${defCat.slug}`,
+            changefreq: 'weekly',
+            priority: '0.8',
+          });
+        }
+      }
+    }
 
     for (const job of jobs) {
       const hasValidDeadline = !job.deadline || isFutureOrTodayDeadline(job.deadline);

@@ -116,6 +116,7 @@ export interface JobPosting {
   title: string;
   position: string;
   category: string;
+  subcategory?: string;
   description: string;
   requirements: string;
   salaryMin?: number;
@@ -235,6 +236,7 @@ export interface CategoryItem {
   name: string;
   slug: string;
   iconName: string;
+  subcategories?: string[];
   isActive: boolean;
   order: number;
   createdAt: string;
@@ -334,6 +336,7 @@ export interface JobFilterParams {
   jobType?: JobType | '';
   workSystem?: WorkSystem | '';
   category?: string;
+  subcategory?: string;
   publishedWithinDays?: number;
 }
 

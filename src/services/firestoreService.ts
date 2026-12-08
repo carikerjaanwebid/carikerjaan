@@ -18,7 +18,7 @@ import {
   type QueryDocumentSnapshot,
 } from 'firebase/firestore';
 import { auth, db, handleFirestoreError, OperationType } from '../lib/firebase';
-import { DEFAULT_JOB_CATEGORIES, SITE_CONFIG } from '../config/site';
+import { DEFAULT_JOB_CATEGORIES, normalizeCategoryKey, SITE_CONFIG } from '../config/site';
 import type {
   AdDeliveryMode,
   AdItem,
@@ -89,6 +89,7 @@ function mapJobDoc(snap: QueryDocumentSnapshot<DocumentData> | { id: string; dat
     title: String(data.title || ''),
     position: String(data.position || ''),
     category: String(data.category || ''),
+    subcategory: data.subcategory ? String(data.subcategory) : '',
     description: String(data.description || ''),
     requirements: String(data.requirements || ''),
     salaryMin: typeof data.salaryMin === 'number' ? data.salaryMin : undefined,
@@ -475,6 +476,7 @@ export async function createOrUpdateJob(
     title: string;
     position: string;
     category: string;
+    subcategory?: string;
     description: string;
     requirements: string;
     salaryMin?: number;
@@ -505,6 +507,7 @@ export async function createOrUpdateJob(
       title: input.title.trim().slice(0, 160),
       position: input.position.trim().slice(0, 120),
       category: input.category.trim().slice(0, 80),
+      subcategory: (input.subcategory || '').trim().slice(0, 80),
       description: input.description.trim().slice(0, 10000),
       requirements: input.requirements.trim().slice(0, 6000),
       hideSalary: Boolean(input.hideSalary),
@@ -618,7 +621,10 @@ export async function getPublicJobs(options?: {
 }> {
   const path = 'jobs';
   const pageSize = options?.pageSize || 12;
-  const fetchLimit = Math.min(pageSize * 3, 45);
+  const hasNarrowFilter = Boolean(
+    options?.filters?.category || options?.filters?.subcategory || options?.filters?.query
+  );
+  const fetchLimit = hasNarrowFilter ? Math.min(Math.max(pageSize * 8, 120), 250) : Math.min(pageSize * 3, 45);
   try {
     const constraints = [
       where('status', '==', 'approved'),
@@ -635,7 +641,7 @@ export async function getPublicJobs(options?: {
     const filtered = activeOnly.filter((job) => {
       if (f?.query) {
         const needle = f.query.toLowerCase();
-        const hay = `${job.title} ${job.position} ${job.companyName} ${job.city} ${job.province} ${job.category}`.toLowerCase();
+        const hay = `${job.title} ${job.position} ${job.companyName} ${job.city} ${job.province} ${job.category} ${job.subcategory || ''}`.toLowerCase();
         if (!hay.includes(needle)) return false;
       }
       if (f?.province && job.province.toLowerCase() !== f.province.toLowerCase()) {
@@ -653,8 +659,23 @@ export async function getPublicJobs(options?: {
       if (f?.workSystem && job.workSystem !== f.workSystem) {
         return false;
       }
-      if (f?.category && job.category.toLowerCase() !== f.category.toLowerCase()) {
-        return false;
+      if (f?.category) {
+        const targetNorm = normalizeCategoryKey(f.category);
+        const jobNorm = normalizeCategoryKey(job.category);
+        const targetSlug = generateSlug(f.category);
+        const jobSlug = generateSlug(jobNorm);
+        if (jobNorm !== targetNorm && jobSlug !== targetSlug && job.category.toLowerCase() !== f.category.toLowerCase()) {
+          return false;
+        }
+      }
+      if (f?.subcategory) {
+        const subNeedle = f.subcategory.trim().toLowerCase();
+        if (job.subcategory) {
+          if (job.subcategory.trim().toLowerCase() !== subNeedle) return false;
+        } else {
+          const textHay = `${job.title} ${job.position} ${job.description}`.toLowerCase();
+          if (!textHay.includes(subNeedle)) return false;
+        }
       }
       if (f?.minSalary && f.minSalary > 0) {
         const jobTop = job.salaryMax || job.salaryMin || 0;
@@ -1159,42 +1180,132 @@ export async function getAnnouncementBySlug(slug: string): Promise<AnnouncementI
   }
 }
 
+function mapDefaultCategoryItem(
+  c: (typeof DEFAULT_JOB_CATEGORIES)[number],
+  idx: number
+): CategoryItem {
+  return {
+    id: c.slug,
+    name: c.name,
+    slug: c.slug,
+    iconName: c.iconName,
+    subcategories: [...c.subcategories],
+    isActive: true,
+    order: idx + 1,
+    createdAt: '',
+    updatedAt: '',
+  };
+}
+
+function resolveDefaultSubcategories(name: string, slug: string): string[] {
+  const match = DEFAULT_JOB_CATEGORIES.find(
+    (d) => d.slug === slug || d.name.toLowerCase() === name.toLowerCase()
+  );
+  return match ? [...match.subcategories] : [];
+}
+
 export async function getActiveCategories(): Promise<CategoryItem[]> {
   try {
     const q = query(
       collection(db, 'categories'),
       where('isActive', '==', true),
-      orderBy('order', 'asc'),
-      limit(30)
+      limit(150)
     );
     const snap = await getDocs(q);
     if (snap.empty) {
-      return DEFAULT_JOB_CATEGORIES.map((c, idx) => ({
-        id: c.slug,
-        name: c.name,
-        slug: c.slug,
-        iconName: c.iconName,
-        isActive: true,
-        order: idx + 1,
-        createdAt: '',
-        updatedAt: '',
-      }));
+      return DEFAULT_JOB_CATEGORIES.map(mapDefaultCategoryItem);
     }
-    return snap.docs.map((d) => {
-      const data = d.data();
-      return {
-        id: d.id,
-        name: String(data.name),
-        slug: String(data.slug),
-        iconName: String(data.iconName || 'Briefcase'),
-        isActive: Boolean(data.isActive),
-        order: Number(data.order || 0),
-        createdAt: toIsoString(data.createdAt),
-        updatedAt: toIsoString(data.updatedAt),
-      };
-    });
+
+    const dbItems: CategoryItem[] = snap.docs
+      .map((d) => {
+        const data = d.data();
+        const name = String(data.name || '');
+        const slug = String(data.slug || generateSlug(name));
+        const rawSubs = Array.isArray(data.subcategories)
+          ? data.subcategories.map((s) => String(s).trim()).filter(Boolean)
+          : resolveDefaultSubcategories(name, slug);
+        return {
+          id: d.id,
+          name,
+          slug,
+          iconName: String(data.iconName || 'Briefcase'),
+          subcategories: rawSubs,
+          isActive: Boolean(data.isActive),
+          order: Number(data.order || 0),
+          createdAt: toIsoString(data.createdAt),
+          updatedAt: toIsoString(data.updatedAt),
+        };
+      })
+      .sort((a, b) => a.order - b.order);
+
+    // Ensure all 40 default categories remain available if Firestore only holds partial custom entries
+    if (dbItems.length < 30) {
+      const existingKeys = new Set<string>();
+      for (const item of dbItems) {
+        existingKeys.add(item.slug.toLowerCase());
+        existingKeys.add(normalizeCategoryKey(item.name));
+      }
+      const missingDefaults = DEFAULT_JOB_CATEGORIES.map(mapDefaultCategoryItem).filter(
+        (def) =>
+          !existingKeys.has(def.slug.toLowerCase()) &&
+          !existingKeys.has(normalizeCategoryKey(def.name))
+      );
+      return [...dbItems, ...missingDefaults].sort((a, b) => a.order - b.order);
+    }
+
+    return dbItems;
   } catch (error) {
     handleFirestoreError(error, OperationType.LIST, 'categories');
+  }
+}
+
+export async function getCategoryBySlug(slug: string): Promise<CategoryItem | null> {
+  const cleanSlug = decodeURIComponent(slug).trim().toLowerCase();
+  if (!cleanSlug) return null;
+  const list = await getActiveCategories();
+  return (
+    list.find((c) => c.slug.toLowerCase() === cleanSlug) ||
+    list.find((c) => generateSlug(c.name) === cleanSlug) ||
+    null
+  );
+}
+
+export async function getCategoryJobCounts(): Promise<{
+  counts: Record<string, number>;
+  totalActiveJobs: number;
+}> {
+  try {
+    const q = query(
+      collection(db, 'jobs'),
+      where('status', '==', 'approved'),
+      limit(500)
+    );
+    const snap = await getDocs(q);
+    const counts: Record<string, number> = {};
+    let totalActiveJobs = 0;
+
+    for (const d of snap.docs) {
+      const data = d.data();
+      const deadline = String(data.deadline || '');
+      if (deadline && isJobExpired(deadline)) continue;
+      totalActiveJobs += 1;
+      const rawCat = String(data.category || '').trim();
+      if (!rawCat) continue;
+      const normKey = normalizeCategoryKey(rawCat);
+      const slugKey = generateSlug(normKey);
+      const rawLower = rawCat.toLowerCase();
+      counts[normKey] = (counts[normKey] || 0) + 1;
+      if (slugKey && slugKey !== normKey) {
+        counts[slugKey] = (counts[slugKey] || 0) + 1;
+      }
+      if (rawLower !== normKey) {
+        counts[rawLower] = (counts[rawLower] || 0) + 1;
+      }
+    }
+
+    return { counts, totalActiveJobs };
+  } catch {
+    return { counts: {}, totalActiveJobs: 0 };
   }
 }
 
@@ -1324,7 +1435,7 @@ export async function adminFetchOverviewData(): Promise<{
       getDocs(query(collection(db, 'reports'), orderBy('createdAt', 'desc'), limit(200))),
       getDocs(query(collection(db, 'articles'), orderBy('createdAt', 'desc'), limit(100))),
       getDocs(query(collection(db, 'announcements'), orderBy('createdAt', 'desc'), limit(100))),
-      getDocs(query(collection(db, 'categories'), orderBy('order', 'asc'), limit(50))),
+      getDocs(query(collection(db, 'categories'), orderBy('order', 'asc'), limit(150))),
       getDocs(query(collection(db, 'newsCategories'), orderBy('order', 'asc'), limit(50))),
       getDocs(query(collection(db, 'news'), orderBy('createdAt', 'desc'), limit(150))),
       getDocs(query(collection(db, 'ads'), orderBy('priority', 'asc'), limit(100))),
@@ -1436,11 +1547,16 @@ export async function adminFetchOverviewData(): Promise<{
 
     const categories: CategoryItem[] = categoriesSnap.docs.map((d) => {
       const data = d.data();
+      const name = String(data.name || '');
+      const slug = String(data.slug || generateSlug(name));
       return {
         id: d.id,
-        name: String(data.name),
-        slug: String(data.slug),
+        name,
+        slug,
         iconName: String(data.iconName || 'Briefcase'),
+        subcategories: Array.isArray(data.subcategories)
+          ? data.subcategories.map((s) => String(s).trim()).filter(Boolean)
+          : resolveDefaultSubcategories(name, slug),
         isActive: Boolean(data.isActive),
         order: Number(data.order || 0),
         createdAt: toIsoString(data.createdAt),
@@ -1806,21 +1922,59 @@ export async function adminDeleteAnnouncement(
 export async function adminSaveCategory(params: {
   adminUid: string;
   adminEmail: string;
-  category: { id?: string; name: string; iconName: string; isActive: boolean; order: number };
+  category: {
+    id?: string;
+    name: string;
+    slug?: string;
+    iconName: string;
+    subcategories?: string[];
+    isActive: boolean;
+    order: number;
+  };
 }): Promise<void> {
   const c = params.category;
   try {
-    const slug = generateSlug(c.name);
+    const cleanName = c.name.trim().slice(0, 80);
+    const baseSlug = (generateSlug(c.slug?.trim() || cleanName) || 'kategori').slice(0, 90);
+    const existingSnap = await getDocs(query(collection(db, 'categories'), limit(200)));
+    const takenSlugs = new Set(
+      existingSnap.docs
+        .filter((d) => d.id !== c.id)
+        .map((d) => String(d.data().slug || '').toLowerCase())
+    );
+    let uniqueSlug = baseSlug;
+    let counter = 2;
+    while (takenSlugs.has(uniqueSlug.toLowerCase())) {
+      uniqueSlug = `${baseSlug.slice(0, 88)}-${counter}`;
+      counter += 1;
+    }
+
+    const cleanSubcategories = Array.from(
+      new Set(
+        (c.subcategories || [])
+          .map((item) => item.trim().slice(0, 80))
+          .filter(Boolean)
+      )
+    ).slice(0, 30);
+
     const payload = {
-      name: c.name.trim().slice(0, 80),
-      slug,
+      name: cleanName,
+      slug: uniqueSlug,
       iconName: c.iconName.trim().slice(0, 60) || 'Briefcase',
+      subcategories: cleanSubcategories,
       isActive: Boolean(c.isActive),
       order: Math.max(0, Math.min(1000, Number(c.order || 0))),
       updatedAt: serverTimestamp(),
     };
+
     if (c.id) {
-      await updateDoc(doc(db, 'categories', c.id), payload);
+      const targetRef = doc(db, 'categories', c.id);
+      const targetSnap = await getDoc(targetRef);
+      if (targetSnap.exists()) {
+        await updateDoc(targetRef, payload);
+      } else {
+        await setDoc(targetRef, { ...payload, createdAt: serverTimestamp() });
+      }
     } else {
       const ref = doc(collection(db, 'categories'));
       await setDoc(ref, { ...payload, createdAt: serverTimestamp() });
@@ -1830,9 +1984,60 @@ export async function adminSaveCategory(params: {
       adminEmail: params.adminEmail,
       action: c.id ? 'PERBARUI_KATEGORI' : 'TAMBAH_KATEGORI',
       targetType: 'category',
-      targetId: slug,
-      details: `Kategori "${c.name}" disimpan.`,
+      targetId: uniqueSlug,
+      details: `Kategori "${cleanName}" (/${uniqueSlug}) dengan ${cleanSubcategories.length} subkategori disimpan.`,
     });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, 'categories');
+  }
+}
+
+export async function adminSyncDefaultCategories(params: {
+  adminUid: string;
+  adminEmail: string;
+}): Promise<number> {
+  try {
+    const existingSnap = await getDocs(query(collection(db, 'categories'), limit(200)));
+    const existingSlugs = new Set(
+      existingSnap.docs.map((d) => String(d.data().slug || d.id).toLowerCase())
+    );
+    const existingNames = new Set(
+      existingSnap.docs.map((d) => normalizeCategoryKey(String(d.data().name || '')))
+    );
+
+    let addedCount = 0;
+    for (let i = 0; i < DEFAULT_JOB_CATEGORIES.length; i += 1) {
+      const def = DEFAULT_JOB_CATEGORIES[i];
+      if (
+        existingSlugs.has(def.slug.toLowerCase()) ||
+        existingNames.has(normalizeCategoryKey(def.name))
+      ) {
+        continue;
+      }
+      await setDoc(doc(db, 'categories', def.slug), {
+        name: def.name,
+        slug: def.slug,
+        iconName: def.iconName,
+        subcategories: def.subcategories,
+        isActive: true,
+        order: i + 1,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+      addedCount += 1;
+    }
+
+    if (addedCount > 0) {
+      await writeAdminLog({
+        adminUid: params.adminUid,
+        adminEmail: params.adminEmail,
+        action: 'SINKRON_40_KATEGORI',
+        targetType: 'category',
+        targetId: 'default-40',
+        details: `Menyinkronkan ${addedCount} kategori standar Indonesia ke database.`,
+      });
+    }
+    return addedCount;
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, 'categories');
   }
@@ -1968,6 +2173,7 @@ export async function adminCreateOrUpdateDirectJob(params: {
     title: string;
     position: string;
     category: string;
+    subcategory?: string;
     description: string;
     requirements: string;
     salaryMin?: number;
@@ -2003,6 +2209,7 @@ export async function adminCreateOrUpdateDirectJob(params: {
       title: j.title.trim().slice(0, 160),
       position: j.position.trim().slice(0, 120),
       category: j.category.trim().slice(0, 80),
+      subcategory: (j.subcategory || '').trim().slice(0, 80),
       description: j.description.trim().slice(0, 10000),
       requirements: j.requirements.trim().slice(0, 6000),
       hideSalary: Boolean(j.hideSalary),

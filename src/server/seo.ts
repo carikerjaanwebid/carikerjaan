@@ -370,6 +370,13 @@ export function resolveStaticRouteSeo(pathname: string): SeoMetadataPayload {
       keywords:
         'loker terbaru, loker 2026, loker 2027, loker lulusan smk, loker lulusan sma, loker 18 tahun, kerjaan online, kerja wfh, loker full time, loker part time, lowongan kerja indonesia',
     },
+    '/kategori': {
+      title: 'Kategori Pekerjaan Indonesia (40+ Bidang Karir) — CariKerjaan.web.id',
+      description:
+        'Jelajahi 40 kategori pekerjaan profesional beserta subkategori lengkap di Indonesia: Administrasi, IT, Keuangan, Marketing, Manufaktur, Kuliner, dan lainnya.',
+      keywords:
+        'kategori pekerjaan indonesia, bidang pekerjaan, loker it, loker administrasi, loker marketing, loker pabrik, loker remote, carikerjaan',
+    },
     '/perusahaan': {
       title: 'Daftar Perusahaan & Penerbit Lowongan — CariKerjaan.web.id',
       description:

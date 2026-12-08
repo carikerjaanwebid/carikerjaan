@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import type { DocumentData, QueryDocumentSnapshot } from 'firebase/firestore';
 import { getActiveCategories, getPublicJobs } from '../services/firestoreService';
-import type { JobFilterParams, JobPosting } from '../types/models';
+import type { CategoryItem, JobFilterParams, JobPosting } from '../types/models';
 import { InlineAdSlot } from '../components/common/AdManager';
 import { Breadcrumb } from '../components/common/Breadcrumb';
 import { EmptyState } from '../components/common/EmptyState';
@@ -20,8 +20,10 @@ export function JobsPage() {
     query: searchParams.get('q') || '',
     province: searchParams.get('provinsi') || '',
     category: searchParams.get('kategori') || '',
+    subcategory: searchParams.get('sub') || '',
   }));
   const [categories, setCategories] = useState<string[]>([]);
+  const [categoryItems, setCategoryItems] = useState<CategoryItem[]>([]);
   const [jobs, setJobs] = useState<JobPosting[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -31,7 +33,10 @@ export function JobsPage() {
 
   useEffect(() => {
     getActiveCategories()
-      .then((list) => setCategories(list.map((c) => c.name)))
+      .then((list) => {
+        setCategoryItems(list);
+        setCategories(list.map((c) => c.name));
+      })
       .catch(() => {});
   }, []);
 
@@ -72,6 +77,7 @@ export function JobsPage() {
     if (next.query) params.set('q', next.query);
     if (next.province) params.set('provinsi', next.province);
     if (next.category) params.set('kategori', next.category);
+    if (next.subcategory) params.set('sub', next.subcategory);
     setSearchParams(params);
   };
 
@@ -133,6 +139,7 @@ export function JobsPage() {
             <FilterPanel
               filters={filters}
               categories={categories}
+              categoryItems={categoryItems}
               onChange={handleFilterChange}
               onReset={handleReset}
             />
@@ -143,6 +150,12 @@ export function JobsPage() {
               <p className="text-sm text-[#687386] dark:text-slate-400 tabular-nums">
                 Menampilkan {jobs.length} lowongan aktif terverifikasi moderasi
               </p>
+              <Link
+                to="/kategori"
+                className="text-xs font-semibold text-[#082B65] dark:text-blue-400 hover:text-[#FF8A00]"
+              >
+                Jelajahi Semua 40 Kategori →
+              </Link>
             </div>
 
             {error ? (
