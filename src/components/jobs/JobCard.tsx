@@ -1,15 +1,26 @@
 import { Link } from 'react-router-dom';
-import { Building2, MapPin, ShieldCheck } from 'lucide-react';
+import { Building2, Clock, MapPin, ShieldCheck } from 'lucide-react';
 import { optimizeCloudinaryUrl } from '../../config/cloudinary';
+import { useRealtimeNow } from '../../hooks/useRealtimeNow';
 import type { JobPosting } from '../../types/models';
-import { formatIndonesianDate, formatSalaryRange } from '../../utils/format';
+import {
+  formatIndonesianDate,
+  formatRelativeUploadTime,
+  formatSalaryRange,
+} from '../../utils/format';
 
 export function JobCard({ job }: { job: JobPosting }) {
+  const nowMs = useRealtimeNow();
   const logoSrc = optimizeCloudinaryUrl(job.companyLogoUrl, {
     width: 120,
     height: 120,
     crop: 'fit',
   });
+  const uploadIso = job.publishedAt || job.createdAt;
+  const relativeUploadTime =
+    job.status === 'approved'
+      ? formatRelativeUploadTime(job.publishedAt, job.createdAt, new Date(nowMs))
+      : '';
 
   return (
     <article className="border border-[#E5EAF1] dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900 p-5 hover:border-[#082B65]/40 dark:hover:border-blue-500/40 transition-colors flex flex-col justify-between gap-4">
@@ -66,6 +77,16 @@ export function JobCard({ job }: { job: JobPosting }) {
           <span aria-hidden="true">·</span>
           <span>Min. {job.minEducation}</span>
         </div>
+
+        {relativeUploadTime && (
+          <p
+            className="mt-2.5 flex items-center gap-1.5 text-xs font-medium text-[#082B65] dark:text-blue-400 tabular-nums"
+            title={uploadIso ? `Diunggah pada ${formatIndonesianDate(uploadIso)}` : undefined}
+          >
+            <Clock className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            <span suppressHydrationWarning>Diunggah {relativeUploadTime}</span>
+          </p>
+        )}
       </div>
 
       <div className="pt-3 border-t border-[#E5EAF1] dark:border-slate-800 flex items-center justify-between gap-2 text-xs">

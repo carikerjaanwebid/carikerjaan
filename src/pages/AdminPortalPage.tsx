@@ -4,7 +4,6 @@ import {
   Activity,
   AlertTriangle,
   Bell,
-  Bot,
   Briefcase,
   Building2,
   CheckCircle2,
@@ -22,9 +21,7 @@ import {
   Search,
   Settings,
   ShieldCheck,
-  SlidersHorizontal,
   Tag,
-  TerminalSquare,
   Trash2,
   Tv,
   Users,
@@ -106,13 +103,9 @@ import { RichTextEditor } from '../components/common/RichTextEditor';
 import { SeoHead } from '../components/common/SeoHead';
 import { CATEGORY_ICON_OPTIONS, CategoryIcon } from '../components/common/CategoryIcon';
 import { StatusBadge } from '../components/common/StatusBadge';
-import { AiAssistantPanel } from '../components/admin/AiAssistantPanel';
-import { AiLogsPanel } from '../components/admin/AiLogsPanel';
-import { AiSettingsPanel } from '../components/admin/AiSettingsPanel';
 
 type AdminTab =
   | 'dashboard'
-  | 'ai_assistant'
   | 'job_seekers'
   | 'employers'
   | 'verifikasi'
@@ -128,9 +121,7 @@ type AdminTab =
   | 'categories'
   | 'notifications'
   | 'logs'
-  | 'ai_logs'
-  | 'settings'
-  | 'ai_settings';
+  | 'settings';
 
 const AD_PAGE_OPTIONS: Array<{ value: AdPlacementPage; label: string }> = [
   { value: 'all', label: 'Semua Halaman' },
@@ -538,7 +529,6 @@ export function AdminPortalPage() {
 
   const navItems: AdminNavItem[] = [
     { id: 'dashboard', label: 'Dashboard Admin', Icon: LayoutDashboard },
-    { id: 'ai_assistant', label: 'Carikerjaan AI', Icon: Bot },
     { id: 'admin_post_job', label: 'Terbitkan Loker', Icon: FilePlus2 },
     { id: 'job_seekers', label: 'Manajemen Pencari Kerja', Icon: Users },
     { id: 'employers', label: 'Manajemen Penerbit', Icon: Building2 },
@@ -554,9 +544,7 @@ export function AdminPortalPage() {
     { id: 'categories', label: 'Kategori Pekerjaan', Icon: FolderTree },
     { id: 'notifications', label: 'Kirim Notifikasi', Icon: Bell },
     { id: 'logs', label: 'Riwayat Aktivitas', Icon: Activity },
-    { id: 'ai_logs', label: 'Log Eksekusi AI', Icon: TerminalSquare },
     { id: 'settings', label: 'Pengaturan Website', Icon: Settings },
-    { id: 'ai_settings', label: 'Pengaturan AI', Icon: SlidersHorizontal },
   ];
 
   const handleToggleUserBlock = async (user: UserAccount) => {
@@ -794,30 +782,18 @@ export function AdminPortalPage() {
           <main className="flex-1 min-w-0 w-full space-y-6">
             <AdminHeader
               title={navItems.find((i) => i.id === activeTab)?.label || 'Portal Admin'}
-              subtitle="Kelola pengguna, perusahaan, lowongan admin, berita CariKabar, iklan, laporan, SEO, dan agen AI."
+              subtitle="Kelola pengguna, perusahaan, lowongan admin, berita CariKabar, iklan, laporan, dan SEO."
               adminEmail={adminEmail}
               actions={
-                <div className="flex flex-wrap items-center gap-2">
-                  {activeTab !== 'ai_assistant' && (
-                    <button
-                      type="button"
-                      onClick={() => setActiveTab('ai_assistant')}
-                      className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-[#082B65] hover:bg-[#0D3C8A] text-white text-xs font-semibold transition-colors"
-                    >
-                      <Bot className="w-3.5 h-3.5" />
-                      <span>Carikerjaan AI</span>
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    onClick={loadAllAdminData}
-                    disabled={dataLoading}
-                    className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border border-[#E5EAF1] dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold text-[#082B65] dark:text-slate-100 hover:bg-[#F3F6FA] dark:hover:bg-slate-700 disabled:opacity-60"
-                  >
-                    <RefreshCw className="w-3.5 h-3.5" />
-                    <span>{dataLoading ? 'Memuat...' : 'Muat Ulang Data'}</span>
-                  </button>
-                </div>
+                <button
+                  type="button"
+                  onClick={loadAllAdminData}
+                  disabled={dataLoading}
+                  className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border border-[#E5EAF1] dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold text-[#082B65] dark:text-slate-100 hover:bg-[#F3F6FA] dark:hover:bg-slate-700 disabled:opacity-60"
+                >
+                  <RefreshCw className="w-3.5 h-3.5" />
+                  <span>{dataLoading ? 'Memuat...' : 'Muat Ulang Data'}</span>
+                </button>
               }
             />
 
@@ -3583,19 +3559,6 @@ export function AdminPortalPage() {
                     </button>
                   </div>
                 )}
-
-                {activeTab === 'ai_assistant' && (
-                  <AiAssistantPanel
-                    adminUid={adminUid}
-                    onDataMutated={loadAllAdminData}
-                    onOpenSettings={() => setActiveTab('ai_settings')}
-                    onToast={showToast}
-                  />
-                )}
-
-                {activeTab === 'ai_logs' && <AiLogsPanel />}
-
-                {activeTab === 'ai_settings' && <AiSettingsPanel onToast={showToast} />}
               </>
             )}
           </main>

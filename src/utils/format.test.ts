@@ -6,6 +6,7 @@ import {
   buildJobApplicationWhatsappUrl,
   calculateAge,
   calculateProfileCompleteness,
+  formatRelativeUploadTime,
   formatSalaryRange,
   generateCandidateCkwiId,
   generateSlug,
@@ -120,4 +121,16 @@ test('sanitizeRichHtml strips scripts, event handlers, and unsafe javascript URL
   assert.equal(clean.includes('onclick'), false);
   assert.equal(clean.includes('javascript:'), false);
   assert.ok(clean.includes('href="https://carikerjaan.web.id"'));
+});
+
+test('formatRelativeUploadTime formats Indonesian relative upload durations accurately', () => {
+  const ref = new Date('2026-12-10T12:00:00.000Z');
+  assert.equal(formatRelativeUploadTime('2026-12-10T11:59:35.000Z', undefined, ref), 'Baru saja');
+  assert.equal(formatRelativeUploadTime('2026-12-10T11:45:00.000Z', undefined, ref), '15 menit yang lalu');
+  assert.equal(formatRelativeUploadTime('2026-12-10T11:00:00.000Z', undefined, ref), '1 jam yang lalu');
+  assert.equal(formatRelativeUploadTime('2026-12-10T07:00:00.000Z', undefined, ref), '5 jam yang lalu');
+  assert.equal(formatRelativeUploadTime('2026-12-09T12:00:00.000Z', undefined, ref), '1 hari yang lalu');
+  assert.equal(formatRelativeUploadTime('2026-12-05T12:00:00.000Z', undefined, ref), '5 hari yang lalu');
+  assert.equal(formatRelativeUploadTime('', '2026-12-09T12:00:00.000Z', ref), '1 hari yang lalu');
+  assert.equal(formatRelativeUploadTime('', '', ref), '');
 });

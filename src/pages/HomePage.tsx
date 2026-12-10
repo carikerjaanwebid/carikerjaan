@@ -149,53 +149,34 @@ export function HomePage() {
       )}
 
       <section className="bg-white dark:bg-[#0B1220] border-b border-[#E5EAF1] dark:border-slate-800 transition-colors">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-8 md:pt-12 md:pb-0 lg:pt-14">
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-5 md:gap-8 items-center">
-            <div className="md:col-span-7 lg:col-span-8 md:col-start-1 md:row-start-1 md:self-end">
-              <p className="text-xs font-semibold text-[#FF8A00] mb-2.5 sm:mb-3">
-                Portal Karir Indonesia · {SITE_CONFIG.location}
-              </p>
-              <h1 className="font-serif text-[2rem] sm:text-4xl lg:text-[3.25rem] font-bold text-[#082B65] dark:text-white tracking-normal leading-[1.15] max-w-2xl">
-                Temukan Peluang Kerja, Bangun Masa Depan.
-              </h1>
-              <p className="mt-3 sm:mt-4 text-base sm:text-lg text-[#687386] dark:text-slate-300 leading-relaxed max-w-2xl">
-                Jelajahi berbagai peluang pekerjaan dari perusahaan dan penerbit lowongan di seluruh Indonesia melalui CariKerjaan.web.id secara transparan dan langsung terhubung ke tim rekrutmen.
-              </p>
-            </div>
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 lg:py-20 text-center">
+          <p className="font-display text-xs sm:text-sm font-semibold tracking-wide text-[#FF8A00] mb-3">
+            Portal Karir Indonesia · {SITE_CONFIG.location}
+          </p>
+          <h1 className="font-hero text-[2.125rem] sm:text-5xl lg:text-[3.375rem] font-extrabold text-[#082B65] dark:text-white tracking-[-0.025em] leading-[1.12] max-w-3xl mx-auto">
+            Temukan Peluang Kerja, Bangun Masa Depan.
+          </h1>
+          <p className="mt-4 sm:mt-5 font-display text-base sm:text-[1.125rem] font-medium text-[#526077] dark:text-slate-300 leading-relaxed max-w-2xl mx-auto">
+            Jelajahi berbagai peluang pekerjaan dari perusahaan dan penerbit lowongan di seluruh Indonesia melalui CariKerjaan.web.id secara transparan dan langsung terhubung ke tim rekrutmen.
+          </p>
 
-            <div className="hidden md:flex md:col-span-5 lg:col-span-4 md:col-start-8 lg:col-start-9 md:row-start-1 md:row-span-2 justify-end self-end">
-              <div className="relative w-full max-w-[330px] lg:max-w-[360px] overflow-hidden">
-                <img
-                  src="/assets/aistudio/file_000000007af48207907fdba170b3c31b_e51bede6.png"
-                  alt="Pendiri CariKerjaan.web.id mempresentasikan peluang karir"
-                  className="w-full h-auto block select-none"
-                  loading="eager"
-                />
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-x-0 bottom-0 h-[23%] bg-gradient-to-t from-white via-white/80 dark:from-[#0B1220] dark:via-[#0B1220]/80 to-transparent"
-                />
-              </div>
-            </div>
+          <div className="mt-8 max-w-3xl mx-auto text-left">
+            <SearchBar
+              onSearch={({ query, province }) => {
+                const params = new URLSearchParams();
+                if (query) params.set('q', query);
+                if (province) params.set('provinsi', province);
+                navigate(`/lowongan${params.toString() ? `?${params.toString()}` : ''}`);
+              }}
+            />
+          </div>
 
-            <div className="md:col-span-7 lg:col-span-8 md:col-start-1 md:row-start-2 md:self-start md:pb-12 lg:pb-14">
-              <SearchBar
-                onSearch={({ query, province }) => {
-                  const params = new URLSearchParams();
-                  if (query) params.set('q', query);
-                  if (province) params.set('provinsi', province);
-                  navigate(`/lowongan${params.toString() ? `?${params.toString()}` : ''}`);
-                }}
-              />
-
-              <div className="mt-5 flex items-center flex-wrap gap-x-6 gap-y-2 text-xs text-[#687386] dark:text-slate-400">
-                <span>Akses publik tanpa login</span>
-                <span aria-hidden="true">·</span>
-                <span>Moderasi lowongan manual</span>
-                <span aria-hidden="true">·</span>
-                <span>ID Perusahaan CKWI terdata</span>
-              </div>
-            </div>
+          <div className="mt-5 flex items-center justify-center flex-wrap gap-x-6 gap-y-2 text-xs text-[#687386] dark:text-slate-400">
+            <span>Akses publik tanpa login</span>
+            <span aria-hidden="true">·</span>
+            <span>Moderasi lowongan manual</span>
+            <span aria-hidden="true">·</span>
+            <span>ID Perusahaan CKWI terdata</span>
           </div>
         </div>
       </section>

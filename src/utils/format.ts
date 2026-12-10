@@ -171,6 +171,45 @@ export function formatIndonesianDate(value?: string): string {
   }).format(parsed);
 }
 
+export function formatRelativeUploadTime(
+  publishedAt?: string,
+  createdAt?: string,
+  referenceDate: Date = new Date()
+): string {
+  const targetIso = (publishedAt || createdAt || '').trim();
+  if (!targetIso) return '';
+  const parsed = new Date(targetIso);
+  if (Number.isNaN(parsed.getTime())) return '';
+
+  const diffMs = referenceDate.getTime() - parsed.getTime();
+  if (diffMs < 60_000) {
+    return 'Baru saja';
+  }
+
+  const diffMinutes = Math.floor(diffMs / 60_000);
+  if (diffMinutes < 60) {
+    return `${diffMinutes} menit yang lalu`;
+  }
+
+  const diffHours = Math.floor(diffMs / 3_600_000);
+  if (diffHours < 24) {
+    return `${diffHours} jam yang lalu`;
+  }
+
+  const diffDays = Math.floor(diffMs / 86_400_000);
+  if (diffDays < 30) {
+    return `${diffDays} hari yang lalu`;
+  }
+
+  const diffMonths = Math.floor(diffDays / 30);
+  if (diffMonths < 12) {
+    return `${Math.max(1, diffMonths)} bulan yang lalu`;
+  }
+
+  const diffYears = Math.floor(diffDays / 365);
+  return `${Math.max(1, diffYears)} tahun yang lalu`;
+}
+
 export function isSafeHttpUrl(url?: string): boolean {
   if (!url) return false;
   try {
