@@ -26,6 +26,7 @@ import type {
   AdType,
   AdminLogItem,
   AnnouncementItem,
+  ApplyMethod,
   ArticleItem,
   CategoryItem,
   EmployerProfile,
@@ -106,7 +107,13 @@ function mapJobDoc(snap: QueryDocumentSnapshot<DocumentData> | { id: string; dat
     headcount: typeof data.headcount === 'number' ? data.headcount : undefined,
     jobType: data.jobType,
     workSystem: data.workSystem,
-    whatsappNumber: String(data.whatsappNumber || ''),
+    applyMethod:
+      data.applyMethod === 'email' || data.applyMethod === 'link'
+        ? (data.applyMethod as ApplyMethod)
+        : 'whatsapp',
+    whatsappNumber: data.whatsappNumber ? String(data.whatsappNumber) : '',
+    applyEmail: data.applyEmail ? String(data.applyEmail) : '',
+    applyUrl: data.applyUrl ? String(data.applyUrl) : '',
     deadline: String(data.deadline || ''),
     status: data.status as JobStatus,
     rejectionReason: data.rejectionReason ? String(data.rejectionReason) : '',
@@ -493,13 +500,17 @@ export async function createOrUpdateJob(
     headcount?: number;
     jobType: JobPosting['jobType'];
     workSystem: JobPosting['workSystem'];
-    whatsappNumber: string;
+    applyMethod?: ApplyMethod;
+    whatsappNumber?: string;
+    applyEmail?: string;
+    applyUrl?: string;
     deadline: string;
     targetStatus: 'draft' | 'pending' | 'closed';
   }
 ): Promise<JobPosting> {
   const path = input.id ? `jobs/${input.id}` : 'jobs';
   try {
+    const resolvedMethod: ApplyMethod = input.applyMethod || 'whatsapp';
     const cleanPayload: Record<string, unknown> = {
       companyName: employer.companyName,
       companySlug: employer.slug,
@@ -521,7 +532,13 @@ export async function createOrUpdateJob(
       experience: (input.experience || '').trim().slice(0, 200),
       jobType: input.jobType,
       workSystem: input.workSystem,
-      whatsappNumber: input.whatsappNumber.trim().slice(0, 20),
+      applyMethod: resolvedMethod,
+      whatsappNumber:
+        resolvedMethod === 'whatsapp'
+          ? (input.whatsappNumber || '').trim().slice(0, 20)
+          : (input.whatsappNumber || '').trim().slice(0, 20),
+      applyEmail: (input.applyEmail || '').trim().slice(0, 200),
+      applyUrl: (input.applyUrl || '').trim().slice(0, 500),
       deadline: input.deadline.trim(),
       status: input.targetStatus,
       rejectionReason: '',
@@ -828,8 +845,8 @@ export async function getCompanyBySlug(slug: string): Promise<{
         province: first.province,
         city: first.city,
         district: first.district,
-        phone: first.whatsappNumber,
-        whatsapp: first.whatsappNumber,
+        phone: first.whatsappNumber || '',
+        whatsapp: first.whatsappNumber || '',
         logoUrl: first.companyLogoUrl || '',
         description: `Lowongan kerja resmi dari ${first.companyName} yang diterbitkan dan terkurasi melalui CariKerjaan.web.id.`,
         verificationStatus: first.companyVerified ? 'verified' : 'pending',
@@ -1704,6 +1721,28 @@ export async function adminModerateJob(params: {
   }
 }
 
+export async function adminDeleteJob(params: {
+  adminUid: string;
+  adminEmail: string;
+  job: JobPosting;
+}): Promise<void> {
+  const { adminUid, adminEmail, job } = params;
+  const path = `jobs/${job.id}`;
+  try {
+    await deleteDoc(doc(db, 'jobs', job.id));
+    await writeAdminLog({
+      adminUid,
+      adminEmail,
+      action: 'HAPUS_LOWONGAN',
+      targetType: 'job',
+      targetId: job.id,
+      details: `Lowongan "${job.title}" (${job.companyName} / ${job.companyId}) dihapus permanen oleh admin.`,
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
+  }
+}
+
 export async function adminUpdateEmployerVerification(params: {
   adminUid: string;
   adminEmail: string;
@@ -2190,7 +2229,10 @@ export async function adminCreateOrUpdateDirectJob(params: {
     headcount?: number;
     jobType: JobPosting['jobType'];
     workSystem: JobPosting['workSystem'];
-    whatsappNumber: string;
+    applyMethod?: ApplyMethod;
+    whatsappNumber?: string;
+    applyEmail?: string;
+    applyUrl?: string;
     deadline: string;
     status: JobStatus;
   };
@@ -2198,6 +2240,7 @@ export async function adminCreateOrUpdateDirectJob(params: {
   const j = params.job;
   const path = j.id ? `jobs/${j.id}` : 'jobs';
   try {
+    const resolvedMethod: ApplyMethod = j.applyMethod || 'whatsapp';
     const cleanCompanySlug = `resmi-${generateSlug(j.companyName)}`;
     const cleanPayload: Record<string, unknown> = {
       companyId:
@@ -2223,7 +2266,10 @@ export async function adminCreateOrUpdateDirectJob(params: {
       experience: (j.experience || '').trim().slice(0, 200),
       jobType: j.jobType,
       workSystem: j.workSystem,
-      whatsappNumber: j.whatsappNumber.trim().slice(0, 20),
+      applyMethod: resolvedMethod,
+      whatsappNumber: (j.whatsappNumber || '').trim().slice(0, 20),
+      applyEmail: (j.applyEmail || '').trim().slice(0, 200),
+      applyUrl: (j.applyUrl || '').trim().slice(0, 500),
       deadline: j.deadline.trim(),
       status: j.status,
       rejectionReason: '',

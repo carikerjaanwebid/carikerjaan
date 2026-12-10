@@ -6,9 +6,12 @@ import {
   Building2,
   Calendar,
   Clock,
+  Copy,
+  ExternalLink,
   Flag,
   FolderTree,
   GraduationCap,
+  Mail,
   MapPin,
   MessageCircle,
   Share2,
@@ -29,12 +32,15 @@ import {
   recordJobView,
   toggleSaveJob,
 } from '../services/firestoreService';
-import type { JobPosting } from '../types/models';
+import type { ApplyMethod, JobPosting } from '../types/models';
 import {
+  buildJobApplicationMailtoUrl,
   buildJobApplicationWhatsappUrl,
   formatIndonesianDate,
   formatSalaryRange,
   generateSlug,
+  isSafeHttpUrl,
+  isValidEmail,
 } from '../utils/format';
 import { InlineAdSlot } from '../components/common/AdManager';
 import { Breadcrumb } from '../components/common/Breadcrumb';
@@ -144,14 +150,36 @@ export function JobDetailPage() {
     }
   };
 
-  const handleApplyWhatsapp = () => {
-    if (!job) return;
-    if (!firebaseUser) {
-      navigate(`/login?redirect=${encodeURIComponent(`/lowongan/${job.slug}`)}`);
-      return;
+  const resolveApplyMethod = (targetJob: JobPosting): ApplyMethod => {
+    if (targetJob.applyMethod === 'email' && isValidEmail(targetJob.applyEmail)) {
+      return 'email';
     }
+    if (targetJob.applyMethod === 'link' && isSafeHttpUrl(targetJob.applyUrl)) {
+      return 'link';
+    }
+    return 'whatsapp';
+  };
+
+  const handleApply = () => {
+    if (!job) return;
+    const method = resolveApplyMethod(job);
+
     if (userAccount?.role === 'employer') {
       setFeedback('Akun Penerbit Lowongan tidak dapat melamar pekerjaan. Gunakan akun Pencari Kerja.');
+      return;
+    }
+
+    if (method === 'link') {
+      if (!isSafeHttpUrl(job.applyUrl)) {
+        setFeedback('Tautan lamaran tidak valid.');
+        return;
+      }
+      window.open(job.applyUrl, '_blank', 'noopener,noreferrer');
+      return;
+    }
+
+    if (!firebaseUser) {
+      navigate(`/login?redirect=${encodeURIComponent(`/lowongan/${job.slug}`)}`);
       return;
     }
     if (!jobSeekerProfile) {
@@ -159,8 +187,29 @@ export function JobDetailPage() {
       return;
     }
 
+    if (method === 'email') {
+      const targetEmail = (job.applyEmail || '').trim();
+      const mailtoUrl = buildJobApplicationMailtoUrl({
+        targetEmail,
+        applicantName: jobSeekerProfile.fullName,
+        applicantBirthDate: jobSeekerProfile.birthDate,
+        applicantAddress: jobSeekerProfile.address,
+        applicantEducation: jobSeekerProfile.education,
+        positionName: job.position,
+        companyName: job.companyName,
+        companyId: job.companyId,
+      });
+      if (!mailtoUrl) {
+        setFeedback('Alamat email tujuan lamaran tidak valid.');
+        return;
+      }
+      setFeedback(`Membuka aplikasi email ke ${targetEmail}...`);
+      window.location.href = mailtoUrl;
+      return;
+    }
+
     const whatsappUrl = buildJobApplicationWhatsappUrl({
-      targetWhatsapp: job.whatsappNumber,
+      targetWhatsapp: job.whatsappNumber || '',
       applicantName: jobSeekerProfile.fullName,
       applicantBirthDate: jobSeekerProfile.birthDate,
       applicantAddress: jobSeekerProfile.address,
@@ -170,6 +219,12 @@ export function JobDetailPage() {
       companyId: job.companyId,
     });
     window.open(whatsappUrl, '_blank', 'noopener,noreferrer');
+  };
+
+  const handleCopyEmail = async (email: string) => {
+    if (!email) return;
+    await navigator.clipboard?.writeText(email).catch(() => {});
+    setFeedback(`Alamat email ${email} disalin ke papan klip.`);
   };
 
   if (loading) {
@@ -478,17 +533,68 @@ export function JobDetailPage() {
           <aside className="lg:col-span-4 space-y-5 lg:sticky lg:top-24">
             <div className="border border-[#E5EAF1] dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900 p-6 space-y-4">
               <h2 className="text-base font-bold text-[#082B65] dark:text-white">Lamar Pekerjaan Ini</h2>
-              <p className="text-xs text-[#687386] dark:text-slate-300 leading-relaxed">
-                Lamaran dikirim langsung ke WhatsApp resmi perusahaan dengan format biodata otomatis dari profil CariKerjaan.web.id Anda.
-              </p>
-              <button
-                type="button"
-                onClick={handleApplyWhatsapp}
-                className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-lg bg-[#FF8A00] text-white text-sm font-semibold hover:bg-[#E67C00] transition-colors"
-              >
-                <MessageCircle className="w-4 h-4" />
-                <span>Lamar Sekarang via WhatsApp</span>
-              </button>
+              {(() => {
+                const activeMethod = resolveApplyMethod(job);
+                if (activeMethod === 'email') {
+                  return (
+                    <>
+                      <p className="text-xs text-[#687386] dark:text-slate-300 leading-relaxed">
+                        Lamaran dikirim langsung ke email resmi perusahaan (<span className="font-semibold text-[#182338] dark:text-white break-all">{job.applyEmail}</span>) dengan format biodata otomatis dari profil CariKerjaan.web.id Anda.
+                      </p>
+                      <button
+                        type="button"
+                        onClick={handleApply}
+                        className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-lg bg-[#FF8A00] text-white text-sm font-semibold hover:bg-[#E67C00] transition-colors"
+                      >
+                        <Mail className="w-4 h-4" />
+                        <span>Lamar Sekarang via Email</span>
+                      </button>
+                      {job.applyEmail && (
+                        <button
+                          type="button"
+                          onClick={() => handleCopyEmail(job.applyEmail || '')}
+                          className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg border border-[#E5EAF1] dark:border-slate-700 text-xs font-semibold text-[#082B65] dark:text-blue-300 hover:bg-[#F3F6FA] dark:hover:bg-slate-800 transition-colors"
+                        >
+                          <Copy className="w-3.5 h-3.5" />
+                          <span>Salin Alamat Email</span>
+                        </button>
+                      )}
+                    </>
+                  );
+                }
+                if (activeMethod === 'link') {
+                  return (
+                    <>
+                      <p className="text-xs text-[#687386] dark:text-slate-300 leading-relaxed">
+                        Anda akan diarahkan ke tautan formulir atau halaman rekrutmen resmi yang disediakan oleh perusahaan.
+                      </p>
+                      <button
+                        type="button"
+                        onClick={handleApply}
+                        className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-lg bg-[#FF8A00] text-white text-sm font-semibold hover:bg-[#E67C00] transition-colors"
+                      >
+                        <ExternalLink className="w-4 h-4" />
+                        <span>Lamar Sekarang via Link</span>
+                      </button>
+                    </>
+                  );
+                }
+                return (
+                  <>
+                    <p className="text-xs text-[#687386] dark:text-slate-300 leading-relaxed">
+                      Lamaran dikirim langsung ke WhatsApp resmi perusahaan dengan format biodata otomatis dari profil CariKerjaan.web.id Anda.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={handleApply}
+                      className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-lg bg-[#FF8A00] text-white text-sm font-semibold hover:bg-[#E67C00] transition-colors"
+                    >
+                      <MessageCircle className="w-4 h-4" />
+                      <span>Lamar Sekarang via WhatsApp</span>
+                    </button>
+                  </>
+                );
+              })()}
               {!firebaseUser && (
                 <Link
                   to={`/login?redirect=${encodeURIComponent(`/lowongan/${job.slug}`)}`}

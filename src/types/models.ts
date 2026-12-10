@@ -10,6 +10,8 @@ export type JobType = 'Full Time' | 'Part Time' | 'Freelance' | 'Kontrak' | 'Mag
 
 export type WorkSystem = 'WFO' | 'WFH' | 'Hybrid';
 
+export type ApplyMethod = 'whatsapp' | 'email' | 'link';
+
 export type JobStatus =
   | 'draft'
   | 'pending'
@@ -133,7 +135,10 @@ export interface JobPosting {
   headcount?: number;
   jobType: JobType;
   workSystem: WorkSystem;
-  whatsappNumber: string;
+  applyMethod?: ApplyMethod;
+  whatsappNumber?: string;
+  applyEmail?: string;
+  applyUrl?: string;
   deadline: string;
   status: JobStatus;
   rejectionReason?: string;

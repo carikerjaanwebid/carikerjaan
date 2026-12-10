@@ -13,8 +13,11 @@ import {
   FileText,
   FolderTree,
   LayoutDashboard,
+  Link2,
   Lock,
+  Mail,
   Megaphone,
+  MessageCircle,
   Newspaper,
   Plus,
   RefreshCw,
@@ -44,6 +47,7 @@ import {
   adminDeleteArticle,
   adminDeleteCategory,
   adminDeleteCompany,
+  adminDeleteJob,
   adminDeleteNews,
   adminDeleteNewsCategory,
   adminFetchOverviewData,
@@ -68,6 +72,7 @@ import type {
   AdminLogItem,
   AnnouncementItem,
   AnnouncementPriority,
+  ApplyMethod,
   ArticleItem,
   CategoryItem,
   EmployerProfile,
@@ -86,7 +91,13 @@ import type {
   VerificationStatus,
   WorkSystem,
 } from '../types/models';
-import { formatIndonesianDate, generateSlug, getTodayIsoDate } from '../utils/format';
+import {
+  formatIndonesianDate,
+  generateSlug,
+  getTodayIsoDate,
+  isSafeHttpUrl,
+  isValidEmail,
+} from '../utils/format';
 import {
   AdminHeader,
   AdminSidebar,
@@ -289,7 +300,10 @@ export function AdminPortalPage() {
     headcount: string;
     jobType: JobType;
     workSystem: WorkSystem;
+    applyMethod: ApplyMethod;
     whatsappNumber: string;
+    applyEmail: string;
+    applyUrl: string;
     deadline: string;
     status: JobStatus;
   }>({
@@ -317,7 +331,10 @@ export function AdminPortalPage() {
     headcount: '1',
     jobType: 'Full Time',
     workSystem: 'WFO',
+    applyMethod: 'whatsapp',
     whatsappNumber: '',
+    applyEmail: '',
+    applyUrl: '',
     deadline: '',
     status: 'approved',
   });
@@ -401,7 +418,10 @@ export function AdminPortalPage() {
       headcount: '1',
       jobType: 'Full Time',
       workSystem: 'WFO',
+      applyMethod: 'whatsapp',
       whatsappNumber: '',
+      applyEmail: '',
+      applyUrl: '',
       deadline: '',
       status: 'approved',
     });
@@ -624,8 +644,19 @@ export function AdminPortalPage() {
       setDataError('Deskripsi pekerjaan minimal 20 karakter dan persyaratan minimal 10 karakter.');
       return;
     }
-    if (directJobForm.whatsappNumber.replace(/\D/g, '').length < 8) {
+    if (
+      directJobForm.applyMethod === 'whatsapp' &&
+      directJobForm.whatsappNumber.replace(/\D/g, '').length < 8
+    ) {
       setDataError('Nomor WhatsApp perusahaan wajib diisi agar pelamar dapat melamar langsung.');
+      return;
+    }
+    if (directJobForm.applyMethod === 'email' && !isValidEmail(directJobForm.applyEmail)) {
+      setDataError('Alamat email tujuan lamaran tidak valid.');
+      return;
+    }
+    if (directJobForm.applyMethod === 'link' && !isSafeHttpUrl(directJobForm.applyUrl.trim())) {
+      setDataError('Link / URL formulir lamaran harus diawali https:// atau http://.');
       return;
     }
     if (!/^\d{4}-\d{2}-\d{2}$/.test(directJobForm.deadline)) {
@@ -664,7 +695,12 @@ export function AdminPortalPage() {
           headcount: directJobForm.headcount ? Number(directJobForm.headcount) : undefined,
           jobType: directJobForm.jobType,
           workSystem: directJobForm.workSystem,
-          whatsappNumber: directJobForm.whatsappNumber,
+          applyMethod: directJobForm.applyMethod,
+          whatsappNumber:
+            directJobForm.applyMethod === 'whatsapp' ? directJobForm.whatsappNumber.trim() : '',
+          applyEmail:
+            directJobForm.applyMethod === 'email' ? directJobForm.applyEmail.trim() : '',
+          applyUrl: directJobForm.applyMethod === 'link' ? directJobForm.applyUrl.trim() : '',
           deadline: directJobForm.deadline,
           status: directJobForm.status,
         },
@@ -933,7 +969,7 @@ export function AdminPortalPage() {
                               : 'Terbitkan Lowongan Langsung (Admin)'}
                           </h2>
                           <p className="text-xs text-[#687386] dark:text-slate-400 mt-0.5">
-                            Lowongan ini langsung tayang sejajar dengan lowongan perusahaan lain & pelamar diarahkan ke WhatsApp perusahaan yang diinput.
+                            Lowongan ini langsung tayang sejajar dengan lowongan perusahaan lain & pelamar diarahkan ke tujuan lamaran (WhatsApp, Email, atau Link) yang dipilih.
                           </p>
                         </div>
                         {directJobForm.id && (
@@ -949,10 +985,11 @@ export function AdminPortalPage() {
 
                       <ImageUploadField
                         label="Logo Perusahaan"
-                        helperText="Unggah logo perusahaan terkait (opsional namun sangat disarankan)."
+                        helperText="Unggah logo perusahaan terkait (wajib crop 1:1 kotak sebelum konfirmasi)."
                         valueUrl={directJobForm.companyLogoUrl}
                         subFolder="logos"
-                        enableCrop={false}
+                        enableCrop
+                        squareCrop
                         onUploaded={({ secureUrl }) =>
                           setDirectJobForm({ ...directJobForm, companyLogoUrl: secureUrl })
                         }
@@ -972,18 +1009,91 @@ export function AdminPortalPage() {
                             className={inputCls}
                           />
                         </div>
-                        <div>
-                          <label className={labelCls}>Nomor WhatsApp Perusahaan (Tujuan Lamaran) *</label>
-                          <input
-                            type="tel"
-                            required
-                            value={directJobForm.whatsappNumber}
-                            onChange={(e) =>
-                              setDirectJobForm({ ...directJobForm, whatsappNumber: e.target.value })
-                            }
-                            placeholder="08xxxxxxxxxx (akan membuka WA otomatis saat dilamar)"
-                            className={`${inputCls} tabular-nums`}
-                          />
+                        <div className="md:col-span-2 border border-[#E5EAF1] dark:border-slate-700 rounded-xl p-4 space-y-3 bg-[#F3F6FA]/50 dark:bg-slate-800/40">
+                          <div>
+                            <span className={labelCls}>Tujuan Pengiriman Lamaran *</span>
+                            <p className="text-xs text-[#687386] dark:text-slate-400">
+                              Pilih saluran lamaran yang digunakan pelamar: WhatsApp, Email, atau Link Formulir eksternal.
+                            </p>
+                          </div>
+                          <div className="grid grid-cols-3 gap-2">
+                            {[
+                              { id: 'whatsapp' as ApplyMethod, label: 'WhatsApp', Icon: MessageCircle },
+                              { id: 'email' as ApplyMethod, label: 'Email', Icon: Mail },
+                              { id: 'link' as ApplyMethod, label: 'Link Formulir', Icon: Link2 },
+                            ].map((opt) => {
+                              const Icon = opt.Icon;
+                              const active = directJobForm.applyMethod === opt.id;
+                              return (
+                                <button
+                                  key={opt.id}
+                                  type="button"
+                                  onClick={() =>
+                                    setDirectJobForm({ ...directJobForm, applyMethod: opt.id })
+                                  }
+                                  className={`flex items-center justify-center gap-2 px-3 py-2 rounded-lg border text-xs sm:text-sm font-semibold transition-colors ${
+                                    active
+                                      ? 'border-[#082B65] bg-[#082B65] text-white'
+                                      : 'border-[#E5EAF1] dark:border-slate-700 bg-white dark:bg-slate-800 text-[#182338] dark:text-slate-200 hover:bg-[#F3F6FA] dark:hover:bg-slate-700'
+                                  }`}
+                                >
+                                  <Icon className="w-4 h-4 shrink-0" />
+                                  <span>{opt.label}</span>
+                                </button>
+                              );
+                            })}
+                          </div>
+
+                          {directJobForm.applyMethod === 'whatsapp' && (
+                            <div>
+                              <label className={labelCls}>Nomor WhatsApp Perusahaan (Tujuan Lamaran) *</label>
+                              <input
+                                type="tel"
+                                required
+                                value={directJobForm.whatsappNumber}
+                                onChange={(e) =>
+                                  setDirectJobForm({
+                                    ...directJobForm,
+                                    whatsappNumber: e.target.value,
+                                  })
+                                }
+                                placeholder="08xxxxxxxxxx (akan membuka WA otomatis saat dilamar)"
+                                className={`${inputCls} tabular-nums`}
+                              />
+                            </div>
+                          )}
+
+                          {directJobForm.applyMethod === 'email' && (
+                            <div>
+                              <label className={labelCls}>Alamat Email Tujuan Lamaran *</label>
+                              <input
+                                type="email"
+                                required
+                                value={directJobForm.applyEmail}
+                                onChange={(e) =>
+                                  setDirectJobForm({ ...directJobForm, applyEmail: e.target.value })
+                                }
+                                placeholder="hrd@perusahaan.co.id"
+                                className={inputCls}
+                              />
+                            </div>
+                          )}
+
+                          {directJobForm.applyMethod === 'link' && (
+                            <div>
+                              <label className={labelCls}>Link / URL Formulir Lamaran *</label>
+                              <input
+                                type="url"
+                                required
+                                value={directJobForm.applyUrl}
+                                onChange={(e) =>
+                                  setDirectJobForm({ ...directJobForm, applyUrl: e.target.value })
+                                }
+                                placeholder="https://forms.gle/... atau https://karir.perusahaan.co.id"
+                                className={inputCls}
+                              />
+                            </div>
+                          )}
                         </div>
                         <div>
                           <label className={labelCls}>ID CKWI (Opsional, format CKWI-12345678)</label>
@@ -1355,8 +1465,13 @@ export function AdminPortalPage() {
                           render: (j) => (
                             <div>
                               <p className="font-semibold text-[#182338] dark:text-white">{j.title}</p>
-                              <p className="text-xs text-[#687386] dark:text-slate-400">
-                                {j.companyName} · WA: {j.whatsappNumber}
+                              <p className="text-xs text-[#687386] dark:text-slate-400 break-all">
+                                {j.companyName} ·{' '}
+                                {j.applyMethod === 'email'
+                                  ? `Email: ${j.applyEmail}`
+                                  : j.applyMethod === 'link'
+                                    ? `Link: ${j.applyUrl}`
+                                    : `WA: ${j.whatsappNumber}`}
                               </p>
                             </div>
                           ),
@@ -1409,7 +1524,10 @@ export function AdminPortalPage() {
                                     headcount: j.headcount ? String(j.headcount) : '1',
                                     jobType: j.jobType,
                                     workSystem: j.workSystem,
-                                    whatsappNumber: j.whatsappNumber,
+                                    applyMethod: j.applyMethod || 'whatsapp',
+                                    whatsappNumber: j.whatsappNumber || '',
+                                    applyEmail: j.applyEmail || '',
+                                    applyUrl: j.applyUrl || '',
                                     deadline: j.deadline,
                                     status: j.status,
                                   })
@@ -1417,6 +1535,29 @@ export function AdminPortalPage() {
                                 className="px-3 py-1.5 rounded-lg bg-[#082B65] text-white text-xs font-semibold"
                               >
                                 Edit
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setConfirmDelete({
+                                    title: 'Hapus Lowongan Secara Permanen',
+                                    description: `Apakah Anda yakin ingin menghapus lowongan "${j.title}" dari ${j.companyName}? Data yang dihapus tidak dapat dipulihkan.`,
+                                    onConfirm: async () => {
+                                      await adminDeleteJob({
+                                        adminUid,
+                                        adminEmail,
+                                        job: j,
+                                      });
+                                      setConfirmDelete(null);
+                                      showToast(`Lowongan "${j.title}" telah dihapus permanen.`);
+                                      await loadAllAdminData();
+                                    },
+                                  })
+                                }
+                                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[#FECACA] dark:border-red-900 bg-[#FEF2F2] dark:bg-red-950/40 text-xs font-semibold text-[#B91C1C] dark:text-red-300 hover:bg-red-100"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                                Hapus
                               </button>
                             </div>
                           ),
@@ -1726,9 +1867,32 @@ export function AdminPortalPage() {
                                   reason: '',
                                 })
                               }
-                              className="px-3 py-1.5 rounded-lg border border-[#FECACA] dark:border-red-900 text-xs font-semibold text-[#B91C1C] dark:text-red-400"
+                              className="px-3 py-1.5 rounded-lg border border-[#E5EAF1] dark:border-slate-700 text-xs font-semibold text-[#B45309] dark:text-amber-400"
                             >
                               Tangguhkan
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setConfirmDelete({
+                                  title: 'Hapus Lowongan Secara Permanen',
+                                  description: `Apakah Anda yakin ingin menghapus lowongan "${job.title}" (${job.companyName})? Lowongan yang dihapus akan langsung hilang dari website dan tidak dapat dipulihkan.`,
+                                  onConfirm: async () => {
+                                    await adminDeleteJob({
+                                      adminUid,
+                                      adminEmail,
+                                      job,
+                                    });
+                                    setConfirmDelete(null);
+                                    showToast(`Lowongan "${job.title}" telah dihapus permanen.`);
+                                    await loadAllAdminData();
+                                  },
+                                })
+                              }
+                              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[#FECACA] dark:border-red-900 bg-[#FEF2F2] dark:bg-red-950/40 text-xs font-semibold text-[#B91C1C] dark:text-red-300 hover:bg-red-100"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                              Hapus
                             </button>
                           </div>
                         ),

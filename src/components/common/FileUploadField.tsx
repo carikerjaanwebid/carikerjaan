@@ -13,6 +13,7 @@ interface ImageUploadFieldProps {
   helperText?: string;
   valueUrl?: string;
   circular?: boolean;
+  squareCrop?: boolean;
   subFolder: CloudinaryImageFolder;
   enableCrop?: boolean;
   onUploaded: (result: { secureUrl: string; publicId: string }) => void;
@@ -23,6 +24,7 @@ export function ImageUploadField({
   helperText,
   valueUrl,
   circular = false,
+  squareCrop = false,
   subFolder,
   enableCrop = true,
   onUploaded,
@@ -81,17 +83,19 @@ export function ImageUploadField({
             className={`${
               circular
                 ? 'w-20 h-20 rounded-full object-cover'
-                : 'max-w-[180px] max-h-28 w-auto h-auto rounded-xl object-contain'
-            } border border-[#E5EAF1] dark:border-slate-700 bg-[#F3F6FA] dark:bg-slate-800`}
+                : squareCrop
+                  ? 'w-20 h-20 rounded-none object-cover bg-white'
+                  : 'max-w-[180px] max-h-28 w-auto h-auto rounded-xl object-contain bg-[#F3F6FA] dark:bg-slate-800'
+            } border border-[#E5EAF1] dark:border-slate-700`}
             referrerPolicy="no-referrer"
           />
         ) : (
           <div
             className={`w-20 h-20 border border-dashed border-[#E5EAF1] dark:border-slate-700 bg-[#F3F6FA] dark:bg-slate-800 flex items-center justify-center text-xs text-[#687386] dark:text-slate-400 ${
-              circular ? 'rounded-full' : 'rounded-xl'
+              circular ? 'rounded-full' : squareCrop ? 'rounded-none' : 'rounded-xl'
             }`}
           >
-            Kosong
+            {squareCrop ? '1:1' : 'Kosong'}
           </div>
         )}
 
@@ -138,6 +142,7 @@ export function ImageUploadField({
         open={Boolean(cropFile)}
         file={cropFile}
         circular={circular}
+        squareCrop={squareCrop}
         title={label}
         onCancel={() => setCropFile(null)}
         onCropped={(blob) => {

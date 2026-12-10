@@ -35,6 +35,12 @@ test('firestore.rules prevents employer self-approval or unsuspend on jobs', () 
   assert.match(rulesContent, /existing\(\)\.status != 'suspended' && incoming\(\)\.status in \['draft', 'pending', 'closed', 'expired'\]/);
 });
 
+test('firestore.rules validates whatsapp, email, and link application methods on jobs', () => {
+  assert.match(rulesContent, /data\.applyMethod in \['whatsapp', 'email', 'link'\]/);
+  assert.match(rulesContent, /data\.applyEmail is string/);
+  assert.match(rulesContent, /data\.applyUrl\.matches\('\^https\?:\/\/\.\*'\)/);
+});
+
 test('firestore.rules blocks adminLogs updates and deletes', () => {
   assert.match(rulesContent, /match \/adminLogs\/\{logId\}[\s\S]*allow update, delete: if false;/);
 });

@@ -173,7 +173,10 @@ export function EmployerDashboard() {
         headcount: job.headcount,
         jobType: job.jobType,
         workSystem: job.workSystem,
-        whatsappNumber: job.whatsappNumber,
+        applyMethod: job.applyMethod || 'whatsapp',
+        whatsappNumber: job.whatsappNumber || '',
+        applyEmail: job.applyEmail || '',
+        applyUrl: job.applyUrl || '',
         deadline: job.deadline,
         targetStatus: 'closed',
       });

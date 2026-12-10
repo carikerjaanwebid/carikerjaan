@@ -95,6 +95,36 @@ export function buildJobApplicationWhatsappUrl(input: JobWhatsappApplicationInpu
   return `https://wa.me/${normalizedPhone}?text=${encodeURIComponent(message)}`;
 }
 
+export function isValidEmail(email?: string): boolean {
+  if (!email) return false;
+  const trimmed = email.trim();
+  if (trimmed.length < 5 || trimmed.length > 200) return false;
+  return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(trimmed);
+}
+
+export interface JobEmailApplicationInput {
+  targetEmail: string;
+  applicantName: string;
+  applicantBirthDate: string;
+  applicantAddress: string;
+  applicantEducation: string;
+  positionName: string;
+  companyName: string;
+  companyId: string;
+  referenceDate?: Date;
+}
+
+export function buildJobApplicationMailtoUrl(input: JobEmailApplicationInput): string {
+  const cleanEmail = input.targetEmail.trim();
+  if (!isValidEmail(cleanEmail)) return '';
+  const subject = `Lamaran Pekerjaan: ${input.positionName} - ${input.applicantName}`;
+  const body = buildJobApplicationMessage({
+    ...input,
+    targetWhatsapp: '',
+  });
+  return `mailto:${cleanEmail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+}
+
 export function buildContactAdminWhatsappUrl(
   customMessage = 'Halo Admin CariKerjaan.web.id, saya ingin menghubungi Anda mengenai layanan website.'
 ): string {

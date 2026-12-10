@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Eye, Save, Send, X } from 'lucide-react';
+import { Eye, Link2, Mail, MessageCircle, Save, Send, X } from 'lucide-react';
 import {
   DEFAULT_JOB_CATEGORIES,
   EDUCATION_LEVELS,
@@ -9,13 +9,20 @@ import {
   normalizeCategoryKey,
 } from '../../config/site';
 import type {
+  ApplyMethod,
   CategoryItem,
   EmployerProfile,
   JobPosting,
   JobType,
   WorkSystem,
 } from '../../types/models';
-import { formatIndonesianDate, formatSalaryRange, getTodayIsoDate } from '../../utils/format';
+import {
+  formatIndonesianDate,
+  formatSalaryRange,
+  getTodayIsoDate,
+  isSafeHttpUrl,
+  isValidEmail,
+} from '../../utils/format';
 
 interface JobFormProps {
   employer: EmployerProfile;
@@ -44,7 +51,10 @@ interface JobFormProps {
     headcount?: number;
     jobType: JobType;
     workSystem: WorkSystem;
-    whatsappNumber: string;
+    applyMethod: ApplyMethod;
+    whatsappNumber?: string;
+    applyEmail?: string;
+    applyUrl?: string;
     deadline: string;
     targetStatus: 'draft' | 'pending' | 'closed';
   }) => Promise<void>;
@@ -110,9 +120,14 @@ export function JobForm({
   const [workSystem, setWorkSystem] = useState<WorkSystem>(
     initialJob?.workSystem || 'WFO'
   );
-  const [whatsappNumber, setWhatsappNumber] = useState(
-    initialJob?.whatsappNumber || employer.whatsapp
+  const [applyMethod, setApplyMethod] = useState<ApplyMethod>(
+    initialJob?.applyMethod || 'whatsapp'
   );
+  const [whatsappNumber, setWhatsappNumber] = useState(
+    initialJob?.whatsappNumber || employer.whatsapp || ''
+  );
+  const [applyEmail, setApplyEmail] = useState(initialJob?.applyEmail || '');
+  const [applyUrl, setApplyUrl] = useState(initialJob?.applyUrl || '');
   const [deadline, setDeadline] = useState(initialJob?.deadline || '');
   const [showPreview, setShowPreview] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -130,8 +145,14 @@ export function JobForm({
     if (Number(minAge) < 15 || Number(maxAge) < Number(minAge)) {
       return 'Rentang umur tidak valid.';
     }
-    if (whatsappNumber.replace(/\D/g, '').length < 8) {
+    if (applyMethod === 'whatsapp' && whatsappNumber.replace(/\D/g, '').length < 8) {
       return 'Nomor WhatsApp tujuan tidak valid.';
+    }
+    if (applyMethod === 'email' && !isValidEmail(applyEmail)) {
+      return 'Alamat email tujuan lamaran tidak valid.';
+    }
+    if (applyMethod === 'link' && !isSafeHttpUrl(applyUrl.trim())) {
+      return 'Link / URL formulir lamaran harus diawali https:// atau http://.';
     }
     if (!/^\d{4}-\d{2}-\d{2}$/.test(deadline)) {
       return 'Tanggal batas akhir lamaran wajib dipilih.';
@@ -173,7 +194,10 @@ export function JobForm({
         headcount: headcount ? Number(headcount) : undefined,
         jobType,
         workSystem,
-        whatsappNumber: whatsappNumber.trim(),
+        applyMethod,
+        whatsappNumber: applyMethod === 'whatsapp' ? whatsappNumber.trim() : '',
+        applyEmail: applyMethod === 'email' ? applyEmail.trim() : '',
+        applyUrl: applyMethod === 'link' ? applyUrl.trim() : '',
         deadline,
         targetStatus,
       });
@@ -543,19 +567,89 @@ export function JobForm({
             </select>
           </div>
 
-          <div>
-            <label htmlFor="job-whatsapp" className={labelCls}>
-              Nomor WhatsApp Tujuan Lamaran *
-            </label>
-            <input
-              id="job-whatsapp"
-              type="tel"
-              required
-              value={whatsappNumber}
-              onChange={(e) => setWhatsappNumber(e.target.value)}
-              placeholder="08xxxxxxxxxx"
-              className={`${inputCls} tabular-nums`}
-            />
+          <div className="md:col-span-2 border border-[#E5EAF1] dark:border-slate-700 rounded-xl p-4 space-y-3 bg-[#F3F6FA]/50 dark:bg-slate-800/40">
+            <div>
+              <span className={labelCls}>Tujuan Pengiriman Lamaran *</span>
+              <p className="text-xs text-[#687386] dark:text-slate-400">
+                Pilih satu saluran tujuan lamaran yang akan digunakan pelamar: WhatsApp, Email, atau Link Formulir eksternal.
+              </p>
+            </div>
+            <div className="grid grid-cols-3 gap-2">
+              {[
+                { id: 'whatsapp' as ApplyMethod, label: 'WhatsApp', Icon: MessageCircle },
+                { id: 'email' as ApplyMethod, label: 'Email', Icon: Mail },
+                { id: 'link' as ApplyMethod, label: 'Link Formulir', Icon: Link2 },
+              ].map((opt) => {
+                const Icon = opt.Icon;
+                const active = applyMethod === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => setApplyMethod(opt.id)}
+                    className={`flex items-center justify-center gap-2 px-3 py-2.5 rounded-lg border text-xs sm:text-sm font-semibold transition-colors ${
+                      active
+                        ? 'border-[#082B65] bg-[#082B65] text-white'
+                        : 'border-[#E5EAF1] dark:border-slate-700 bg-white dark:bg-slate-800 text-[#182338] dark:text-slate-200 hover:bg-[#F3F6FA] dark:hover:bg-slate-700'
+                    }`}
+                  >
+                    <Icon className="w-4 h-4 shrink-0" />
+                    <span>{opt.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {applyMethod === 'whatsapp' && (
+              <div>
+                <label htmlFor="job-whatsapp" className={labelCls}>
+                  Nomor WhatsApp Tujuan Lamaran *
+                </label>
+                <input
+                  id="job-whatsapp"
+                  type="tel"
+                  required
+                  value={whatsappNumber}
+                  onChange={(e) => setWhatsappNumber(e.target.value)}
+                  placeholder="08xxxxxxxxxx"
+                  className={`${inputCls} tabular-nums`}
+                />
+              </div>
+            )}
+
+            {applyMethod === 'email' && (
+              <div>
+                <label htmlFor="job-apply-email" className={labelCls}>
+                  Alamat Email Tujuan Lamaran *
+                </label>
+                <input
+                  id="job-apply-email"
+                  type="email"
+                  required
+                  value={applyEmail}
+                  onChange={(e) => setApplyEmail(e.target.value)}
+                  placeholder="hrd@perusahaan.co.id"
+                  className={inputCls}
+                />
+              </div>
+            )}
+
+            {applyMethod === 'link' && (
+              <div>
+                <label htmlFor="job-apply-url" className={labelCls}>
+                  Link / URL Formulir Lamaran *
+                </label>
+                <input
+                  id="job-apply-url"
+                  type="url"
+                  required
+                  value={applyUrl}
+                  onChange={(e) => setApplyUrl(e.target.value)}
+                  placeholder="https://forms.gle/... atau https://karir.perusahaan.co.id"
+                  className={inputCls}
+                />
+              </div>
+            )}
           </div>
 
           <div>
@@ -668,6 +762,18 @@ export function JobForm({
                   </span>
                   <span className="font-semibold text-[#182338] dark:text-white">
                     {formatIndonesianDate(deadline)}
+                  </span>
+                </div>
+                <div className="col-span-2">
+                  <span className="text-xs text-[#687386] dark:text-slate-400 block">
+                    Tujuan Lamaran
+                  </span>
+                  <span className="font-semibold text-[#182338] dark:text-white break-all">
+                    {applyMethod === 'email'
+                      ? `Email: ${applyEmail}`
+                      : applyMethod === 'link'
+                        ? `Link: ${applyUrl}`
+                        : `WhatsApp: ${whatsappNumber}`}
                   </span>
                 </div>
               </div>

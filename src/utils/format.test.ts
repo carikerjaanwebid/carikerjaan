@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   buildContactAdminWhatsappUrl,
+  buildJobApplicationMailtoUrl,
   buildJobApplicationMessage,
   buildJobApplicationWhatsappUrl,
   calculateAge,
@@ -12,6 +13,7 @@ import {
   generateSlug,
   isJobExpired,
   isValidCkwiId,
+  isValidEmail,
   normalizeWhatsappNumber,
   sanitizeRichHtml,
 } from './format';
@@ -58,6 +60,40 @@ test('buildJobApplicationWhatsappUrl encodes official Indonesian application tem
     referenceDate: ref,
   });
   assert.ok(url.startsWith('https://wa.me/6281234567890?text='));
+});
+
+test('isValidEmail and buildJobApplicationMailtoUrl validate email and encode mailto link', () => {
+  assert.equal(isValidEmail('hrd@perusahaan.co.id'), true);
+  assert.equal(isValidEmail('invalid-email'), false);
+  assert.equal(isValidEmail('hrd@test?subject=hack'), false);
+
+  const ref = new Date('2026-11-27T00:00:00Z');
+  const mailto = buildJobApplicationMailtoUrl({
+    targetEmail: 'hrd@perusahaan.co.id',
+    applicantName: 'Budi Santoso',
+    applicantBirthDate: '1999-05-10',
+    applicantAddress: 'Indramayu, Jawa Barat',
+    applicantEducation: 'S1 / D4',
+    positionName: 'Staff Administrasi',
+    companyName: 'PT Maju Bersama',
+    companyId: 'CKWI-12345678',
+    referenceDate: ref,
+  });
+  assert.ok(mailto.startsWith('mailto:hrd@perusahaan.co.id?subject='));
+  assert.ok(mailto.includes('body='));
+  assert.equal(
+    buildJobApplicationMailtoUrl({
+      targetEmail: 'invalid',
+      applicantName: 'Budi',
+      applicantBirthDate: '1999-05-10',
+      applicantAddress: 'Indramayu',
+      applicantEducation: 'S1',
+      positionName: 'Admin',
+      companyName: 'PT ABC',
+      companyId: 'CKWI-12345678',
+    }),
+    ''
+  );
 });
 
 test('buildContactAdminWhatsappUrl points to official admin WhatsApp', () => {

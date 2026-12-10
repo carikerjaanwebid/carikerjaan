@@ -138,9 +138,10 @@ export function EmployerProfileForm({
 
       <ImageUploadField
         label="Logo Perusahaan *"
-        helperText="Format JPG, PNG, atau WebP maksimal 5 MB. Digunakan otomatis pada seluruh lowongan Anda."
+        helperText="Format JPG, PNG, atau WebP maksimal 5 MB. Wajib crop rasio 1:1 (kotak) sebelum konfirmasi."
         valueUrl={logoUrl}
         circular={false}
+        squareCrop
         subFolder="logos"
         enableCrop
         onUploaded={({ secureUrl, publicId }) => {
