@@ -57,10 +57,21 @@ test('firestore.rules checks all required collections from blueprint', () => {
     'news',
     'ads',
     'adminLogs',
-    'siteSettings'
+    'siteSettings',
+    'aiConversations',
+    'aiActivityLogs',
+    'aiSettings'
   ];
   for (const col of collections) {
     assert.ok(rulesContent.includes(`match /${col}/`), `Missing collection rule for ${col}`);
   }
 });
+
+test('firestore.rules locks aiConversations, aiActivityLogs, and aiSettings exclusively to verified admin and keeps aiActivityLogs immutable', () => {
+  assert.match(rulesContent, /match \/aiConversations\/\{conversationId\}[\s\S]*allow get: if isValidId\(conversationId\) && isAdmin\(\);[\s\S]*allow list: if isAdmin\(\);/);
+  assert.match(rulesContent, /match \/aiActivityLogs\/\{logId\}[\s\S]*allow update, delete: if false;/);
+  assert.match(rulesContent, /match \/aiSettings\/\{settingId\}[\s\S]*allow get: if isValidId\(settingId\) && isAdmin\(\);[\s\S]*allow create: if isAdmin\(\)/);
+  assert.doesNotMatch(rulesContent, /'apiKey'/);
+});
+
 

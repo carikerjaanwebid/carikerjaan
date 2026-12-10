@@ -350,6 +350,58 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["siteName", "slogan", "contactEmail", "contactWhatsapp", "location", "maintenanceMode", "updatedAt"]
+    },
+    "AiConversation": {
+      "title": "AiConversation",
+      "description": "Multi-turn AI Admin Agent conversation history scoped to verified administrator",
+      "type": "object",
+      "properties": {
+        "conversationId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "adminId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "messages": { "type": "array", "description": "Bounded multi-turn conversation messages (max 100)" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["conversationId", "adminId", "title", "messages", "createdAt", "updatedAt"]
+    },
+    "AiActivityLog": {
+      "title": "AiActivityLog",
+      "description": "Immutable audit log for AI Admin Agent executions and tool actions",
+      "type": "object",
+      "properties": {
+        "adminUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "adminEmail": { "type": "string", "minLength": 3, "maxLength": 200 },
+        "conversationId": { "type": "string", "minLength": 0, "maxLength": 128 },
+        "prompt": { "type": "string", "minLength": 1, "maxLength": 4000 },
+        "model": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "toolsExecuted": { "type": "array", "description": "List of tool names invoked by the AI agent" },
+        "changedTargets": { "type": "array", "description": "List of changed Firestore targets" },
+        "status": { "type": "string", "enum": ["success", "partial", "error", "awaiting_confirmation", "cancelled"] },
+        "errorMessage": { "type": "string", "minLength": 0, "maxLength": 1000 },
+        "summary": { "type": "string", "minLength": 1, "maxLength": 2000 },
+        "tokensUsed": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["adminUid", "adminEmail", "prompt", "model", "toolsExecuted", "changedTargets", "status", "summary", "createdAt"]
+    },
+    "AiSetting": {
+      "title": "AiSetting",
+      "description": "Configuration for Carikerjaan AI Admin Agent (API keys stay in server env only)",
+      "type": "object",
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "model": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "maxTokens": { "type": "number" },
+        "temperature": { "type": "number" },
+        "systemInstructions": { "type": "string", "minLength": 0, "maxLength": 4000 },
+        "totalRequests": { "type": "number" },
+        "totalTokens": { "type": "number" },
+        "lastTestedAt": { "type": "string", "minLength": 0, "maxLength": 60 },
+        "lastTestStatus": { "type": "string", "enum": ["ok", "error", ""] },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["enabled", "model", "maxTokens", "temperature", "totalRequests", "totalTokens", "updatedAt"]
     }
   },
   "firestore": {
@@ -420,7 +472,20 @@
     "/siteSettings/{settingId}": {
       "schema": { "$ref": "#/entities/SiteSetting" },
       "description": "Site configuration"
+    },
+    "/aiConversations/{conversationId}": {
+      "schema": { "$ref": "#/entities/AiConversation" },
+      "description": "Admin AI Agent multi-turn conversations"
+    },
+    "/aiActivityLogs/{logId}": {
+      "schema": { "$ref": "#/entities/AiActivityLog" },
+      "description": "Immutable AI Agent execution audit logs"
+    },
+    "/aiSettings/{settingId}": {
+      "schema": { "$ref": "#/entities/AiSetting" },
+      "description": "AI Agent runtime settings managed by administrator"
     }
   }
 }
+
 

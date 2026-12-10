@@ -9,7 +9,8 @@
 6. `reports` can be submitted with `status == 'baru'` and `adminNote == ''` (with `reporterUid == ''` for public submissions or `reporterUid == request.auth.uid` when signed in), and can only be read, listed, or updated by the administrator.
 7. `articles`, `announcements`, `categories`, `newsCategories`, `news`, `ads`, and `siteSettings` are writable only by the administrator; public reads are restricted to `status == 'published'` (or `isActive == true` for categories and ads).
 8. `adminLogs` is append-only (`create`, `get`, `list`) by the verified administrator and cannot be updated or deleted by anyone.
-9. Verified administrators may publish approved jobs directly in `jobs` (using `employerUid == request.auth.uid`) and delete an employer record together with its `companyIds/{companyId}` registry entry.
+9. Verified administrators may publish approved jobs directly in `jobs` (using `employerUid == request.auth.uid` or linking an existing employer UID) and create/update/verify/delete `employers` and their `companyIds/{companyId}` registry entries.
+10. `aiConversations`, `aiActivityLogs`, and `aiSettings` are strictly accessible ONLY by the verified official administrator (`isAdmin()`). `aiSettings/config` never stores API secrets. `aiActivityLogs` is immutable (`allow update, delete: if false`).
 
 ## 2. The "Dirty Dozen" Attack Payloads (Must Return PERMISSION_DENIED)
 1. **Admin Role Escalation on Create**: Authenticated user creates `/users/{uid}` with `{ role: "admin", status: "active" }`.
@@ -21,6 +22,8 @@
 7. **Job Self-Approval**: Employer creates or updates `/jobs/{jobId}` with `{ status: "approved" }`.
 8. **Cross-Employer Job Hijack**: Employer B updates or deletes `/jobs/{jobId}` owned by Employer A.
 9. **Shadow Ghost Field Injection**: User submits a write to `/jobs/{jobId}` containing an extra undeclared field `{ isFeatured: true }`.
-10. **Email Spoofing Attack**: Request with `email: "carikerjaan.web.id@gmail.com"` and `email_verified: false` attempts admin read on `/reports` or `/adminLogs`.
+10. **Email Spoofing Attack**: Request with `email: "carikerjaan.web.id@gmail.com"` and `email_verified: false` attempts admin read on `/reports`, `/adminLogs`, `/aiConversations`, `/aiActivityLogs`, or `/aiSettings`.
 11. **Report Tampering / Leak**: Regular user attempts `list` on `/reports` or updates a report to `{ status: "selesai" }`.
-12. **Audit Log Deletion**: Authenticated user or admin attempts `delete` on `/adminLogs/{logId}`.
+12. **Audit Log Deletion**: Authenticated user or admin attempts `delete` on `/adminLogs/{logId}` or `/aiActivityLogs/{logId}`.
+13. **AI Settings Secret / Non-Admin Tampering**: Non-admin user attempts `get`/`write` on `/aiSettings/config`, `/aiConversations/{id}`, or injects an undeclared `{ apiKey: "..." }` field into `/aiSettings/config`.
+

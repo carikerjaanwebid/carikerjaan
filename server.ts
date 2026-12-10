@@ -10,6 +10,15 @@ import {
   verifyFirebaseIdToken,
 } from './src/server/firebaseAdmin.ts';
 import {
+  GROQ_SUPPORTED_MODELS,
+  executeConfirmedDestructiveActions,
+  isGroqConfigured,
+  runCarikerjaanAiAgent,
+  testGroqConnection,
+  type AgentChatHistoryItem,
+} from './src/server/ai/groqAgent.ts';
+import type { PendingConfirmationItem } from './src/server/ai/tools.ts';
+import {
   generateDynamicSitemapEntries,
   resolveDynamicRouteSeo,
 } from './src/server/publicData.ts';
@@ -54,6 +63,52 @@ function createRateLimiter(maxRequests: number, windowMs: number) {
   };
 }
 
+class AdminHttpAuthError extends Error {
+  status: number;
+  constructor(status: number, message: string) {
+    super(message);
+    this.status = status;
+  }
+}
+
+async function authenticateOfficialAdminRequest(req: Request): Promise<{
+  uid: string;
+  email: string;
+  idToken: string;
+}> {
+  const authHeader = req.headers.authorization;
+  if (!authHeader || !authHeader.startsWith('Bearer ')) {
+    throw new AdminHttpAuthError(401, 'Token autentikasi tidak ditemukan.');
+  }
+  const idToken = authHeader.slice('Bearer '.length).trim();
+  if (!idToken) {
+    throw new AdminHttpAuthError(401, 'Token autentikasi kosong.');
+  }
+  let decoded;
+  try {
+    decoded = await verifyFirebaseIdToken(authHeader);
+  } catch (err) {
+    throw new AdminHttpAuthError(
+      401,
+      err instanceof Error ? err.message : 'Autentikasi Firebase gagal.'
+    );
+  }
+  const isOfficial =
+    Boolean(decoded.email_verified) &&
+    String(decoded.email || '').toLowerCase() === ADMIN_OFFICIAL_EMAIL;
+  if (!isOfficial) {
+    throw new AdminHttpAuthError(
+      403,
+      'Akses ditolak. Hanya akun administrator resmi terverifikasi yang diizinkan.'
+    );
+  }
+  return {
+    uid: decoded.uid,
+    email: String(decoded.email || ADMIN_OFFICIAL_EMAIL),
+    idToken,
+  };
+}
+
 export async function createServerApp() {
   const app = express();
   const isProd = process.env.NODE_ENV === 'production' || Boolean(process.env.VERCEL);
@@ -73,17 +128,8 @@ export async function createServerApp() {
     createRateLimiter(20, 60_000),
     async (req, res) => {
       try {
-        const decoded = await verifyFirebaseIdToken(req.headers.authorization);
-        const isOfficial =
-          Boolean(decoded.email_verified) &&
-          String(decoded.email || '').toLowerCase() === ADMIN_OFFICIAL_EMAIL;
-        if (!isOfficial) {
-          res.status(403).json({
-            error: 'Akses ditolak. Akun bukan administrator resmi.',
-          });
-          return;
-        }
-        const claimResult = await trySetAdminClaims(decoded.uid);
+        const admin = await authenticateOfficialAdminRequest(req);
+        const claimResult = await trySetAdminClaims(admin.uid);
         res.json({
           ok: true,
           admin: true,
@@ -91,7 +137,149 @@ export async function createServerApp() {
           note: claimResult.reason || null,
         });
       } catch (err) {
-        res.status(401).json({
+        const status = err instanceof AdminHttpAuthError ? err.status : 401;
+        res.status(status).json({
+          error: err instanceof Error ? err.message : 'Autentikasi gagal.',
+        });
+      }
+    }
+  );
+
+  app.get(
+    '/api/admin/ai/models',
+    createRateLimiter(30, 60_000),
+    async (req, res) => {
+      try {
+        await authenticateOfficialAdminRequest(req);
+        res.json({
+          ok: true,
+          groqConfigured: isGroqConfigured(),
+          models: GROQ_SUPPORTED_MODELS,
+        });
+      } catch (err) {
+        const status = err instanceof AdminHttpAuthError ? err.status : 401;
+        res.status(status).json({
+          error: err instanceof Error ? err.message : 'Autentikasi gagal.',
+        });
+      }
+    }
+  );
+
+  app.post(
+    '/api/admin/ai/test',
+    createRateLimiter(12, 60_000),
+    async (req, res) => {
+      try {
+        const admin = await authenticateOfficialAdminRequest(req);
+        const body = (req.body || {}) as { model?: string };
+        const result = await testGroqConnection({
+          idToken: admin.idToken,
+          model: typeof body.model === 'string' ? body.model : undefined,
+        });
+        res.status(result.ok ? 200 : 400).json(result);
+      } catch (err) {
+        const status = err instanceof AdminHttpAuthError ? err.status : 401;
+        res.status(status).json({
+          ok: false,
+          error: err instanceof Error ? err.message : 'Autentikasi gagal.',
+        });
+      }
+    }
+  );
+
+  app.post(
+    '/api/admin/ai/chat',
+    createRateLimiter(25, 60_000),
+    async (req, res) => {
+      let admin;
+      try {
+        admin = await authenticateOfficialAdminRequest(req);
+      } catch (err) {
+        const status = err instanceof AdminHttpAuthError ? err.status : 401;
+        res.status(status).json({
+          error: err instanceof Error ? err.message : 'Autentikasi gagal.',
+        });
+        return;
+      }
+
+      const body = (req.body || {}) as {
+        prompt?: string;
+        conversationId?: string;
+        history?: AgentChatHistoryItem[];
+      };
+
+      const prompt = typeof body.prompt === 'string' ? body.prompt : '';
+      if (!prompt.trim()) {
+        res.status(400).json({ error: 'Instruksi prompt wajib diisi.' });
+        return;
+      }
+
+      res.status(200);
+      res.setHeader('Content-Type', 'application/x-ndjson; charset=utf-8');
+      res.setHeader('Cache-Control', 'no-cache, no-transform');
+      res.setHeader('Connection', 'keep-alive');
+      res.setHeader('X-Accel-Buffering', 'no');
+
+      const abortController = new AbortController();
+      req.on('close', () => {
+        if (!res.writableEnded) {
+          abortController.abort();
+        }
+      });
+
+      await runCarikerjaanAiAgent({
+        adminUid: admin.uid,
+        adminEmail: admin.email,
+        idToken: admin.idToken,
+        conversationId: typeof body.conversationId === 'string' ? body.conversationId : undefined,
+        prompt,
+        history: Array.isArray(body.history) ? body.history : [],
+        signal: abortController.signal,
+        onEvent: (event) => {
+          if (!res.writableEnded) {
+            res.write(`${JSON.stringify(event)}\n`);
+          }
+        },
+      });
+
+      if (!res.writableEnded) {
+        res.end();
+      }
+    }
+  );
+
+  app.post(
+    '/api/admin/ai/confirm',
+    createRateLimiter(20, 60_000),
+    async (req, res) => {
+      try {
+        const admin = await authenticateOfficialAdminRequest(req);
+        const body = (req.body || {}) as {
+          decision?: 'approve' | 'cancel';
+          conversationId?: string;
+          items?: PendingConfirmationItem[];
+        };
+        if (body.decision !== 'approve' && body.decision !== 'cancel') {
+          res.status(400).json({ error: 'Keputusan konfirmasi harus "approve" atau "cancel".' });
+          return;
+        }
+        if (!Array.isArray(body.items) || body.items.length === 0) {
+          res.status(400).json({ error: 'Daftar aksi konfirmasi tidak boleh kosong.' });
+          return;
+        }
+        const out = await executeConfirmedDestructiveActions({
+          adminUid: admin.uid,
+          adminEmail: admin.email,
+          idToken: admin.idToken,
+          conversationId: typeof body.conversationId === 'string' ? body.conversationId : undefined,
+          decision: body.decision,
+          items: body.items.slice(0, 20),
+        });
+        res.json(out);
+      } catch (err) {
+        const status = err instanceof AdminHttpAuthError ? err.status : 401;
+        res.status(status).json({
+          ok: false,
           error: err instanceof Error ? err.message : 'Autentikasi gagal.',
         });
       }

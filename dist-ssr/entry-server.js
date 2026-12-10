@@ -6,7 +6,7 @@ import { getApp, getApps, initializeApp } from "firebase/app";
 import { Timestamp, collection, deleteDoc, doc, getDoc, getDocFromServer, getDocs, getFirestore, limit, orderBy, query, runTransaction, serverTimestamp, setDoc, startAfter, updateDoc, where } from "firebase/firestore";
 import { ReCaptchaV3Provider, initializeAppCheck } from "firebase/app-check";
 import { Fragment, jsx, jsxs } from "react/jsx-runtime";
-import { Activity, AlertCircle, AlertTriangle, ArrowLeft, ArrowRight, Ban, BarChart3, Bell, Bold, Bookmark, Briefcase, Building2, Calculator, Calendar, CalendarCheck, Car, Check, CheckCircle2, ChevronLeft, ChevronRight, ClipboardList, Clock, Code2, Copy, Edit3, ExternalLink, Eye, Factory, FileEdit, FilePlus2, FileText, Filter, Fingerprint, Fish, Flag, FlaskConical, FolderTree, Globe, GraduationCap, HardHat, Heading2, Heading3, Headphones, History, Home, Hotel, Italic, KeyRound, Landmark, Laptop, LayoutDashboard, Link as Link$1, List, ListOrdered, Lock, LogOut, Mail, MapPin, Megaphone, Menu, MessageCircle, Moon, Newspaper, Package, PenTool, Plus, Quote, Radio, RefreshCw, RotateCcw, Save, Scale, Scissors, Search, Send, Settings, Share2, Shield, ShieldAlert, ShieldCheck, ShoppingBag, Sparkles, Sprout, Stethoscope, Sun, Tag, Trash2, TrendingUp, Truck, Tv, Upload, User, UserCheck, UserCog, Users, Utensils, Video, Wrench, X, XCircle, Zap, ZoomIn, ZoomOut } from "lucide-react";
+import { Activity, AlertCircle, AlertTriangle, ArrowLeft, ArrowRight, Ban, BarChart3, Bell, Bold, Bookmark, Bot, Briefcase, Building2, Calculator, Calendar, CalendarCheck, Car, Check, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, ClipboardList, Clock, Code2, Copy, Edit3, ExternalLink, Eye, Factory, FileEdit, FilePlus2, FileText, Filter, Fingerprint, Fish, Flag, FlaskConical, FolderTree, Globe, GraduationCap, HardHat, Heading2, Heading3, Headphones, History, Home, Hotel, Italic, KeyRound, Landmark, Laptop, LayoutDashboard, Link as Link$1, List, ListOrdered, Loader2, Lock, LogOut, Mail, MapPin, Megaphone, Menu, MessageCircle, MessageSquarePlus, Moon, Newspaper, Package, PenTool, Plus, Quote, Radio, RefreshCw, RotateCcw, Save, Scale, Scissors, Search, Send, Settings, Share2, Shield, ShieldAlert, ShieldCheck, ShoppingBag, SlidersHorizontal, Sparkles, Sprout, Square, Stethoscope, Sun, Tag, TerminalSquare, Trash2, TrendingUp, Truck, Tv, Upload, User, UserCheck, UserCog, Users, Utensils, Video, Wrench, X, XCircle, Zap, ZoomIn, ZoomOut } from "lucide-react";
 var firebase_applet_config_default = {
 	projectId: "carikerjaanwebid-e84fc",
 	appId: "1:118916681071:web:398c54e1a5cbb342edac9a",
@@ -5007,7 +5007,7 @@ function Pagination({ currentPage, hasPrev, hasNext, onPrev, onNext, loading = f
 }
 // src/components/jobs/FilterPanel.tsx
 var fieldCls = "w-full px-3 py-2 rounded-lg border border-[#E5EAF1] dark:border-slate-700 text-sm text-[#182338] dark:text-slate-100 bg-white dark:bg-slate-800 focus:outline-none focus:border-[#082B65] dark:focus:border-blue-400";
-var labelCls$5 = "block text-xs font-semibold text-[#182338] dark:text-slate-200 mb-1.5";
+var labelCls$6 = "block text-xs font-semibold text-[#182338] dark:text-slate-200 mb-1.5";
 function FilterPanel({ filters, categories, categoryItems, onChange, onReset }) {
 	const updateField = (key, value) => {
 		onChange({
@@ -5034,7 +5034,7 @@ function FilterPanel({ filters, categories, categoryItems, onChange, onReset }) 
 			children: [
 				/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 					htmlFor: "filter-province",
-					className: labelCls$5,
+					className: labelCls$6,
 					children: "Provinsi"
 				}), /* @__PURE__ */ jsxs("select", {
 					id: "filter-province",
@@ -5051,7 +5051,7 @@ function FilterPanel({ filters, categories, categoryItems, onChange, onReset }) 
 				})] }),
 				/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 					htmlFor: "filter-city",
-					className: labelCls$5,
+					className: labelCls$6,
 					children: "Kabupaten / Kota"
 				}), /* @__PURE__ */ jsx("input", {
 					id: "filter-city",
@@ -5063,7 +5063,7 @@ function FilterPanel({ filters, categories, categoryItems, onChange, onReset }) 
 				})] }),
 				/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 					htmlFor: "filter-category",
-					className: labelCls$5,
+					className: labelCls$6,
 					children: "Kategori Pekerjaan"
 				}), /* @__PURE__ */ jsxs("select", {
 					id: "filter-category",
@@ -5084,7 +5084,7 @@ function FilterPanel({ filters, categories, categoryItems, onChange, onReset }) 
 				})] }),
 				activeSubcategories.length > 0 && /* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 					htmlFor: "filter-subcategory",
-					className: labelCls$5,
+					className: labelCls$6,
 					children: "Subkategori Pekerjaan"
 				}), /* @__PURE__ */ jsxs("select", {
 					id: "filter-subcategory",
@@ -5101,7 +5101,7 @@ function FilterPanel({ filters, categories, categoryItems, onChange, onReset }) 
 				})] }),
 				/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 					htmlFor: "filter-education",
-					className: labelCls$5,
+					className: labelCls$6,
 					children: "Pendidikan Minimal"
 				}), /* @__PURE__ */ jsxs("select", {
 					id: "filter-education",
@@ -5118,7 +5118,7 @@ function FilterPanel({ filters, categories, categoryItems, onChange, onReset }) 
 				})] }),
 				/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 					htmlFor: "filter-jobType",
-					className: labelCls$5,
+					className: labelCls$6,
 					children: "Jenis Pekerjaan"
 				}), /* @__PURE__ */ jsxs("select", {
 					id: "filter-jobType",
@@ -5135,7 +5135,7 @@ function FilterPanel({ filters, categories, categoryItems, onChange, onReset }) 
 				})] }),
 				/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 					htmlFor: "filter-workSystem",
-					className: labelCls$5,
+					className: labelCls$6,
 					children: "Sistem Kerja"
 				}), /* @__PURE__ */ jsxs("select", {
 					id: "filter-workSystem",
@@ -5152,7 +5152,7 @@ function FilterPanel({ filters, categories, categoryItems, onChange, onReset }) 
 				})] }),
 				/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 					htmlFor: "filter-salary",
-					className: labelCls$5,
+					className: labelCls$6,
 					children: "Gaji Minimal (IDR)"
 				}), /* @__PURE__ */ jsxs("select", {
 					id: "filter-salary",
@@ -5184,7 +5184,7 @@ function FilterPanel({ filters, categories, categoryItems, onChange, onReset }) 
 				})] }),
 				/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 					htmlFor: "filter-date",
-					className: labelCls$5,
+					className: labelCls$6,
 					children: "Tanggal Publikasi"
 				}), /* @__PURE__ */ jsxs("select", {
 					id: "filter-date",
@@ -7942,8 +7942,8 @@ function CvUploadField({ currentFileName, onUploaded }) {
 	});
 }
 // src/pages/ReportPage.tsx
-var inputCls$4 = "w-full px-3.5 py-2.5 rounded-lg border border-[#E5EAF1] dark:border-slate-700 bg-white dark:bg-slate-800 text-[#182338] dark:text-slate-100 text-sm focus:outline-none focus:border-[#082B65] dark:focus:border-blue-400";
-var labelCls$4 = "block text-sm font-semibold text-[#182338] dark:text-slate-200 mb-1.5";
+var inputCls$5 = "w-full px-3.5 py-2.5 rounded-lg border border-[#E5EAF1] dark:border-slate-700 bg-white dark:bg-slate-800 text-[#182338] dark:text-slate-100 text-sm focus:outline-none focus:border-[#082B65] dark:focus:border-blue-400";
+var labelCls$5 = "block text-sm font-semibold text-[#182338] dark:text-slate-200 mb-1.5";
 function ReportPage() {
 	const [searchParams] = useSearchParams();
 	const { firebaseUser, userAccount } = useAuth();
@@ -8096,7 +8096,7 @@ function ReportPage() {
 							children: [
 								/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 									htmlFor: "rep-companyId",
-									className: labelCls$4,
+									className: labelCls$5,
 									children: "ID Perusahaan (CKWI-XXXXXXXX) *"
 								}), /* @__PURE__ */ jsx("input", {
 									id: "rep-companyId",
@@ -8105,11 +8105,11 @@ function ReportPage() {
 									value: companyId,
 									onChange: (e) => setCompanyId(e.target.value.toUpperCase()),
 									placeholder: "CKWI-12345678",
-									className: `${inputCls$4} font-mono`
+									className: `${inputCls$5} font-mono`
 								})] }),
 								/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 									htmlFor: "rep-jobId",
-									className: labelCls$4,
+									className: labelCls$5,
 									children: "ID Lowongan (Opsional)"
 								}), /* @__PURE__ */ jsx("input", {
 									id: "rep-jobId",
@@ -8117,11 +8117,11 @@ function ReportPage() {
 									value: jobId,
 									onChange: (e) => setJobId(e.target.value),
 									placeholder: "ID lowongan terkait jika ada",
-									className: inputCls$4
+									className: inputCls$5
 								})] }),
 								/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 									htmlFor: "rep-name",
-									className: labelCls$4,
+									className: labelCls$5,
 									children: "Nama Pelapor *"
 								}), /* @__PURE__ */ jsx("input", {
 									id: "rep-name",
@@ -8129,11 +8129,11 @@ function ReportPage() {
 									required: true,
 									value: reporterName,
 									onChange: (e) => setReporterName(e.target.value),
-									className: inputCls$4
+									className: inputCls$5
 								})] }),
 								/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 									htmlFor: "rep-email",
-									className: labelCls$4,
+									className: labelCls$5,
 									children: "Email Pelapor *"
 								}), /* @__PURE__ */ jsx("input", {
 									id: "rep-email",
@@ -8141,19 +8141,19 @@ function ReportPage() {
 									required: true,
 									value: reporterEmail,
 									onChange: (e) => setReporterEmail(e.target.value),
-									className: inputCls$4
+									className: inputCls$5
 								})] })
 							]
 						}),
 						/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 							htmlFor: "rep-category",
-							className: labelCls$4,
+							className: labelCls$5,
 							children: "Kategori Laporan *"
 						}), /* @__PURE__ */ jsx("select", {
 							id: "rep-category",
 							value: category,
 							onChange: (e) => setCategory(e.target.value),
-							className: inputCls$4,
+							className: inputCls$5,
 							children: REPORT_CATEGORIES.map((cat) => /* @__PURE__ */ jsx("option", {
 								value: cat,
 								children: cat
@@ -8161,7 +8161,7 @@ function ReportPage() {
 						})] }),
 						/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 							htmlFor: "rep-desc",
-							className: labelCls$4,
+							className: labelCls$5,
 							children: "Deskripsi Laporan & Kronologi *"
 						}), /* @__PURE__ */ jsx("textarea", {
 							id: "rep-desc",
@@ -8170,7 +8170,7 @@ function ReportPage() {
 							value: description,
 							onChange: (e) => setDescription(e.target.value),
 							placeholder: "Jelaskan kronologi kejadian, bukti percakapan, atau ketidaksesuaian informasi secara rinci...",
-							className: inputCls$4
+							className: inputCls$5
 						})] }),
 						/* @__PURE__ */ jsx(ImageUploadField, {
 							label: "Bukti Gambar (Opsional)",
@@ -8184,7 +8184,7 @@ function ReportPage() {
 							className: "max-w-xs",
 							children: [/* @__PURE__ */ jsxs("label", {
 								htmlFor: "rep-math",
-								className: labelCls$4,
+								className: labelCls$5,
 								children: [
 									"Verifikasi Keamanan: Berapa ",
 									mathChallenge.a,
@@ -8198,7 +8198,7 @@ function ReportPage() {
 								required: true,
 								value: mathAnswer,
 								onChange: (e) => setMathAnswer(e.target.value),
-								className: `${inputCls$4} tabular-nums`
+								className: `${inputCls$5} tabular-nums`
 							})]
 						}),
 						error && /* @__PURE__ */ jsx("p", {
@@ -8852,8 +8852,8 @@ function NotFoundPage() {
 	})] });
 }
 // src/components/forms/JobSeekerProfileForm.tsx
-var inputCls$3 = "w-full px-3.5 py-2.5 rounded-lg border border-[#E5EAF1] dark:border-slate-700 bg-white dark:bg-slate-800 text-[#182338] dark:text-slate-100 text-sm focus:outline-none focus:border-[#082B65] dark:focus:border-blue-400";
-var labelCls$3 = "block text-sm font-semibold text-[#182338] dark:text-slate-200 mb-1.5";
+var inputCls$4 = "w-full px-3.5 py-2.5 rounded-lg border border-[#E5EAF1] dark:border-slate-700 bg-white dark:bg-slate-800 text-[#182338] dark:text-slate-100 text-sm focus:outline-none focus:border-[#082B65] dark:focus:border-blue-400";
+var labelCls$4 = "block text-sm font-semibold text-[#182338] dark:text-slate-200 mb-1.5";
 function JobSeekerProfileForm({ initialProfile, defaultName = "", onSave, submitLabel = "Simpan Profil Pencari Kerja" }) {
 	const [fullName, setFullName] = useState(initialProfile?.fullName || defaultName);
 	const [birthPlace, setBirthPlace] = useState(initialProfile?.birthPlace || "");
@@ -9016,7 +9016,7 @@ function JobSeekerProfileForm({ initialProfile, defaultName = "", onSave, submit
 				children: [
 					/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 						htmlFor: "js-fullName",
-						className: labelCls$3,
+						className: labelCls$4,
 						children: "Nama Lengkap *"
 					}), /* @__PURE__ */ jsx("input", {
 						id: "js-fullName",
@@ -9024,17 +9024,17 @@ function JobSeekerProfileForm({ initialProfile, defaultName = "", onSave, submit
 						required: true,
 						value: fullName,
 						onChange: (e) => setFullName(e.target.value),
-						className: inputCls$3
+						className: inputCls$4
 					})] }),
 					/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 						htmlFor: "js-gender",
-						className: labelCls$3,
+						className: labelCls$4,
 						children: "Jenis Kelamin *"
 					}), /* @__PURE__ */ jsxs("select", {
 						id: "js-gender",
 						value: gender,
 						onChange: (e) => setGender(e.target.value),
-						className: inputCls$3,
+						className: inputCls$4,
 						children: [/* @__PURE__ */ jsx("option", {
 							value: "Laki-laki",
 							children: "Laki-laki"
@@ -9045,7 +9045,7 @@ function JobSeekerProfileForm({ initialProfile, defaultName = "", onSave, submit
 					})] }),
 					/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 						htmlFor: "js-birthPlace",
-						className: labelCls$3,
+						className: labelCls$4,
 						children: "Tempat Lahir *"
 					}), /* @__PURE__ */ jsx("input", {
 						id: "js-birthPlace",
@@ -9053,7 +9053,7 @@ function JobSeekerProfileForm({ initialProfile, defaultName = "", onSave, submit
 						required: true,
 						value: birthPlace,
 						onChange: (e) => setBirthPlace(e.target.value),
-						className: inputCls$3
+						className: inputCls$4
 					})] }),
 					/* @__PURE__ */ jsxs("div", {
 						className: "grid grid-cols-3 gap-3",
@@ -9061,7 +9061,7 @@ function JobSeekerProfileForm({ initialProfile, defaultName = "", onSave, submit
 							className: "col-span-2",
 							children: [/* @__PURE__ */ jsx("label", {
 								htmlFor: "js-birthDate",
-								className: labelCls$3,
+								className: labelCls$4,
 								children: "Tanggal Lahir *"
 							}), /* @__PURE__ */ jsx("input", {
 								id: "js-birthDate",
@@ -9069,11 +9069,11 @@ function JobSeekerProfileForm({ initialProfile, defaultName = "", onSave, submit
 								required: true,
 								value: birthDate,
 								onChange: (e) => setBirthDate(e.target.value),
-								className: `${inputCls$3} tabular-nums`
+								className: `${inputCls$4} tabular-nums`
 							})]
 						}), /* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 							htmlFor: "js-age",
-							className: labelCls$3,
+							className: labelCls$4,
 							children: "Umur"
 						}), /* @__PURE__ */ jsx("input", {
 							id: "js-age",
@@ -9085,13 +9085,13 @@ function JobSeekerProfileForm({ initialProfile, defaultName = "", onSave, submit
 					}),
 					/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 						htmlFor: "js-education",
-						className: labelCls$3,
+						className: labelCls$4,
 						children: "Pendidikan Terakhir *"
 					}), /* @__PURE__ */ jsx("select", {
 						id: "js-education",
 						value: education,
 						onChange: (e) => setEducation(e.target.value),
-						className: inputCls$3,
+						className: inputCls$4,
 						children: EDUCATION_LEVELS.map((lvl) => /* @__PURE__ */ jsx("option", {
 							value: lvl,
 							children: lvl
@@ -9099,7 +9099,7 @@ function JobSeekerProfileForm({ initialProfile, defaultName = "", onSave, submit
 					})] }),
 					/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 						htmlFor: "js-whatsapp",
-						className: labelCls$3,
+						className: labelCls$4,
 						children: "Nomor WhatsApp Aktif *"
 					}), /* @__PURE__ */ jsx("input", {
 						id: "js-whatsapp",
@@ -9108,13 +9108,13 @@ function JobSeekerProfileForm({ initialProfile, defaultName = "", onSave, submit
 						value: whatsapp,
 						onChange: (e) => setWhatsapp(e.target.value),
 						placeholder: "08xxxxxxxxxx",
-						className: `${inputCls$3} tabular-nums`
+						className: `${inputCls$4} tabular-nums`
 					})] }),
 					/* @__PURE__ */ jsxs("div", {
 						className: "md:col-span-2",
 						children: [/* @__PURE__ */ jsx("label", {
 							htmlFor: "js-address",
-							className: labelCls$3,
+							className: labelCls$4,
 							children: "Alamat Domisili Lengkap *"
 						}), /* @__PURE__ */ jsx("textarea", {
 							id: "js-address",
@@ -9122,7 +9122,7 @@ function JobSeekerProfileForm({ initialProfile, defaultName = "", onSave, submit
 							required: true,
 							value: address,
 							onChange: (e) => setAddress(e.target.value),
-							className: inputCls$3
+							className: inputCls$4
 						})]
 					})
 				]
@@ -9136,7 +9136,7 @@ function JobSeekerProfileForm({ initialProfile, defaultName = "", onSave, submit
 					}),
 					/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 						htmlFor: "js-skills",
-						className: labelCls$3,
+						className: labelCls$4,
 						children: "Keahlian (pisahkan dengan koma)"
 					}), /* @__PURE__ */ jsx("input", {
 						id: "js-skills",
@@ -9144,11 +9144,11 @@ function JobSeekerProfileForm({ initialProfile, defaultName = "", onSave, submit
 						value: skillsText,
 						onChange: (e) => setSkillsText(e.target.value),
 						placeholder: "Contoh: Microsoft Excel, Administrasi Perkantoran, Akuntansi Dasar",
-						className: inputCls$3
+						className: inputCls$4
 					})] }),
 					/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 						htmlFor: "js-workExp",
-						className: labelCls$3,
+						className: labelCls$4,
 						children: "Pengalaman Kerja"
 					}), /* @__PURE__ */ jsx("textarea", {
 						id: "js-workExp",
@@ -9156,11 +9156,11 @@ function JobSeekerProfileForm({ initialProfile, defaultName = "", onSave, submit
 						value: workExperience,
 						onChange: (e) => setWorkExperience(e.target.value),
 						placeholder: "Tuliskan pengalaman kerja sebelumnya beserta jabatan dan durasi...",
-						className: inputCls$3
+						className: inputCls$4
 					})] }),
 					/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 						htmlFor: "js-internExp",
-						className: labelCls$3,
+						className: labelCls$4,
 						children: "Pengalaman Magang"
 					}), /* @__PURE__ */ jsx("textarea", {
 						id: "js-internExp",
@@ -9168,11 +9168,11 @@ function JobSeekerProfileForm({ initialProfile, defaultName = "", onSave, submit
 						value: internshipExperience,
 						onChange: (e) => setInternshipExperience(e.target.value),
 						placeholder: "Tuliskan pengalaman magang atau praktik kerja jika ada...",
-						className: inputCls$3
+						className: inputCls$4
 					})] }),
 					/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 						htmlFor: "js-bio",
-						className: labelCls$3,
+						className: labelCls$4,
 						children: "Deskripsi Singkat Diri"
 					}), /* @__PURE__ */ jsx("textarea", {
 						id: "js-bio",
@@ -9180,7 +9180,7 @@ function JobSeekerProfileForm({ initialProfile, defaultName = "", onSave, submit
 						value: bio,
 						onChange: (e) => setBio(e.target.value),
 						placeholder: "Ringkasan profil singkat mengenai minat dan kesiapan kerja Anda...",
-						className: inputCls$3
+						className: inputCls$4
 					})] }),
 					/* @__PURE__ */ jsx(CvUploadField, {
 						currentFileName: cvFileName,
@@ -9215,8 +9215,8 @@ function JobSeekerProfileForm({ initialProfile, defaultName = "", onSave, submit
 	});
 }
 // src/components/forms/EmployerProfileForm.tsx
-var inputCls$2 = "w-full px-3.5 py-2.5 rounded-lg border border-[#E5EAF1] dark:border-slate-700 bg-white dark:bg-slate-800 text-[#182338] dark:text-slate-100 text-sm focus:outline-none focus:border-[#082B65] dark:focus:border-blue-400";
-var labelCls$2 = "block text-sm font-semibold text-[#182338] dark:text-slate-200 mb-1.5";
+var inputCls$3 = "w-full px-3.5 py-2.5 rounded-lg border border-[#E5EAF1] dark:border-slate-700 bg-white dark:bg-slate-800 text-[#182338] dark:text-slate-100 text-sm focus:outline-none focus:border-[#082B65] dark:focus:border-blue-400";
+var labelCls$3 = "block text-sm font-semibold text-[#182338] dark:text-slate-200 mb-1.5";
 function EmployerProfileForm({ initialProfile, onSave, submitLabel = "Simpan Profil Perusahaan" }) {
 	const [companyName, setCompanyName] = useState(initialProfile?.companyName || "");
 	const [address, setAddress] = useState(initialProfile?.address || "");
@@ -9335,7 +9335,7 @@ function EmployerProfileForm({ initialProfile, onSave, submitLabel = "Simpan Pro
 						className: "md:col-span-2",
 						children: [/* @__PURE__ */ jsx("label", {
 							htmlFor: "emp-name",
-							className: labelCls$2,
+							className: labelCls$3,
 							children: "Nama Perusahaan / Instansi *"
 						}), /* @__PURE__ */ jsx("input", {
 							id: "emp-name",
@@ -9343,14 +9343,14 @@ function EmployerProfileForm({ initialProfile, onSave, submitLabel = "Simpan Pro
 							required: true,
 							value: companyName,
 							onChange: (e) => setCompanyName(e.target.value),
-							className: inputCls$2
+							className: inputCls$3
 						})]
 					}),
 					/* @__PURE__ */ jsxs("div", {
 						className: "md:col-span-2",
 						children: [/* @__PURE__ */ jsx("label", {
 							htmlFor: "emp-address",
-							className: labelCls$2,
+							className: labelCls$3,
 							children: "Alamat Lengkap *"
 						}), /* @__PURE__ */ jsx("textarea", {
 							id: "emp-address",
@@ -9358,18 +9358,18 @@ function EmployerProfileForm({ initialProfile, onSave, submitLabel = "Simpan Pro
 							required: true,
 							value: address,
 							onChange: (e) => setAddress(e.target.value),
-							className: inputCls$2
+							className: inputCls$3
 						})]
 					}),
 					/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 						htmlFor: "emp-province",
-						className: labelCls$2,
+						className: labelCls$3,
 						children: "Provinsi *"
 					}), /* @__PURE__ */ jsx("select", {
 						id: "emp-province",
 						value: province,
 						onChange: (e) => setProvince(e.target.value),
-						className: inputCls$2,
+						className: inputCls$3,
 						children: INDONESIAN_PROVINCES.map((prov) => /* @__PURE__ */ jsx("option", {
 							value: prov,
 							children: prov
@@ -9377,7 +9377,7 @@ function EmployerProfileForm({ initialProfile, onSave, submitLabel = "Simpan Pro
 					})] }),
 					/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 						htmlFor: "emp-city",
-						className: labelCls$2,
+						className: labelCls$3,
 						children: "Kabupaten / Kota *"
 					}), /* @__PURE__ */ jsx("input", {
 						id: "emp-city",
@@ -9385,11 +9385,11 @@ function EmployerProfileForm({ initialProfile, onSave, submitLabel = "Simpan Pro
 						required: true,
 						value: city,
 						onChange: (e) => setCity(e.target.value),
-						className: inputCls$2
+						className: inputCls$3
 					})] }),
 					/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 						htmlFor: "emp-district",
-						className: labelCls$2,
+						className: labelCls$3,
 						children: "Kecamatan *"
 					}), /* @__PURE__ */ jsx("input", {
 						id: "emp-district",
@@ -9397,11 +9397,11 @@ function EmployerProfileForm({ initialProfile, onSave, submitLabel = "Simpan Pro
 						required: true,
 						value: district,
 						onChange: (e) => setDistrict(e.target.value),
-						className: inputCls$2
+						className: inputCls$3
 					})] }),
 					/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 						htmlFor: "emp-phone",
-						className: labelCls$2,
+						className: labelCls$3,
 						children: "Nomor Telepon Perusahaan *"
 					}), /* @__PURE__ */ jsx("input", {
 						id: "emp-phone",
@@ -9409,11 +9409,11 @@ function EmployerProfileForm({ initialProfile, onSave, submitLabel = "Simpan Pro
 						required: true,
 						value: phone,
 						onChange: (e) => setPhone(e.target.value),
-						className: `${inputCls$2} tabular-nums`
+						className: `${inputCls$3} tabular-nums`
 					})] }),
 					/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 						htmlFor: "emp-whatsapp",
-						className: labelCls$2,
+						className: labelCls$3,
 						children: "Nomor WhatsApp Perusahaan *"
 					}), /* @__PURE__ */ jsx("input", {
 						id: "emp-whatsapp",
@@ -9422,11 +9422,11 @@ function EmployerProfileForm({ initialProfile, onSave, submitLabel = "Simpan Pro
 						value: whatsapp,
 						onChange: (e) => setWhatsapp(e.target.value),
 						placeholder: "08xxxxxxxxxx",
-						className: `${inputCls$2} tabular-nums`
+						className: `${inputCls$3} tabular-nums`
 					})] }),
 					/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 						htmlFor: "emp-website",
-						className: labelCls$2,
+						className: labelCls$3,
 						children: "Website Perusahaan (Opsional)"
 					}), /* @__PURE__ */ jsx("input", {
 						id: "emp-website",
@@ -9434,13 +9434,13 @@ function EmployerProfileForm({ initialProfile, onSave, submitLabel = "Simpan Pro
 						value: website,
 						onChange: (e) => setWebsite(e.target.value),
 						placeholder: "https://perusahaan.co.id",
-						className: inputCls$2
+						className: inputCls$3
 					})] }),
 					/* @__PURE__ */ jsxs("div", {
 						className: "md:col-span-2",
 						children: [/* @__PURE__ */ jsx("label", {
 							htmlFor: "emp-desc",
-							className: labelCls$2,
+							className: labelCls$3,
 							children: "Deskripsi Profil Perusahaan *"
 						}), /* @__PURE__ */ jsx("textarea", {
 							id: "emp-desc",
@@ -9449,7 +9449,7 @@ function EmployerProfileForm({ initialProfile, onSave, submitLabel = "Simpan Pro
 							value: description,
 							onChange: (e) => setDescription(e.target.value),
 							placeholder: "Jelaskan bidang usaha, budaya kerja, dan profil singkat perusahaan...",
-							className: inputCls$2
+							className: inputCls$3
 						})]
 					})
 				]
@@ -9471,7 +9471,7 @@ function EmployerProfileForm({ initialProfile, onSave, submitLabel = "Simpan Pro
 						value: instagram,
 						onChange: (e) => setInstagram(e.target.value),
 						placeholder: "https://instagram.com/...",
-						className: inputCls$2
+						className: inputCls$3
 					})] }),
 					/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 						htmlFor: "emp-tt",
@@ -9483,7 +9483,7 @@ function EmployerProfileForm({ initialProfile, onSave, submitLabel = "Simpan Pro
 						value: tiktok,
 						onChange: (e) => setTiktok(e.target.value),
 						placeholder: "https://tiktok.com/@...",
-						className: inputCls$2
+						className: inputCls$3
 					})] }),
 					/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 						htmlFor: "emp-fb",
@@ -9495,7 +9495,7 @@ function EmployerProfileForm({ initialProfile, onSave, submitLabel = "Simpan Pro
 						value: facebook,
 						onChange: (e) => setFacebook(e.target.value),
 						placeholder: "https://facebook.com/...",
-						className: inputCls$2
+						className: inputCls$3
 					})] }),
 					/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 						htmlFor: "emp-x",
@@ -9507,7 +9507,7 @@ function EmployerProfileForm({ initialProfile, onSave, submitLabel = "Simpan Pro
 						value: twitter,
 						onChange: (e) => setTwitter(e.target.value),
 						placeholder: "https://x.com/...",
-						className: inputCls$2
+						className: inputCls$3
 					})] })
 				]
 			}),
@@ -10634,8 +10634,8 @@ function JobSeekerDashboard() {
 	] });
 }
 // src/components/jobs/JobForm.tsx
-var inputCls$1 = "w-full px-3.5 py-2.5 rounded-lg border border-[#E5EAF1] dark:border-slate-700 bg-white dark:bg-slate-800 text-[#182338] dark:text-slate-100 text-sm focus:outline-none focus:border-[#082B65] dark:focus:border-blue-400";
-var labelCls$1 = "block text-sm font-semibold text-[#182338] dark:text-slate-200 mb-1.5";
+var inputCls$2 = "w-full px-3.5 py-2.5 rounded-lg border border-[#E5EAF1] dark:border-slate-700 bg-white dark:bg-slate-800 text-[#182338] dark:text-slate-100 text-sm focus:outline-none focus:border-[#082B65] dark:focus:border-blue-400";
+var labelCls$2 = "block text-sm font-semibold text-[#182338] dark:text-slate-200 mb-1.5";
 function JobForm({ employer, initialJob, categories, categoryItems, onSubmit, onCancel }) {
 	const categoryOptions = categories && categories.length > 0 ? categories : DEFAULT_JOB_CATEGORIES.map((c) => c.name);
 	const [title, setTitle] = useState(initialJob?.title || "");
@@ -10763,7 +10763,7 @@ function JobForm({ employer, initialJob, categories, categoryItems, onSubmit, on
 						children: [
 							/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 								htmlFor: "job-title",
-								className: labelCls$1,
+								className: labelCls$2,
 								children: "Judul Lowongan *"
 							}), /* @__PURE__ */ jsx("input", {
 								id: "job-title",
@@ -10772,11 +10772,11 @@ function JobForm({ employer, initialJob, categories, categoryItems, onSubmit, on
 								value: title,
 								onChange: (e) => setTitle(e.target.value),
 								placeholder: "Contoh: Lowongan Staff Administrasi",
-								className: inputCls$1
+								className: inputCls$2
 							})] }),
 							/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 								htmlFor: "job-position",
-								className: labelCls$1,
+								className: labelCls$2,
 								children: "Nama Posisi *"
 							}), /* @__PURE__ */ jsx("input", {
 								id: "job-position",
@@ -10785,11 +10785,11 @@ function JobForm({ employer, initialJob, categories, categoryItems, onSubmit, on
 								value: position,
 								onChange: (e) => setPosition(e.target.value),
 								placeholder: "Contoh: Staff Administrasi",
-								className: inputCls$1
+								className: inputCls$2
 							})] }),
 							/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 								htmlFor: "job-category",
-								className: labelCls$1,
+								className: labelCls$2,
 								children: "Kategori Pekerjaan *"
 							}), /* @__PURE__ */ jsx("select", {
 								id: "job-category",
@@ -10799,7 +10799,7 @@ function JobForm({ employer, initialJob, categories, categoryItems, onSubmit, on
 									setCategory(e.target.value);
 									setSubcategory("");
 								},
-								className: inputCls$1,
+								className: inputCls$2,
 								children: categoryOptions.map((cat) => /* @__PURE__ */ jsx("option", {
 									value: cat,
 									children: cat
@@ -10807,13 +10807,13 @@ function JobForm({ employer, initialJob, categories, categoryItems, onSubmit, on
 							})] }),
 							currentSubcategoryOptions.length > 0 && /* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 								htmlFor: "job-subcategory",
-								className: labelCls$1,
+								className: labelCls$2,
 								children: "Subkategori Pekerjaan"
 							}), /* @__PURE__ */ jsxs("select", {
 								id: "job-subcategory",
 								value: subcategory,
 								onChange: (e) => setSubcategory(e.target.value),
-								className: inputCls$1,
+								className: inputCls$2,
 								children: [/* @__PURE__ */ jsx("option", {
 									value: "",
 									children: "Umum / Sesuai Kategori Utama"
@@ -10824,13 +10824,13 @@ function JobForm({ employer, initialJob, categories, categoryItems, onSubmit, on
 							})] }),
 							/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 								htmlFor: "job-education",
-								className: labelCls$1,
+								className: labelCls$2,
 								children: "Pendidikan Minimal *"
 							}), /* @__PURE__ */ jsx("select", {
 								id: "job-education",
 								value: minEducation,
 								onChange: (e) => setMinEducation(e.target.value),
-								className: inputCls$1,
+								className: inputCls$2,
 								children: EDUCATION_LEVELS.map((lvl) => /* @__PURE__ */ jsx("option", {
 									value: lvl,
 									children: lvl
@@ -10840,7 +10840,7 @@ function JobForm({ employer, initialJob, categories, categoryItems, onSubmit, on
 					}),
 					/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 						htmlFor: "job-description",
-						className: labelCls$1,
+						className: labelCls$2,
 						children: "Deskripsi Pekerjaan *"
 					}), /* @__PURE__ */ jsx("textarea", {
 						id: "job-description",
@@ -10849,11 +10849,11 @@ function JobForm({ employer, initialJob, categories, categoryItems, onSubmit, on
 						value: description,
 						onChange: (e) => setDescription(e.target.value),
 						placeholder: "Jelaskan tanggung jawab harian, ruang lingkup pekerjaan, dan detail posisi...",
-						className: inputCls$1
+						className: inputCls$2
 					})] }),
 					/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 						htmlFor: "job-requirements",
-						className: labelCls$1,
+						className: labelCls$2,
 						children: "Persyaratan Pekerjaan *"
 					}), /* @__PURE__ */ jsx("textarea", {
 						id: "job-requirements",
@@ -10862,7 +10862,7 @@ function JobForm({ employer, initialJob, categories, categoryItems, onSubmit, on
 						value: requirements,
 						onChange: (e) => setRequirements(e.target.value),
 						placeholder: "Tuliskan kualifikasi, keterampilan, dan syarat pelamar...",
-						className: inputCls$1
+						className: inputCls$2
 					})] }),
 					/* @__PURE__ */ jsxs("div", {
 						className: "border border-[#E5EAF1] dark:border-slate-700 rounded-xl p-4 space-y-4",
@@ -10893,7 +10893,7 @@ function JobForm({ employer, initialJob, categories, categoryItems, onSubmit, on
 								value: salaryMin,
 								onChange: (e) => setSalaryMin(e.target.value),
 								placeholder: "Contoh: 3500000",
-								className: `${inputCls$1} tabular-nums`
+								className: `${inputCls$2} tabular-nums`
 							})] }), /* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 								htmlFor: "job-salary-max",
 								className: "block text-xs font-semibold text-[#687386] dark:text-slate-400 mb-1",
@@ -10905,7 +10905,7 @@ function JobForm({ employer, initialJob, categories, categoryItems, onSubmit, on
 								value: salaryMax,
 								onChange: (e) => setSalaryMax(e.target.value),
 								placeholder: "Contoh: 5500000",
-								className: `${inputCls$1} tabular-nums`
+								className: `${inputCls$2} tabular-nums`
 							})] })]
 						})]
 					}),
@@ -10916,7 +10916,7 @@ function JobForm({ employer, initialJob, categories, categoryItems, onSubmit, on
 								className: "md:col-span-2",
 								children: [/* @__PURE__ */ jsx("label", {
 									htmlFor: "job-address",
-									className: labelCls$1,
+									className: labelCls$2,
 									children: "Alamat Lokasi Kerja *"
 								}), /* @__PURE__ */ jsx("input", {
 									id: "job-address",
@@ -10924,18 +10924,18 @@ function JobForm({ employer, initialJob, categories, categoryItems, onSubmit, on
 									required: true,
 									value: workAddress,
 									onChange: (e) => setWorkAddress(e.target.value),
-									className: inputCls$1
+									className: inputCls$2
 								})]
 							}),
 							/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 								htmlFor: "job-province",
-								className: labelCls$1,
+								className: labelCls$2,
 								children: "Provinsi *"
 							}), /* @__PURE__ */ jsx("select", {
 								id: "job-province",
 								value: province,
 								onChange: (e) => setProvince(e.target.value),
-								className: inputCls$1,
+								className: inputCls$2,
 								children: INDONESIAN_PROVINCES.map((prov) => /* @__PURE__ */ jsx("option", {
 									value: prov,
 									children: prov
@@ -10943,7 +10943,7 @@ function JobForm({ employer, initialJob, categories, categoryItems, onSubmit, on
 							})] }),
 							/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 								htmlFor: "job-city",
-								className: labelCls$1,
+								className: labelCls$2,
 								children: "Kabupaten / Kota *"
 							}), /* @__PURE__ */ jsx("input", {
 								id: "job-city",
@@ -10951,11 +10951,11 @@ function JobForm({ employer, initialJob, categories, categoryItems, onSubmit, on
 								required: true,
 								value: city,
 								onChange: (e) => setCity(e.target.value),
-								className: inputCls$1
+								className: inputCls$2
 							})] }),
 							/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 								htmlFor: "job-district",
-								className: labelCls$1,
+								className: labelCls$2,
 								children: "Kecamatan *"
 							}), /* @__PURE__ */ jsx("input", {
 								id: "job-district",
@@ -10963,13 +10963,13 @@ function JobForm({ employer, initialJob, categories, categoryItems, onSubmit, on
 								required: true,
 								value: district,
 								onChange: (e) => setDistrict(e.target.value),
-								className: inputCls$1
+								className: inputCls$2
 							})] }),
 							/* @__PURE__ */ jsxs("div", {
 								className: "grid grid-cols-2 gap-3",
 								children: [/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 									htmlFor: "job-minAge",
-									className: labelCls$1,
+									className: labelCls$2,
 									children: "Umur Min. *"
 								}), /* @__PURE__ */ jsx("input", {
 									id: "job-minAge",
@@ -10979,10 +10979,10 @@ function JobForm({ employer, initialJob, categories, categoryItems, onSubmit, on
 									required: true,
 									value: minAge,
 									onChange: (e) => setMinAge(e.target.value),
-									className: `${inputCls$1} tabular-nums`
+									className: `${inputCls$2} tabular-nums`
 								})] }), /* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 									htmlFor: "job-maxAge",
-									className: labelCls$1,
+									className: labelCls$2,
 									children: "Umur Maks. *"
 								}), /* @__PURE__ */ jsx("input", {
 									id: "job-maxAge",
@@ -10992,12 +10992,12 @@ function JobForm({ employer, initialJob, categories, categoryItems, onSubmit, on
 									required: true,
 									value: maxAge,
 									onChange: (e) => setMaxAge(e.target.value),
-									className: `${inputCls$1} tabular-nums`
+									className: `${inputCls$2} tabular-nums`
 								})] })]
 							}),
 							/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 								htmlFor: "job-experience",
-								className: labelCls$1,
+								className: labelCls$2,
 								children: "Pengalaman Kerja (Opsional)"
 							}), /* @__PURE__ */ jsx("input", {
 								id: "job-experience",
@@ -11005,11 +11005,11 @@ function JobForm({ employer, initialJob, categories, categoryItems, onSubmit, on
 								value: experience,
 								onChange: (e) => setExperience(e.target.value),
 								placeholder: "Contoh: Minimal 1 tahun / Fresh graduate dipersilakan",
-								className: inputCls$1
+								className: inputCls$2
 							})] }),
 							/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 								htmlFor: "job-headcount",
-								className: labelCls$1,
+								className: labelCls$2,
 								children: "Jumlah Tenaga Kerja (Opsional)"
 							}), /* @__PURE__ */ jsx("input", {
 								id: "job-headcount",
@@ -11018,17 +11018,17 @@ function JobForm({ employer, initialJob, categories, categoryItems, onSubmit, on
 								max: 1e3,
 								value: headcount,
 								onChange: (e) => setHeadcount(e.target.value),
-								className: `${inputCls$1} tabular-nums`
+								className: `${inputCls$2} tabular-nums`
 							})] }),
 							/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 								htmlFor: "job-type",
-								className: labelCls$1,
+								className: labelCls$2,
 								children: "Jenis Pekerjaan *"
 							}), /* @__PURE__ */ jsx("select", {
 								id: "job-type",
 								value: jobType,
 								onChange: (e) => setJobType(e.target.value),
-								className: inputCls$1,
+								className: inputCls$2,
 								children: JOB_TYPES.map((t) => /* @__PURE__ */ jsx("option", {
 									value: t,
 									children: t
@@ -11036,13 +11036,13 @@ function JobForm({ employer, initialJob, categories, categoryItems, onSubmit, on
 							})] }),
 							/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 								htmlFor: "job-workSystem",
-								className: labelCls$1,
+								className: labelCls$2,
 								children: "Sistem Kerja *"
 							}), /* @__PURE__ */ jsx("select", {
 								id: "job-workSystem",
 								value: workSystem,
 								onChange: (e) => setWorkSystem(e.target.value),
-								className: inputCls$1,
+								className: inputCls$2,
 								children: WORK_SYSTEMS.map((ws) => /* @__PURE__ */ jsx("option", {
 									value: ws,
 									children: ws
@@ -11050,7 +11050,7 @@ function JobForm({ employer, initialJob, categories, categoryItems, onSubmit, on
 							})] }),
 							/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 								htmlFor: "job-whatsapp",
-								className: labelCls$1,
+								className: labelCls$2,
 								children: "Nomor WhatsApp Tujuan Lamaran *"
 							}), /* @__PURE__ */ jsx("input", {
 								id: "job-whatsapp",
@@ -11059,11 +11059,11 @@ function JobForm({ employer, initialJob, categories, categoryItems, onSubmit, on
 								value: whatsappNumber,
 								onChange: (e) => setWhatsappNumber(e.target.value),
 								placeholder: "08xxxxxxxxxx",
-								className: `${inputCls$1} tabular-nums`
+								className: `${inputCls$2} tabular-nums`
 							})] }),
 							/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 								htmlFor: "job-deadline",
-								className: labelCls$1,
+								className: labelCls$2,
 								children: "Tanggal Batas Akhir Lamaran *"
 							}), /* @__PURE__ */ jsx("input", {
 								id: "job-deadline",
@@ -11072,7 +11072,7 @@ function JobForm({ employer, initialJob, categories, categoryItems, onSubmit, on
 								min: getTodayIsoDate(),
 								value: deadline,
 								onChange: (e) => setDeadline(e.target.value),
-								className: `${inputCls$1} tabular-nums`
+								className: `${inputCls$2} tabular-nums`
 							})] })
 						]
 					}),
@@ -12201,6 +12201,1480 @@ function RichTextEditor({ label, value, onChange }) {
 		})]
 	});
 }
+// src/services/aiAgentService.ts
+var DEFAULT_AI_SETTINGS = {
+	enabled: true,
+	model: "llama-3.3-70b-versatile",
+	maxTokens: 4096,
+	temperature: .25,
+	systemInstructions: "",
+	totalRequests: 0,
+	totalTokens: 0,
+	lastTestedAt: "",
+	lastTestStatus: "",
+	updatedAt: ""
+};
+function toIso(val) {
+	if (!val) return "";
+	if (val instanceof Timestamp) return val.toDate().toISOString();
+	if (typeof val === "object" && val !== null && "toDate" in val && typeof val.toDate === "function") return val.toDate().toISOString();
+	if (typeof val === "string") return val;
+	return "";
+}
+async function getAdminIdToken() {
+	const user = auth.currentUser;
+	if (!user) throw new Error("Sesi administrator belum masuk.");
+	return user.getIdToken();
+}
+async function getAiSettings() {
+	try {
+		const snap = await getDoc(doc(db, "aiSettings", "config"));
+		if (!snap.exists()) return { ...DEFAULT_AI_SETTINGS };
+		const d = snap.data();
+		return {
+			enabled: d.enabled !== false,
+			model: String(d.model || DEFAULT_AI_SETTINGS.model),
+			maxTokens: Number(d.maxTokens || DEFAULT_AI_SETTINGS.maxTokens),
+			temperature: typeof d.temperature === "number" ? d.temperature : DEFAULT_AI_SETTINGS.temperature,
+			systemInstructions: String(d.systemInstructions || ""),
+			totalRequests: Number(d.totalRequests || 0),
+			totalTokens: Number(d.totalTokens || 0),
+			lastTestedAt: d.lastTestedAt ? String(d.lastTestedAt) : "",
+			lastTestStatus: d.lastTestStatus || "",
+			updatedAt: toIso(d.updatedAt)
+		};
+	} catch (err) {
+		handleFirestoreError(err, OperationType.GET, "aiSettings/config");
+	}
+}
+async function saveAiSettings(settings) {
+	try {
+		const existing = await getDoc(doc(db, "aiSettings", "config"));
+		const payload = {
+			enabled: Boolean(settings.enabled),
+			model: settings.model.trim().slice(0, 120) || DEFAULT_AI_SETTINGS.model,
+			maxTokens: Math.max(256, Math.min(32768, Math.round(Number(settings.maxTokens || 4096)))),
+			temperature: Math.max(0, Math.min(1.5, Number(settings.temperature ?? .25))),
+			systemInstructions: (settings.systemInstructions || "").trim().slice(0, 4e3),
+			totalRequests: existing.exists() ? Number(existing.data().totalRequests || 0) : Number(settings.totalRequests || 0),
+			totalTokens: existing.exists() ? Number(existing.data().totalTokens || 0) : Number(settings.totalTokens || 0),
+			lastTestedAt: (settings.lastTestedAt || "").slice(0, 60),
+			lastTestStatus: settings.lastTestStatus || "",
+			updatedAt: serverTimestamp()
+		};
+		await setDoc(doc(db, "aiSettings", "config"), payload);
+	} catch (err) {
+		handleFirestoreError(err, OperationType.WRITE, "aiSettings/config");
+	}
+}
+async function listAiConversations() {
+	try {
+		const q = query(collection(db, "aiConversations"), orderBy("updatedAt", "desc"), limit(40));
+		return (await getDocs(q)).docs.map((d) => {
+			const data = d.data();
+			return {
+				id: d.id,
+				conversationId: String(data.conversationId || d.id),
+				adminId: String(data.adminId || ""),
+				title: String(data.title || "Percakapan Baru"),
+				messages: Array.isArray(data.messages) ? data.messages : [],
+				createdAt: toIso(data.createdAt),
+				updatedAt: toIso(data.updatedAt)
+			};
+		});
+	} catch (err) {
+		handleFirestoreError(err, OperationType.LIST, "aiConversations");
+	}
+}
+function sanitizeMessagesForFirestore(messages) {
+	return messages.slice(-100).map((m) => {
+		const clean = {
+			id: String(m.id || `${Date.now()}`),
+			role: m.role === "user" ? "user" : "assistant",
+			content: String(m.content || "").slice(0, 8e3),
+			createdAt: m.createdAt || (/* @__PURE__ */ new Date()).toISOString()
+		};
+		if (m.model) clean.model = String(m.model).slice(0, 120);
+		if (typeof m.tokensUsed === "number") clean.tokensUsed = m.tokensUsed;
+		if (Array.isArray(m.toolsUsed) && m.toolsUsed.length > 0) clean.toolsUsed = m.toolsUsed.slice(0, 30);
+		if (Array.isArray(m.changedTargets) && m.changedTargets.length > 0) clean.changedTargets = m.changedTargets.slice(0, 30);
+		if (Array.isArray(m.toolTrace) && m.toolTrace.length > 0) clean.toolTrace = m.toolTrace.slice(0, 25);
+		if (Array.isArray(m.pendingConfirmations) && m.pendingConfirmations.length > 0) clean.pendingConfirmations = m.pendingConfirmations.slice(0, 20);
+		if (m.confirmationResolved) clean.confirmationResolved = m.confirmationResolved;
+		return clean;
+	});
+}
+async function saveAiConversation(params) {
+	const path = `aiConversations/${params.conversationId}`;
+	const cleanTitle = (params.title || "Percakapan Baru").trim().slice(0, 160) || "Percakapan Baru";
+	const cleanMessages = sanitizeMessagesForFirestore(params.messages);
+	try {
+		const ref = doc(db, "aiConversations", params.conversationId);
+		if (params.isNew) await setDoc(ref, {
+			conversationId: params.conversationId,
+			adminId: params.adminId,
+			title: cleanTitle,
+			messages: cleanMessages,
+			createdAt: serverTimestamp(),
+			updatedAt: serverTimestamp()
+		});
+		else if (!(await getDoc(ref)).exists()) await setDoc(ref, {
+			conversationId: params.conversationId,
+			adminId: params.adminId,
+			title: cleanTitle,
+			messages: cleanMessages,
+			createdAt: serverTimestamp(),
+			updatedAt: serverTimestamp()
+		});
+		else await updateDoc(ref, {
+			title: cleanTitle,
+			messages: cleanMessages,
+			updatedAt: serverTimestamp()
+		});
+	} catch (err) {
+		handleFirestoreError(err, OperationType.WRITE, path);
+	}
+}
+async function deleteAiConversation(conversationId) {
+	try {
+		await deleteDoc(doc(db, "aiConversations", conversationId));
+	} catch (err) {
+		handleFirestoreError(err, OperationType.DELETE, `aiConversations/${conversationId}`);
+	}
+}
+async function listAiActivityLogs(limitCount = 100) {
+	try {
+		const q = query(collection(db, "aiActivityLogs"), orderBy("createdAt", "desc"), limit(limitCount));
+		return (await getDocs(q)).docs.map((d) => {
+			const data = d.data();
+			return {
+				id: d.id,
+				adminUid: String(data.adminUid || ""),
+				adminEmail: String(data.adminEmail || ""),
+				conversationId: data.conversationId ? String(data.conversationId) : "",
+				prompt: String(data.prompt || ""),
+				model: String(data.model || ""),
+				toolsExecuted: Array.isArray(data.toolsExecuted) ? data.toolsExecuted.map(String) : [],
+				changedTargets: Array.isArray(data.changedTargets) ? data.changedTargets.map(String) : [],
+				status: data.status || "success",
+				errorMessage: data.errorMessage ? String(data.errorMessage) : "",
+				summary: String(data.summary || ""),
+				tokensUsed: typeof data.tokensUsed === "number" ? data.tokensUsed : 0,
+				createdAt: toIso(data.createdAt)
+			};
+		});
+	} catch (err) {
+		handleFirestoreError(err, OperationType.LIST, "aiActivityLogs");
+	}
+}
+async function fetchAiModelsStatus() {
+	const token = await getAdminIdToken();
+	const resp = await fetch("/api/admin/ai/models", { headers: { Authorization: `Bearer ${token}` } });
+	const json = await resp.json();
+	if (!resp.ok) throw new Error(json.error || "Gagal memuat status Groq API.");
+	return {
+		groqConfigured: Boolean(json.groqConfigured),
+		models: Array.isArray(json.models) ? json.models : []
+	};
+}
+async function testAiGroqConnection(model) {
+	const token = await getAdminIdToken();
+	const json = await (await fetch("/api/admin/ai/test", {
+		method: "POST",
+		headers: {
+			"Content-Type": "application/json",
+			Authorization: `Bearer ${token}`
+		},
+		body: JSON.stringify({ model })
+	})).json();
+	return {
+		ok: Boolean(json.ok),
+		model: json.model || model || "",
+		latencyMs: Number(json.latencyMs || 0),
+		message: json.message || json.error || "Gagal menguji koneksi Groq."
+	};
+}
+async function streamAiAgentChat(params) {
+	const token = await getAdminIdToken();
+	const resp = await fetch("/api/admin/ai/chat", {
+		method: "POST",
+		headers: {
+			"Content-Type": "application/json",
+			Authorization: `Bearer ${token}`
+		},
+		body: JSON.stringify({
+			prompt: params.prompt,
+			conversationId: params.conversationId,
+			history: params.history
+		}),
+		signal: params.signal
+	});
+	if (!resp.ok) {
+		const errJson = await resp.json().catch(() => ({}));
+		throw new Error(errJson.error || `Gagal menjalankan AI Agent (HTTP ${resp.status}).`);
+	}
+	if (!resp.body) throw new Error("Streaming response tidak tersedia dari server.");
+	const reader = resp.body.getReader();
+	const decoder = new TextDecoder();
+	let buffer = "";
+	while (true) {
+		const { done, value } = await reader.read();
+		if (done) break;
+		buffer += decoder.decode(value, { stream: true });
+		let newlineIndex = buffer.indexOf("\n");
+		while (newlineIndex !== -1) {
+			const line = buffer.slice(0, newlineIndex).trim();
+			buffer = buffer.slice(newlineIndex + 1);
+			if (line) try {
+				const parsed = JSON.parse(line);
+				params.onEvent(parsed);
+			} catch {}
+			newlineIndex = buffer.indexOf("\n");
+		}
+	}
+	const tail = buffer.trim();
+	if (tail) try {
+		const parsed = JSON.parse(tail);
+		params.onEvent(parsed);
+	} catch {}
+}
+async function submitAiConfirmationDecision(params) {
+	const token = await getAdminIdToken();
+	const resp = await fetch("/api/admin/ai/confirm", {
+		method: "POST",
+		headers: {
+			"Content-Type": "application/json",
+			Authorization: `Bearer ${token}`
+		},
+		body: JSON.stringify(params)
+	});
+	const json = await resp.json();
+	if (!resp.ok && !json.summary) throw new Error(json.error || "Gagal memproses konfirmasi aksi.");
+	return {
+		ok: Boolean(json.ok),
+		cancelled: json.cancelled,
+		summary: json.summary || "Keputusan konfirmasi telah diproses.",
+		results: Array.isArray(json.results) ? json.results : []
+	};
+}
+// src/components/admin/AiAssistantPanel.tsx
+var QUICK_STARTERS = [
+	"Tampilkan ringkasan statistik website CariKerjaan hari ini dan cek apakah ada lowongan atau perusahaan yang menunggu moderasi.",
+	"Buatkan 3 draf lowongan kerja realistis untuk wilayah Indramayu pada kategori Administrasi & Perkantoran, Retail & Toko, dan IT.",
+	"Cek daftar artikel yang ada lalu buatkan 1 artikel baru tips lolos wawancara kerja lengkap dengan meta SEO.",
+	"Analisis lowongan yang sudah kadaluarsa dan tampilkan ringkasan aktivitas admin terbaru."
+];
+function createLocalId(prefix) {
+	return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+}
+function formatShortTime(iso) {
+	if (!iso) return "";
+	const d = new Date(iso);
+	if (Number.isNaN(d.getTime())) return "";
+	return d.toLocaleTimeString("id-ID", {
+		hour: "2-digit",
+		minute: "2-digit"
+	});
+}
+function formatReadableAssistantText(text) {
+	const lines = text.split("\n");
+	return /* @__PURE__ */ jsx("div", {
+		className: "space-y-1.5 text-sm leading-relaxed text-[#182338] dark:text-slate-100 break-words",
+		children: lines.map((rawLine, idx) => {
+			const line = rawLine.trimEnd();
+			if (!line.trim()) return /* @__PURE__ */ jsx("div", { className: "h-1" }, idx);
+			const isBullet = /^[-*•]\s+/.test(line.trim()) || /^\d+\.\s+/.test(line.trim());
+			const parts = line.split(/(\*\*[^*]+\*\*|`[^`]+`)/g);
+			return /* @__PURE__ */ jsx("p", {
+				className: isBullet ? "pl-3 border-l-2 border-[#E5EAF1] dark:border-slate-700" : "",
+				children: parts.map((part, pIdx) => {
+					if (part.startsWith("**") && part.endsWith("**") && part.length > 4) return /* @__PURE__ */ jsx("strong", {
+						className: "font-semibold text-[#082B65] dark:text-blue-300",
+						children: part.slice(2, -2)
+					}, pIdx);
+					if (part.startsWith("`") && part.endsWith("`") && part.length > 2) return /* @__PURE__ */ jsx("code", {
+						className: "px-1.5 py-0.5 rounded bg-[#F3F6FA] dark:bg-slate-800 font-mono text-xs text-[#082B65] dark:text-blue-300",
+						children: part.slice(1, -1)
+					}, pIdx);
+					return /* @__PURE__ */ jsx(React.Fragment, { children: part }, pIdx);
+				})
+			}, idx);
+		})
+	});
+}
+function AiAssistantPanel({ adminUid, onDataMutated, onOpenSettings, onToast }) {
+	const [conversations, setConversations] = useState([]);
+	const [activeConvId, setActiveConvId] = useState(() => createLocalId("conv"));
+	const [isPersistedConv, setIsPersistedConv] = useState(false);
+	const [messages, setMessages] = useState([]);
+	const [inputText, setInputText] = useState("");
+	const [aiSettings, setAiSettings] = useState(DEFAULT_AI_SETTINGS);
+	const [groqConfigured, setGroqConfigured] = useState(null);
+	const [loadingInit, setLoadingInit] = useState(true);
+	const [mobileHistoryOpen, setMobileHistoryOpen] = useState(false);
+	const [isRunning, setIsRunning] = useState(false);
+	const [livePhaseText, setLivePhaseText] = useState("");
+	const [liveSteps, setLiveSteps] = useState([]);
+	const [streamError, setStreamError] = useState(null);
+	const [expandedTraceMsgId, setExpandedTraceMsgId] = useState(null);
+	const [confirmBusyMsgId, setConfirmBusyMsgId] = useState(null);
+	const [deleteConvTarget, setDeleteConvTarget] = useState(null);
+	const abortRef = useRef(null);
+	const scrollAnchorRef = useRef(null);
+	const loadWorkspaceData = useCallback(async () => {
+		setLoadingInit(true);
+		try {
+			const [convList, settingsData, modelsStatus] = await Promise.all([
+				listAiConversations().catch(() => []),
+				getAiSettings().catch(() => ({ ...DEFAULT_AI_SETTINGS })),
+				fetchAiModelsStatus().catch(() => ({
+					groqConfigured: false,
+					models: []
+				}))
+			]);
+			setConversations(convList);
+			setAiSettings(settingsData);
+			setGroqConfigured(modelsStatus.groqConfigured);
+		} finally {
+			setLoadingInit(false);
+		}
+	}, []);
+	useEffect(() => {
+		loadWorkspaceData();
+	}, [loadWorkspaceData]);
+	useEffect(() => {
+		scrollAnchorRef.current?.scrollIntoView({
+			behavior: "smooth",
+			block: "end"
+		});
+	}, [
+		messages.length,
+		liveSteps.length,
+		livePhaseText
+	]);
+	const startNewConversation = () => {
+		if (isRunning) return;
+		setActiveConvId(createLocalId("conv"));
+		setIsPersistedConv(false);
+		setMessages([]);
+		setStreamError(null);
+		setLivePhaseText("");
+		setLiveSteps([]);
+		setMobileHistoryOpen(false);
+	};
+	const selectConversation = (conv) => {
+		if (isRunning) return;
+		setActiveConvId(conv.conversationId);
+		setIsPersistedConv(true);
+		setMessages(conv.messages || []);
+		setStreamError(null);
+		setLivePhaseText("");
+		setLiveSteps([]);
+		setMobileHistoryOpen(false);
+	};
+	const persistConversationMessages = async (convId, nextMessages, wasPersisted) => {
+		await saveAiConversation({
+			conversationId: convId,
+			adminId: adminUid,
+			title: (nextMessages.find((m) => m.role === "user")?.content || "Percakapan Baru").replace(/\s+/g, " ").trim().slice(0, 72) || "Percakapan Baru",
+			messages: nextMessages,
+			isNew: !wasPersisted
+		});
+		setIsPersistedConv(true);
+		const updatedList = await listAiConversations().catch(() => conversations);
+		setConversations(updatedList);
+	};
+	const handleStopGeneration = () => {
+		abortRef.current?.abort();
+	};
+	const handleSendMessage = async (overridePrompt) => {
+		const text = (overridePrompt ?? inputText).trim();
+		if (!text || isRunning) return;
+		setStreamError(null);
+		if (!overridePrompt) setInputText("");
+		const userMsg = {
+			id: createLocalId("msg"),
+			role: "user",
+			content: text,
+			createdAt: (/* @__PURE__ */ new Date()).toISOString()
+		};
+		const historyPayload = messages.filter((m) => m.content.trim().length > 0).slice(-14).map((m) => ({
+			role: m.role,
+			content: m.content
+		}));
+		const nextMessagesWithUser = [...messages, userMsg];
+		setMessages(nextMessagesWithUser);
+		setIsRunning(true);
+		setLivePhaseText("Menghubungi Carikerjaan AI...");
+		setLiveSteps([]);
+		const controller = new AbortController();
+		abortRef.current = controller;
+		const toolTraces = [];
+		let pendingConfirmations = [];
+		let completedAssistantMsg = null;
+		let errorFromStream = null;
+		try {
+			await streamAiAgentChat({
+				prompt: text,
+				conversationId: activeConvId,
+				history: historyPayload,
+				signal: controller.signal,
+				onEvent: (ev) => {
+					if (ev.type === "status") setLivePhaseText(ev.message);
+					else if (ev.type === "tool_start") setLiveSteps((prev) => [...prev, {
+						id: `${ev.step}_${ev.toolName}_${prev.length}`,
+						label: `${ev.toolName}`,
+						detail: ev.summary,
+						state: "running"
+					}]);
+					else if (ev.type === "tool_result") {
+						toolTraces.push({
+							step: ev.step,
+							toolName: ev.toolName,
+							ok: ev.ok,
+							changedTarget: ev.changedTarget,
+							summary: ev.summary
+						});
+						setLiveSteps((prev) => {
+							const copy = [...prev];
+							for (let i = copy.length - 1; i >= 0; i -= 1) if (copy[i].label === ev.toolName && copy[i].state === "running") {
+								copy[i] = {
+									...copy[i],
+									state: ev.summary.startsWith("Menunggu konfirmasi") ? "waiting" : ev.ok ? "done" : "error",
+									detail: ev.summary
+								};
+								break;
+							}
+							return copy;
+						});
+					} else if (ev.type === "confirmation_required") pendingConfirmations = ev.items;
+					else if (ev.type === "assistant_message") completedAssistantMsg = {
+						id: createLocalId("msg"),
+						role: "assistant",
+						content: ev.content,
+						createdAt: (/* @__PURE__ */ new Date()).toISOString(),
+						model: ev.model,
+						tokensUsed: ev.tokensUsed,
+						toolsUsed: ev.toolsUsed,
+						changedTargets: ev.changedTargets,
+						toolTrace: toolTraces,
+						pendingConfirmations: pendingConfirmations.length > 0 ? pendingConfirmations : void 0
+					};
+					else if (ev.type === "error") errorFromStream = ev.message;
+				}
+			});
+			if (completedAssistantMsg) {
+				const finalList = [...nextMessagesWithUser, completedAssistantMsg];
+				setMessages(finalList);
+				await persistConversationMessages(activeConvId, finalList, isPersistedConv).catch(() => {});
+				const msgObj = completedAssistantMsg;
+				if (msgObj.changedTargets && msgObj.changedTargets.length > 0) await onDataMutated();
+			} else if (errorFromStream) {
+				setStreamError(errorFromStream);
+				const errMsg = {
+					id: createLocalId("msg"),
+					role: "assistant",
+					content: `Terjadi kendala saat menjalankan instruksi: ${errorFromStream}`,
+					createdAt: (/* @__PURE__ */ new Date()).toISOString(),
+					toolTrace: toolTraces
+				};
+				const finalList = [...nextMessagesWithUser, errMsg];
+				setMessages(finalList);
+				await persistConversationMessages(activeConvId, finalList, isPersistedConv).catch(() => {});
+			}
+		} catch (err) {
+			const msg = controller.signal.aborted ? "Eksekusi AI dihentikan oleh administrator." : err instanceof Error ? err.message : "Gagal terhubung ke server Carikerjaan AI.";
+			setStreamError(msg);
+			const errReply = {
+				id: createLocalId("msg"),
+				role: "assistant",
+				content: msg,
+				createdAt: (/* @__PURE__ */ new Date()).toISOString(),
+				toolTrace: toolTraces
+			};
+			const finalList = [...nextMessagesWithUser, errReply];
+			setMessages(finalList);
+			await persistConversationMessages(activeConvId, finalList, isPersistedConv).catch(() => {});
+		} finally {
+			abortRef.current = null;
+			setIsRunning(false);
+			setLivePhaseText("");
+		}
+	};
+	const handleConfirmationDecision = async (msg, decision) => {
+		if (!msg.pendingConfirmations || msg.pendingConfirmations.length === 0) return;
+		setConfirmBusyMsgId(msg.id);
+		setStreamError(null);
+		try {
+			const res = await submitAiConfirmationDecision({
+				decision,
+				conversationId: activeConvId,
+				items: msg.pendingConfirmations
+			});
+			const resolvedMessages = messages.map((m) => m.id === msg.id ? {
+				...m,
+				confirmationResolved: decision === "approve" ? "approved" : "cancelled"
+			} : m);
+			const followUpMsg = {
+				id: createLocalId("msg"),
+				role: "assistant",
+				content: res.summary,
+				createdAt: (/* @__PURE__ */ new Date()).toISOString(),
+				changedTargets: res.results.map((r) => r.changedTarget).filter((x) => Boolean(x))
+			};
+			const nextList = [...resolvedMessages, followUpMsg];
+			setMessages(nextList);
+			await persistConversationMessages(activeConvId, nextList, isPersistedConv).catch(() => {});
+			onToast(res.summary);
+			if (decision === "approve" && res.ok) await onDataMutated();
+		} catch (err) {
+			setStreamError(err instanceof Error ? err.message : "Gagal memproses konfirmasi.");
+		} finally {
+			setConfirmBusyMsgId(null);
+		}
+	};
+	const renderSidebarContent = () => /* @__PURE__ */ jsxs("div", {
+		className: "flex flex-col h-full",
+		children: [/* @__PURE__ */ jsx("div", {
+			className: "p-3 border-b border-[#E5EAF1] dark:border-slate-800",
+			children: /* @__PURE__ */ jsxs("button", {
+				type: "button",
+				onClick: startNewConversation,
+				disabled: isRunning,
+				className: "w-full min-h-[44px] inline-flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-lg bg-[#082B65] dark:bg-blue-700 text-white text-xs font-semibold hover:bg-[#06204C] transition-colors disabled:opacity-50",
+				children: [/* @__PURE__ */ jsx(MessageSquarePlus, { className: "w-4 h-4 shrink-0" }), /* @__PURE__ */ jsx("span", { children: "Percakapan Baru" })]
+			})
+		}), /* @__PURE__ */ jsxs("div", {
+			className: "flex-1 overflow-y-auto p-2 space-y-1",
+			children: [/* @__PURE__ */ jsxs("p", {
+				className: "px-2.5 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#687386] dark:text-slate-400",
+				children: [
+					"Riwayat Percakapan (",
+					conversations.length,
+					")"
+				]
+			}), conversations.length === 0 ? /* @__PURE__ */ jsx("p", {
+				className: "px-2.5 py-4 text-xs text-[#687386] dark:text-slate-400",
+				children: "Belum ada riwayat tersimpan. Mulai instruksi baru untuk menyimpannya otomatis."
+			}) : conversations.map((conv) => {
+				const isSelected = conv.conversationId === activeConvId && isPersistedConv;
+				return /* @__PURE__ */ jsxs("div", {
+					className: `group flex items-center gap-1.5 rounded-lg px-2.5 py-2 transition-colors ${isSelected ? "bg-[#082B65]/10 dark:bg-blue-900/40 text-[#082B65] dark:text-blue-200" : "hover:bg-[#F3F6FA] dark:hover:bg-slate-800 text-[#182338] dark:text-slate-200"}`,
+					children: [/* @__PURE__ */ jsxs("button", {
+						type: "button",
+						onClick: () => selectConversation(conv),
+						className: "flex-1 min-w-0 text-left",
+						children: [/* @__PURE__ */ jsx("p", {
+							className: "text-xs font-semibold truncate",
+							children: conv.title
+						}), /* @__PURE__ */ jsxs("p", {
+							className: "text-[11px] text-[#687386] dark:text-slate-400 tabular-nums mt-0.5",
+							children: [conv.messages?.length || 0, " pesan"]
+						})]
+					}), /* @__PURE__ */ jsx("button", {
+						type: "button",
+						"aria-label": `Hapus percakapan ${conv.title}`,
+						onClick: () => setDeleteConvTarget(conv),
+						className: "p-1.5 rounded text-[#687386] hover:text-[#B91C1C] dark:text-slate-400 dark:hover:text-red-400 opacity-80 lg:opacity-0 lg:group-hover:opacity-100 transition-opacity",
+						children: /* @__PURE__ */ jsx(Trash2, { className: "w-3.5 h-3.5" })
+					})]
+				}, conv.conversationId);
+			})]
+		})]
+	});
+	const isAiReady = groqConfigured === true && aiSettings.enabled;
+	return /* @__PURE__ */ jsxs("div", {
+		className: "border border-[#E5EAF1] dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900 overflow-hidden flex flex-col h-[calc(100vh-14rem)] min-h-[560px]",
+		children: [
+			/* @__PURE__ */ jsxs("div", {
+				className: "px-4 py-3 border-b border-[#E5EAF1] dark:border-slate-800 bg-[#F3F6FA] dark:bg-slate-800/70 flex flex-wrap items-center justify-between gap-3",
+				children: [/* @__PURE__ */ jsxs("div", {
+					className: "flex items-center gap-3 min-w-0",
+					children: [
+						/* @__PURE__ */ jsx("button", {
+							type: "button",
+							onClick: () => setMobileHistoryOpen(true),
+							"aria-label": "Buka riwayat percakapan",
+							className: "lg:hidden min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-lg border border-[#E5EAF1] dark:border-slate-700 bg-white dark:bg-slate-900 text-[#082B65] dark:text-slate-200",
+							children: /* @__PURE__ */ jsx(History, { className: "w-4 h-4" })
+						}),
+						/* @__PURE__ */ jsx("div", {
+							className: "w-9 h-9 rounded-lg bg-[#082B65] dark:bg-blue-700 text-white flex items-center justify-center shrink-0",
+							children: /* @__PURE__ */ jsx(Bot, { className: "w-5 h-5" })
+						}),
+						/* @__PURE__ */ jsxs("div", {
+							className: "min-w-0",
+							children: [/* @__PURE__ */ jsxs("div", {
+								className: "flex items-center gap-2 flex-wrap",
+								children: [/* @__PURE__ */ jsx("h2", {
+									className: "text-sm sm:text-base font-bold text-[#082B65] dark:text-white truncate",
+									children: "Carikerjaan AI"
+								}), /* @__PURE__ */ jsxs("span", {
+									className: `inline-flex items-center gap-1.5 text-[11px] font-semibold px-2 py-0.5 rounded border ${loadingInit ? "border-[#E5EAF1] bg-white text-[#687386] dark:bg-slate-900 dark:border-slate-700 dark:text-slate-300" : isAiReady ? "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950/50 dark:text-emerald-300" : "border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-900 dark:bg-amber-950/50 dark:text-amber-300"}`,
+									children: [/* @__PURE__ */ jsx("span", { className: `w-1.5 h-1.5 rounded-full ${loadingInit ? "bg-slate-400" : isAiReady ? "bg-emerald-600 dark:bg-emerald-400" : "bg-amber-500"}` }), loadingInit ? "Memeriksa..." : !aiSettings.enabled ? "AI Nonaktif" : groqConfigured ? "Groq Terhubung" : "API Key Env Kosong"]
+								})]
+							}), /* @__PURE__ */ jsxs("p", {
+								className: "text-xs text-[#687386] dark:text-slate-400 truncate font-mono",
+								children: ["Model: ", aiSettings.model]
+							})]
+						})
+					]
+				}), /* @__PURE__ */ jsxs("div", {
+					className: "flex items-center gap-2 shrink-0",
+					children: [/* @__PURE__ */ jsxs("button", {
+						type: "button",
+						onClick: startNewConversation,
+						disabled: isRunning,
+						className: "hidden sm:inline-flex min-h-[38px] items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E5EAF1] dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold text-[#082B65] dark:text-slate-200 hover:bg-[#F3F6FA] dark:hover:bg-slate-800 disabled:opacity-50",
+						children: [/* @__PURE__ */ jsx(MessageSquarePlus, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ jsx("span", { children: "Chat Baru" })]
+					}), /* @__PURE__ */ jsxs("button", {
+						type: "button",
+						onClick: onOpenSettings,
+						className: "min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E5EAF1] dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold text-[#182338] dark:text-slate-200 hover:bg-[#F3F6FA] dark:hover:bg-slate-800",
+						children: [/* @__PURE__ */ jsx(Settings, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ jsx("span", {
+							className: "hidden sm:inline",
+							children: "Pengaturan AI"
+						})]
+					})]
+				})]
+			}),
+			/* @__PURE__ */ jsxs("div", {
+				className: "flex-1 flex min-h-0 relative",
+				children: [
+					/* @__PURE__ */ jsx("div", {
+						className: "hidden lg:block w-64 shrink-0 border-r border-[#E5EAF1] dark:border-slate-800 bg-white dark:bg-slate-900",
+						children: renderSidebarContent()
+					}),
+					mobileHistoryOpen && /* @__PURE__ */ jsxs("div", {
+						className: "lg:hidden absolute inset-0 z-30 flex",
+						children: [/* @__PURE__ */ jsxs("div", {
+							className: "w-72 max-w-[85vw] bg-white dark:bg-slate-900 border-r border-[#E5EAF1] dark:border-slate-800 h-full flex flex-col",
+							children: [/* @__PURE__ */ jsxs("div", {
+								className: "px-3 py-2.5 border-b border-[#E5EAF1] dark:border-slate-800 flex items-center justify-between",
+								children: [/* @__PURE__ */ jsx("span", {
+									className: "text-xs font-bold text-[#082B65] dark:text-white",
+									children: "Riwayat Percakapan"
+								}), /* @__PURE__ */ jsx("button", {
+									type: "button",
+									onClick: () => setMobileHistoryOpen(false),
+									className: "p-1.5 rounded text-[#687386] dark:text-slate-400",
+									children: /* @__PURE__ */ jsx(X, { className: "w-4 h-4" })
+								})]
+							}), /* @__PURE__ */ jsx("div", {
+								className: "flex-1 min-h-0",
+								children: renderSidebarContent()
+							})]
+						}), /* @__PURE__ */ jsx("button", {
+							type: "button",
+							"aria-label": "Tutup riwayat",
+							onClick: () => setMobileHistoryOpen(false),
+							className: "flex-1 bg-black/40"
+						})]
+					}),
+					/* @__PURE__ */ jsxs("div", {
+						className: "flex-1 flex flex-col min-w-0 bg-white dark:bg-slate-950/30",
+						children: [
+							groqConfigured === false && !loadingInit && /* @__PURE__ */ jsxs("div", {
+								className: "mx-4 mt-3 border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 rounded-lg p-3 text-xs text-amber-900 dark:text-amber-200 flex items-start gap-2.5",
+								children: [/* @__PURE__ */ jsx(AlertTriangle, { className: "w-4 h-4 shrink-0 mt-0.5" }), /* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("p", {
+									className: "font-semibold",
+									children: "GROQ_API_KEY belum terdeteksi di server backend."
+								}), /* @__PURE__ */ jsxs("p", {
+									className: "mt-0.5",
+									children: [
+										"Tambahkan ",
+										/* @__PURE__ */ jsx("code", {
+											className: "font-mono",
+											children: "GROQ_API_KEY"
+										}),
+										" pada environment variables server (atau Vercel Project Settings) agar AI Agent dapat mengeksekusi perintah."
+									]
+								})] })]
+							}),
+							/* @__PURE__ */ jsxs("div", {
+								className: "flex-1 overflow-y-auto px-4 sm:px-6 py-5 space-y-5",
+								children: [
+									messages.length === 0 ? /* @__PURE__ */ jsxs("div", {
+										className: "max-w-2xl mx-auto py-6 space-y-6",
+										children: [/* @__PURE__ */ jsxs("div", {
+											className: "space-y-2",
+											children: [
+												/* @__PURE__ */ jsxs("div", {
+													className: "inline-flex items-center gap-2 text-xs font-semibold text-[#FF8A00]",
+													children: [/* @__PURE__ */ jsx(Bot, { className: "w-4 h-4" }), /* @__PURE__ */ jsx("span", { children: "Autonomous Administrative Agent · CariKerjaan.web.id" })]
+												}),
+												/* @__PURE__ */ jsx("h3", {
+													className: "text-lg sm:text-xl font-bold text-[#082B65] dark:text-white",
+													children: "Perintahkan pengelolaan operasional website dalam bahasa Indonesia"
+												}),
+												/* @__PURE__ */ jsx("p", {
+													className: "text-sm text-[#687386] dark:text-slate-400 leading-relaxed",
+													children: "Carikerjaan AI terhubung langsung dengan Firestore untuk membuat, memperbarui, memverifikasi perusahaan, menerbitkan lowongan & artikel, menganalisis SEO, serta memantau analitik platform secara nyata."
+												})
+											]
+										}), /* @__PURE__ */ jsx("div", {
+											className: "grid grid-cols-1 sm:grid-cols-2 gap-2.5",
+											children: QUICK_STARTERS.map((starter, idx) => /* @__PURE__ */ jsx("button", {
+												type: "button",
+												disabled: isRunning,
+												onClick: () => handleSendMessage(starter),
+												className: "text-left p-3.5 rounded-xl border border-[#E5EAF1] dark:border-slate-800 bg-[#F3F6FA]/70 dark:bg-slate-900 hover:border-[#082B65] dark:hover:border-blue-500 transition-colors text-xs text-[#182338] dark:text-slate-200 leading-relaxed disabled:opacity-50",
+												children: starter
+											}, idx))
+										})]
+									}) : messages.map((msg) => {
+										const isUser = msg.role === "user";
+										const traceOpen = expandedTraceMsgId === msg.id;
+										return /* @__PURE__ */ jsx("div", {
+											className: `flex ${isUser ? "justify-end" : "justify-start"}`,
+											children: /* @__PURE__ */ jsxs("div", {
+												className: `max-w-[92%] sm:max-w-[82%] space-y-2 ${isUser ? "bg-[#082B65] dark:bg-blue-700 text-white rounded-2xl rounded-br-sm px-4 py-3" : "bg-white dark:bg-slate-900 border border-[#E5EAF1] dark:border-slate-800 rounded-2xl rounded-bl-sm px-4 py-3.5 w-full sm:w-auto"}`,
+												children: [
+													!isUser && /* @__PURE__ */ jsxs("div", {
+														className: "flex items-center justify-between gap-3 border-b border-[#E5EAF1] dark:border-slate-800 pb-2 mb-1",
+														children: [/* @__PURE__ */ jsxs("span", {
+															className: "inline-flex items-center gap-1.5 text-xs font-bold text-[#082B65] dark:text-blue-300",
+															children: [/* @__PURE__ */ jsx(Bot, { className: "w-3.5 h-3.5 text-[#FF8A00]" }), "Carikerjaan AI"]
+														}), /* @__PURE__ */ jsx("span", {
+															className: "text-[11px] text-[#687386] dark:text-slate-400 tabular-nums",
+															children: formatShortTime(msg.createdAt)
+														})]
+													}),
+													isUser ? /* @__PURE__ */ jsx("p", {
+														className: "text-sm whitespace-pre-wrap leading-relaxed",
+														children: msg.content
+													}) : formatReadableAssistantText(msg.content),
+													!isUser && msg.toolTrace && msg.toolTrace.length > 0 && /* @__PURE__ */ jsxs("div", {
+														className: "pt-2 border-t border-[#E5EAF1] dark:border-slate-800",
+														children: [/* @__PURE__ */ jsxs("button", {
+															type: "button",
+															onClick: () => setExpandedTraceMsgId(traceOpen ? null : msg.id),
+															className: "inline-flex items-center gap-1.5 text-xs font-semibold text-[#687386] dark:text-slate-400 hover:text-[#082B65] dark:hover:text-blue-300",
+															children: [
+																/* @__PURE__ */ jsx(Wrench, { className: "w-3.5 h-3.5" }),
+																/* @__PURE__ */ jsxs("span", { children: [msg.toolTrace.length, " aksi database dijalankan"] }),
+																traceOpen ? /* @__PURE__ */ jsx(ChevronUp, { className: "w-3.5 h-3.5" }) : /* @__PURE__ */ jsx(ChevronDown, { className: "w-3.5 h-3.5" })
+															]
+														}), traceOpen && /* @__PURE__ */ jsx("div", {
+															className: "mt-2 space-y-1.5 bg-[#F3F6FA] dark:bg-slate-800/70 rounded-lg p-2.5",
+															children: msg.toolTrace.map((t, tIdx) => /* @__PURE__ */ jsxs("div", {
+																className: "flex items-start gap-2 text-xs",
+																children: [t.ok ? /* @__PURE__ */ jsx(CheckCircle2, { className: "w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" }) : /* @__PURE__ */ jsx(XCircle, { className: "w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" }), /* @__PURE__ */ jsxs("div", {
+																	className: "min-w-0",
+																	children: [/* @__PURE__ */ jsx("span", {
+																		className: "font-mono font-semibold text-[#082B65] dark:text-blue-300",
+																		children: t.toolName
+																	}), /* @__PURE__ */ jsx("p", {
+																		className: "text-[#687386] dark:text-slate-300",
+																		children: t.summary
+																	})]
+																})]
+															}, tIdx))
+														})]
+													}),
+													!isUser && msg.pendingConfirmations && msg.pendingConfirmations.length > 0 && /* @__PURE__ */ jsxs("div", {
+														className: "mt-2 border border-red-200 dark:border-red-900 bg-red-50/70 dark:bg-red-950/30 rounded-xl p-3.5 space-y-3",
+														children: [
+															/* @__PURE__ */ jsxs("div", {
+																className: "flex items-start gap-2",
+																children: [/* @__PURE__ */ jsx(AlertTriangle, { className: "w-4 h-4 text-[#B91C1C] dark:text-red-400 shrink-0 mt-0.5" }), /* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("p", {
+																	className: "text-xs font-bold text-[#B91C1C] dark:text-red-300",
+																	children: "Konfirmasi Penghapusan Permanen"
+																}), /* @__PURE__ */ jsx("p", {
+																	className: "text-xs text-[#182338] dark:text-slate-200 mt-0.5",
+																	children: "Aksi berikut bersifat permanen di Firestore dan membutuhkan persetujuan eksplisit Anda:"
+																})] })]
+															}),
+															/* @__PURE__ */ jsx("ul", {
+																className: "space-y-1.5 text-xs",
+																children: msg.pendingConfirmations.map((item) => /* @__PURE__ */ jsxs("li", {
+																	className: "p-2 rounded-lg bg-white dark:bg-slate-900 border border-red-100 dark:border-red-900/60",
+																	children: [/* @__PURE__ */ jsxs("p", {
+																		className: "font-semibold text-[#182338] dark:text-white",
+																		children: [
+																			"[",
+																			item.targetType.toUpperCase(),
+																			"] ",
+																			item.targetLabel
+																		]
+																	}), /* @__PURE__ */ jsxs("p", {
+																		className: "font-mono text-[11px] text-[#687386] dark:text-slate-400",
+																		children: [
+																			"ID: ",
+																			item.targetId,
+																			" · ",
+																			item.warning
+																		]
+																	})]
+																}, item.actionId))
+															}),
+															msg.confirmationResolved ? /* @__PURE__ */ jsxs("p", {
+																className: "text-xs font-semibold text-[#687386] dark:text-slate-300",
+																children: [
+																	"Status:",
+																	" ",
+																	msg.confirmationResolved === "approved" ? "Disetujui & dieksekusi" : "Dibatalkan oleh administrator"
+																]
+															}) : /* @__PURE__ */ jsxs("div", {
+																className: "flex flex-wrap gap-2",
+																children: [/* @__PURE__ */ jsx("button", {
+																	type: "button",
+																	disabled: confirmBusyMsgId === msg.id,
+																	onClick: () => handleConfirmationDecision(msg, "approve"),
+																	className: "min-h-[38px] px-3.5 py-1.5 rounded-lg bg-[#B91C1C] text-white text-xs font-semibold hover:bg-red-800 disabled:opacity-50",
+																	children: confirmBusyMsgId === msg.id ? "Menghapus..." : "Ya, Hapus Permanen"
+																}), /* @__PURE__ */ jsx("button", {
+																	type: "button",
+																	disabled: confirmBusyMsgId === msg.id,
+																	onClick: () => handleConfirmationDecision(msg, "cancel"),
+																	className: "min-h-[38px] px-3.5 py-1.5 rounded-lg border border-[#E5EAF1] dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold text-[#182338] dark:text-slate-200 disabled:opacity-50",
+																	children: "Batalkan"
+																})]
+															})
+														]
+													}),
+													!isUser && (msg.model || typeof msg.tokensUsed === "number") && /* @__PURE__ */ jsxs("div", {
+														className: "pt-1 flex flex-wrap items-center gap-3 text-[11px] text-[#687386] dark:text-slate-400 tabular-nums",
+														children: [msg.model && /* @__PURE__ */ jsx("span", {
+															className: "font-mono",
+															children: msg.model
+														}), typeof msg.tokensUsed === "number" && msg.tokensUsed > 0 && /* @__PURE__ */ jsxs("span", { children: [msg.tokensUsed.toLocaleString("id-ID"), " token"] })]
+													})
+												]
+											})
+										}, msg.id);
+									}),
+									isRunning && /* @__PURE__ */ jsxs("div", {
+										className: "max-w-[92%] sm:max-w-[82%] border border-[#E5EAF1] dark:border-slate-800 bg-[#F3F6FA] dark:bg-slate-900 rounded-2xl rounded-bl-sm p-4 space-y-2.5",
+										children: [/* @__PURE__ */ jsxs("div", {
+											className: "flex items-center gap-2 text-xs font-semibold text-[#082B65] dark:text-blue-300",
+											children: [/* @__PURE__ */ jsx(Loader2, { className: "w-4 h-4 animate-spin text-[#FF8A00] shrink-0" }), /* @__PURE__ */ jsx("span", { children: livePhaseText || "Memproses instruksi..." })]
+										}), liveSteps.length > 0 && /* @__PURE__ */ jsx("div", {
+											className: "space-y-1.5 pt-1 border-t border-[#E5EAF1] dark:border-slate-800",
+											children: liveSteps.map((step) => /* @__PURE__ */ jsxs("div", {
+												className: "flex items-start gap-2 text-xs",
+												children: [step.state === "running" ? /* @__PURE__ */ jsx(Loader2, { className: "w-3.5 h-3.5 animate-spin text-[#082B65] dark:text-blue-400 shrink-0 mt-0.5" }) : step.state === "done" ? /* @__PURE__ */ jsx(CheckCircle2, { className: "w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" }) : step.state === "waiting" ? /* @__PURE__ */ jsx(AlertTriangle, { className: "w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" }) : /* @__PURE__ */ jsx(XCircle, { className: "w-3.5 h-3.5 text-red-600 dark:text-red-400 shrink-0 mt-0.5" }), /* @__PURE__ */ jsxs("div", {
+													className: "min-w-0",
+													children: [/* @__PURE__ */ jsx("span", {
+														className: "font-mono font-semibold text-[#182338] dark:text-slate-200",
+														children: step.label
+													}), step.detail && /* @__PURE__ */ jsx("p", {
+														className: "text-[#687386] dark:text-slate-400",
+														children: step.detail
+													})]
+												})]
+											}, step.id))
+										})]
+									}),
+									/* @__PURE__ */ jsx("div", { ref: scrollAnchorRef })
+								]
+							}),
+							streamError && /* @__PURE__ */ jsxs("div", {
+								className: "mx-4 mb-2 border border-red-200 dark:border-red-900 bg-red-50 dark:bg-red-950/40 rounded-lg px-3 py-2 text-xs text-[#B91C1C] dark:text-red-300 flex items-center justify-between gap-2",
+								children: [/* @__PURE__ */ jsx("span", { children: streamError }), /* @__PURE__ */ jsx("button", {
+									type: "button",
+									onClick: () => setStreamError(null),
+									className: "p-1 rounded hover:bg-red-100 dark:hover:bg-red-900/40",
+									children: /* @__PURE__ */ jsx(X, { className: "w-3.5 h-3.5" })
+								})]
+							}),
+							/* @__PURE__ */ jsxs("div", {
+								className: "p-3 sm:p-4 border-t border-[#E5EAF1] dark:border-slate-800 bg-white dark:bg-slate-900",
+								children: [/* @__PURE__ */ jsxs("div", {
+									className: "flex items-end gap-2",
+									children: [/* @__PURE__ */ jsx("textarea", {
+										rows: 2,
+										value: inputText,
+										onChange: (e) => setInputText(e.target.value),
+										onKeyDown: (e) => {
+											if (e.key === "Enter" && !e.shiftKey) {
+												e.preventDefault();
+												handleSendMessage();
+											}
+										},
+										disabled: isRunning,
+										placeholder: "Tulis perintah admin (misal: Buatkan 3 draf loker Indramayu, lalu publikasikan semuanya)...",
+										className: "flex-1 resize-none px-3.5 py-2.5 rounded-xl border border-[#E5EAF1] dark:border-slate-700 bg-[#F3F6FA]/50 dark:bg-slate-800 text-sm text-[#182338] dark:text-white focus:outline-none focus:border-[#082B65] dark:focus:border-blue-400 disabled:opacity-60"
+									}), isRunning ? /* @__PURE__ */ jsxs("button", {
+										type: "button",
+										onClick: handleStopGeneration,
+										className: "min-h-[44px] px-4 py-2.5 rounded-xl bg-[#B91C1C] text-white text-xs font-semibold inline-flex items-center gap-1.5 shrink-0 hover:bg-red-800",
+										children: [/* @__PURE__ */ jsx(Square, { className: "w-3.5 h-3.5 fill-current" }), /* @__PURE__ */ jsx("span", { children: "Stop" })]
+									}) : /* @__PURE__ */ jsxs("button", {
+										type: "button",
+										disabled: !inputText.trim(),
+										onClick: () => handleSendMessage(),
+										className: "min-h-[44px] px-4 py-2.5 rounded-xl bg-[#082B65] dark:bg-blue-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 shrink-0 hover:bg-[#06204C] disabled:opacity-50",
+										children: [/* @__PURE__ */ jsx(Send, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ jsx("span", { children: "Kirim" })]
+									})]
+								}), /* @__PURE__ */ jsx("p", {
+									className: "text-[11px] text-[#687386] dark:text-slate-400 mt-1.5",
+									children: "Tekan Enter untuk mengirim, Shift+Enter untuk baris baru. Penghapusan permanen selalu meminta konfirmasi Anda."
+								})]
+							})
+						]
+					})
+				]
+			}),
+			/* @__PURE__ */ jsx(ConfirmationDialog, {
+				open: Boolean(deleteConvTarget),
+				title: "Hapus Riwayat Percakapan",
+				description: `Hapus percakapan "${deleteConvTarget?.title || ""}" dari riwayat AI Agent?`,
+				confirmLabel: "Ya, Hapus",
+				destructive: true,
+				onCancel: () => setDeleteConvTarget(null),
+				onConfirm: async () => {
+					if (!deleteConvTarget) return;
+					const targetId = deleteConvTarget.conversationId;
+					await deleteAiConversation(targetId);
+					setConversations((prev) => prev.filter((c) => c.conversationId !== targetId));
+					if (targetId === activeConvId) {
+						setActiveConvId(createLocalId("conv"));
+						setIsPersistedConv(false);
+						setMessages([]);
+					}
+					setDeleteConvTarget(null);
+					onToast("Riwayat percakapan dihapus.");
+				}
+			})
+		]
+	});
+}
+// src/components/admin/AiLogsPanel.tsx
+var STATUS_BADGE = {
+	success: {
+		label: "Berhasil",
+		cls: "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-300"
+	},
+	partial: {
+		label: "Sebagian",
+		cls: "border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-300"
+	},
+	awaiting_confirmation: {
+		label: "Menunggu Konfirmasi",
+		cls: "border-blue-200 bg-blue-50 text-blue-800 dark:border-blue-900 dark:bg-blue-950/40 dark:text-blue-300"
+	},
+	cancelled: {
+		label: "Dibatalkan",
+		cls: "border-slate-200 bg-slate-100 text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+	},
+	error: {
+		label: "Gagal",
+		cls: "border-red-200 bg-red-50 text-[#B91C1C] dark:border-red-900 dark:bg-red-950/40 dark:text-red-300"
+	}
+};
+function AiLogsPanel() {
+	const [logs, setLogs] = useState([]);
+	const [loading, setLoading] = useState(true);
+	const [error, setError] = useState(null);
+	const [search, setSearch] = useState("");
+	const [statusFilter, setStatusFilter] = useState("all");
+	const loadLogs = useCallback(async () => {
+		setLoading(true);
+		setError(null);
+		try {
+			const items = await listAiActivityLogs(120);
+			setLogs(items);
+		} catch (err) {
+			setError(err instanceof Error ? err.message : "Gagal memuat riwayat aktivitas AI.");
+		} finally {
+			setLoading(false);
+		}
+	}, []);
+	useEffect(() => {
+		loadLogs();
+	}, [loadLogs]);
+	const filtered = logs.filter((log) => {
+		if (statusFilter !== "all" && log.status !== statusFilter) return false;
+		if (search.trim()) {
+			const q = search.toLowerCase();
+			if (!`${log.prompt} ${log.summary} ${log.toolsExecuted.join(" ")} ${log.changedTargets.join(" ")} ${log.model}`.toLowerCase().includes(q)) return false;
+		}
+		return true;
+	});
+	return /* @__PURE__ */ jsxs("div", {
+		className: "space-y-4",
+		children: [
+			/* @__PURE__ */ jsxs("div", {
+				className: "flex flex-wrap items-center justify-between gap-3",
+				children: [/* @__PURE__ */ jsxs("div", {
+					className: "flex flex-wrap items-center gap-2.5 flex-1 min-w-[240px]",
+					children: [/* @__PURE__ */ jsxs("div", {
+						className: "relative flex-1 max-w-sm",
+						children: [/* @__PURE__ */ jsx(Search, { className: "w-4 h-4 text-[#687386] absolute left-3 top-1/2 -translate-y-1/2" }), /* @__PURE__ */ jsx("input", {
+							type: "text",
+							value: search,
+							onChange: (e) => setSearch(e.target.value),
+							placeholder: "Cari prompt, tool, atau target...",
+							className: "w-full pl-9 pr-3 py-2 rounded-lg border border-[#E5EAF1] dark:border-slate-700 bg-white dark:bg-slate-900 text-sm text-[#182338] dark:text-white focus:outline-none focus:border-[#082B65]"
+						})]
+					}), /* @__PURE__ */ jsxs("select", {
+						value: statusFilter,
+						onChange: (e) => setStatusFilter(e.target.value),
+						className: "px-3 py-2 rounded-lg border border-[#E5EAF1] dark:border-slate-700 bg-white dark:bg-slate-900 text-sm text-[#182338] dark:text-white",
+						children: [
+							/* @__PURE__ */ jsx("option", {
+								value: "all",
+								children: "Semua Status"
+							}),
+							/* @__PURE__ */ jsx("option", {
+								value: "success",
+								children: "Berhasil"
+							}),
+							/* @__PURE__ */ jsx("option", {
+								value: "awaiting_confirmation",
+								children: "Menunggu Konfirmasi"
+							}),
+							/* @__PURE__ */ jsx("option", {
+								value: "partial",
+								children: "Sebagian"
+							}),
+							/* @__PURE__ */ jsx("option", {
+								value: "cancelled",
+								children: "Dibatalkan"
+							}),
+							/* @__PURE__ */ jsx("option", {
+								value: "error",
+								children: "Gagal"
+							})
+						]
+					})]
+				}), /* @__PURE__ */ jsxs("button", {
+					type: "button",
+					onClick: loadLogs,
+					disabled: loading,
+					className: "min-h-[38px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-[#E5EAF1] dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold text-[#082B65] dark:text-blue-300",
+					children: [loading ? /* @__PURE__ */ jsx(Loader2, { className: "w-3.5 h-3.5 animate-spin" }) : /* @__PURE__ */ jsx(RefreshCw, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ jsx("span", { children: "Segarkan Log AI" })]
+				})]
+			}),
+			error && /* @__PURE__ */ jsx("div", {
+				className: "border border-red-200 dark:border-red-900 bg-red-50 dark:bg-red-950/40 rounded-lg p-3 text-xs text-[#B91C1C] dark:text-red-300",
+				children: error
+			}),
+			loading ? /* @__PURE__ */ jsx("div", {
+				className: "border border-[#E5EAF1] dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900 p-8 text-center text-sm text-[#687386] dark:text-slate-400",
+				children: "Memuat riwayat audit Carikerjaan AI..."
+			}) : /* @__PURE__ */ jsx(DataTable, {
+				keyExtractor: (row) => row.id,
+				emptyText: "Belum ada aktivitas eksekusi Carikerjaan AI yang tercatat.",
+				rows: filtered,
+				columns: [
+					{
+						key: "prompt",
+						header: "Instruksi & Ringkasan",
+						render: (row) => /* @__PURE__ */ jsxs("div", {
+							className: "max-w-md space-y-1",
+							children: [
+								/* @__PURE__ */ jsx("p", {
+									className: "text-xs font-semibold text-[#082B65] dark:text-white line-clamp-2",
+									children: row.prompt
+								}),
+								/* @__PURE__ */ jsx("p", {
+									className: "text-xs text-[#687386] dark:text-slate-300 line-clamp-2",
+									children: row.summary
+								}),
+								row.errorMessage && /* @__PURE__ */ jsxs("p", {
+									className: "text-[11px] text-[#B91C1C] dark:text-red-400",
+									children: ["Error: ", row.errorMessage]
+								})
+							]
+						})
+					},
+					{
+						key: "tools",
+						header: "Tools & Target Data",
+						render: (row) => /* @__PURE__ */ jsxs("div", {
+							className: "space-y-1",
+							children: [/* @__PURE__ */ jsx("p", {
+								className: "font-mono text-[11px] text-[#082B65] dark:text-blue-300",
+								children: row.toolsExecuted.length > 0 ? row.toolsExecuted.join(", ") : "-"
+							}), row.changedTargets.length > 0 && /* @__PURE__ */ jsxs("p", {
+								className: "font-mono text-[11px] text-emerald-700 dark:text-emerald-400",
+								children: ["Diubah: ", row.changedTargets.join(", ")]
+							})]
+						})
+					},
+					{
+						key: "model",
+						header: "Model & Token",
+						render: (row) => /* @__PURE__ */ jsxs("div", {
+							className: "text-xs tabular-nums",
+							children: [/* @__PURE__ */ jsx("p", {
+								className: "font-mono text-[11px] text-[#182338] dark:text-slate-200",
+								children: row.model
+							}), /* @__PURE__ */ jsxs("p", {
+								className: "text-[11px] text-[#687386] dark:text-slate-400",
+								children: [(row.tokensUsed || 0).toLocaleString("id-ID"), " token"]
+							})]
+						})
+					},
+					{
+						key: "status",
+						header: "Status",
+						render: (row) => {
+							const badge = STATUS_BADGE[row.status] || STATUS_BADGE.success;
+							return /* @__PURE__ */ jsx("span", {
+								className: `inline-flex px-2 py-0.5 rounded border text-[11px] font-semibold ${badge.cls}`,
+								children: badge.label
+							});
+						}
+					},
+					{
+						key: "createdAt",
+						header: "Waktu",
+						align: "right",
+						render: (row) => /* @__PURE__ */ jsx("span", {
+							className: "text-xs text-[#687386] dark:text-slate-400 whitespace-nowrap",
+							children: formatIndonesianDate(row.createdAt)
+						})
+					}
+				]
+			})
+		]
+	});
+}
+// src/components/admin/AiSettingsPanel.tsx
+var FALLBACK_MODELS = [
+	{
+		id: "llama-3.3-70b-versatile",
+		label: "Llama 3.3 70B Versatile",
+		description: "Model utama terbaik untuk penalaran multi-langkah & tool calling admin.",
+		recommended: true
+	},
+	{
+		id: "meta-llama/llama-4-scout-17b-16e-instruct",
+		label: "Llama 4 Scout 17B",
+		description: "Cepat dan responsif untuk ringkasan data & manajemen konten harian."
+	},
+	{
+		id: "qwen/qwen3-32b",
+		label: "Qwen 3 32B",
+		description: "Kuat pada analisis terstruktur, SEO, dan penyusunan lowongan."
+	},
+	{
+		id: "llama-3.1-8b-instant",
+		label: "Llama 3.1 8B Instant",
+		description: "Latensi sangat rendah untuk kueri cepat dan pembaruan ringan."
+	}
+];
+var inputCls$1 = "w-full px-3.5 py-2.5 rounded-lg border border-[#E5EAF1] dark:border-slate-700 bg-white dark:bg-slate-800 text-[#182338] dark:text-slate-100 text-sm focus:outline-none focus:border-[#082B65] dark:focus:border-blue-400";
+var labelCls$1 = "block text-xs font-semibold text-[#182338] dark:text-slate-200 mb-1";
+function AiSettingsPanel({ onToast }) {
+	const [settings, setSettings] = useState(DEFAULT_AI_SETTINGS);
+	const [models, setModels] = useState(FALLBACK_MODELS);
+	const [groqConfigured, setGroqConfigured] = useState(null);
+	const [loading, setLoading] = useState(true);
+	const [saving, setSaving] = useState(false);
+	const [testing, setTesting] = useState(false);
+	const [testResult, setTestResult] = useState(null);
+	const [error, setError] = useState(null);
+	const loadData = useCallback(async () => {
+		setLoading(true);
+		setError(null);
+		try {
+			const [cfg, modelStatus] = await Promise.all([getAiSettings(), fetchAiModelsStatus().catch(() => ({
+				groqConfigured: false,
+				models: FALLBACK_MODELS
+			}))]);
+			setSettings(cfg);
+			setGroqConfigured(modelStatus.groqConfigured);
+			if (modelStatus.models.length > 0) setModels(modelStatus.models);
+		} catch (err) {
+			setError(err instanceof Error ? err.message : "Gagal memuat pengaturan AI.");
+		} finally {
+			setLoading(false);
+		}
+	}, []);
+	useEffect(() => {
+		loadData();
+	}, [loadData]);
+	const handleSave = async () => {
+		setSaving(true);
+		setError(null);
+		try {
+			await saveAiSettings(settings);
+			onToast("Pengaturan Carikerjaan AI berhasil disimpan.");
+			await loadData();
+		} catch (err) {
+			setError(err instanceof Error ? err.message : "Gagal menyimpan pengaturan AI.");
+		} finally {
+			setSaving(false);
+		}
+	};
+	const handleTestGroq = async () => {
+		setTesting(true);
+		setTestResult(null);
+		setError(null);
+		try {
+			const res = await testAiGroqConnection(settings.model);
+			setTestResult({
+				ok: res.ok,
+				message: res.message,
+				latencyMs: res.latencyMs
+			});
+			await loadData();
+		} catch (err) {
+			setTestResult({
+				ok: false,
+				message: err instanceof Error ? err.message : "Gagal menguji koneksi Groq API.",
+				latencyMs: 0
+			});
+		} finally {
+			setTesting(false);
+		}
+	};
+	if (loading) return /* @__PURE__ */ jsxs("div", {
+		className: "border border-[#E5EAF1] dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900 p-8 flex items-center justify-center gap-2 text-sm text-[#687386] dark:text-slate-400",
+		children: [/* @__PURE__ */ jsx(Loader2, { className: "w-4 h-4 animate-spin" }), /* @__PURE__ */ jsx("span", { children: "Memuat konfigurasi Carikerjaan AI..." })]
+	});
+	return /* @__PURE__ */ jsxs("div", {
+		className: "space-y-6 max-w-4xl",
+		children: [/* @__PURE__ */ jsxs("div", {
+			className: "grid grid-cols-1 sm:grid-cols-3 gap-4",
+			children: [
+				/* @__PURE__ */ jsxs("div", {
+					className: "border border-[#E5EAF1] dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900 p-4",
+					children: [
+						/* @__PURE__ */ jsx("p", {
+							className: "text-xs font-medium text-[#687386] dark:text-slate-400",
+							children: "Status Environment Groq"
+						}),
+						/* @__PURE__ */ jsxs("div", {
+							className: "mt-2 flex items-center gap-2",
+							children: [groqConfigured ? /* @__PURE__ */ jsx(CheckCircle2, { className: "w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" }) : /* @__PURE__ */ jsx(XCircle, { className: "w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" }), /* @__PURE__ */ jsx("span", {
+								className: "text-sm font-bold text-[#082B65] dark:text-white",
+								children: groqConfigured ? "GROQ_API_KEY Aktif" : "Belum Dikonfigurasi"
+							})]
+						}),
+						/* @__PURE__ */ jsx("p", {
+							className: "text-[11px] text-[#687386] dark:text-slate-400 mt-1",
+							children: "Disimpan aman pada server env backend"
+						})
+					]
+				}),
+				/* @__PURE__ */ jsxs("div", {
+					className: "border border-[#E5EAF1] dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900 p-4",
+					children: [
+						/* @__PURE__ */ jsx("p", {
+							className: "text-xs font-medium text-[#687386] dark:text-slate-400",
+							children: "Total Permintaan AI"
+						}),
+						/* @__PURE__ */ jsx("p", {
+							className: "text-2xl font-bold text-[#082B65] dark:text-white mt-1.5 tabular-nums",
+							children: settings.totalRequests.toLocaleString("id-ID")
+						}),
+						/* @__PURE__ */ jsx("p", {
+							className: "text-[11px] text-[#687386] dark:text-slate-400 mt-1",
+							children: "Eksekusi tercatat di server"
+						})
+					]
+				}),
+				/* @__PURE__ */ jsxs("div", {
+					className: "border border-[#E5EAF1] dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900 p-4",
+					children: [
+						/* @__PURE__ */ jsx("p", {
+							className: "text-xs font-medium text-[#687386] dark:text-slate-400",
+							children: "Total Token Terpakai"
+						}),
+						/* @__PURE__ */ jsx("p", {
+							className: "text-2xl font-bold text-[#082B65] dark:text-white mt-1.5 tabular-nums",
+							children: settings.totalTokens.toLocaleString("id-ID")
+						}),
+						/* @__PURE__ */ jsx("p", {
+							className: "text-[11px] text-[#687386] dark:text-slate-400 mt-1",
+							children: "Akumulasi pemakaian Groq API"
+						})
+					]
+				})
+			]
+		}), /* @__PURE__ */ jsxs("div", {
+			className: "border border-[#E5EAF1] dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900 p-6 space-y-5",
+			children: [
+				/* @__PURE__ */ jsxs("div", {
+					className: "flex flex-wrap items-center justify-between gap-3 border-b border-[#E5EAF1] dark:border-slate-800 pb-4",
+					children: [/* @__PURE__ */ jsxs("div", {
+						className: "flex items-center gap-2.5",
+						children: [/* @__PURE__ */ jsx(Bot, { className: "w-5 h-5 text-[#082B65] dark:text-blue-400" }), /* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("h2", {
+							className: "text-base font-bold text-[#082B65] dark:text-white",
+							children: "Konfigurasi Carikerjaan AI (Groq Engine)"
+						}), /* @__PURE__ */ jsx("p", {
+							className: "text-xs text-[#687386] dark:text-slate-400",
+							children: "Kelola model Groq, batas token, suhu penalaran, dan instruksi operasional agent."
+						})] })]
+					}), /* @__PURE__ */ jsxs("button", {
+						type: "button",
+						onClick: loadData,
+						className: "min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E5EAF1] dark:border-slate-700 text-xs font-semibold text-[#182338] dark:text-slate-200",
+						children: [/* @__PURE__ */ jsx(RefreshCw, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ jsx("span", { children: "Segarkan" })]
+					})]
+				}),
+				error && /* @__PURE__ */ jsx("div", {
+					className: "border border-red-200 dark:border-red-900 bg-red-50 dark:bg-red-950/40 rounded-lg p-3 text-xs text-[#B91C1C] dark:text-red-300",
+					children: error
+				}),
+				/* @__PURE__ */ jsxs("label", {
+					className: "flex items-center justify-between gap-4 p-3.5 rounded-xl border border-[#E5EAF1] dark:border-slate-800 bg-[#F3F6FA]/60 dark:bg-slate-800/40 cursor-pointer",
+					children: [/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("p", {
+						className: "text-sm font-semibold text-[#082B65] dark:text-white",
+						children: "Aktifkan Carikerjaan AI Agent"
+					}), /* @__PURE__ */ jsx("p", {
+						className: "text-xs text-[#687386] dark:text-slate-400",
+						children: "Nonaktifkan sementara jika ingin membatasi eksekusi otomatis di portal admin."
+					})] }), /* @__PURE__ */ jsx("input", {
+						type: "checkbox",
+						checked: settings.enabled,
+						onChange: (e) => setSettings({
+							...settings,
+							enabled: e.target.checked
+						}),
+						className: "w-5 h-5 accent-[#082B65] cursor-pointer"
+					})]
+				}),
+				/* @__PURE__ */ jsxs("div", {
+					className: "grid grid-cols-1 md:grid-cols-2 gap-4",
+					children: [
+						/* @__PURE__ */ jsxs("div", {
+							className: "md:col-span-2",
+							children: [
+								/* @__PURE__ */ jsx("label", {
+									className: labelCls$1,
+									children: "Model Groq Utama"
+								}),
+								/* @__PURE__ */ jsx("select", {
+									value: settings.model,
+									onChange: (e) => setSettings({
+										...settings,
+										model: e.target.value
+									}),
+									className: inputCls$1,
+									children: models.map((m) => /* @__PURE__ */ jsxs("option", {
+										value: m.id,
+										children: [
+											m.label,
+											" (",
+											m.id,
+											")",
+											m.recommended ? " — Direkomendasikan" : ""
+										]
+									}, m.id))
+								}),
+								/* @__PURE__ */ jsx("p", {
+									className: "text-xs text-[#687386] dark:text-slate-400 mt-1",
+									children: models.find((m) => m.id === settings.model)?.description || "Pilih model Groq yang mendukung tool calling multi-langkah."
+								})
+							]
+						}),
+						/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
+							className: labelCls$1,
+							children: "Batas Maksimal Token per Respons (256 – 32768)"
+						}), /* @__PURE__ */ jsx("input", {
+							type: "number",
+							min: 256,
+							max: 32768,
+							step: 256,
+							value: settings.maxTokens,
+							onChange: (e) => setSettings({
+								...settings,
+								maxTokens: Number(e.target.value || 4096)
+							}),
+							className: `${inputCls$1} tabular-nums`
+						})] }),
+						/* @__PURE__ */ jsxs("div", { children: [
+							/* @__PURE__ */ jsxs("label", {
+								className: labelCls$1,
+								children: [
+									"Temperature (",
+									settings.temperature.toFixed(2),
+									")"
+								]
+							}),
+							/* @__PURE__ */ jsx("input", {
+								type: "range",
+								min: 0,
+								max: 1.2,
+								step: .05,
+								value: settings.temperature,
+								onChange: (e) => setSettings({
+									...settings,
+									temperature: Number(e.target.value)
+								}),
+								className: "w-full mt-2 accent-[#082B65]"
+							}),
+							/* @__PURE__ */ jsxs("div", {
+								className: "flex justify-between text-[11px] text-[#687386] dark:text-slate-400",
+								children: [/* @__PURE__ */ jsx("span", { children: "0.0 (Presisi & deterministik)" }), /* @__PURE__ */ jsx("span", { children: "1.2 (Kreatif)" })]
+							})
+						] }),
+						/* @__PURE__ */ jsxs("div", {
+							className: "md:col-span-2",
+							children: [/* @__PURE__ */ jsx("label", {
+								className: labelCls$1,
+								children: "Instruksi Tambahan Sistem (Opsional)"
+							}), /* @__PURE__ */ jsx("textarea", {
+								rows: 3,
+								value: settings.systemInstructions,
+								onChange: (e) => setSettings({
+									...settings,
+									systemInstructions: e.target.value
+								}),
+								placeholder: "Contoh: Selalu prioritaskan wilayah Indramayu & Jawa Barat untuk contoh loker dan gunakan gaya penulisan formal.",
+								className: inputCls$1
+							})]
+						})
+					]
+				}),
+				/* @__PURE__ */ jsxs("div", {
+					className: "border border-[#E5EAF1] dark:border-slate-800 rounded-xl p-4 bg-[#F3F6FA]/70 dark:bg-slate-800/40 flex items-start gap-3",
+					children: [/* @__PURE__ */ jsx(KeyRound, { className: "w-4 h-4 text-[#082B65] dark:text-blue-400 shrink-0 mt-0.5" }), /* @__PURE__ */ jsxs("div", {
+						className: "text-xs text-[#687386] dark:text-slate-300 space-y-1",
+						children: [/* @__PURE__ */ jsx("p", {
+							className: "font-semibold text-[#182338] dark:text-white",
+							children: "Keamanan API Key Groq"
+						}), /* @__PURE__ */ jsxs("p", { children: [
+							"Demi keamanan, ",
+							/* @__PURE__ */ jsx("code", {
+								className: "font-mono",
+								children: "GROQ_API_KEY"
+							}),
+							" tidak pernah disimpan di database Firestore maupun dikirim ke browser. Atur variabel ",
+							/* @__PURE__ */ jsx("code", {
+								className: "font-mono",
+								children: "GROQ_API_KEY"
+							}),
+							" langsung di Environment Variables server / Vercel."
+						] })]
+					})]
+				}),
+				testResult && /* @__PURE__ */ jsxs("div", {
+					className: `rounded-lg p-3.5 text-xs border flex items-start gap-2.5 ${testResult.ok ? "border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-300" : "border-red-200 bg-red-50 text-[#B91C1C] dark:border-red-900 dark:bg-red-950/40 dark:text-red-300"}`,
+					children: [testResult.ok ? /* @__PURE__ */ jsx(CheckCircle2, { className: "w-4 h-4 shrink-0 mt-0.5" }) : /* @__PURE__ */ jsx(XCircle, { className: "w-4 h-4 shrink-0 mt-0.5" }), /* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("p", {
+						className: "font-semibold",
+						children: testResult.message
+					}), settings.lastTestedAt && /* @__PURE__ */ jsxs("p", {
+						className: "mt-0.5 opacity-80",
+						children: ["Terakhir diuji: ", formatIndonesianDate(settings.lastTestedAt)]
+					})] })]
+				}),
+				/* @__PURE__ */ jsxs("div", {
+					className: "flex flex-wrap items-center gap-3 pt-2",
+					children: [/* @__PURE__ */ jsxs("button", {
+						type: "button",
+						disabled: saving,
+						onClick: handleSave,
+						className: "min-h-[42px] inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#082B65] dark:bg-blue-700 text-white text-sm font-semibold hover:bg-[#06204C] disabled:opacity-50",
+						children: [saving ? /* @__PURE__ */ jsx(Loader2, { className: "w-4 h-4 animate-spin" }) : /* @__PURE__ */ jsx(Save, { className: "w-4 h-4" }), /* @__PURE__ */ jsx("span", { children: saving ? "Menyimpan..." : "Simpan Pengaturan AI" })]
+					}), /* @__PURE__ */ jsxs("button", {
+						type: "button",
+						disabled: testing,
+						onClick: handleTestGroq,
+						className: "min-h-[42px] inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border border-[#E5EAF1] dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-semibold text-[#082B65] dark:text-slate-100 hover:bg-[#F3F6FA] dark:hover:bg-slate-700 disabled:opacity-50",
+						children: [testing ? /* @__PURE__ */ jsx(Loader2, { className: "w-4 h-4 animate-spin" }) : /* @__PURE__ */ jsx(Activity, { className: "w-4 h-4 text-[#FF8A00]" }), /* @__PURE__ */ jsx("span", { children: testing ? "Menguji Koneksi..." : "Tes Koneksi Groq API" })]
+					})]
+				})
+			]
+		})]
+	});
+}
 // src/pages/AdminPortalPage.tsx
 var AD_PAGE_OPTIONS = [
 	{
@@ -12507,6 +13981,11 @@ function AdminPortalPage() {
 			Icon: LayoutDashboard
 		},
 		{
+			id: "ai_assistant",
+			label: "Carikerjaan AI",
+			Icon: Bot
+		},
+		{
 			id: "admin_post_job",
 			label: "Terbitkan Loker",
 			Icon: FilePlus2
@@ -12585,9 +14064,19 @@ function AdminPortalPage() {
 			Icon: Activity
 		},
 		{
+			id: "ai_logs",
+			label: "Log Eksekusi AI",
+			Icon: TerminalSquare
+		},
+		{
 			id: "settings",
 			label: "Pengaturan Website",
 			Icon: Settings
+		},
+		{
+			id: "ai_settings",
+			label: "Pengaturan AI",
+			Icon: SlidersHorizontal
 		}
 	];
 	const handleToggleUserBlock = async (user) => {
@@ -12807,14 +14296,22 @@ function AdminPortalPage() {
 					children: [
 						/* @__PURE__ */ jsx(AdminHeader, {
 							title: navItems.find((i) => i.id === activeTab)?.label || "Portal Admin",
-							subtitle: "Kelola pengguna, perusahaan, lowongan admin, berita CariKabar, iklan, laporan, dan SEO.",
+							subtitle: "Kelola pengguna, perusahaan, lowongan admin, berita CariKabar, iklan, laporan, SEO, dan agen AI.",
 							adminEmail,
-							actions: /* @__PURE__ */ jsxs("button", {
-								type: "button",
-								onClick: loadAllAdminData,
-								disabled: dataLoading,
-								className: "inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border border-[#E5EAF1] dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold text-[#082B65] dark:text-slate-100 hover:bg-[#F3F6FA] dark:hover:bg-slate-700 disabled:opacity-60",
-								children: [/* @__PURE__ */ jsx(RefreshCw, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ jsx("span", { children: dataLoading ? "Memuat..." : "Muat Ulang Data" })]
+							actions: /* @__PURE__ */ jsxs("div", {
+								className: "flex flex-wrap items-center gap-2",
+								children: [activeTab !== "ai_assistant" && /* @__PURE__ */ jsxs("button", {
+									type: "button",
+									onClick: () => setActiveTab("ai_assistant"),
+									className: "inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-[#082B65] hover:bg-[#0D3C8A] text-white text-xs font-semibold transition-colors",
+									children: [/* @__PURE__ */ jsx(Bot, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ jsx("span", { children: "Carikerjaan AI" })]
+								}), /* @__PURE__ */ jsxs("button", {
+									type: "button",
+									onClick: loadAllAdminData,
+									disabled: dataLoading,
+									className: "inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border border-[#E5EAF1] dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold text-[#082B65] dark:text-slate-100 hover:bg-[#F3F6FA] dark:hover:bg-slate-700 disabled:opacity-60",
+									children: [/* @__PURE__ */ jsx(RefreshCw, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ jsx("span", { children: dataLoading ? "Memuat..." : "Muat Ulang Data" })]
+								})]
 							})
 						}),
 						/* @__PURE__ */ jsx(RealLoadingBar, { active: dataLoading || savingAction }),
@@ -15558,7 +17055,15 @@ function AdminPortalPage() {
 										children: "Simpan Pengaturan"
 									})
 								]
-							})
+							}),
+							activeTab === "ai_assistant" && /* @__PURE__ */ jsx(AiAssistantPanel, {
+								adminUid,
+								onDataMutated: loadAllAdminData,
+								onOpenSettings: () => setActiveTab("ai_settings"),
+								onToast: showToast
+							}),
+							activeTab === "ai_logs" && /* @__PURE__ */ jsx(AiLogsPanel, {}),
+							activeTab === "ai_settings" && /* @__PURE__ */ jsx(AiSettingsPanel, { onToast: showToast })
 						] })
 					]
 				})]

@@ -353,6 +353,49 @@ service cloud.firestore {
         data.updatedAt is timestamp;
     }
 
+    function isValidAiConversation(data) {
+      return data.keys().hasAll(['conversationId', 'adminId', 'title', 'messages', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['conversationId', 'adminId', 'title', 'messages', 'createdAt', 'updatedAt']) &&
+        isValidId(data.conversationId) &&
+        isValidId(data.adminId) &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+        data.messages is list && data.messages.size() <= 100 && (data.messages.size() == 0 || data.messages[0] is map) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAiActivityLog(data) {
+      return data.keys().hasAll(['adminUid', 'adminEmail', 'prompt', 'model', 'toolsExecuted', 'changedTargets', 'status', 'summary', 'createdAt']) &&
+        data.keys().hasOnly(['adminUid', 'adminEmail', 'conversationId', 'prompt', 'model', 'toolsExecuted', 'changedTargets', 'status', 'errorMessage', 'summary', 'tokensUsed', 'createdAt']) &&
+        isValidId(data.adminUid) &&
+        data.adminEmail is string && data.adminEmail.size() >= 3 && data.adminEmail.size() <= 200 &&
+        (!('conversationId' in data) || (data.conversationId is string && data.conversationId.size() <= 128)) &&
+        data.prompt is string && data.prompt.size() >= 1 && data.prompt.size() <= 4000 &&
+        data.model is string && data.model.size() >= 2 && data.model.size() <= 120 &&
+        data.toolsExecuted is list && data.toolsExecuted.size() <= 40 && (data.toolsExecuted.size() == 0 || data.toolsExecuted[0] is string) &&
+        data.changedTargets is list && data.changedTargets.size() <= 40 && (data.changedTargets.size() == 0 || data.changedTargets[0] is string) &&
+        data.status in ['success', 'partial', 'error', 'awaiting_confirmation', 'cancelled'] &&
+        (!('errorMessage' in data) || (data.errorMessage is string && data.errorMessage.size() <= 1000)) &&
+        data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 2000 &&
+        (!('tokensUsed' in data) || (data.tokensUsed is number && data.tokensUsed >= 0)) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidAiSetting(data) {
+      return data.keys().hasAll(['enabled', 'model', 'maxTokens', 'temperature', 'totalRequests', 'totalTokens', 'updatedAt']) &&
+        data.keys().hasOnly(['enabled', 'model', 'maxTokens', 'temperature', 'systemInstructions', 'totalRequests', 'totalTokens', 'lastTestedAt', 'lastTestStatus', 'updatedAt']) &&
+        data.enabled is bool &&
+        data.model is string && data.model.size() >= 2 && data.model.size() <= 120 &&
+        data.maxTokens is number && data.maxTokens >= 256 && data.maxTokens <= 32768 &&
+        data.temperature is number && data.temperature >= 0 && data.temperature <= 1.5 &&
+        (!('systemInstructions' in data) || (data.systemInstructions is string && data.systemInstructions.size() <= 4000)) &&
+        data.totalRequests is number && data.totalRequests >= 0 &&
+        data.totalTokens is number && data.totalTokens >= 0 &&
+        (!('lastTestedAt' in data) || (data.lastTestedAt is string && data.lastTestedAt.size() <= 60)) &&
+        (!('lastTestStatus' in data) || data.lastTestStatus in ['ok', 'error', '']) &&
+        data.updatedAt is timestamp;
+    }
+
     match /users/{userId} {
       allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
       allow list: if isAdmin();
@@ -408,8 +451,8 @@ service cloud.firestore {
         isNotBlocked() &&
         isValidCompanyIdRegistry(incoming()) &&
         incoming().companyId == companyId &&
-        incoming().employerUid == request.auth.uid &&
-        incoming().createdAt == request.time;
+        incoming().createdAt == request.time &&
+        (incoming().employerUid == request.auth.uid || isAdmin());
       allow update: if false;
       allow delete: if isAdmin();
     }
@@ -419,16 +462,19 @@ service cloud.firestore {
       allow list: if resource.data.isActive == true || (isSignedIn() && resource.data.uid == request.auth.uid) || isAdmin();
       allow create: if isVerifiedUser() &&
         isValidId(userId) &&
-        isOwner(userId) &&
         isNotBlocked() &&
         isValidEmployer(incoming()) &&
-        incoming().uid == request.auth.uid &&
-        incoming().verificationStatus == 'pending' &&
-        (!('verificationReason' in incoming()) || incoming().verificationReason == '') &&
-        incoming().isActive == true &&
         incoming().createdAt == request.time &&
         incoming().updatedAt == request.time &&
-        existsAfter(/databases/$(database)/documents/companyIds/$(incoming().companyId));
+        existsAfter(/databases/$(database)/documents/companyIds/$(incoming().companyId)) && (
+          isAdmin() || (
+            isOwner(userId) &&
+            incoming().uid == request.auth.uid &&
+            incoming().verificationStatus == 'pending' &&
+            (!('verificationReason' in incoming()) || incoming().verificationReason == '') &&
+            incoming().isActive == true
+          )
+        );
       allow update: if isVerifiedUser() &&
         isValidId(userId) &&
         isValidEmployer(incoming()) &&
@@ -436,7 +482,7 @@ service cloud.firestore {
         incoming().companyId == existing().companyId &&
         incoming().createdAt == existing().createdAt &&
         incoming().updatedAt == request.time && (
-          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['verificationStatus', 'verificationReason', 'isActive', 'updatedAt'])) ||
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['companyName', 'slug', 'address', 'province', 'city', 'district', 'phone', 'whatsapp', 'website', 'instagram', 'tiktok', 'facebook', 'twitter', 'logoUrl', 'logoPublicId', 'description', 'verificationStatus', 'verificationReason', 'isActive', 'updatedAt'])) ||
           (isOwner(userId) && isNotBlocked() && incoming().verificationStatus == existing().verificationStatus && incoming().verificationReason == existing().verificationReason && incoming().isActive == existing().isActive && incoming().diff(existing()).affectedKeys().hasOnly(['companyName', 'slug', 'address', 'province', 'city', 'district', 'phone', 'whatsapp', 'website', 'instagram', 'tiktok', 'facebook', 'twitter', 'logoUrl', 'logoPublicId', 'description', 'updatedAt']))
         );
       allow delete: if isValidId(userId) && (isOwner(userId) || isAdmin());
@@ -449,12 +495,12 @@ service cloud.firestore {
         isValidId(jobId) &&
         isNotBlocked() &&
         isValidJob(incoming()) &&
-        incoming().employerUid == request.auth.uid &&
         incoming().viewsCount == 0 &&
         incoming().savedCount == 0 &&
         incoming().createdAt == request.time &&
         incoming().updatedAt == request.time && (
           isAdmin() || (
+            incoming().employerUid == request.auth.uid &&
             incoming().status in ['draft', 'pending'] &&
             (!('rejectionReason' in incoming()) || incoming().rejectionReason == '') &&
             exists(/databases/$(database)/documents/employers/$(request.auth.uid)) &&
@@ -675,6 +721,52 @@ service cloud.firestore {
       allow update: if isAdmin() &&
         isValidId(settingId) &&
         isValidSiteSetting(incoming()) &&
+        incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(settingId);
+    }
+
+    match /aiConversations/{conversationId} {
+      allow get: if isValidId(conversationId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isAdmin() &&
+        isValidId(conversationId) &&
+        isValidAiConversation(incoming()) &&
+        incoming().conversationId == conversationId &&
+        incoming().adminId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() &&
+        isValidId(conversationId) &&
+        isValidAiConversation(incoming()) &&
+        incoming().conversationId == existing().conversationId &&
+        incoming().adminId == existing().adminId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['title', 'messages', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(conversationId);
+    }
+
+    match /aiActivityLogs/{logId} {
+      allow get: if isValidId(logId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isAdmin() &&
+        isValidId(logId) &&
+        isValidAiActivityLog(incoming()) &&
+        incoming().adminUid == request.auth.uid &&
+        incoming().createdAt == request.time;
+      allow update, delete: if false;
+    }
+
+    match /aiSettings/{settingId} {
+      allow get: if isValidId(settingId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isAdmin() &&
+        isValidId(settingId) &&
+        isValidAiSetting(incoming()) &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() &&
+        isValidId(settingId) &&
+        isValidAiSetting(incoming()) &&
         incoming().updatedAt == request.time;
       allow delete: if isAdmin() && isValidId(settingId);
     }
