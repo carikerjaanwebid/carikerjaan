@@ -16,19 +16,31 @@ export interface GroqModelOption {
   label: string;
   description: string;
   recommended?: boolean;
+  liveVerified?: boolean;
+  ownedBy?: string;
 }
 
 export const GROQ_SUPPORTED_MODELS: GroqModelOption[] = [
   {
     id: 'llama-3.3-70b-versatile',
     label: 'Llama 3.3 70B Versatile',
-    description: 'Model utama terbaik untuk penalaran multi-langkah & tool calling admin.',
+    description: 'Model utama untuk penalaran multi-langkah & tool calling admin.',
     recommended: true,
   },
   {
     id: 'meta-llama/llama-4-scout-17b-16e-instruct',
     label: 'Llama 4 Scout 17B',
-    description: 'Cepat dan responsif untuk ringkasan data & manajemen konten harian.',
+    description: 'Cepat dan responsif untuk ringkasan data, tool calling, & manajemen konten harian.',
+  },
+  {
+    id: 'meta-llama/llama-4-maverick-17b-128e-instruct',
+    label: 'Llama 4 Maverick 17B',
+    description: 'Kapasitas konteks luas dan akurat untuk tugas admin kompleks.',
+  },
+  {
+    id: 'openai/gpt-oss-120b',
+    label: 'GPT-OSS 120B',
+    description: 'Kapasitas penalaran besar untuk analisis dan otomasi multi-langkah.',
   },
   {
     id: 'qwen/qwen3-32b',
@@ -36,16 +48,32 @@ export const GROQ_SUPPORTED_MODELS: GroqModelOption[] = [
     description: 'Kuat pada analisis terstruktur, SEO, dan penyusunan lowongan.',
   },
   {
-    id: 'llama-3.1-8b-instant',
-    label: 'Llama 3.1 8B Instant',
-    description: 'Latensi sangat rendah untuk kueri cepat dan pembaruan ringan.',
+    id: 'moonshotai/kimi-k2-instruct',
+    label: 'Kimi K2 Instruct',
+    description: 'Model instruksi canggih dengan dukungan tool calling handal.',
   },
   {
-    id: 'openai/gpt-oss-120b',
-    label: 'GPT-OSS 120B',
-    description: 'Kapasitas penalaran besar untuk tugas administratif kompleks.',
+    id: 'openai/gpt-oss-20b',
+    label: 'GPT-OSS 20B',
+    description: 'Seimbang antara kecepatan respons dan akurasi tool calling.',
+  },
+  {
+    id: 'llama-3.1-8b-instant',
+    label: 'Llama 3.1 8B Instant',
+    description: 'Latensi sangat rendah dan tersedia hampir di semua akun Groq.',
   },
 ];
+
+const MODEL_PRIORITY_ORDER = GROQ_SUPPORTED_MODELS.map((m) => m.id);
+const EXCLUDED_MODEL_PATTERN =
+  /whisper|playai|orpheus|tts|guard|safeguard|moderation|embed|distil-whisper/i;
+
+export function getCleanGroqApiKey(): string {
+  return (process.env.GROQ_API_KEY || '')
+    .trim()
+    .replace(/^["']+|["']+$/g, '')
+    .trim();
+}
 
 export interface AgentChatHistoryItem {
   role: 'user' | 'assistant';
@@ -119,7 +147,133 @@ export interface GroqApiResponse {
 }
 
 export function isGroqConfigured(): boolean {
-  return Boolean(process.env.GROQ_API_KEY && process.env.GROQ_API_KEY.trim().length > 10);
+  return getCleanGroqApiKey().length > 10;
+}
+
+export class GroqApiError extends Error {
+  status: number;
+  code?: string;
+  retryable: boolean;
+
+  constructor(message: string, status: number, code?: string, retryable = false) {
+    super(message);
+    this.name = 'GroqApiError';
+    this.status = status;
+    this.code = code;
+    this.retryable = retryable;
+  }
+}
+
+export function isModelAccessError(err: unknown): boolean {
+  if (!(err instanceof Error)) return false;
+  const msg = err.message || '';
+  const code = err instanceof GroqApiError ? err.code || '' : '';
+  const status = err instanceof GroqApiError ? err.status : 0;
+  if (
+    code === 'model_not_found' ||
+    code === 'model_decommissioned' ||
+    status === 404
+  ) {
+    return true;
+  }
+  return /does not exist|do not have access|model_not_found|decommissioned|unknown model|not supported/i.test(
+    msg
+  );
+}
+
+interface GroqModelsListResponse {
+  data?: Array<{
+    id?: string;
+    owned_by?: string;
+    active?: boolean;
+    context_window?: number;
+  }>;
+}
+
+export async function fetchLiveGroqModels(
+  apiKey: string,
+  fetchImpl?: typeof fetch
+): Promise<GroqModelOption[]> {
+  if (!apiKey) return [];
+  const fetchFn = fetchImpl || fetch;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 5000);
+
+  try {
+    const resp = await fetchFn('https://api.groq.com/openai/v1/models', {
+      method: 'GET',
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+      },
+      signal: controller.signal,
+    });
+    if (!resp.ok) {
+      return [];
+    }
+    const payload = (await resp.json().catch(() => ({}))) as GroqModelsListResponse;
+    const rawList = Array.isArray(payload.data) ? payload.data : [];
+    const knownMap = new Map(GROQ_SUPPORTED_MODELS.map((m) => [m.id, m]));
+
+    const filtered: GroqModelOption[] = [];
+    const seen = new Set<string>();
+
+    for (const item of rawList) {
+      const id = String(item?.id || '').trim();
+      if (!id || seen.has(id)) continue;
+      if (item.active === false) continue;
+      if (EXCLUDED_MODEL_PATTERN.test(id)) continue;
+      seen.add(id);
+
+      const known = knownMap.get(id);
+      filtered.push({
+        id,
+        label: known?.label || id,
+        description:
+          known?.description ||
+          `Model aktif di akun Groq Anda (${item.owned_by || 'Groq'}${item.context_window ? `, konteks ${item.context_window.toLocaleString('id-ID')} token` : ''}).`,
+        recommended: known?.recommended,
+        liveVerified: true,
+        ownedBy: item.owned_by ? String(item.owned_by) : undefined,
+      });
+    }
+
+    filtered.sort((a, b) => {
+      const idxA = MODEL_PRIORITY_ORDER.indexOf(a.id);
+      const idxB = MODEL_PRIORITY_ORDER.indexOf(b.id);
+      if (idxA !== -1 && idxB !== -1) return idxA - idxB;
+      if (idxA !== -1) return -1;
+      if (idxB !== -1) return 1;
+      return a.id.localeCompare(b.id);
+    });
+
+    if (filtered.length > 0 && !filtered.some((m) => m.recommended)) {
+      filtered[0].recommended = true;
+    }
+    return filtered;
+  } catch {
+    return [];
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export async function getGroqModelsCatalog(fetchImpl?: typeof fetch): Promise<{
+  groqConfigured: boolean;
+  models: GroqModelOption[];
+}> {
+  const apiKey = getCleanGroqApiKey();
+  const configured = apiKey.length > 10;
+  if (!configured) {
+    return {
+      groqConfigured: false,
+      models: GROQ_SUPPORTED_MODELS,
+    };
+  }
+  const live = await fetchLiveGroqModels(apiKey, fetchImpl);
+  return {
+    groqConfigured: true,
+    models: live.length > 0 ? live : GROQ_SUPPORTED_MODELS,
+  };
 }
 
 export function sanitizeHistoryForGroq(history: AgentChatHistoryItem[]): GroqChatMessage[] {
@@ -299,12 +453,13 @@ export async function callGroqChatCompletions(params: {
       }
 
       const errMsg = payload?.error?.message || `Groq API HTTP ${resp.status}`;
+      const errCode = payload?.error?.code;
       const isRetryable = resp.status === 429 || resp.status >= 500;
       if (!isRetryable || attempt === maxAttempts) {
-        throw new Error(errMsg);
+        throw new GroqApiError(errMsg, resp.status, errCode, isRetryable);
       }
 
-      lastError = new Error(errMsg);
+      lastError = new GroqApiError(errMsg, resp.status, errCode, true);
       const waitMs = attempt === 1 ? 700 : 1600;
       await new Promise<void>((resolve, reject) => {
         const timer = setTimeout(resolve, waitMs);
@@ -320,6 +475,9 @@ export async function callGroqChatCompletions(params: {
     } catch (err) {
       if (params.signal?.aborted) {
         throw new Error('Permintaan dibatalkan oleh administrator.');
+      }
+      if (err instanceof GroqApiError && !err.retryable) {
+        throw err;
       }
       lastError = err instanceof Error ? err : new Error('Gagal menghubungi Groq API.');
       if (attempt === maxAttempts) {
@@ -445,7 +603,7 @@ export async function runCarikerjaanAiAgent(params: {
     return;
   }
 
-  const apiKey = (process.env.GROQ_API_KEY || '').trim();
+  const apiKey = getCleanGroqApiKey();
   if (!apiKey) {
     params.onEvent({
       type: 'error',
@@ -456,6 +614,7 @@ export async function runCarikerjaanAiAgent(params: {
 
   const db = new AdminFirestoreExecutor(params.idToken);
   const runtimeSettings = await loadAiRuntimeSettings(db);
+  let activeModel = runtimeSettings.model;
 
   if (!runtimeSettings.enabled) {
     params.onEvent({
@@ -471,6 +630,111 @@ export async function runCarikerjaanAiAgent(params: {
   let totalTokens = 0;
   let finalReply = '';
   let hadToolFailure = false;
+
+  const persistFallbackModel = async (newModel: string) => {
+    try {
+      const existing = await db.getDoc('aiSettings', 'config');
+      if (existing) {
+        await db.updateDoc('aiSettings', 'config', {
+          model: newModel,
+          updatedAt: SERVER_TIMESTAMP,
+        });
+      } else {
+        await db.setDoc('aiSettings', 'config', {
+          enabled: runtimeSettings.enabled,
+          model: newModel,
+          maxTokens: runtimeSettings.maxTokens,
+          temperature: runtimeSettings.temperature,
+          systemInstructions: runtimeSettings.systemInstructions,
+          totalRequests: runtimeSettings.totalRequests,
+          totalTokens: runtimeSettings.totalTokens,
+          lastTestedAt: '',
+          lastTestStatus: '',
+          updatedAt: SERVER_TIMESTAMP,
+        });
+      }
+    } catch {
+      // Non-blocking fallback persistence
+    }
+  };
+
+  const invokeGroqWithModelFallback = async (
+    messages: GroqChatMessage[],
+    includeTools: boolean
+  ): Promise<GroqApiResponse> => {
+    try {
+      return await callGroqChatCompletions({
+        apiKey,
+        model: activeModel,
+        messages,
+        maxTokens: runtimeSettings.maxTokens,
+        temperature: runtimeSettings.temperature,
+        includeTools,
+        signal: params.signal,
+        fetchImpl: params.fetchImpl,
+      });
+    } catch (primaryErr) {
+      if (!isModelAccessError(primaryErr)) {
+        throw primaryErr;
+      }
+
+      const failedModel = activeModel;
+      params.onEvent({
+        type: 'status',
+        phase: 'planning',
+        message: `Model "${failedModel}" tidak tersedia di akun Groq Anda. Mencari model aktif yang tersedia...`,
+      });
+
+      const liveModels = await fetchLiveGroqModels(apiKey, params.fetchImpl);
+      const candidates = Array.from(
+        new Set([
+          ...liveModels.map((m) => m.id),
+          ...GROQ_SUPPORTED_MODELS.map((m) => m.id),
+        ])
+      ).filter((id) => id && id !== failedModel);
+
+      if (candidates.length === 0) {
+        throw primaryErr;
+      }
+
+      let lastCandidateErr: unknown = primaryErr;
+      for (const candidate of candidates.slice(0, 5)) {
+        try {
+          const resp = await callGroqChatCompletions({
+            apiKey,
+            model: candidate,
+            messages,
+            maxTokens: runtimeSettings.maxTokens,
+            temperature: runtimeSettings.temperature,
+            includeTools,
+            signal: params.signal,
+            fetchImpl: params.fetchImpl,
+          });
+          activeModel = candidate;
+          params.onEvent({
+            type: 'status',
+            phase: 'planning',
+            message: `Berhasil beralih otomatis ke model aktif "${candidate}".`,
+          });
+          await persistFallbackModel(candidate);
+          return resp;
+        } catch (candidateErr) {
+          lastCandidateErr = candidateErr;
+          if (!isModelAccessError(candidateErr)) {
+            throw candidateErr;
+          }
+        }
+      }
+
+      const liveListText =
+        liveModels.length > 0
+          ? `Model aktif di akun Anda: ${liveModels.slice(0, 6).map((m) => m.id).join(', ')}.`
+          : 'Tidak ada model chat aktif yang ditemukan pada proyek Groq Anda (periksa menu Limits / Allowed Models di console.groq.com).';
+      const baseMsg =
+        lastCandidateErr instanceof Error ? lastCandidateErr.message : 'Model Groq tidak dapat diakses.';
+      throw new Error(`${baseMsg} ${liveListText}`);
+    }
+  };
 
   try {
     params.onEvent({
@@ -497,20 +761,11 @@ export async function runCarikerjaanAiAgent(params: {
         phase: 'planning',
         message:
           step === 1
-            ? `Menghubungi model ${runtimeSettings.model} untuk menyusun rencana aksi...`
+            ? `Menghubungi model ${activeModel} untuk menyusun rencana aksi...`
             : `Mengevaluasi hasil dan menyusun langkah lanjutan (${step}/${MAX_STEPS})...`,
       });
 
-      const completion = await callGroqChatCompletions({
-        apiKey,
-        model: runtimeSettings.model,
-        messages,
-        maxTokens: runtimeSettings.maxTokens,
-        temperature: runtimeSettings.temperature,
-        includeTools: true,
-        signal: params.signal,
-        fetchImpl: params.fetchImpl,
-      });
+      const completion = await invokeGroqWithModelFallback(messages, true);
 
       totalTokens += Number(completion.usage?.total_tokens || 0);
       const choiceMsg = completion.choices?.[0]?.message;
@@ -607,16 +862,7 @@ export async function runCarikerjaanAiAgent(params: {
           phase: 'responding',
           message: 'Menyusun ringkasan hasil akhir...',
         });
-        const finalCompletion = await callGroqChatCompletions({
-          apiKey,
-          model: runtimeSettings.model,
-          messages,
-          maxTokens: runtimeSettings.maxTokens,
-          temperature: runtimeSettings.temperature,
-          includeTools: false,
-          signal: params.signal,
-          fetchImpl: params.fetchImpl,
-        });
+        const finalCompletion = await invokeGroqWithModelFallback(messages, false);
         totalTokens += Number(finalCompletion.usage?.total_tokens || 0);
         finalReply = String(finalCompletion.choices?.[0]?.message?.content || '').trim();
       }
@@ -649,20 +895,20 @@ export async function runCarikerjaanAiAgent(params: {
         adminEmail: params.adminEmail,
         conversationId: params.conversationId,
         prompt: cleanPrompt,
-        model: runtimeSettings.model,
+        model: activeModel,
         toolsExecuted,
         changedTargets,
         status: logStatus,
         summary: finalReply.slice(0, 1800),
         tokensUsed: totalTokens,
       }),
-      incrementAiUsageCounters(db, runtimeSettings, totalTokens),
+      incrementAiUsageCounters(db, { ...runtimeSettings, model: activeModel }, totalTokens),
     ]);
 
     params.onEvent({
       type: 'assistant_message',
       content: finalReply,
-      model: runtimeSettings.model,
+      model: activeModel,
       tokensUsed: totalTokens,
       toolsUsed: toolsExecuted,
       changedTargets,
@@ -675,7 +921,7 @@ export async function runCarikerjaanAiAgent(params: {
       adminEmail: params.adminEmail,
       conversationId: params.conversationId,
       prompt: cleanPrompt,
-      model: runtimeSettings.model,
+      model: activeModel,
       toolsExecuted,
       changedTargets,
       status: 'error',
@@ -690,8 +936,15 @@ export async function runCarikerjaanAiAgent(params: {
 export async function testGroqConnection(params: {
   idToken?: string;
   model?: string;
-}): Promise<{ ok: boolean; model: string; latencyMs: number; message: string }> {
-  const apiKey = (process.env.GROQ_API_KEY || '').trim();
+}): Promise<{
+  ok: boolean;
+  model: string;
+  latencyMs: number;
+  message: string;
+  suggestedModel?: string;
+  availableModels?: string[];
+}> {
+  const apiKey = getCleanGroqApiKey();
   if (!apiKey) {
     return {
       ok: false,
@@ -737,11 +990,50 @@ export async function testGroqConnection(params: {
       ok: true,
       model: targetModel,
       latencyMs,
-      message: `Koneksi Groq API aktif dan merespons dalam ${latencyMs} ms.`,
+      message: `Koneksi Groq API aktif dengan model "${targetModel}" dan merespons dalam ${latencyMs} ms.`,
     };
   } catch (err) {
     const latencyMs = Date.now() - startedAt;
-    const message = err instanceof Error ? err.message : 'Gagal terhubung ke Groq API.';
+    let message = err instanceof Error ? err.message : 'Gagal terhubung ke Groq API.';
+    let suggestedModel: string | undefined;
+    let availableModels: string[] | undefined;
+
+    if (isModelAccessError(err)) {
+      const live = await fetchLiveGroqModels(apiKey);
+      const candidates = live
+        .map((m) => m.id)
+        .filter((id) => id !== targetModel);
+      availableModels = candidates.slice(0, 12);
+
+      for (const candidate of candidates.slice(0, 3)) {
+        try {
+          await callGroqChatCompletions({
+            apiKey,
+            model: candidate,
+            messages: [
+              { role: 'system', content: 'Jawab singkat: OK' },
+              { role: 'user', content: 'Tes koneksi' },
+            ],
+            maxTokens: 16,
+            temperature: 0,
+            includeTools: false,
+          });
+          suggestedModel = candidate;
+          break;
+        } catch {
+          // continue probing next available model
+        }
+      }
+
+      if (suggestedModel) {
+        message = `API Key Groq Anda AKTIF, namun model "${targetModel}" belum diaktifkan / tidak tersedia pada proyek Groq Anda. Gunakan model yang tersedia seperti "${suggestedModel}".`;
+      } else if (availableModels.length > 0) {
+        message = `Model "${targetModel}" tidak tersedia pada akun Groq Anda. Daftar model yang terdeteksi: ${availableModels.join(', ')}.`;
+      } else {
+        message = `Model "${targetModel}" ditolak Groq API (${message}). Periksa izin model di console.groq.com -> Settings -> Limits.`;
+      }
+    }
+
     try {
       const existing = await db.getDoc('aiSettings', 'config');
       if (existing) {
@@ -759,6 +1051,8 @@ export async function testGroqConnection(params: {
       model: targetModel,
       latencyMs,
       message,
+      suggestedModel,
+      availableModels,
     };
   }
 }

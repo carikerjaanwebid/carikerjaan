@@ -15,6 +15,7 @@ import {
   executeAgentTool,
 } from './tools.ts';
 import {
+  fetchLiveGroqModels,
   runCarikerjaanAiAgent,
   type AgentStreamEvent,
 } from './groqAgent.ts';
@@ -406,6 +407,108 @@ test('runCarikerjaanAiAgent executes multi-step Groq tool loop and emits live st
     assert.ok(finalMsg && finalMsg.type === 'assistant_message');
     assert.equal(finalMsg.tokensUsed, 200);
     assert.deepEqual(finalMsg.toolsUsed, ['getDashboardStatistics']);
+  } finally {
+    if (prevKey === undefined) delete process.env.GROQ_API_KEY;
+    else process.env.GROQ_API_KEY = prevKey;
+  }
+});
+
+test('fetchLiveGroqModels filters non-chat models and ranks accessible chat models', async () => {
+  const mockFetch: typeof fetch = async () =>
+    new Response(
+      JSON.stringify({
+        data: [
+          { id: 'whisper-large-v3', active: true, owned_by: 'OpenAI' },
+          { id: 'playai-tts', active: true, owned_by: 'PlayAI' },
+          { id: 'meta-llama/llama-guard-4-12b', active: true, owned_by: 'Meta' },
+          { id: 'llama-3.1-8b-instant', active: true, owned_by: 'Meta', context_window: 131072 },
+          { id: 'meta-llama/llama-4-scout-17b-16e-instruct', active: true, owned_by: 'Meta', context_window: 131072 },
+          { id: 'inactive-model', active: false, owned_by: 'Test' },
+        ],
+      }),
+      { status: 200, headers: { 'Content-Type': 'application/json' } }
+    );
+
+  const models = await fetchLiveGroqModels('gsk_test_key', mockFetch);
+  const ids = models.map((m) => m.id);
+  assert.deepEqual(ids, [
+    'meta-llama/llama-4-scout-17b-16e-instruct',
+    'llama-3.1-8b-instant',
+  ]);
+  assert.equal(models[0].liveVerified, true);
+  assert.equal(models[0].recommended, true);
+});
+
+test('runCarikerjaanAiAgent automatically switches to an accessible Groq model when primary model returns 404 access error', async () => {
+  const prevKey = process.env.GROQ_API_KEY;
+  process.env.GROQ_API_KEY = 'gsk_unit_test_fallback_key';
+
+  const modelsTried: string[] = [];
+  const mockFetch: typeof fetch = async (input, init) => {
+    const url = String(input);
+    if (url.endsWith('/models')) {
+      return new Response(
+        JSON.stringify({
+          data: [
+            { id: 'llama-3.1-8b-instant', active: true, owned_by: 'Meta' },
+            { id: 'meta-llama/llama-4-scout-17b-16e-instruct', active: true, owned_by: 'Meta' },
+          ],
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } }
+      );
+    }
+
+    const body = JSON.parse(String(init?.body || '{}')) as { model?: string };
+    modelsTried.push(String(body.model || ''));
+
+    if (body.model === 'llama-3.3-70b-versatile') {
+      return new Response(
+        JSON.stringify({
+          error: {
+            message: 'The model `llama-3.3-70b-versatile` does not exist or you do not have access to it.',
+            type: 'invalid_request_error',
+            code: 'model_not_found',
+          },
+        }),
+        { status: 404, headers: { 'Content-Type': 'application/json' } }
+      );
+    }
+
+    return new Response(
+      JSON.stringify({
+        choices: [
+          {
+            message: {
+              role: 'assistant',
+              content: 'Berhasil dijalankan menggunakan model alternatif yang tersedia.',
+            },
+          },
+        ],
+        usage: { total_tokens: 55 },
+      }),
+      { status: 200, headers: { 'Content-Type': 'application/json' } }
+    );
+  };
+
+  try {
+    const events: AgentStreamEvent[] = [];
+    await runCarikerjaanAiAgent({
+      adminUid: 'admin_1',
+      adminEmail: 'carikerjaan.web.id@gmail.com',
+      prompt: 'Halo, cek status.',
+      history: [],
+      fetchImpl: mockFetch,
+      onEvent: (ev) => events.push(ev),
+    });
+
+    assert.deepEqual(modelsTried, [
+      'llama-3.3-70b-versatile',
+      'meta-llama/llama-4-scout-17b-16e-instruct',
+    ]);
+    const finalMsg = events.find((e) => e.type === 'assistant_message');
+    assert.ok(finalMsg && finalMsg.type === 'assistant_message');
+    assert.equal(finalMsg.model, 'meta-llama/llama-4-scout-17b-16e-instruct');
+    assert.equal(finalMsg.tokensUsed, 55);
   } finally {
     if (prevKey === undefined) delete process.env.GROQ_API_KEY;
     else process.env.GROQ_API_KEY = prevKey;

@@ -14,13 +14,23 @@ const FALLBACK_MODELS: GroqModelInfo[] = [
   {
     id: 'llama-3.3-70b-versatile',
     label: 'Llama 3.3 70B Versatile',
-    description: 'Model utama terbaik untuk penalaran multi-langkah & tool calling admin.',
+    description: 'Model utama untuk penalaran multi-langkah & tool calling admin.',
     recommended: true,
   },
   {
     id: 'meta-llama/llama-4-scout-17b-16e-instruct',
     label: 'Llama 4 Scout 17B',
-    description: 'Cepat dan responsif untuk ringkasan data & manajemen konten harian.',
+    description: 'Cepat dan responsif untuk ringkasan data, tool calling, & manajemen konten harian.',
+  },
+  {
+    id: 'meta-llama/llama-4-maverick-17b-128e-instruct',
+    label: 'Llama 4 Maverick 17B',
+    description: 'Kapasitas konteks luas dan akurat untuk tugas admin kompleks.',
+  },
+  {
+    id: 'openai/gpt-oss-120b',
+    label: 'GPT-OSS 120B',
+    description: 'Kapasitas penalaran besar untuk analisis dan otomasi multi-langkah.',
   },
   {
     id: 'qwen/qwen3-32b',
@@ -30,7 +40,7 @@ const FALLBACK_MODELS: GroqModelInfo[] = [
   {
     id: 'llama-3.1-8b-instant',
     label: 'Llama 3.1 8B Instant',
-    description: 'Latensi sangat rendah untuk kueri cepat dan pembaruan ringan.',
+    description: 'Latensi sangat rendah dan tersedia hampir di semua akun Groq.',
   },
 ];
 
@@ -50,6 +60,8 @@ export function AiSettingsPanel({ onToast }: { onToast: (msg: string) => void })
     ok: boolean;
     message: string;
     latencyMs: number;
+    suggestedModel?: string;
+    availableModels?: string[];
   } | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -77,12 +89,17 @@ export function AiSettingsPanel({ onToast }: { onToast: (msg: string) => void })
     loadData();
   }, [loadData]);
 
-  const handleSave = async () => {
+  const handleSave = async (overrideModel?: string) => {
     setSaving(true);
     setError(null);
     try {
-      await saveAiSettings(settings);
-      onToast('Pengaturan Carikerjaan AI berhasil disimpan.');
+      const next = overrideModel ? { ...settings, model: overrideModel } : settings;
+      await saveAiSettings(next);
+      onToast(
+        overrideModel
+          ? `Model aktif diubah menjadi ${overrideModel} dan disimpan.`
+          : 'Pengaturan Carikerjaan AI berhasil disimpan.'
+      );
       await loadData();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Gagal menyimpan pengaturan AI.');
@@ -101,6 +118,8 @@ export function AiSettingsPanel({ onToast }: { onToast: (msg: string) => void })
         ok: res.ok,
         message: res.message,
         latencyMs: res.latencyMs,
+        suggestedModel: res.suggestedModel,
+        availableModels: res.availableModels,
       });
       await loadData();
     } catch (err) {
@@ -222,10 +241,21 @@ export function AiSettingsPanel({ onToast }: { onToast: (msg: string) => void })
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="md:col-span-2">
-            <label className={labelCls}>Model Groq Utama</label>
+            <label className={labelCls}>
+              Model Groq Utama{' '}
+              {models.some((m) => m.liveVerified) && (
+                <span className="ml-1 font-normal text-emerald-700 dark:text-emerald-400">
+                  (Daftar aktif diverifikasi langsung dari akun Groq Anda)
+                </span>
+              )}
+            </label>
             <select
-              value={settings.model}
-              onChange={(e) => setSettings({ ...settings, model: e.target.value })}
+              value={models.some((m) => m.id === settings.model) ? settings.model : '__custom__'}
+              onChange={(e) => {
+                if (e.target.value !== '__custom__') {
+                  setSettings({ ...settings, model: e.target.value });
+                }
+              }}
               className={inputCls}
             >
               {models.map((m) => (
@@ -233,11 +263,31 @@ export function AiSettingsPanel({ onToast }: { onToast: (msg: string) => void })
                   {m.label} ({m.id}){m.recommended ? ' — Direkomendasikan' : ''}
                 </option>
               ))}
+              {!models.some((m) => m.id === settings.model) && (
+                <option value="__custom__">
+                  Model Kustom / Tersimpan ({settings.model})
+                </option>
+              )}
             </select>
             <p className="text-xs text-[#687386] dark:text-slate-400 mt-1">
               {models.find((m) => m.id === settings.model)?.description ||
-                'Pilih model Groq yang mendukung tool calling multi-langkah.'}
+                'Pilih model Groq yang aktif pada proyek API Anda (Carikerjaan AI juga akan beralih otomatis jika model utama tidak tersedia).'}
             </p>
+            {models.some((m) => m.liveVerified) &&
+              !models.some((m) => m.id === settings.model) && (
+                <div className="mt-2 rounded-lg border border-amber-200 dark:border-amber-900 bg-amber-50 dark:bg-amber-950/40 p-2.5 text-xs text-amber-900 dark:text-amber-200 flex flex-wrap items-center justify-between gap-2">
+                  <span>
+                    Model <strong>{settings.model}</strong> tidak terdeteksi pada daftar izin API key Groq Anda saat ini.
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => handleSave(models[0].id)}
+                    className="px-2.5 py-1 rounded bg-[#082B65] text-white font-semibold hover:bg-[#0D3C8A]"
+                  >
+                    Gunakan {models[0].id}
+                  </button>
+                </div>
+              )}
           </div>
 
           <div>
@@ -324,10 +374,25 @@ export function AiSettingsPanel({ onToast }: { onToast: (msg: string) => void })
             ) : (
               <XCircle className="w-4 h-4 shrink-0 mt-0.5" />
             )}
-            <div>
+            <div className="space-y-2">
               <p className="font-semibold">{testResult.message}</p>
+              {testResult.suggestedModel && (
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={saving}
+                    onClick={() => {
+                      setSettings((prev) => ({ ...prev, model: testResult.suggestedModel! }));
+                      handleSave(testResult.suggestedModel);
+                    }}
+                    className="px-3 py-1.5 rounded-lg bg-[#082B65] text-white text-xs font-semibold hover:bg-[#0D3C8A] disabled:opacity-50"
+                  >
+                    Pakai &amp; Simpan {testResult.suggestedModel}
+                  </button>
+                </div>
+              )}
               {settings.lastTestedAt && (
-                <p className="mt-0.5 opacity-80">
+                <p className="opacity-80">
                   Terakhir diuji: {formatIndonesianDate(settings.lastTestedAt)}
                 </p>
               )}
@@ -339,7 +404,7 @@ export function AiSettingsPanel({ onToast }: { onToast: (msg: string) => void })
           <button
             type="button"
             disabled={saving}
-            onClick={handleSave}
+            onClick={() => handleSave()}
             className="min-h-[42px] inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#082B65] dark:bg-blue-700 text-white text-sm font-semibold hover:bg-[#06204C] disabled:opacity-50"
           >
             {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}

@@ -10,9 +10,8 @@ import {
   verifyFirebaseIdToken,
 } from './src/server/firebaseAdmin.ts';
 import {
-  GROQ_SUPPORTED_MODELS,
   executeConfirmedDestructiveActions,
-  isGroqConfigured,
+  getGroqModelsCatalog,
   runCarikerjaanAiAgent,
   testGroqConnection,
   type AgentChatHistoryItem,
@@ -151,10 +150,11 @@ export async function createServerApp() {
     async (req, res) => {
       try {
         await authenticateOfficialAdminRequest(req);
+        const catalog = await getGroqModelsCatalog();
         res.json({
           ok: true,
-          groqConfigured: isGroqConfigured(),
-          models: GROQ_SUPPORTED_MODELS,
+          groqConfigured: catalog.groqConfigured,
+          models: catalog.models,
         });
       } catch (err) {
         const status = err instanceof AdminHttpAuthError ? err.status : 401;

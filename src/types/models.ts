@@ -416,6 +416,8 @@ export interface GroqModelInfo {
   label: string;
   description: string;
   recommended?: boolean;
+  liveVerified?: boolean;
+  ownedBy?: string;
 }
 
 export type AiStreamEvent =

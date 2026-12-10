@@ -263,6 +263,8 @@ export async function testAiGroqConnection(model?: string): Promise<{
   model: string;
   latencyMs: number;
   message: string;
+  suggestedModel?: string;
+  availableModels?: string[];
 }> {
   const token = await getAdminIdToken();
   const resp = await fetch('/api/admin/ai/test', {
@@ -278,6 +280,8 @@ export async function testAiGroqConnection(model?: string): Promise<{
     model?: string;
     latencyMs?: number;
     message?: string;
+    suggestedModel?: string;
+    availableModels?: string[];
     error?: string;
   };
   return {
@@ -285,6 +289,8 @@ export async function testAiGroqConnection(model?: string): Promise<{
     model: json.model || model || '',
     latencyMs: Number(json.latencyMs || 0),
     message: json.message || json.error || 'Gagal menguji koneksi Groq.',
+    suggestedModel: json.suggestedModel,
+    availableModels: Array.isArray(json.availableModels) ? json.availableModels : undefined,
   };
 }
 

@@ -12391,7 +12391,9 @@ async function testAiGroqConnection(model) {
 		ok: Boolean(json.ok),
 		model: json.model || model || "",
 		latencyMs: Number(json.latencyMs || 0),
-		message: json.message || json.error || "Gagal menguji koneksi Groq."
+		message: json.message || json.error || "Gagal menguji koneksi Groq.",
+		suggestedModel: json.suggestedModel,
+		availableModels: Array.isArray(json.availableModels) ? json.availableModels : void 0
 	};
 }
 async function streamAiAgentChat(params) {
@@ -13338,13 +13340,23 @@ var FALLBACK_MODELS = [
 	{
 		id: "llama-3.3-70b-versatile",
 		label: "Llama 3.3 70B Versatile",
-		description: "Model utama terbaik untuk penalaran multi-langkah & tool calling admin.",
+		description: "Model utama untuk penalaran multi-langkah & tool calling admin.",
 		recommended: true
 	},
 	{
 		id: "meta-llama/llama-4-scout-17b-16e-instruct",
 		label: "Llama 4 Scout 17B",
-		description: "Cepat dan responsif untuk ringkasan data & manajemen konten harian."
+		description: "Cepat dan responsif untuk ringkasan data, tool calling, & manajemen konten harian."
+	},
+	{
+		id: "meta-llama/llama-4-maverick-17b-128e-instruct",
+		label: "Llama 4 Maverick 17B",
+		description: "Kapasitas konteks luas dan akurat untuk tugas admin kompleks."
+	},
+	{
+		id: "openai/gpt-oss-120b",
+		label: "GPT-OSS 120B",
+		description: "Kapasitas penalaran besar untuk analisis dan otomasi multi-langkah."
 	},
 	{
 		id: "qwen/qwen3-32b",
@@ -13354,7 +13366,7 @@ var FALLBACK_MODELS = [
 	{
 		id: "llama-3.1-8b-instant",
 		label: "Llama 3.1 8B Instant",
-		description: "Latensi sangat rendah untuk kueri cepat dan pembaruan ringan."
+		description: "Latensi sangat rendah dan tersedia hampir di semua akun Groq."
 	}
 ];
 var inputCls$1 = "w-full px-3.5 py-2.5 rounded-lg border border-[#E5EAF1] dark:border-slate-700 bg-white dark:bg-slate-800 text-[#182338] dark:text-slate-100 text-sm focus:outline-none focus:border-[#082B65] dark:focus:border-blue-400";
@@ -13388,12 +13400,15 @@ function AiSettingsPanel({ onToast }) {
 	useEffect(() => {
 		loadData();
 	}, [loadData]);
-	const handleSave = async () => {
+	const handleSave = async (overrideModel) => {
 		setSaving(true);
 		setError(null);
 		try {
-			await saveAiSettings(settings);
-			onToast("Pengaturan Carikerjaan AI berhasil disimpan.");
+			await saveAiSettings(overrideModel ? {
+				...settings,
+				model: overrideModel
+			} : settings);
+			onToast(overrideModel ? `Model aktif diubah menjadi ${overrideModel} dan disimpan.` : "Pengaturan Carikerjaan AI berhasil disimpan.");
 			await loadData();
 		} catch (err) {
 			setError(err instanceof Error ? err.message : "Gagal menyimpan pengaturan AI.");
@@ -13410,7 +13425,9 @@ function AiSettingsPanel({ onToast }) {
 			setTestResult({
 				ok: res.ok,
 				message: res.message,
-				latencyMs: res.latencyMs
+				latencyMs: res.latencyMs,
+				suggestedModel: res.suggestedModel,
+				availableModels: res.availableModels
 			});
 			await loadData();
 		} catch (err) {
@@ -13536,18 +13553,27 @@ function AiSettingsPanel({ onToast }) {
 						/* @__PURE__ */ jsxs("div", {
 							className: "md:col-span-2",
 							children: [
-								/* @__PURE__ */ jsx("label", {
+								/* @__PURE__ */ jsxs("label", {
 									className: labelCls$1,
-									children: "Model Groq Utama"
+									children: [
+										"Model Groq Utama",
+										" ",
+										models.some((m) => m.liveVerified) && /* @__PURE__ */ jsx("span", {
+											className: "ml-1 font-normal text-emerald-700 dark:text-emerald-400",
+											children: "(Daftar aktif diverifikasi langsung dari akun Groq Anda)"
+										})
+									]
 								}),
-								/* @__PURE__ */ jsx("select", {
-									value: settings.model,
-									onChange: (e) => setSettings({
-										...settings,
-										model: e.target.value
-									}),
+								/* @__PURE__ */ jsxs("select", {
+									value: models.some((m) => m.id === settings.model) ? settings.model : "__custom__",
+									onChange: (e) => {
+										if (e.target.value !== "__custom__") setSettings({
+											...settings,
+											model: e.target.value
+										});
+									},
 									className: inputCls$1,
-									children: models.map((m) => /* @__PURE__ */ jsxs("option", {
+									children: [models.map((m) => /* @__PURE__ */ jsxs("option", {
 										value: m.id,
 										children: [
 											m.label,
@@ -13556,11 +13582,31 @@ function AiSettingsPanel({ onToast }) {
 											")",
 											m.recommended ? " — Direkomendasikan" : ""
 										]
-									}, m.id))
+									}, m.id)), !models.some((m) => m.id === settings.model) && /* @__PURE__ */ jsxs("option", {
+										value: "__custom__",
+										children: [
+											"Model Kustom / Tersimpan (",
+											settings.model,
+											")"
+										]
+									})]
 								}),
 								/* @__PURE__ */ jsx("p", {
 									className: "text-xs text-[#687386] dark:text-slate-400 mt-1",
-									children: models.find((m) => m.id === settings.model)?.description || "Pilih model Groq yang mendukung tool calling multi-langkah."
+									children: models.find((m) => m.id === settings.model)?.description || "Pilih model Groq yang aktif pada proyek API Anda (Carikerjaan AI juga akan beralih otomatis jika model utama tidak tersedia)."
+								}),
+								models.some((m) => m.liveVerified) && !models.some((m) => m.id === settings.model) && /* @__PURE__ */ jsxs("div", {
+									className: "mt-2 rounded-lg border border-amber-200 dark:border-amber-900 bg-amber-50 dark:bg-amber-950/40 p-2.5 text-xs text-amber-900 dark:text-amber-200 flex flex-wrap items-center justify-between gap-2",
+									children: [/* @__PURE__ */ jsxs("span", { children: [
+										"Model ",
+										/* @__PURE__ */ jsx("strong", { children: settings.model }),
+										" tidak terdeteksi pada daftar izin API key Groq Anda saat ini."
+									] }), /* @__PURE__ */ jsxs("button", {
+										type: "button",
+										onClick: () => handleSave(models[0].id),
+										className: "px-2.5 py-1 rounded bg-[#082B65] text-white font-semibold hover:bg-[#0D3C8A]",
+										children: ["Gunakan ", models[0].id]
+									})]
 								})
 							]
 						}),
@@ -13647,20 +13693,42 @@ function AiSettingsPanel({ onToast }) {
 				}),
 				testResult && /* @__PURE__ */ jsxs("div", {
 					className: `rounded-lg p-3.5 text-xs border flex items-start gap-2.5 ${testResult.ok ? "border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-300" : "border-red-200 bg-red-50 text-[#B91C1C] dark:border-red-900 dark:bg-red-950/40 dark:text-red-300"}`,
-					children: [testResult.ok ? /* @__PURE__ */ jsx(CheckCircle2, { className: "w-4 h-4 shrink-0 mt-0.5" }) : /* @__PURE__ */ jsx(XCircle, { className: "w-4 h-4 shrink-0 mt-0.5" }), /* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("p", {
-						className: "font-semibold",
-						children: testResult.message
-					}), settings.lastTestedAt && /* @__PURE__ */ jsxs("p", {
-						className: "mt-0.5 opacity-80",
-						children: ["Terakhir diuji: ", formatIndonesianDate(settings.lastTestedAt)]
-					})] })]
+					children: [testResult.ok ? /* @__PURE__ */ jsx(CheckCircle2, { className: "w-4 h-4 shrink-0 mt-0.5" }) : /* @__PURE__ */ jsx(XCircle, { className: "w-4 h-4 shrink-0 mt-0.5" }), /* @__PURE__ */ jsxs("div", {
+						className: "space-y-2",
+						children: [
+							/* @__PURE__ */ jsx("p", {
+								className: "font-semibold",
+								children: testResult.message
+							}),
+							testResult.suggestedModel && /* @__PURE__ */ jsx("div", {
+								className: "flex flex-wrap items-center gap-2",
+								children: /* @__PURE__ */ jsxs("button", {
+									type: "button",
+									disabled: saving,
+									onClick: () => {
+										setSettings((prev) => ({
+											...prev,
+											model: testResult.suggestedModel
+										}));
+										handleSave(testResult.suggestedModel);
+									},
+									className: "px-3 py-1.5 rounded-lg bg-[#082B65] text-white text-xs font-semibold hover:bg-[#0D3C8A] disabled:opacity-50",
+									children: ["Pakai & Simpan ", testResult.suggestedModel]
+								})
+							}),
+							settings.lastTestedAt && /* @__PURE__ */ jsxs("p", {
+								className: "opacity-80",
+								children: ["Terakhir diuji: ", formatIndonesianDate(settings.lastTestedAt)]
+							})
+						]
+					})]
 				}),
 				/* @__PURE__ */ jsxs("div", {
 					className: "flex flex-wrap items-center gap-3 pt-2",
 					children: [/* @__PURE__ */ jsxs("button", {
 						type: "button",
 						disabled: saving,
-						onClick: handleSave,
+						onClick: () => handleSave(),
 						className: "min-h-[42px] inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#082B65] dark:bg-blue-700 text-white text-sm font-semibold hover:bg-[#06204C] disabled:opacity-50",
 						children: [saving ? /* @__PURE__ */ jsx(Loader2, { className: "w-4 h-4 animate-spin" }) : /* @__PURE__ */ jsx(Save, { className: "w-4 h-4" }), /* @__PURE__ */ jsx("span", { children: saving ? "Menyimpan..." : "Simpan Pengaturan AI" })]
 					}), /* @__PURE__ */ jsxs("button", {
