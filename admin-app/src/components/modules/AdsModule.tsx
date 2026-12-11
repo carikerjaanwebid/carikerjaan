@@ -35,6 +35,7 @@ export function AdsModule({
     bodyText: string;
     ctaLabel: string;
     targetUrl: string;
+    backgroundColor: string;
     placementPages: AdPlacementPage[];
     deliveryMode: AdDeliveryMode;
     priority: number;
@@ -95,6 +96,7 @@ export function AdsModule({
               bodyText: '',
               ctaLabel: 'Kunjungi Sekarang',
               targetUrl: '',
+              backgroundColor: '#F3F6FA',
               placementPages: ['all'],
               deliveryMode: 'inline_top',
               priority: adsList.length + 1,
@@ -192,7 +194,7 @@ export function AdsModule({
             <div>
               <label className={labelCls}>Posisi & Mode Tayang *</label>
               <select
-                value={form.deliveryMode}
+                value={form.deliveryMode === 'under_header' ? 'scroll_display' : form.deliveryMode}
                 onChange={(e) =>
                   setForm({ ...form, deliveryMode: e.target.value as AdDeliveryMode })
                 }
@@ -201,9 +203,23 @@ export function AdsModule({
                 <option value="inline_top">Banner Atas Halaman (Inline Top)</option>
                 <option value="inline_bottom">Banner Bawah Halaman (Inline Bottom)</option>
                 <option value="popup_before_nav">Pop-Up Sebelum Pindah Halaman</option>
-                <option value="under_header">Under-Header Advertisement</option>
+                <option value="scroll_display">Advertisement Scroll Display</option>
               </select>
             </div>
+
+            {(form.deliveryMode === 'scroll_display' || form.deliveryMode === 'under_header') && (
+              <div className="md:col-span-2">
+                <label className={labelCls}>Warna Latar Belakang Materi Iklan</label>
+                <input
+                  type="text"
+                  value={form.backgroundColor}
+                  onChange={(e) => setForm({ ...form, backgroundColor: e.target.value })}
+                  placeholder="#F3F6FA"
+                  maxLength={20}
+                  className={inputCls}
+                />
+              </div>
+            )}
 
             <div className="md:col-span-2">
               <label className={labelCls}>
@@ -366,8 +382,10 @@ export function AdsModule({
                       bodyText: ad.bodyText || '',
                       ctaLabel: ad.ctaLabel || '',
                       targetUrl: ad.targetUrl || '',
+                      backgroundColor: ad.backgroundColor || '#F3F6FA',
                       placementPages: ad.placementPages,
-                      deliveryMode: ad.deliveryMode,
+                      deliveryMode:
+                        ad.deliveryMode === 'under_header' ? 'scroll_display' : ad.deliveryMode,
                       priority: ad.priority,
                       isActive: ad.isActive,
                       startAt: ad.startAt || '',
@@ -417,8 +435,10 @@ export function AdsModule({
                     bodyText: ad.bodyText || '',
                     ctaLabel: ad.ctaLabel || '',
                     targetUrl: ad.targetUrl || '',
+                    backgroundColor: ad.backgroundColor || '#F3F6FA',
                     placementPages: ad.placementPages,
-                    deliveryMode: ad.deliveryMode,
+                    deliveryMode:
+                      ad.deliveryMode === 'under_header' ? 'scroll_display' : ad.deliveryMode,
                     priority: ad.priority,
                     isActive: ad.isActive,
                     startAt: ad.startAt || '',

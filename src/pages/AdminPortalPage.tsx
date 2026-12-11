@@ -95,7 +95,9 @@ import type {
 } from '../types/models';
 import {
   isAdWithinSchedule,
+  isScrollDisplayMode,
   isValidAdScheduleRange,
+  sanitizeAdBackgroundColor,
 } from '../utils/adSchedule';
 import {
   formatIndonesianDate,
@@ -116,7 +118,7 @@ import {
   type CariShopAdminView,
 } from '../components/admin/CariShopAdminPanel';
 import { PriorityAdminPanel } from '../components/admin/PriorityAdminPanel';
-import { UnderHeaderAdPreview, useAds } from '../components/common/AdManager';
+import { ScrollDisplayAdPreview, useAds } from '../components/common/AdManager';
 import { ConfirmationDialog } from '../components/common/ConfirmationDialog';
 import { ImageUploadField } from '../components/common/FileUploadField';
 import { GoogleLogo } from '../components/common/GoogleLogo';
@@ -283,6 +285,7 @@ export function AdminPortalPage() {
     bodyText: string;
     ctaLabel: string;
     targetUrl: string;
+    backgroundColor: string;
     placementPages: AdPlacementPage[];
     deliveryMode: AdDeliveryMode;
     priority: number;
@@ -810,6 +813,83 @@ export function AdminPortalPage() {
       await Promise.all([loadAllAdminData(), adsCtx?.refreshAds()]);
     } catch (err) {
       setDataError(err instanceof Error ? err.message : 'Gagal menyimpan iklan.');
+    } finally {
+      setSavingAction(false);
+    }
+  };
+
+  const handleToggleAdActive = async (ad: AdItem) => {
+    setDataError(null);
+    setSavingAction(true);
+    try {
+      await adminSaveAd({
+        adminUid,
+        adminEmail,
+        ad: {
+          id: ad.id,
+          title: ad.title,
+          adType: ad.adType,
+          imageUrl: ad.imageUrl || '',
+          videoUrl: ad.videoUrl || '',
+          headline: ad.headline || '',
+          bodyText: ad.bodyText || '',
+          ctaLabel: ad.ctaLabel || '',
+          targetUrl: ad.targetUrl || '',
+          backgroundColor: ad.backgroundColor || '',
+          placementPages: ad.placementPages,
+          deliveryMode: ad.deliveryMode,
+          priority: ad.priority,
+          isActive: !ad.isActive,
+          startAt: ad.startAt || '',
+          endAt: ad.endAt || '',
+        },
+      });
+      showToast(
+        !ad.isActive
+          ? `Iklan "${ad.title}" diaktifkan.`
+          : `Iklan "${ad.title}" dinonaktifkan.`
+      );
+      await Promise.all([loadAllAdminData(), adsCtx?.refreshAds()]);
+    } catch (err) {
+      setDataError(err instanceof Error ? err.message : 'Gagal memperbarui status iklan.');
+    } finally {
+      setSavingAction(false);
+    }
+  };
+
+  const handleActivateScrollDisplayMaterial = async (selectedAdId: string) => {
+    const scrollAds = adsList.filter((item) => isScrollDisplayMode(item.deliveryMode));
+    const chosen = scrollAds.find((item) => item.id === selectedAdId);
+    if (!chosen) return;
+    setDataError(null);
+    setSavingAction(true);
+    try {
+      await adminSaveAd({
+        adminUid,
+        adminEmail,
+        ad: {
+          id: chosen.id,
+          title: chosen.title,
+          adType: chosen.adType,
+          imageUrl: chosen.imageUrl || '',
+          videoUrl: chosen.videoUrl || '',
+          headline: chosen.headline || '',
+          bodyText: chosen.bodyText || '',
+          ctaLabel: chosen.ctaLabel || '',
+          targetUrl: chosen.targetUrl || '',
+          backgroundColor: chosen.backgroundColor || '',
+          placementPages: chosen.placementPages,
+          deliveryMode: 'scroll_display',
+          priority: 1,
+          isActive: true,
+          startAt: chosen.startAt || '',
+          endAt: chosen.endAt || '',
+        },
+      });
+      showToast(`Materi Scroll Display "${chosen.title}" dipilih sebagai penayangan aktif utama.`);
+      await Promise.all([loadAllAdminData(), adsCtx?.refreshAds()]);
+    } catch (err) {
+      setDataError(err instanceof Error ? err.message : 'Gagal mengganti materi aktif.');
     } finally {
       setSavingAction(false);
     }
@@ -2382,34 +2462,150 @@ export function AdminPortalPage() {
                   <div className="space-y-6">
                     <div className="flex items-center justify-between flex-wrap gap-3">
                       <p className="text-xs text-[#687386] dark:text-slate-400">
-                        Buat iklan Poster (dengan link tujuan), Iklan Teks, atau Iklan Video (MP4 / YouTube), lalu atur halaman tayang, jadwal, prioritas, serta posisi (Inline Top, Inline Bottom, Pop-Up, atau Under-Header Advertisement).
+                        Buat iklan Poster (dengan link tujuan), Iklan Teks, atau Iklan Video (MP4 / YouTube), lalu atur halaman tayang, jadwal, prioritas, serta format (Inline Top, Inline Bottom, Pop-Up, atau Advertisement Scroll Display).
                       </p>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setAdForm({
-                            title: '',
-                            adType: 'poster',
-                            imageUrl: '',
-                            videoUrl: '',
-                            headline: '',
-                            bodyText: '',
-                            ctaLabel: 'Kunjungi Sekarang',
-                            targetUrl: '',
-                            placementPages: ['all'],
-                            deliveryMode: 'inline_top',
-                            priority: adsList.length + 1,
-                            isActive: true,
-                            startAt: '',
-                            endAt: '',
-                          })
-                        }
-                        className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#FF8A00] text-white text-xs font-semibold hover:bg-[#E67C00]"
-                      >
-                        <Plus className="w-4 h-4" />
-                        Buat Iklan Baru
-                      </button>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setAdForm({
+                              title: '',
+                              adType: 'poster',
+                              imageUrl: '',
+                              videoUrl: '',
+                              headline: '',
+                              bodyText: '',
+                              ctaLabel: '',
+                              targetUrl: '',
+                              backgroundColor: '#F3F6FA',
+                              placementPages: ['all'],
+                              deliveryMode: 'scroll_display',
+                              priority: 1,
+                              isActive: true,
+                              startAt: '',
+                              endAt: '',
+                            })
+                          }
+                          className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#082B65] text-white text-xs font-semibold hover:bg-[#06204C]"
+                        >
+                          <Plus className="w-4 h-4" />
+                          Buat Scroll Display
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setAdForm({
+                              title: '',
+                              adType: 'poster',
+                              imageUrl: '',
+                              videoUrl: '',
+                              headline: '',
+                              bodyText: '',
+                              ctaLabel: 'Kunjungi Sekarang',
+                              targetUrl: '',
+                              backgroundColor: '#F3F6FA',
+                              placementPages: ['all'],
+                              deliveryMode: 'inline_top',
+                              priority: adsList.length + 1,
+                              isActive: true,
+                              startAt: '',
+                              endAt: '',
+                            })
+                          }
+                          className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#FF8A00] text-white text-xs font-semibold hover:bg-[#E67C00]"
+                        >
+                          <Plus className="w-4 h-4" />
+                          Buat Iklan Baru
+                        </button>
+                      </div>
                     </div>
+
+                    {(() => {
+                      const scrollDisplayAds = adsList
+                        .filter((item) => isScrollDisplayMode(item.deliveryMode))
+                        .sort((a, b) => a.priority - b.priority);
+                      const currentActiveScroll =
+                        scrollDisplayAds.find((item) => isAdWithinSchedule(item)) ||
+                        scrollDisplayAds[0];
+
+                      return (
+                        <div className="rounded-xl border border-[#E5EAF1] dark:border-slate-800 bg-[#F8FAFC] dark:bg-slate-900/70 p-4 sm:p-5 space-y-3">
+                          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                            <div>
+                              <h3 className="text-sm font-bold text-[#082B65] dark:text-white">
+                                Kontrol Cepat Advertisement Scroll Display
+                              </h3>
+                              <p className="text-xs text-[#687386] dark:text-slate-400 mt-0.5">
+                                Kelola materi iklan aktif yang tampil di atas header &amp; di antara paragraf artikel (dengan strip identitas Advertisement #FFFFFF).
+                              </p>
+                            </div>
+                            {scrollDisplayAds.length > 0 && (
+                              <div className="flex flex-wrap items-center gap-2">
+                                <select
+                                  aria-label="Pilih materi Advertisement Scroll Display aktif"
+                                  value={currentActiveScroll?.id || ''}
+                                  disabled={savingAction}
+                                  onChange={(e) => handleActivateScrollDisplayMaterial(e.target.value)}
+                                  className="min-h-10 px-3 py-1.5 rounded-lg border border-[#E5EAF1] dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-medium text-[#182338] dark:text-slate-100"
+                                >
+                                  {scrollDisplayAds.map((item) => (
+                                    <option key={item.id} value={item.id}>
+                                      {item.title} ({item.isActive ? 'Aktif' : 'Nonaktif'} · #{item.priority})
+                                    </option>
+                                  ))}
+                                </select>
+                                {currentActiveScroll && (
+                                  <>
+                                    <button
+                                      type="button"
+                                      disabled={savingAction}
+                                      onClick={() => handleToggleAdActive(currentActiveScroll)}
+                                      className={`px-3 py-2 rounded-lg text-xs font-semibold border transition-colors ${
+                                        currentActiveScroll.isActive
+                                          ? 'border-[#F59E0B] bg-[#FFFBEB] text-[#92400E] hover:bg-[#FEF3C7]'
+                                          : 'border-[#15803D] bg-[#F0FDF4] text-[#15803D] hover:bg-[#DCFCE7]'
+                                      }`}
+                                    >
+                                      {currentActiveScroll.isActive
+                                        ? 'Nonaktifkan Scroll Display'
+                                        : 'Aktifkan Scroll Display'}
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        setAdForm({
+                                          id: currentActiveScroll.id,
+                                          title: currentActiveScroll.title,
+                                          adType: currentActiveScroll.adType,
+                                          imageUrl: currentActiveScroll.imageUrl || '',
+                                          videoUrl: currentActiveScroll.videoUrl || '',
+                                          headline: currentActiveScroll.headline || '',
+                                          bodyText: currentActiveScroll.bodyText || '',
+                                          ctaLabel: currentActiveScroll.ctaLabel || '',
+                                          targetUrl: currentActiveScroll.targetUrl || '',
+                                          backgroundColor: sanitizeAdBackgroundColor(
+                                            currentActiveScroll.backgroundColor
+                                          ),
+                                          placementPages: currentActiveScroll.placementPages,
+                                          deliveryMode: 'scroll_display',
+                                          priority: currentActiveScroll.priority,
+                                          isActive: currentActiveScroll.isActive,
+                                          startAt: currentActiveScroll.startAt || '',
+                                          endAt: currentActiveScroll.endAt || '',
+                                        })
+                                      }
+                                      className="px-3 py-2 rounded-lg border border-[#E5EAF1] dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold text-[#082B65] dark:text-white"
+                                    >
+                                      Ganti Materi
+                                    </button>
+                                  </>
+                                )}
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })()}
 
                     {adForm && (
                       <div className="border border-[#E5EAF1] dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900 p-6 space-y-5">
@@ -2447,10 +2643,10 @@ export function AdminPortalPage() {
                           {adForm.adType === 'poster' && (
                             <div className="md:col-span-2">
                               <ImageUploadField
-                                label="Poster Iklan *"
+                                label="Poster / Materi Gambar Iklan *"
                                 helperText={
-                                  adForm.deliveryMode === 'under_header'
-                                    ? 'Untuk Under-Header Advertisement, gunakan gambar banner horizontal (mis. 728x90 atau 970x90) agar tampil proporsional di area putih (#FFFFFF).'
+                                  isScrollDisplayMode(adForm.deliveryMode)
+                                    ? 'Untuk Advertisement Scroll Display, unggah gambar iklan beresolusi jelas tanpa terpotong (otomatis responsif untuk Android & desktop).'
                                     : 'Unggah poster/banner iklan tanpa pemotongan otomatis.'
                                 }
                                 valueUrl={adForm.imageUrl}
@@ -2513,7 +2709,11 @@ export function AdminPortalPage() {
                           <div>
                             <label className={labelCls}>Metode & Posisi Penayangan *</label>
                             <select
-                              value={adForm.deliveryMode}
+                              value={
+                                adForm.deliveryMode === 'under_header'
+                                  ? 'scroll_display'
+                                  : adForm.deliveryMode
+                              }
                               onChange={(e) =>
                                 setAdForm({
                                   ...adForm,
@@ -2525,14 +2725,61 @@ export function AdminPortalPage() {
                               <option value="inline_top">Banner Atas Halaman (Inline Top)</option>
                               <option value="inline_bottom">Banner Bawah Halaman (Inline Bottom)</option>
                               <option value="popup_before_nav">Pop-Up Sebelum Pindah Halaman</option>
-                              <option value="under_header">Under-Header Advertisement</option>
+                              <option value="scroll_display">
+                                Advertisement Scroll Display (Atas Header &amp; Artikel)
+                              </option>
                             </select>
-                            {adForm.deliveryMode === 'under_header' && (
+                            {isScrollDisplayMode(adForm.deliveryMode) && (
                               <p className="mt-1.5 text-[11px] text-[#687386] dark:text-slate-400">
-                                Tampil di belakang header saat posisi atas halaman, lalu muncul bertahap saat pengunjung melakukan scroll ke bawah dengan latar putih (#FFFFFF) & logo Advertisement resmi.
+                                Tampil dominan di atas header dengan label &quot;Iklan — Scroll ke bawah untuk melanjutkan&quot;, tombol X, identitas logo Advertisement putih (#FFFFFF) di bawah header, serta otomatis tampil di antara paragraf artikel/CariKabar.
                               </p>
                             )}
                           </div>
+
+                          {isScrollDisplayMode(adForm.deliveryMode) && (
+                            <div className="md:col-span-2">
+                              <label className={labelCls}>
+                                Warna Latar Belakang Area Materi Iklan (Menyesuaikan Desain Materi)
+                              </label>
+                              <div className="flex flex-wrap items-center gap-2.5">
+                                {['#F3F6FA', '#FFFFFF', '#082B65', '#182338', '#0B1220', '#FFFBEB'].map(
+                                  (preset) => (
+                                    <button
+                                      key={preset}
+                                      type="button"
+                                      onClick={() => setAdForm({ ...adForm, backgroundColor: preset })}
+                                      className={`px-3 py-1.5 rounded-lg border text-xs font-mono ${
+                                        sanitizeAdBackgroundColor(adForm.backgroundColor) === preset
+                                          ? 'border-[#082B65] ring-2 ring-[#082B65]/25 font-bold'
+                                          : 'border-[#E5EAF1] dark:border-slate-700'
+                                      }`}
+                                    >
+                                      {preset}
+                                    </button>
+                                  )
+                                )}
+                                <input
+                                  type="color"
+                                  aria-label="Pilih warna latar belakang iklan"
+                                  value={sanitizeAdBackgroundColor(adForm.backgroundColor)}
+                                  onChange={(e) =>
+                                    setAdForm({ ...adForm, backgroundColor: e.target.value })
+                                  }
+                                  className="w-10 h-9 rounded border border-[#E5EAF1] cursor-pointer bg-transparent p-0.5"
+                                />
+                                <input
+                                  type="text"
+                                  value={adForm.backgroundColor}
+                                  onChange={(e) =>
+                                    setAdForm({ ...adForm, backgroundColor: e.target.value })
+                                  }
+                                  placeholder="#F3F6FA"
+                                  maxLength={20}
+                                  className="w-28 px-2.5 py-1.5 rounded-lg border border-[#E5EAF1] dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-mono"
+                                />
+                              </div>
+                            </div>
+                          )}
 
                           <div className="md:col-span-2">
                             <label className={labelCls}>
@@ -2642,8 +2889,8 @@ export function AdminPortalPage() {
                             </span>
                             <span className="text-[11px] font-medium text-[#687386] dark:text-slate-400">
                               Format:{' '}
-                              {adForm.deliveryMode === 'under_header'
-                                ? 'Under-Header Advertisement'
+                              {isScrollDisplayMode(adForm.deliveryMode)
+                                ? 'Advertisement Scroll Display'
                                 : adForm.deliveryMode === 'inline_top'
                                   ? 'Banner Atas Halaman (Inline Top)'
                                   : adForm.deliveryMode === 'inline_bottom'
@@ -2652,11 +2899,11 @@ export function AdminPortalPage() {
                             </span>
                           </div>
 
-                          {adForm.deliveryMode === 'under_header' ? (
+                          {isScrollDisplayMode(adForm.deliveryMode) ? (
                             <div className="space-y-2">
-                              <UnderHeaderAdPreview ad={adForm} />
+                              <ScrollDisplayAdPreview ad={adForm} />
                               <p className="text-[11px] text-[#687386] dark:text-slate-400">
-                                Simulasi area tepat di bawah header saat pengunjung melakukan scroll ke bawah (latar wajib #FFFFFF dengan logo Advertisement abu-abu).
+                                Urutan tampilan nyata: Area Advertisement besar di atas → Header Website → Area Identitas Advertisement putih murni (#FFFFFF) dengan logo PNG asli → Konten Website.
                               </p>
                             </div>
                           ) : (
@@ -2723,8 +2970,8 @@ export function AdminPortalPage() {
                               <p className="font-semibold text-[#182338] dark:text-white">{ad.title}</p>
                               <p className="text-xs text-[#687386] dark:text-slate-400">
                                 {ad.adType.toUpperCase()} ·{' '}
-                                {ad.deliveryMode === 'under_header'
-                                  ? 'Under-Header Advertisement'
+                                {isScrollDisplayMode(ad.deliveryMode)
+                                  ? 'Advertisement Scroll Display'
                                   : ad.deliveryMode}{' '}
                                 · Prioritas #{ad.priority}
                               </p>
@@ -2771,6 +3018,14 @@ export function AdminPortalPage() {
                             <div className="inline-flex items-center gap-2">
                               <button
                                 type="button"
+                                disabled={savingAction}
+                                onClick={() => handleToggleAdActive(ad)}
+                                className="px-3 py-1.5 rounded-lg border border-[#E5EAF1] dark:border-slate-700 text-xs font-semibold"
+                              >
+                                {ad.isActive ? 'Nonaktifkan' : 'Aktifkan'}
+                              </button>
+                              <button
+                                type="button"
                                 onClick={() =>
                                   setAdForm({
                                     id: ad.id,
@@ -2782,8 +3037,12 @@ export function AdminPortalPage() {
                                     bodyText: ad.bodyText || '',
                                     ctaLabel: ad.ctaLabel || '',
                                     targetUrl: ad.targetUrl || '',
+                                    backgroundColor: sanitizeAdBackgroundColor(ad.backgroundColor),
                                     placementPages: ad.placementPages,
-                                    deliveryMode: ad.deliveryMode,
+                                    deliveryMode:
+                                      ad.deliveryMode === 'under_header'
+                                        ? 'scroll_display'
+                                        : ad.deliveryMode,
                                     priority: ad.priority,
                                     isActive: ad.isActive,
                                     startAt: ad.startAt || '',

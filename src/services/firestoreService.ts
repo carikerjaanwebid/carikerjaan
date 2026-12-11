@@ -1648,6 +1648,7 @@ export async function adminFetchOverviewData(): Promise<{
         bodyText: data.bodyText ? String(data.bodyText) : '',
         ctaLabel: data.ctaLabel ? String(data.ctaLabel) : '',
         targetUrl: data.targetUrl ? String(data.targetUrl) : '',
+        backgroundColor: data.backgroundColor ? String(data.backgroundColor) : '',
         placementPages: Array.isArray(data.placementPages)
           ? (data.placementPages.map(String) as AdPlacementPage[])
           : ['all'],
@@ -2599,6 +2600,7 @@ export async function getActiveAds(): Promise<AdItem[]> {
           bodyText: data.bodyText ? String(data.bodyText) : '',
           ctaLabel: data.ctaLabel ? String(data.ctaLabel) : '',
           targetUrl: data.targetUrl ? String(data.targetUrl) : '',
+          backgroundColor: data.backgroundColor ? String(data.backgroundColor) : '',
           placementPages: Array.isArray(data.placementPages)
             ? (data.placementPages.map(String) as AdPlacementPage[])
             : (['all'] as AdPlacementPage[]),
@@ -2634,6 +2636,7 @@ export async function adminSaveAd(params: {
       bodyText: (ad.bodyText || '').trim().slice(0, 1000),
       ctaLabel: (ad.ctaLabel || '').trim().slice(0, 60),
       targetUrl: (ad.targetUrl || '').trim().slice(0, 500),
+      backgroundColor: (ad.backgroundColor || '').trim().slice(0, 20),
       placementPages: ad.placementPages.length > 0 ? ad.placementPages.slice(0, 20) : ['all'],
       deliveryMode: ad.deliveryMode,
       priority: Math.max(0, Math.min(1000, Number(ad.priority || 1))),

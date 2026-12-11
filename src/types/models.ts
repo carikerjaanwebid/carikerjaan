@@ -279,7 +279,12 @@ export interface NewsItem {
 
 export type AdType = 'poster' | 'text' | 'video';
 
-export type AdDeliveryMode = 'inline_top' | 'inline_bottom' | 'popup_before_nav' | 'under_header';
+export type AdDeliveryMode =
+  | 'inline_top'
+  | 'inline_bottom'
+  | 'popup_before_nav'
+  | 'scroll_display'
+  | 'under_header';
 
 export type AdPlacementPage =
   | 'all'
@@ -301,6 +306,7 @@ export interface AdItem {
   bodyText?: string;
   ctaLabel?: string;
   targetUrl?: string;
+  backgroundColor?: string;
   placementPages: AdPlacementPage[];
   deliveryMode: AdDeliveryMode;
   priority: number;

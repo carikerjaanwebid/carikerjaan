@@ -4,7 +4,8 @@ import { SITE_CONFIG } from '../config/site';
 import { getArticleBySlug, getPublishedArticles } from '../services/firestoreService';
 import type { ArticleItem } from '../types/models';
 import { formatIndonesianDate, sanitizeRichHtml } from '../utils/format';
-import { InlineAdSlot } from '../components/common/AdManager';
+import { splitHtmlAtParagraph } from '../utils/adSchedule';
+import { InArticleScrollAd, InlineAdSlot } from '../components/common/AdManager';
 import { Breadcrumb } from '../components/common/Breadcrumb';
 import { EmptyState } from '../components/common/EmptyState';
 import { LoadingSkeleton } from '../components/common/LoadingSkeleton';
@@ -217,10 +218,34 @@ export function ArticleDetailPage() {
           </div>
         )}
 
-        <div
-          className="mt-6 prose-editorial"
-          dangerouslySetInnerHTML={{ __html: sanitizeRichHtml(article.content) }}
-        />
+        {(() => {
+          const cleanHtml = sanitizeRichHtml(article.content);
+          const parts = splitHtmlAtParagraph(cleanHtml, 2);
+          if (!parts) {
+            return (
+              <>
+                <div
+                  className="mt-6 prose-editorial"
+                  dangerouslySetInnerHTML={{ __html: cleanHtml }}
+                />
+                <InArticleScrollAd pageKey="articles" />
+              </>
+            );
+          }
+          return (
+            <>
+              <div
+                className="mt-6 prose-editorial"
+                dangerouslySetInnerHTML={{ __html: parts.before }}
+              />
+              <InArticleScrollAd pageKey="articles" />
+              <div
+                className="prose-editorial"
+                dangerouslySetInnerHTML={{ __html: parts.after }}
+              />
+            </>
+          );
+        })()}
       </article>
     </>
   );

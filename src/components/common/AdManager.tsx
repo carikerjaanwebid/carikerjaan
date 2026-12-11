@@ -8,25 +8,36 @@ import React, {
   useState,
 } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { ArrowRight, ExternalLink, Megaphone, Play, X } from 'lucide-react';
+import { ArrowRight, ExternalLink, Megaphone, X } from 'lucide-react';
 import { getActiveAds } from '../../services/firestoreService';
 import type { AdItem, AdPlacementPage } from '../../types/models';
 import {
-  UNDER_HEADER_AD_LOGO,
+  SCROLL_DISPLAY_IDENTITY_LOGO,
+  SCROLL_DISPLAY_LABEL,
   isAdWithinSchedule,
+  isDarkHexColor,
   resolvePageKey,
-  selectUnderHeaderAd,
+  sanitizeAdBackgroundColor,
+  selectInArticleScrollAd,
+  selectScrollDisplayAd,
 } from '../../utils/adSchedule';
 import { isSafeHttpUrl } from '../../utils/format';
 
-export { isAdWithinSchedule, resolvePageKey, selectUnderHeaderAd, UNDER_HEADER_AD_LOGO };
+export {
+  SCROLL_DISPLAY_IDENTITY_LOGO,
+  SCROLL_DISPLAY_LABEL,
+  isAdWithinSchedule,
+  resolvePageKey,
+  selectInArticleScrollAd,
+  selectScrollDisplayAd,
+};
 
-const UNDER_HEADER_DISMISSED_KEY = 'ck_under_header_dismissed_ids';
+const SCROLL_DISPLAY_DISMISSED_KEY = 'ck_scroll_display_dismissed_ids';
 
-function readDismissedUnderHeaderIds(): string[] {
+function readDismissedScrollIds(): string[] {
   if (typeof window === 'undefined') return [];
   try {
-    const raw = window.sessionStorage.getItem(UNDER_HEADER_DISMISSED_KEY);
+    const raw = window.sessionStorage.getItem(SCROLL_DISPLAY_DISMISSED_KEY);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     return Array.isArray(parsed) ? parsed.map(String) : [];
@@ -35,10 +46,10 @@ function readDismissedUnderHeaderIds(): string[] {
   }
 }
 
-function saveDismissedUnderHeaderIds(ids: string[]): void {
+function saveDismissedScrollIds(ids: string[]): void {
   if (typeof window === 'undefined') return;
   try {
-    window.sessionStorage.setItem(UNDER_HEADER_DISMISSED_KEY, JSON.stringify(ids));
+    window.sessionStorage.setItem(SCROLL_DISPLAY_DISMISSED_KEY, JSON.stringify(ids));
   } catch {
     // ignore storage errors
   }
@@ -64,11 +75,15 @@ function getYoutubeEmbedUrl(url: string): string | null {
   return null;
 }
 
-export function UnderHeaderAdIdentityLogo() {
+export function ScrollDisplayIdentityLogo({ compact = false }: { compact?: boolean }) {
   return (
-    <div className="relative overflow-hidden shrink-0 w-24 sm:w-36 md:w-40 aspect-[2864/835]">
+    <div
+      className={`relative overflow-hidden mx-auto shrink-0 aspect-[2864/835] ${
+        compact ? 'w-36 sm:w-44' : 'w-44 sm:w-56'
+      }`}
+    >
       <img
-        src={UNDER_HEADER_AD_LOGO}
+        src={SCROLL_DISPLAY_IDENTITY_LOGO}
         alt="Advertisement CariKerjaan.web.id"
         className="block max-w-none w-[113.97%] h-auto -ml-[6.98%] -mt-[38.41%] select-none pointer-events-none"
       />
@@ -76,57 +91,86 @@ export function UnderHeaderAdIdentityLogo() {
   );
 }
 
-export function UnderHeaderAdBarContent({
+export function ScrollDisplayTopSurface({
   ad,
   onDismiss,
   isPreview = false,
 }: {
   ad: Pick<
     AdItem,
-    'title' | 'adType' | 'imageUrl' | 'videoUrl' | 'headline' | 'bodyText' | 'ctaLabel' | 'targetUrl'
+    | 'title'
+    | 'adType'
+    | 'imageUrl'
+    | 'videoUrl'
+    | 'headline'
+    | 'bodyText'
+    | 'ctaLabel'
+    | 'targetUrl'
+    | 'backgroundColor'
   >;
   onDismiss?: () => void;
   isPreview?: boolean;
 }) {
+  const containerRef = useRef<HTMLElement | null>(null);
+  const bgHex = sanitizeAdBackgroundColor(ad.backgroundColor);
+  const darkBg = isDarkHexColor(bgHex);
   const hasTarget = isSafeHttpUrl(ad.targetUrl);
   const youtubeEmbed = ad.videoUrl ? getYoutubeEmbedUrl(ad.videoUrl) : null;
-  const hasSupplementalCopy = Boolean(ad.headline?.trim() || ad.bodyText?.trim());
-  const effectiveLabel = (ad.ctaLabel || '').trim() || 'Selengkapnya';
+  const hasCopy = Boolean(ad.headline?.trim() || ad.bodyText?.trim());
+  const ctaText = (ad.ctaLabel || '').trim() || 'Kunjungi Sekarang';
 
-  const renderPosterCreative = () => {
+  useEffect(() => {
+    if (containerRef.current) {
+      containerRef.current.style.backgroundColor = bgHex;
+    }
+  }, [bgHex]);
+
+  const labelCls = darkBg
+    ? 'text-[11px] sm:text-xs font-medium tracking-wide text-slate-200'
+    : 'text-[11px] sm:text-xs font-medium tracking-wide text-[#526077]';
+
+  const closeBtnCls = darkBg
+    ? 'w-11 h-11 sm:w-9 sm:h-9 rounded-full border border-white/25 bg-black/35 text-white hover:bg-black/55 flex items-center justify-center shrink-0 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-white'
+    : 'w-11 h-11 sm:w-9 sm:h-9 rounded-full border border-[#CBD5E1] bg-white/95 text-[#182338] hover:bg-white shadow-xs flex items-center justify-center shrink-0 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[#082B65]';
+
+  const headingCls = darkBg
+    ? 'text-base sm:text-lg font-bold text-white'
+    : 'text-base sm:text-lg font-bold text-[#082B65]';
+
+  const bodyCls = darkBg ? 'text-xs sm:text-sm text-slate-200' : 'text-xs sm:text-sm text-[#526077]';
+
+  const renderPoster = () => {
     const inner = (
-      <div className="flex items-center justify-center gap-3 sm:gap-4 min-w-0 max-w-full">
+      <div className="w-full flex flex-col items-center justify-center gap-3">
         {ad.imageUrl ? (
           <img
             src={ad.imageUrl}
-            alt={ad.headline || ad.title || 'Banner Iklan'}
-            className="h-11 sm:h-14 w-auto max-w-full object-contain rounded"
+            alt={ad.headline || ad.title || 'Materi Advertisement Scroll Display'}
+            className={`w-full h-auto object-contain mx-auto rounded-lg ${
+              isPreview ? 'max-h-52' : 'max-h-[54vh] sm:max-h-[340px] lg:max-h-[400px]'
+            }`}
             referrerPolicy="no-referrer"
           />
         ) : (
-          <div className="h-11 sm:h-14 px-4 rounded border border-dashed border-[#CBD5E1] bg-[#F8FAFC] flex items-center justify-center text-xs text-[#64748B]">
-            Gambar banner iklan belum diunggah
+          <div
+            className={`w-full max-w-2xl py-10 px-4 rounded-xl border border-dashed text-center text-xs ${
+              darkBg
+                ? 'border-white/30 text-slate-200 bg-white/5'
+                : 'border-[#CBD5E1] text-[#64748B] bg-white/70'
+            }`}
+          >
+            Materi gambar iklan belum diunggah
           </div>
         )}
 
-        {hasSupplementalCopy && (
-          <div className="hidden lg:flex items-center gap-3 min-w-0">
-            <div className="min-w-0 text-left">
-              {ad.headline?.trim() && (
-                <p className="text-xs font-bold text-[#082B65] truncate max-w-[240px]">
-                  {ad.headline}
-                </p>
-              )}
-              {ad.bodyText?.trim() && (
-                <p className="text-[11px] text-[#64748B] truncate max-w-[260px]">
-                  {ad.bodyText}
-                </p>
-              )}
-            </div>
-            {ad.ctaLabel?.trim() && (
-              <span className="inline-flex items-center gap-1 px-3 py-1.5 rounded-md bg-[#082B65] text-white text-[11px] font-semibold whitespace-nowrap shrink-0">
+        {hasCopy && (
+          <div className="text-center max-w-2xl space-y-1.5 px-2">
+            {ad.headline?.trim() && <p className={headingCls}>{ad.headline}</p>}
+            {ad.bodyText?.trim() && <p className={bodyCls}>{ad.bodyText}</p>}
+            {hasTarget && ad.ctaLabel?.trim() && (
+              <span className="mt-1 inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#FF8A00] text-white text-xs font-semibold">
                 <span>{ad.ctaLabel}</span>
-                <ExternalLink className="w-3 h-3" />
+                <ExternalLink className="w-3.5 h-3.5" />
               </span>
             )}
           </div>
@@ -140,35 +184,79 @@ export function UnderHeaderAdBarContent({
           href={ad.targetUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="flex items-center justify-center min-w-0 max-w-full hover:opacity-95 transition-opacity focus-visible:outline-2 focus-visible:outline-[#082B65] rounded"
           aria-label={ad.headline || ad.title || 'Buka tautan iklan'}
+          className="block w-full hover:opacity-95 transition-opacity focus-visible:outline-2 focus-visible:outline-[#FF8A00] rounded-lg"
         >
           {inner}
         </a>
       );
     }
 
-    return <div className="flex items-center justify-center min-w-0 max-w-full">{inner}</div>;
+    return inner;
   };
 
-  const renderTextCreative = () => {
-    const content = (
-      <div className="flex items-center justify-between sm:justify-center gap-3 sm:gap-5 w-full min-w-0">
-        <div className="min-w-0 text-left">
-          <p className="text-xs sm:text-sm font-bold text-[#082B65] truncate">
-            {ad.headline?.trim() || ad.title || 'Judul Iklan'}
-          </p>
-          {ad.bodyText?.trim() && (
-            <p className="hidden sm:block text-xs text-[#64748B] truncate max-w-md">
-              {ad.bodyText}
-            </p>
+  const renderVideo = () => (
+    <div className="w-full max-w-2xl mx-auto space-y-3">
+      {ad.videoUrl ? (
+        youtubeEmbed ? (
+          <div className="aspect-video w-full rounded-xl overflow-hidden bg-black">
+            <iframe
+              src={youtubeEmbed}
+              title={ad.headline || ad.title || 'Video Iklan'}
+              className="w-full h-full border-0"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+              allowFullScreen
+            />
+          </div>
+        ) : (
+          <video
+            src={ad.videoUrl}
+            controls
+            playsInline
+            preload="metadata"
+            className="w-full max-h-[340px] rounded-xl bg-black mx-auto"
+          />
+        )
+      ) : (
+        <div className="py-10 px-4 rounded-xl border border-dashed border-[#CBD5E1] text-center text-xs text-[#64748B] bg-white/70">
+          URL Video iklan belum diisi
+        </div>
+      )}
+
+      {(hasCopy || hasTarget) && (
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-1">
+          <div className="text-center sm:text-left">
+            <p className={headingCls}>{ad.headline?.trim() || ad.title || 'Video Sponsor'}</p>
+            {ad.bodyText?.trim() && <p className={bodyCls}>{ad.bodyText}</p>}
+          </div>
+          {hasTarget && !isPreview && (
+            <a
+              href={ad.targetUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg bg-[#FF8A00] text-white text-xs font-semibold hover:bg-[#E67C00] whitespace-nowrap shrink-0"
+            >
+              <span>{ctaText}</span>
+              <ExternalLink className="w-3.5 h-3.5" />
+            </a>
           )}
         </div>
+      )}
+    </div>
+  );
+
+  const renderText = () => {
+    const inner = (
+      <div className="w-full max-w-3xl mx-auto text-center space-y-2.5 py-6 sm:py-8 px-4">
+        <p className={headingCls}>{ad.headline?.trim() || ad.title || 'Promosi Sponsor'}</p>
+        {ad.bodyText?.trim() && <p className={`${bodyCls} max-w-2xl mx-auto`}>{ad.bodyText}</p>}
         {hasTarget && (
-          <span className="inline-flex items-center gap-1.5 px-3 sm:px-4 py-1.5 rounded-md bg-[#082B65] text-white text-[11px] sm:text-xs font-semibold whitespace-nowrap shrink-0">
-            <span>{effectiveLabel}</span>
-            <ExternalLink className="w-3 h-3" />
-          </span>
+          <div className="pt-1">
+            <span className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-lg bg-[#FF8A00] text-white text-xs font-semibold">
+              <span>{ctaText}</span>
+              <ExternalLink className="w-3.5 h-3.5" />
+            </span>
+          </div>
         )}
       </div>
     );
@@ -179,66 +267,7 @@ export function UnderHeaderAdBarContent({
           href={ad.targetUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="flex items-center w-full min-w-0 hover:opacity-90 transition-opacity focus-visible:outline-2 focus-visible:outline-[#082B65] rounded"
-        >
-          {content}
-        </a>
-      );
-    }
-
-    return content;
-  };
-
-  const renderVideoCreative = () => {
-    const targetHref = isSafeHttpUrl(ad.targetUrl)
-      ? ad.targetUrl
-      : isSafeHttpUrl(ad.videoUrl)
-        ? ad.videoUrl
-        : undefined;
-
-    const inner = (
-      <div className="flex items-center justify-between sm:justify-center gap-3 w-full min-w-0">
-        {ad.videoUrl && !youtubeEmbed ? (
-          <video
-            src={ad.videoUrl}
-            muted
-            autoPlay
-            loop
-            playsInline
-            preload="metadata"
-            className="hidden sm:block h-12 w-20 rounded object-cover bg-black shrink-0"
-          />
-        ) : (
-          <div className="hidden sm:flex w-10 h-10 rounded-lg bg-[#F1F5F9] border border-[#E5EAF1] items-center justify-center text-[#082B65] shrink-0">
-            <Play className="w-4 h-4 fill-current" />
-          </div>
-        )}
-        <div className="min-w-0 text-left">
-          <p className="text-xs sm:text-sm font-bold text-[#082B65] truncate">
-            {ad.headline?.trim() || ad.title || 'Iklan Video'}
-          </p>
-          {ad.bodyText?.trim() && (
-            <p className="hidden sm:block text-xs text-[#64748B] truncate max-w-md">
-              {ad.bodyText}
-            </p>
-          )}
-        </div>
-        {targetHref && (
-          <span className="inline-flex items-center gap-1.5 px-3 sm:px-4 py-1.5 rounded-md bg-[#082B65] text-white text-[11px] sm:text-xs font-semibold whitespace-nowrap shrink-0">
-            <span>{effectiveLabel}</span>
-            <ExternalLink className="w-3 h-3" />
-          </span>
-        )}
-      </div>
-    );
-
-    if (targetHref && !isPreview) {
-      return (
-        <a
-          href={targetHref}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="flex items-center w-full min-w-0 hover:opacity-90 transition-opacity focus-visible:outline-2 focus-visible:outline-[#082B65] rounded"
+          className="block w-full hover:opacity-95 transition-opacity focus-visible:outline-2 focus-visible:outline-[#FF8A00] rounded-lg"
         >
           {inner}
         </a>
@@ -249,54 +278,80 @@ export function UnderHeaderAdBarContent({
   };
 
   return (
-    <div className="h-full w-full flex items-center justify-between gap-2.5 sm:gap-4 bg-[#FFFFFF] text-[#182338]">
-      <div className="flex items-center border-r border-[#E5EAF1] pr-2.5 sm:pr-4 shrink-0">
-        <UnderHeaderAdIdentityLogo />
+    <section
+      ref={containerRef}
+      aria-label={ad.headline || ad.title || 'Advertisement Scroll Display'}
+      className={`w-full border-b border-[#E5EAF1] bg-[#F3F6FA] ${
+        isPreview ? 'min-h-[260px]' : 'min-h-[54vh] sm:min-h-[280px] lg:min-h-[320px]'
+      } flex flex-col justify-between`}
+    >
+      <div className="max-w-7xl mx-auto w-full px-3 sm:px-6 lg:px-8 pt-2.5 pb-1 flex items-center justify-between gap-2">
+        <span className="w-11 sm:w-9 shrink-0" aria-hidden="true" />
+        <p className={`${labelCls} text-center`}>{SCROLL_DISPLAY_LABEL}</p>
+        {onDismiss ? (
+          <button
+            type="button"
+            onClick={onDismiss}
+            className={closeBtnCls}
+            aria-label="Tutup tampilan iklan"
+            title="Tutup iklan"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        ) : (
+          <span aria-hidden="true" className={closeBtnCls}>
+            <X className="w-4 h-4" />
+          </span>
+        )}
       </div>
 
-      <div className="flex-1 min-w-0 flex items-center justify-center overflow-hidden px-1 sm:px-2">
+      <div className="max-w-7xl mx-auto w-full px-3 sm:px-6 lg:px-8 pb-5 sm:pb-7 pt-2 flex-1 flex items-center justify-center">
         {ad.adType === 'poster'
-          ? renderPosterCreative()
+          ? renderPoster()
           : ad.adType === 'video'
-            ? renderVideoCreative()
-            : renderTextCreative()}
+            ? renderVideo()
+            : renderText()}
       </div>
+    </section>
+  );
+}
 
-      {onDismiss ? (
-        <button
-          type="button"
-          onClick={onDismiss}
-          className="w-7 h-7 sm:w-8 sm:h-8 rounded-full border border-[#E5EAF1] bg-[#FFFFFF] text-[#647486] hover:text-[#182338] hover:bg-[#F3F6FA] flex items-center justify-center shrink-0 transition-colors cursor-pointer"
-          aria-label="Tutup iklan"
-          title="Tutup iklan"
-        >
-          <X className="w-3.5 h-3.5" />
-        </button>
-      ) : (
-        <span
-          aria-hidden="true"
-          className="w-7 h-7 sm:w-8 sm:h-8 rounded-full border border-[#E5EAF1] bg-[#FFFFFF] text-[#94A3B8] flex items-center justify-center shrink-0"
-        >
-          <X className="w-3.5 h-3.5" />
-        </span>
-      )}
+export function AdIdentityStrip() {
+  return (
+    <div
+      aria-label="Identitas Advertisement CariKerjaan.web.id"
+      className="w-full bg-[#FFFFFF] border-b border-[#E5EAF1] py-2 sm:py-2.5 px-4"
+    >
+      <div className="max-w-7xl mx-auto flex items-center justify-center bg-[#FFFFFF]">
+        <ScrollDisplayIdentityLogo />
+      </div>
     </div>
   );
 }
 
-export function UnderHeaderAdPreview({
+export function ScrollDisplayAdPreview({
   ad,
 }: {
   ad: Pick<
     AdItem,
-    'title' | 'adType' | 'imageUrl' | 'videoUrl' | 'headline' | 'bodyText' | 'ctaLabel' | 'targetUrl'
+    | 'title'
+    | 'adType'
+    | 'imageUrl'
+    | 'videoUrl'
+    | 'headline'
+    | 'bodyText'
+    | 'ctaLabel'
+    | 'targetUrl'
+    | 'backgroundColor'
   >;
 }) {
   return (
-    <div className="rounded-lg border border-[#E5EAF1] bg-[#FFFFFF] shadow-[0_6px_18px_rgba(8,43,101,0.08)] overflow-hidden">
-      <div className="h-16 sm:h-20 px-3 sm:px-5 bg-[#FFFFFF]">
-        <UnderHeaderAdBarContent ad={ad} isPreview />
+    <div className="rounded-xl border border-[#E5EAF1] overflow-hidden shadow-xs">
+      <ScrollDisplayTopSurface ad={ad} isPreview />
+      <div className="bg-[#082B65] text-white text-[11px] font-semibold px-4 py-2 text-center">
+        Header Website (Sticky Navigasi CariKerjaan.web.id)
       </div>
+      <AdIdentityStrip />
     </div>
   );
 }
@@ -418,6 +473,8 @@ function AdContentRenderer({ ad }: { ad: AdItem }) {
 
 interface AdContextValue {
   ads: AdItem[];
+  activeTopScrollAd: AdItem | null;
+  dismissTopScrollAd: (adId: string) => void;
   refreshAds: () => Promise<void>;
 }
 
@@ -429,15 +486,22 @@ export function useAds() {
 
 export function AdProvider({ children }: { children: React.ReactNode }) {
   const [ads, setAds] = useState<AdItem[]>([]);
+  const [dismissedScrollIds, setDismissedScrollIds] = useState<string[]>(readDismissedScrollIds);
   const [popupAd, setPopupAd] = useState<AdItem | null>(null);
   const [pendingPath, setPendingPath] = useState<string | null>(null);
   const [lastShownMap, setLastShownMap] = useState<Record<string, number>>({});
+  const [allowTopScrollInsert, setAllowTopScrollInsert] = useState<boolean>(true);
   const location = useLocation();
   const navigate = useNavigate();
 
   const refreshAds = useCallback(async () => {
     try {
       const list = await getActiveAds();
+      if (typeof window !== 'undefined' && (window.scrollY || window.pageYOffset || 0) > 40) {
+        setAllowTopScrollInsert(false);
+      } else {
+        setAllowTopScrollInsert(true);
+      }
       setAds(list);
     } catch {
       setAds([]);
@@ -447,6 +511,35 @@ export function AdProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     refreshAds();
   }, [refreshAds]);
+
+  useEffect(() => {
+    if (allowTopScrollInsert) return;
+    const handleTopReturn = () => {
+      if ((window.scrollY || window.pageYOffset || 0) <= 24) {
+        setAllowTopScrollInsert(true);
+      }
+    };
+    window.addEventListener('scroll', handleTopReturn, { passive: true });
+    return () => window.removeEventListener('scroll', handleTopReturn);
+  }, [allowTopScrollInsert]);
+
+  useEffect(() => {
+    setAllowTopScrollInsert(true);
+  }, [location.pathname]);
+
+  const dismissTopScrollAd = useCallback((adId: string) => {
+    setDismissedScrollIds((prev) => {
+      if (prev.includes(adId)) return prev;
+      const next = [...prev, adId];
+      saveDismissedScrollIds(next);
+      return next;
+    });
+  }, []);
+
+  const activeTopScrollAd = useMemo(() => {
+    if (!allowTopScrollInsert) return null;
+    return selectScrollDisplayAd(ads, location.pathname, dismissedScrollIds);
+  }, [ads, location.pathname, dismissedScrollIds, allowTopScrollInsert]);
 
   // Intercept internal link clicks for popup_before_nav ads
   useEffect(() => {
@@ -473,7 +566,12 @@ export function AdProvider({ children }: { children: React.ReactNode }) {
       if (anchor.target === '_blank' || anchor.hasAttribute('download')) return;
 
       const rawHref = anchor.getAttribute('href');
-      if (!rawHref || rawHref.startsWith('#') || rawHref.startsWith('mailto:') || rawHref.startsWith('tel:')) {
+      if (
+        !rawHref ||
+        rawHref.startsWith('#') ||
+        rawHref.startsWith('mailto:') ||
+        rawHref.startsWith('tel:')
+      ) {
         return;
       }
 
@@ -536,7 +634,9 @@ export function AdProvider({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <AdContext.Provider value={{ ads, refreshAds }}>
+    <AdContext.Provider
+      value={{ ads, activeTopScrollAd, dismissTopScrollAd, refreshAds }}
+    >
       {children}
 
       {popupAd && (
@@ -580,75 +680,107 @@ export function AdProvider({ children }: { children: React.ReactNode }) {
   );
 }
 
-export function UnderHeaderAd() {
+export function TopScrollDisplayAd() {
   const ctx = useContext(AdContext);
-  const location = useLocation();
-  const barRef = useRef<HTMLElement | null>(null);
-  const [dismissedIds, setDismissedIds] = useState<string[]>(readDismissedUnderHeaderIds);
-  const [revealed, setRevealed] = useState(false);
+  if (!ctx?.activeTopScrollAd) return null;
 
-  const activeAd = useMemo(() => {
+  return (
+    <ScrollDisplayTopSurface
+      ad={ctx.activeTopScrollAd}
+      onDismiss={() => ctx.dismissTopScrollAd(ctx.activeTopScrollAd!.id)}
+    />
+  );
+}
+
+export function HeaderAdIdentityBar() {
+  const ctx = useContext(AdContext);
+  if (!ctx?.activeTopScrollAd) return null;
+
+  return <AdIdentityStrip />;
+}
+
+export function InArticleScrollAd({
+  pageKey,
+}: {
+  pageKey: AdPlacementPage;
+}) {
+  const ctx = useContext(AdContext);
+  const bgRef = useRef<HTMLDivElement | null>(null);
+
+  const ad = useMemo(() => {
     if (!ctx) return null;
-    return selectUnderHeaderAd(ctx.ads, location.pathname, dismissedIds);
-  }, [ctx, location.pathname, dismissedIds]);
+    return selectInArticleScrollAd(ctx.ads, pageKey);
+  }, [ctx, pageKey]);
 
-  const handleDismiss = useCallback((adId: string) => {
-    setDismissedIds((prev) => {
-      if (prev.includes(adId)) return prev;
-      const next = [...prev, adId];
-      saveDismissedUnderHeaderIds(next);
-      return next;
-    });
-  }, []);
+  const bgHex = ad?.backgroundColor ? sanitizeAdBackgroundColor(ad.backgroundColor) : '#F8FAFC';
 
   useEffect(() => {
-    if (!activeAd) {
-      setRevealed(false);
-      return;
+    if (bgRef.current) {
+      bgRef.current.style.backgroundColor = bgHex;
     }
+  }, [bgHex]);
 
-    let rafId = 0;
+  if (!ad) return null;
 
-    const syncScrollReveal = () => {
-      rafId = 0;
-      const y = window.scrollY || window.pageYOffset || 0;
-      const progress = Math.min(1, Math.max(0, y / 140));
-      if (barRef.current) {
-        barRef.current.style.transform = `translate3d(0, ${-((1 - progress) * 100)}%, 0)`;
-      }
-      const nextRevealed = y > 2;
-      setRevealed((prev) => (prev === nextRevealed ? prev : nextRevealed));
-    };
-
-    const onScrollOrResize = () => {
-      if (rafId) return;
-      rafId = window.requestAnimationFrame(syncScrollReveal);
-    };
-
-    syncScrollReveal();
-
-    window.addEventListener('scroll', onScrollOrResize, { passive: true });
-    window.addEventListener('resize', onScrollOrResize, { passive: true });
-    return () => {
-      if (rafId) window.cancelAnimationFrame(rafId);
-      window.removeEventListener('scroll', onScrollOrResize);
-      window.removeEventListener('resize', onScrollOrResize);
-    };
-  }, [activeAd, location.pathname]);
-
-  if (!activeAd) return null;
+  const hasTarget = isSafeHttpUrl(ad.targetUrl);
+  const darkBg = isDarkHexColor(bgHex);
 
   return (
     <aside
-      ref={barRef}
-      aria-label={activeAd.headline || activeAd.title || 'Under-Header Advertisement'}
-      aria-hidden={!revealed}
-      className={`fixed left-0 right-0 top-16 sm:top-20 z-30 h-16 sm:h-20 bg-[#FFFFFF] text-[#182338] border-b border-[#E5EAF1] shadow-[0_6px_18px_rgba(8,43,101,0.08)] overflow-hidden transition-opacity duration-150 will-change-transform ${
-        revealed ? 'opacity-100 visible pointer-events-auto' : 'opacity-0 invisible pointer-events-none'
-      }`}
+      aria-label={ad.headline || ad.title || 'Iklan Konten Artikel'}
+      className="my-8 rounded-xl border border-[#E5EAF1] dark:border-slate-700 overflow-hidden bg-white"
     >
-      <div className="max-w-7xl mx-auto h-full px-3 sm:px-6 lg:px-8 bg-[#FFFFFF]">
-        <UnderHeaderAdBarContent ad={activeAd} onDismiss={() => handleDismiss(activeAd.id)} />
+      <div className="bg-[#FFFFFF] border-b border-[#E5EAF1] px-4 py-2 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <p className="text-[11px] sm:text-xs font-medium text-[#526077] text-center sm:text-left">
+          {SCROLL_DISPLAY_LABEL}
+        </p>
+        <div className="flex justify-center sm:justify-end bg-[#FFFFFF]">
+          <ScrollDisplayIdentityLogo compact />
+        </div>
+      </div>
+
+      <div ref={bgRef} className="p-4 sm:p-5 bg-[#F8FAFC]">
+        {ad.adType === 'poster' && ad.imageUrl ? (
+          hasTarget ? (
+            <a
+              href={ad.targetUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="block group"
+            >
+              <img
+                src={ad.imageUrl}
+                alt={ad.headline || ad.title}
+                className="w-full h-auto max-h-[380px] object-contain mx-auto rounded-lg"
+                referrerPolicy="no-referrer"
+              />
+              {(ad.headline?.trim() || ad.ctaLabel?.trim()) && (
+                <div className="mt-3 text-center space-y-1">
+                  {ad.headline?.trim() && (
+                    <p className={`text-sm font-bold ${darkBg ? 'text-white' : 'text-[#082B65]'}`}>
+                      {ad.headline}
+                    </p>
+                  )}
+                  {ad.ctaLabel?.trim() && (
+                    <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#FF8A00]">
+                      <span>{ad.ctaLabel}</span>
+                      <ExternalLink className="w-3.5 h-3.5" />
+                    </span>
+                  )}
+                </div>
+              )}
+            </a>
+          ) : (
+            <img
+              src={ad.imageUrl}
+              alt={ad.headline || ad.title}
+              className="w-full h-auto max-h-[380px] object-contain mx-auto rounded-lg"
+              referrerPolicy="no-referrer"
+            />
+          )
+        ) : (
+          <AdContentRenderer ad={ad} />
+        )}
       </div>
     </aside>
   );

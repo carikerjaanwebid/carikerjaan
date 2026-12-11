@@ -347,6 +347,7 @@ export async function fetchAllAdminWorkspaceData(): Promise<AdminWorkspaceDatase
         bodyText: raw.bodyText ? String(raw.bodyText) : undefined,
         ctaLabel: raw.ctaLabel ? String(raw.ctaLabel) : undefined,
         targetUrl: raw.targetUrl ? String(raw.targetUrl) : undefined,
+        backgroundColor: raw.backgroundColor ? String(raw.backgroundColor) : '',
         placementPages: Array.isArray(raw.placementPages)
           ? (raw.placementPages as AdPlacementPage[])
           : ['all'],
@@ -1422,6 +1423,7 @@ export async function adminSaveAd(input: {
   bodyText?: string;
   ctaLabel?: string;
   targetUrl?: string;
+  backgroundColor?: string;
   placementPages: AdPlacementPage[];
   deliveryMode: AdDeliveryMode;
   priority: number;
@@ -1438,6 +1440,7 @@ export async function adminSaveAd(input: {
     deliveryMode: input.deliveryMode,
     priority: Number(input.priority) || 1,
     isActive: input.isActive,
+    backgroundColor: (input.backgroundColor || '').trim().slice(0, 20),
     startAt: (input.startAt || '').trim().slice(0, 40),
     endAt: (input.endAt || '').trim().slice(0, 40),
     updatedAt: serverTimestamp(),

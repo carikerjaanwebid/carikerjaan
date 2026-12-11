@@ -85,8 +85,10 @@ test('firestore.rules blocks all client writes to prioritySubscriptions and prio
   assert.match(rulesContent, /match \/priorityTransactions\/\{invoiceId\}[\s\S]*allow create, update, delete: if false;/);
 });
 
-test('firestore.rules supports under_header ad deliveryMode and schedule fields', () => {
-  assert.match(rulesContent, /function isValidAd\(data\)[\s\S]*'under_header'/);
+test('firestore.rules supports scroll_display ad deliveryMode, backgroundColor, and schedule fields', () => {
+  assert.match(rulesContent, /function isValidAd\(data\)[\s\S]*'scroll_display'/);
+  assert.match(rulesContent, /function isValidAd\(data\)[\s\S]*'backgroundColor'/);
   assert.match(rulesContent, /function isValidAd\(data\)[\s\S]*'startAt'[\s\S]*'endAt'/);
 });
+
 

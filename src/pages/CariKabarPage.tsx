@@ -9,6 +9,8 @@ import {
 } from '../services/firestoreService';
 import type { NewsCategoryItem, NewsItem } from '../types/models';
 import { formatIndonesianDate, sanitizeRichHtml } from '../utils/format';
+import { splitHtmlAtParagraph } from '../utils/adSchedule';
+import { InArticleScrollAd } from '../components/common/AdManager';
 import { Breadcrumb } from '../components/common/Breadcrumb';
 import { EmptyState } from '../components/common/EmptyState';
 import { LoadingSkeleton } from '../components/common/LoadingSkeleton';
@@ -342,10 +344,34 @@ export function CariKabarDetailPage() {
           </div>
         )}
 
-        <div
-          className="mt-6 prose-editorial"
-          dangerouslySetInnerHTML={{ __html: sanitizeRichHtml(newsItem.content) }}
-        />
+        {(() => {
+          const cleanHtml = sanitizeRichHtml(newsItem.content);
+          const parts = splitHtmlAtParagraph(cleanHtml, 2);
+          if (!parts) {
+            return (
+              <>
+                <div
+                  className="mt-6 prose-editorial"
+                  dangerouslySetInnerHTML={{ __html: cleanHtml }}
+                />
+                <InArticleScrollAd pageKey="carikabar" />
+              </>
+            );
+          }
+          return (
+            <>
+              <div
+                className="mt-6 prose-editorial"
+                dangerouslySetInnerHTML={{ __html: parts.before }}
+              />
+              <InArticleScrollAd pageKey="carikabar" />
+              <div
+                className="prose-editorial"
+                dangerouslySetInnerHTML={{ __html: parts.after }}
+              />
+            </>
+          );
+        })()}
       </article>
     </>
   );

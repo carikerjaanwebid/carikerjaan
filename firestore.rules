@@ -321,7 +321,7 @@ service cloud.firestore {
 
     function isValidAd(data) {
       return data.keys().hasAll(['title', 'adType', 'placementPages', 'deliveryMode', 'priority', 'isActive', 'createdAt', 'updatedAt']) &&
-        data.keys().hasOnly(['title', 'adType', 'imageUrl', 'videoUrl', 'headline', 'bodyText', 'ctaLabel', 'targetUrl', 'placementPages', 'deliveryMode', 'priority', 'isActive', 'startAt', 'endAt', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['title', 'adType', 'imageUrl', 'videoUrl', 'headline', 'bodyText', 'ctaLabel', 'targetUrl', 'backgroundColor', 'placementPages', 'deliveryMode', 'priority', 'isActive', 'startAt', 'endAt', 'createdAt', 'updatedAt']) &&
         data.title is string && data.title.size() >= 2 && data.title.size() <= 140 &&
         data.adType in ['poster', 'text', 'video'] &&
         (!('imageUrl' in data) || (data.imageUrl is string && data.imageUrl.size() <= 500)) &&
@@ -330,8 +330,9 @@ service cloud.firestore {
         (!('bodyText' in data) || (data.bodyText is string && data.bodyText.size() <= 1000)) &&
         (!('ctaLabel' in data) || (data.ctaLabel is string && data.ctaLabel.size() <= 60)) &&
         (!('targetUrl' in data) || (data.targetUrl is string && data.targetUrl.size() <= 500)) &&
+        (!('backgroundColor' in data) || (data.backgroundColor is string && data.backgroundColor.size() <= 20)) &&
         data.placementPages is list && data.placementPages.size() >= 1 && data.placementPages.size() <= 20 &&
-        data.deliveryMode in ['inline_top', 'inline_bottom', 'popup_before_nav', 'under_header'] &&
+        data.deliveryMode in ['inline_top', 'inline_bottom', 'popup_before_nav', 'scroll_display', 'under_header'] &&
         data.priority is number && data.priority >= 0 && data.priority <= 1000 &&
         data.isActive is bool &&
         (!('startAt' in data) || (data.startAt is string && data.startAt.size() <= 40)) &&
