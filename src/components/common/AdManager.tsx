@@ -1,19 +1,47 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { ExternalLink, Megaphone, ArrowRight, X } from 'lucide-react';
+import { ArrowRight, ExternalLink, Megaphone, Play, X } from 'lucide-react';
 import { getActiveAds } from '../../services/firestoreService';
 import type { AdItem, AdPlacementPage } from '../../types/models';
+import {
+  UNDER_HEADER_AD_LOGO,
+  isAdWithinSchedule,
+  resolvePageKey,
+  selectUnderHeaderAd,
+} from '../../utils/adSchedule';
 import { isSafeHttpUrl } from '../../utils/format';
 
-export function resolvePageKey(pathname: string): AdPlacementPage {
-  if (pathname === '/' || pathname.startsWith('/beranda')) return 'home';
-  if (pathname === '/lowongan') return 'jobs';
-  if (pathname.startsWith('/lowongan/')) return 'job_detail';
-  if (pathname.startsWith('/perusahaan')) return 'companies';
-  if (pathname.startsWith('/carikabar')) return 'carikabar';
-  if (pathname.startsWith('/artikel')) return 'articles';
-  if (pathname.startsWith('/pengumuman')) return 'announcements';
-  return 'all';
+export { isAdWithinSchedule, resolvePageKey, selectUnderHeaderAd, UNDER_HEADER_AD_LOGO };
+
+const UNDER_HEADER_DISMISSED_KEY = 'ck_under_header_dismissed_ids';
+
+function readDismissedUnderHeaderIds(): string[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = window.sessionStorage.getItem(UNDER_HEADER_DISMISSED_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.map(String) : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveDismissedUnderHeaderIds(ids: string[]): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.sessionStorage.setItem(UNDER_HEADER_DISMISSED_KEY, JSON.stringify(ids));
+  } catch {
+    // ignore storage errors
+  }
 }
 
 function getYoutubeEmbedUrl(url: string): string | null {
@@ -34,6 +62,243 @@ function getYoutubeEmbedUrl(url: string): string | null {
     return null;
   }
   return null;
+}
+
+export function UnderHeaderAdIdentityLogo() {
+  return (
+    <div className="relative overflow-hidden shrink-0 w-24 sm:w-36 md:w-40 aspect-[2864/835]">
+      <img
+        src={UNDER_HEADER_AD_LOGO}
+        alt="Advertisement CariKerjaan.web.id"
+        className="block max-w-none w-[113.97%] h-auto -ml-[6.98%] -mt-[38.41%] select-none pointer-events-none"
+      />
+    </div>
+  );
+}
+
+export function UnderHeaderAdBarContent({
+  ad,
+  onDismiss,
+  isPreview = false,
+}: {
+  ad: Pick<
+    AdItem,
+    'title' | 'adType' | 'imageUrl' | 'videoUrl' | 'headline' | 'bodyText' | 'ctaLabel' | 'targetUrl'
+  >;
+  onDismiss?: () => void;
+  isPreview?: boolean;
+}) {
+  const hasTarget = isSafeHttpUrl(ad.targetUrl);
+  const youtubeEmbed = ad.videoUrl ? getYoutubeEmbedUrl(ad.videoUrl) : null;
+  const hasSupplementalCopy = Boolean(ad.headline?.trim() || ad.bodyText?.trim());
+  const effectiveLabel = (ad.ctaLabel || '').trim() || 'Selengkapnya';
+
+  const renderPosterCreative = () => {
+    const inner = (
+      <div className="flex items-center justify-center gap-3 sm:gap-4 min-w-0 max-w-full">
+        {ad.imageUrl ? (
+          <img
+            src={ad.imageUrl}
+            alt={ad.headline || ad.title || 'Banner Iklan'}
+            className="h-11 sm:h-14 w-auto max-w-full object-contain rounded"
+            referrerPolicy="no-referrer"
+          />
+        ) : (
+          <div className="h-11 sm:h-14 px-4 rounded border border-dashed border-[#CBD5E1] bg-[#F8FAFC] flex items-center justify-center text-xs text-[#64748B]">
+            Gambar banner iklan belum diunggah
+          </div>
+        )}
+
+        {hasSupplementalCopy && (
+          <div className="hidden lg:flex items-center gap-3 min-w-0">
+            <div className="min-w-0 text-left">
+              {ad.headline?.trim() && (
+                <p className="text-xs font-bold text-[#082B65] truncate max-w-[240px]">
+                  {ad.headline}
+                </p>
+              )}
+              {ad.bodyText?.trim() && (
+                <p className="text-[11px] text-[#64748B] truncate max-w-[260px]">
+                  {ad.bodyText}
+                </p>
+              )}
+            </div>
+            {ad.ctaLabel?.trim() && (
+              <span className="inline-flex items-center gap-1 px-3 py-1.5 rounded-md bg-[#082B65] text-white text-[11px] font-semibold whitespace-nowrap shrink-0">
+                <span>{ad.ctaLabel}</span>
+                <ExternalLink className="w-3 h-3" />
+              </span>
+            )}
+          </div>
+        )}
+      </div>
+    );
+
+    if (hasTarget && !isPreview) {
+      return (
+        <a
+          href={ad.targetUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="flex items-center justify-center min-w-0 max-w-full hover:opacity-95 transition-opacity focus-visible:outline-2 focus-visible:outline-[#082B65] rounded"
+          aria-label={ad.headline || ad.title || 'Buka tautan iklan'}
+        >
+          {inner}
+        </a>
+      );
+    }
+
+    return <div className="flex items-center justify-center min-w-0 max-w-full">{inner}</div>;
+  };
+
+  const renderTextCreative = () => {
+    const content = (
+      <div className="flex items-center justify-between sm:justify-center gap-3 sm:gap-5 w-full min-w-0">
+        <div className="min-w-0 text-left">
+          <p className="text-xs sm:text-sm font-bold text-[#082B65] truncate">
+            {ad.headline?.trim() || ad.title || 'Judul Iklan'}
+          </p>
+          {ad.bodyText?.trim() && (
+            <p className="hidden sm:block text-xs text-[#64748B] truncate max-w-md">
+              {ad.bodyText}
+            </p>
+          )}
+        </div>
+        {hasTarget && (
+          <span className="inline-flex items-center gap-1.5 px-3 sm:px-4 py-1.5 rounded-md bg-[#082B65] text-white text-[11px] sm:text-xs font-semibold whitespace-nowrap shrink-0">
+            <span>{effectiveLabel}</span>
+            <ExternalLink className="w-3 h-3" />
+          </span>
+        )}
+      </div>
+    );
+
+    if (hasTarget && !isPreview) {
+      return (
+        <a
+          href={ad.targetUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="flex items-center w-full min-w-0 hover:opacity-90 transition-opacity focus-visible:outline-2 focus-visible:outline-[#082B65] rounded"
+        >
+          {content}
+        </a>
+      );
+    }
+
+    return content;
+  };
+
+  const renderVideoCreative = () => {
+    const targetHref = isSafeHttpUrl(ad.targetUrl)
+      ? ad.targetUrl
+      : isSafeHttpUrl(ad.videoUrl)
+        ? ad.videoUrl
+        : undefined;
+
+    const inner = (
+      <div className="flex items-center justify-between sm:justify-center gap-3 w-full min-w-0">
+        {ad.videoUrl && !youtubeEmbed ? (
+          <video
+            src={ad.videoUrl}
+            muted
+            autoPlay
+            loop
+            playsInline
+            preload="metadata"
+            className="hidden sm:block h-12 w-20 rounded object-cover bg-black shrink-0"
+          />
+        ) : (
+          <div className="hidden sm:flex w-10 h-10 rounded-lg bg-[#F1F5F9] border border-[#E5EAF1] items-center justify-center text-[#082B65] shrink-0">
+            <Play className="w-4 h-4 fill-current" />
+          </div>
+        )}
+        <div className="min-w-0 text-left">
+          <p className="text-xs sm:text-sm font-bold text-[#082B65] truncate">
+            {ad.headline?.trim() || ad.title || 'Iklan Video'}
+          </p>
+          {ad.bodyText?.trim() && (
+            <p className="hidden sm:block text-xs text-[#64748B] truncate max-w-md">
+              {ad.bodyText}
+            </p>
+          )}
+        </div>
+        {targetHref && (
+          <span className="inline-flex items-center gap-1.5 px-3 sm:px-4 py-1.5 rounded-md bg-[#082B65] text-white text-[11px] sm:text-xs font-semibold whitespace-nowrap shrink-0">
+            <span>{effectiveLabel}</span>
+            <ExternalLink className="w-3 h-3" />
+          </span>
+        )}
+      </div>
+    );
+
+    if (targetHref && !isPreview) {
+      return (
+        <a
+          href={targetHref}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="flex items-center w-full min-w-0 hover:opacity-90 transition-opacity focus-visible:outline-2 focus-visible:outline-[#082B65] rounded"
+        >
+          {inner}
+        </a>
+      );
+    }
+
+    return inner;
+  };
+
+  return (
+    <div className="h-full w-full flex items-center justify-between gap-2.5 sm:gap-4 bg-[#FFFFFF] text-[#182338]">
+      <div className="flex items-center border-r border-[#E5EAF1] pr-2.5 sm:pr-4 shrink-0">
+        <UnderHeaderAdIdentityLogo />
+      </div>
+
+      <div className="flex-1 min-w-0 flex items-center justify-center overflow-hidden px-1 sm:px-2">
+        {ad.adType === 'poster'
+          ? renderPosterCreative()
+          : ad.adType === 'video'
+            ? renderVideoCreative()
+            : renderTextCreative()}
+      </div>
+
+      {onDismiss ? (
+        <button
+          type="button"
+          onClick={onDismiss}
+          className="w-7 h-7 sm:w-8 sm:h-8 rounded-full border border-[#E5EAF1] bg-[#FFFFFF] text-[#647486] hover:text-[#182338] hover:bg-[#F3F6FA] flex items-center justify-center shrink-0 transition-colors cursor-pointer"
+          aria-label="Tutup iklan"
+          title="Tutup iklan"
+        >
+          <X className="w-3.5 h-3.5" />
+        </button>
+      ) : (
+        <span
+          aria-hidden="true"
+          className="w-7 h-7 sm:w-8 sm:h-8 rounded-full border border-[#E5EAF1] bg-[#FFFFFF] text-[#94A3B8] flex items-center justify-center shrink-0"
+        >
+          <X className="w-3.5 h-3.5" />
+        </span>
+      )}
+    </div>
+  );
+}
+
+export function UnderHeaderAdPreview({
+  ad,
+}: {
+  ad: Pick<
+    AdItem,
+    'title' | 'adType' | 'imageUrl' | 'videoUrl' | 'headline' | 'bodyText' | 'ctaLabel' | 'targetUrl'
+  >;
+}) {
+  return (
+    <div className="rounded-lg border border-[#E5EAF1] bg-[#FFFFFF] shadow-[0_6px_18px_rgba(8,43,101,0.08)] overflow-hidden">
+      <div className="h-16 sm:h-20 px-3 sm:px-5 bg-[#FFFFFF]">
+        <UnderHeaderAdBarContent ad={ad} isPreview />
+      </div>
+    </div>
+  );
 }
 
 function AdContentRenderer({ ad }: { ad: AdItem }) {
@@ -185,7 +450,9 @@ export function AdProvider({ children }: { children: React.ReactNode }) {
 
   // Intercept internal link clicks for popup_before_nav ads
   useEffect(() => {
-    const popupAds = ads.filter((a) => a.isActive && a.deliveryMode === 'popup_before_nav');
+    const popupAds = ads
+      .filter((a) => a.deliveryMode === 'popup_before_nav' && isAdWithinSchedule(a))
+      .sort((a, b) => a.priority - b.priority);
     if (popupAds.length === 0) return;
 
     const handleDocumentClick = (e: MouseEvent) => {
@@ -237,6 +504,7 @@ export function AdProvider({ children }: { children: React.ReactNode }) {
       const now = Date.now();
 
       const matching = popupAds.find((ad) => {
+        if (!isAdWithinSchedule(ad, new Date(now))) return false;
         const lastShown = lastShownMap[ad.id] || 0;
         if (now - lastShown < 90_000) return false;
         return (
@@ -312,6 +580,80 @@ export function AdProvider({ children }: { children: React.ReactNode }) {
   );
 }
 
+export function UnderHeaderAd() {
+  const ctx = useContext(AdContext);
+  const location = useLocation();
+  const barRef = useRef<HTMLElement | null>(null);
+  const [dismissedIds, setDismissedIds] = useState<string[]>(readDismissedUnderHeaderIds);
+  const [revealed, setRevealed] = useState(false);
+
+  const activeAd = useMemo(() => {
+    if (!ctx) return null;
+    return selectUnderHeaderAd(ctx.ads, location.pathname, dismissedIds);
+  }, [ctx, location.pathname, dismissedIds]);
+
+  const handleDismiss = useCallback((adId: string) => {
+    setDismissedIds((prev) => {
+      if (prev.includes(adId)) return prev;
+      const next = [...prev, adId];
+      saveDismissedUnderHeaderIds(next);
+      return next;
+    });
+  }, []);
+
+  useEffect(() => {
+    if (!activeAd) {
+      setRevealed(false);
+      return;
+    }
+
+    let rafId = 0;
+
+    const syncScrollReveal = () => {
+      rafId = 0;
+      const y = window.scrollY || window.pageYOffset || 0;
+      const progress = Math.min(1, Math.max(0, y / 140));
+      if (barRef.current) {
+        barRef.current.style.transform = `translate3d(0, ${-((1 - progress) * 100)}%, 0)`;
+      }
+      const nextRevealed = y > 2;
+      setRevealed((prev) => (prev === nextRevealed ? prev : nextRevealed));
+    };
+
+    const onScrollOrResize = () => {
+      if (rafId) return;
+      rafId = window.requestAnimationFrame(syncScrollReveal);
+    };
+
+    syncScrollReveal();
+
+    window.addEventListener('scroll', onScrollOrResize, { passive: true });
+    window.addEventListener('resize', onScrollOrResize, { passive: true });
+    return () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
+      window.removeEventListener('scroll', onScrollOrResize);
+      window.removeEventListener('resize', onScrollOrResize);
+    };
+  }, [activeAd, location.pathname]);
+
+  if (!activeAd) return null;
+
+  return (
+    <aside
+      ref={barRef}
+      aria-label={activeAd.headline || activeAd.title || 'Under-Header Advertisement'}
+      aria-hidden={!revealed}
+      className={`fixed left-0 right-0 top-16 sm:top-20 z-30 h-16 sm:h-20 bg-[#FFFFFF] text-[#182338] border-b border-[#E5EAF1] shadow-[0_6px_18px_rgba(8,43,101,0.08)] overflow-hidden transition-opacity duration-150 will-change-transform ${
+        revealed ? 'opacity-100 visible pointer-events-auto' : 'opacity-0 invisible pointer-events-none'
+      }`}
+    >
+      <div className="max-w-7xl mx-auto h-full px-3 sm:px-6 lg:px-8 bg-[#FFFFFF]">
+        <UnderHeaderAdBarContent ad={activeAd} onDismiss={() => handleDismiss(activeAd.id)} />
+      </div>
+    </aside>
+  );
+}
+
 export function InlineAdSlot({
   placement,
   pageKey,
@@ -325,12 +667,14 @@ export function InlineAdSlot({
 
   const matchingAds = useMemo(() => {
     if (!ctx) return [];
-    return ctx.ads.filter(
-      (ad) =>
-        ad.isActive &&
-        ad.deliveryMode === placement &&
-        (ad.placementPages.includes('all') || ad.placementPages.includes(activeKey))
-    );
+    return ctx.ads
+      .filter(
+        (ad) =>
+          ad.deliveryMode === placement &&
+          isAdWithinSchedule(ad) &&
+          (ad.placementPages.includes('all') || ad.placementPages.includes(activeKey))
+      )
+      .sort((a, b) => a.priority - b.priority);
   }, [ctx, placement, activeKey]);
 
   if (matchingAds.length === 0) return null;

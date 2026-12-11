@@ -353,6 +353,8 @@ export async function fetchAllAdminWorkspaceData(): Promise<AdminWorkspaceDatase
         deliveryMode: (raw.deliveryMode as AdDeliveryMode) || 'inline_top',
         priority: Number(raw.priority || 1),
         isActive: raw.isActive !== false,
+        startAt: raw.startAt ? String(raw.startAt) : '',
+        endAt: raw.endAt ? String(raw.endAt) : '',
         createdAt: toIsoString(raw.createdAt),
         updatedAt: toIsoString(raw.updatedAt),
       };
@@ -1424,6 +1426,8 @@ export async function adminSaveAd(input: {
   deliveryMode: AdDeliveryMode;
   priority: number;
   isActive: boolean;
+  startAt?: string;
+  endAt?: string;
 }): Promise<string> {
   const cleanTitle = input.title.trim();
   const pages = input.placementPages.length > 0 ? input.placementPages : (['all'] as AdPlacementPage[]);
@@ -1434,6 +1438,8 @@ export async function adminSaveAd(input: {
     deliveryMode: input.deliveryMode,
     priority: Number(input.priority) || 1,
     isActive: input.isActive,
+    startAt: (input.startAt || '').trim().slice(0, 40),
+    endAt: (input.endAt || '').trim().slice(0, 40),
     updatedAt: serverTimestamp(),
   };
   if (input.imageUrl?.trim()) payload.imageUrl = input.imageUrl.trim();

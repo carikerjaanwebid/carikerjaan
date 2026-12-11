@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { Route, Routes, useLocation } from 'react-router-dom';
 import { AuthProvider } from './hooks/useAuth';
 import { ThemeProvider } from './hooks/useTheme';
-import { AdProvider } from './components/common/AdManager';
+import { AdProvider, UnderHeaderAd } from './components/common/AdManager';
 import { PriorityProvider } from './components/priority/PriorityContext';
 import { PriorityOfferModal } from './components/priority/PriorityOfferModal';
 import { ErrorBoundary } from './components/common/ErrorBoundary';
@@ -62,6 +62,7 @@ export function AppShell() {
               <ScrollToTop />
               <div className="min-h-screen flex flex-col bg-white dark:bg-[#0B1220] text-[#182338] dark:text-[#F1F5F9] transition-colors">
                 <Header />
+                <UnderHeaderAd />
               <div className="flex-1">
                 <Routes>
                   <Route path="/" element={<HomePage />} />

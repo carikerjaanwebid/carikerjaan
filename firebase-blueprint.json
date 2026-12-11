@@ -314,9 +314,11 @@
         "ctaLabel": { "type": "string", "minLength": 0, "maxLength": 60 },
         "targetUrl": { "type": "string", "minLength": 0, "maxLength": 500 },
         "placementPages": { "type": "array", "description": "Target pages where the ad appears" },
-        "deliveryMode": { "type": "string", "enum": ["inline_top", "inline_bottom", "popup_before_nav"] },
+        "deliveryMode": { "type": "string", "enum": ["inline_top", "inline_bottom", "popup_before_nav", "under_header"] },
         "priority": { "type": "number" },
         "isActive": { "type": "boolean" },
+        "startAt": { "type": "string", "minLength": 0, "maxLength": 40 },
+        "endAt": { "type": "string", "minLength": 0, "maxLength": 40 },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },

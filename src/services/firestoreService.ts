@@ -1654,6 +1654,8 @@ export async function adminFetchOverviewData(): Promise<{
         deliveryMode: (data.deliveryMode || 'inline_top') as AdDeliveryMode,
         priority: Number(data.priority || 1),
         isActive: data.isActive !== false,
+        startAt: data.startAt ? String(data.startAt) : '',
+        endAt: data.endAt ? String(data.endAt) : '',
         createdAt: toIsoString(data.createdAt),
         updatedAt: toIsoString(data.updatedAt),
       };
@@ -2603,6 +2605,8 @@ export async function getActiveAds(): Promise<AdItem[]> {
           deliveryMode: (data.deliveryMode || 'inline_top') as AdDeliveryMode,
           priority: Number(data.priority || 1),
           isActive: Boolean(data.isActive),
+          startAt: data.startAt ? String(data.startAt) : '',
+          endAt: data.endAt ? String(data.endAt) : '',
           createdAt: toIsoString(data.createdAt),
           updatedAt: toIsoString(data.updatedAt),
         };
@@ -2634,6 +2638,8 @@ export async function adminSaveAd(params: {
       deliveryMode: ad.deliveryMode,
       priority: Math.max(0, Math.min(1000, Number(ad.priority || 1))),
       isActive: Boolean(ad.isActive),
+      startAt: (ad.startAt || '').trim().slice(0, 40),
+      endAt: (ad.endAt || '').trim().slice(0, 40),
       updatedAt: serverTimestamp(),
     };
     if (ad.id) {

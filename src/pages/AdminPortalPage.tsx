@@ -94,6 +94,10 @@ import type {
   WorkSystem,
 } from '../types/models';
 import {
+  isAdWithinSchedule,
+  isValidAdScheduleRange,
+} from '../utils/adSchedule';
+import {
   formatIndonesianDate,
   generateSlug,
   getTodayIsoDate,
@@ -112,7 +116,7 @@ import {
   type CariShopAdminView,
 } from '../components/admin/CariShopAdminPanel';
 import { PriorityAdminPanel } from '../components/admin/PriorityAdminPanel';
-import { useAds } from '../components/common/AdManager';
+import { UnderHeaderAdPreview, useAds } from '../components/common/AdManager';
 import { ConfirmationDialog } from '../components/common/ConfirmationDialog';
 import { ImageUploadField } from '../components/common/FileUploadField';
 import { GoogleLogo } from '../components/common/GoogleLogo';
@@ -283,6 +287,8 @@ export function AdminPortalPage() {
     deliveryMode: AdDeliveryMode;
     priority: number;
     isActive: boolean;
+    startAt: string;
+    endAt: string;
   } | null>(null);
 
   const [directJobForm, setDirectJobForm] = useState<{
@@ -786,6 +792,10 @@ export function AdminPortalPage() {
     }
     if (adForm.adType === 'text' && !adForm.headline.trim() && !adForm.bodyText.trim()) {
       setDataError('Isi judul atau teks promosi untuk iklan Teks.');
+      return;
+    }
+    if (!isValidAdScheduleRange(adForm.startAt, adForm.endAt)) {
+      setDataError('Jadwal berakhir iklan tidak boleh lebih awal dari jadwal mulai.');
       return;
     }
     setSavingAction(true);
@@ -2372,7 +2382,7 @@ export function AdminPortalPage() {
                   <div className="space-y-6">
                     <div className="flex items-center justify-between flex-wrap gap-3">
                       <p className="text-xs text-[#687386] dark:text-slate-400">
-                        Buat iklan Poster (dengan link tujuan), Iklan Teks, atau Iklan Video (MP4 / YouTube), lalu atur halaman tayang dan metode pop-up sebelum pindah halaman.
+                        Buat iklan Poster (dengan link tujuan), Iklan Teks, atau Iklan Video (MP4 / YouTube), lalu atur halaman tayang, jadwal, prioritas, serta posisi (Inline Top, Inline Bottom, Pop-Up, atau Under-Header Advertisement).
                       </p>
                       <button
                         type="button"
@@ -2390,6 +2400,8 @@ export function AdminPortalPage() {
                             deliveryMode: 'inline_top',
                             priority: adsList.length + 1,
                             isActive: true,
+                            startAt: '',
+                            endAt: '',
                           })
                         }
                         className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#FF8A00] text-white text-xs font-semibold hover:bg-[#E67C00]"
@@ -2436,7 +2448,11 @@ export function AdminPortalPage() {
                             <div className="md:col-span-2">
                               <ImageUploadField
                                 label="Poster Iklan *"
-                                helperText="Unggah poster/banner iklan tanpa pemotongan otomatis."
+                                helperText={
+                                  adForm.deliveryMode === 'under_header'
+                                    ? 'Untuk Under-Header Advertisement, gunakan gambar banner horizontal (mis. 728x90 atau 970x90) agar tampil proporsional di area putih (#FFFFFF).'
+                                    : 'Unggah poster/banner iklan tanpa pemotongan otomatis.'
+                                }
                                 valueUrl={adForm.imageUrl}
                                 subFolder="ads"
                                 enableCrop={false}
@@ -2509,20 +2525,47 @@ export function AdminPortalPage() {
                               <option value="inline_top">Banner Atas Halaman (Inline Top)</option>
                               <option value="inline_bottom">Banner Bawah Halaman (Inline Bottom)</option>
                               <option value="popup_before_nav">Pop-Up Sebelum Pindah Halaman</option>
+                              <option value="under_header">Under-Header Advertisement</option>
                             </select>
+                            {adForm.deliveryMode === 'under_header' && (
+                              <p className="mt-1.5 text-[11px] text-[#687386] dark:text-slate-400">
+                                Tampil di belakang header saat posisi atas halaman, lalu muncul bertahap saat pengunjung melakukan scroll ke bawah dengan latar putih (#FFFFFF) & logo Advertisement resmi.
+                              </p>
+                            )}
                           </div>
 
-                          {(adForm.adType === 'text' || adForm.adType === 'video') && (
-                            <div className="md:col-span-2">
-                              <label className={labelCls}>Deskripsi / Isi Pesan Iklan</label>
-                              <textarea
-                                rows={2}
-                                value={adForm.bodyText}
-                                onChange={(e) => setAdForm({ ...adForm, bodyText: e.target.value })}
-                                className={inputCls}
-                              />
-                            </div>
-                          )}
+                          <div className="md:col-span-2">
+                            <label className={labelCls}>
+                              Deskripsi / Isi Pesan Iklan {adForm.adType === 'poster' ? '(Opsional)' : ''}
+                            </label>
+                            <textarea
+                              rows={2}
+                              value={adForm.bodyText}
+                              onChange={(e) => setAdForm({ ...adForm, bodyText: e.target.value })}
+                              placeholder="Tulis keterangan singkat iklan (opsional untuk banner poster)"
+                              className={inputCls}
+                            />
+                          </div>
+
+                          <div>
+                            <label className={labelCls}>Jadwal Mulai Tayang (Opsional)</label>
+                            <input
+                              type="datetime-local"
+                              value={adForm.startAt}
+                              onChange={(e) => setAdForm({ ...adForm, startAt: e.target.value })}
+                              className={inputCls}
+                            />
+                          </div>
+
+                          <div>
+                            <label className={labelCls}>Jadwal Berakhir Tayang (Opsional)</label>
+                            <input
+                              type="datetime-local"
+                              value={adForm.endAt}
+                              onChange={(e) => setAdForm({ ...adForm, endAt: e.target.value })}
+                              className={inputCls}
+                            />
+                          </div>
 
                           <div className="md:col-span-2">
                             <span className={labelCls}>Pilih Halaman Penayangan *</span>
@@ -2565,7 +2608,7 @@ export function AdminPortalPage() {
                           </div>
 
                           <div>
-                            <label className={labelCls}>Prioritas Urutan</label>
+                            <label className={labelCls}>Prioritas Urutan (Angka lebih kecil tampil lebih utama)</label>
                             <input
                               type="number"
                               min={1}
@@ -2590,6 +2633,61 @@ export function AdminPortalPage() {
                               <span>Aktifkan Penayangan Iklan Ini</span>
                             </label>
                           </div>
+                        </div>
+
+                        <div className="rounded-xl border border-[#E5EAF1] dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-800/50 p-4 space-y-3">
+                          <div className="flex items-center justify-between flex-wrap gap-2">
+                            <span className="text-xs font-bold text-[#082B65] dark:text-white">
+                              Pratinjau Iklan Sebelum Dipublikasikan
+                            </span>
+                            <span className="text-[11px] font-medium text-[#687386] dark:text-slate-400">
+                              Format:{' '}
+                              {adForm.deliveryMode === 'under_header'
+                                ? 'Under-Header Advertisement'
+                                : adForm.deliveryMode === 'inline_top'
+                                  ? 'Banner Atas Halaman (Inline Top)'
+                                  : adForm.deliveryMode === 'inline_bottom'
+                                    ? 'Banner Bawah Halaman (Inline Bottom)'
+                                    : 'Pop-Up Sebelum Pindah Halaman'}
+                            </span>
+                          </div>
+
+                          {adForm.deliveryMode === 'under_header' ? (
+                            <div className="space-y-2">
+                              <UnderHeaderAdPreview ad={adForm} />
+                              <p className="text-[11px] text-[#687386] dark:text-slate-400">
+                                Simulasi area tepat di bawah header saat pengunjung melakukan scroll ke bawah (latar wajib #FFFFFF dengan logo Advertisement abu-abu).
+                              </p>
+                            </div>
+                          ) : (
+                            <div className="rounded-lg border border-[#E5EAF1] dark:border-slate-700 bg-white dark:bg-slate-900 p-4 space-y-2">
+                              {adForm.adType === 'poster' ? (
+                                adForm.imageUrl ? (
+                                  <img
+                                    src={adForm.imageUrl}
+                                    alt={adForm.headline || adForm.title || 'Pratinjau iklan'}
+                                    className="max-h-40 w-auto mx-auto object-contain rounded"
+                                    referrerPolicy="no-referrer"
+                                  />
+                                ) : (
+                                  <p className="text-xs text-[#687386] text-center py-4">
+                                    Unggah poster iklan untuk melihat pratinjau gambar.
+                                  </p>
+                                )
+                              ) : (
+                                <div>
+                                  <p className="text-sm font-bold text-[#082B65] dark:text-white">
+                                    {adForm.headline || adForm.title || 'Judul Iklan'}
+                                  </p>
+                                  {adForm.bodyText && (
+                                    <p className="text-xs text-[#687386] dark:text-slate-300 mt-1">
+                                      {adForm.bodyText}
+                                    </p>
+                                  )}
+                                </div>
+                              )}
+                            </div>
+                          )}
                         </div>
 
                         <div className="flex justify-end gap-3 pt-3 border-t border-[#E5EAF1] dark:border-slate-800">
@@ -2624,8 +2722,18 @@ export function AdminPortalPage() {
                             <div>
                               <p className="font-semibold text-[#182338] dark:text-white">{ad.title}</p>
                               <p className="text-xs text-[#687386] dark:text-slate-400">
-                                {ad.adType.toUpperCase()} · {ad.deliveryMode} · Prioritas #{ad.priority}
+                                {ad.adType.toUpperCase()} ·{' '}
+                                {ad.deliveryMode === 'under_header'
+                                  ? 'Under-Header Advertisement'
+                                  : ad.deliveryMode}{' '}
+                                · Prioritas #{ad.priority}
                               </p>
+                              {(ad.startAt || ad.endAt) && (
+                                <p className="text-[11px] text-[#687386] dark:text-slate-400 mt-0.5">
+                                  Jadwal: {ad.startAt ? ad.startAt.replace('T', ' ') : 'Sekarang'} —{' '}
+                                  {ad.endAt ? ad.endAt.replace('T', ' ') : 'Tanpa batas'}
+                                </p>
+                              )}
                             </div>
                           ),
                         },
@@ -2641,9 +2749,19 @@ export function AdminPortalPage() {
                         {
                           key: 'status',
                           header: 'Status',
-                          render: (ad) => (
-                            <StatusBadge status={ad.isActive ? 'active' : 'closed'} />
-                          ),
+                          render: (ad) => {
+                            const scheduledNow = isAdWithinSchedule(ad);
+                            return (
+                              <div className="space-y-1">
+                                <StatusBadge status={ad.isActive ? 'active' : 'closed'} />
+                                {ad.isActive && !scheduledNow && (
+                                  <p className="text-[10px] font-medium text-[#B45309] dark:text-amber-400">
+                                    Di luar jadwal aktif
+                                  </p>
+                                )}
+                              </div>
+                            );
+                          },
                         },
                         {
                           key: 'actions',
@@ -2668,6 +2786,8 @@ export function AdminPortalPage() {
                                     deliveryMode: ad.deliveryMode,
                                     priority: ad.priority,
                                     isActive: ad.isActive,
+                                    startAt: ad.startAt || '',
+                                    endAt: ad.endAt || '',
                                   })
                                 }
                                 className="px-3 py-1.5 rounded-lg border border-[#E5EAF1] dark:border-slate-700 text-xs font-semibold"

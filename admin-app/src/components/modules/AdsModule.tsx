@@ -39,6 +39,8 @@ export function AdsModule({
     deliveryMode: AdDeliveryMode;
     priority: number;
     isActive: boolean;
+    startAt: string;
+    endAt: string;
   } | null>(null);
   const [saving, setSaving] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState<AdItem | null>(null);
@@ -54,6 +56,14 @@ export function AdsModule({
     }
     if (form.adType === 'video' && !form.videoUrl.trim()) {
       onToast('Masukkan URL video iklan.');
+      return;
+    }
+    if (
+      form.startAt.trim() &&
+      form.endAt.trim() &&
+      Date.parse(form.endAt) < Date.parse(form.startAt)
+    ) {
+      onToast('Jadwal berakhir iklan tidak boleh lebih awal dari jadwal mulai.');
       return;
     }
     setSaving(true);
@@ -89,6 +99,8 @@ export function AdsModule({
               deliveryMode: 'inline_top',
               priority: adsList.length + 1,
               isActive: true,
+              startAt: '',
+              endAt: '',
             })
           }
           className="min-h-11 px-4 rounded-lg bg-[#082B65] text-white text-xs font-semibold inline-flex items-center justify-center gap-2 shrink-0"
@@ -189,20 +201,40 @@ export function AdsModule({
                 <option value="inline_top">Banner Atas Halaman (Inline Top)</option>
                 <option value="inline_bottom">Banner Bawah Halaman (Inline Bottom)</option>
                 <option value="popup_before_nav">Pop-Up Sebelum Pindah Halaman</option>
+                <option value="under_header">Under-Header Advertisement</option>
               </select>
             </div>
 
-            {(form.adType === 'text' || form.adType === 'video') && (
-              <div className="md:col-span-2">
-                <label className={labelCls}>Isi Pesan Iklan</label>
-                <textarea
-                  rows={2}
-                  value={form.bodyText}
-                  onChange={(e) => setForm({ ...form, bodyText: e.target.value })}
-                  className="w-full p-3 rounded-lg border border-[#E5EAF1] text-sm"
-                />
-              </div>
-            )}
+            <div className="md:col-span-2">
+              <label className={labelCls}>
+                Isi Pesan Iklan {form.adType === 'poster' ? '(Opsional)' : ''}
+              </label>
+              <textarea
+                rows={2}
+                value={form.bodyText}
+                onChange={(e) => setForm({ ...form, bodyText: e.target.value })}
+                className="w-full p-3 rounded-lg border border-[#E5EAF1] text-sm"
+              />
+            </div>
+
+            <div>
+              <label className={labelCls}>Jadwal Mulai Tayang (Opsional)</label>
+              <input
+                type="datetime-local"
+                value={form.startAt}
+                onChange={(e) => setForm({ ...form, startAt: e.target.value })}
+                className={inputCls}
+              />
+            </div>
+            <div>
+              <label className={labelCls}>Jadwal Berakhir Tayang (Opsional)</label>
+              <input
+                type="datetime-local"
+                value={form.endAt}
+                onChange={(e) => setForm({ ...form, endAt: e.target.value })}
+                className={inputCls}
+              />
+            </div>
 
             <div className="md:col-span-2 space-y-2">
               <span className={labelCls}>Halaman Penayangan *</span>
@@ -338,6 +370,8 @@ export function AdsModule({
                       deliveryMode: ad.deliveryMode,
                       priority: ad.priority,
                       isActive: ad.isActive,
+                      startAt: ad.startAt || '',
+                      endAt: ad.endAt || '',
                     })
                   }
                   className="px-2.5 py-1.5 rounded-lg border border-[#E5EAF1] text-xs font-semibold"
@@ -387,6 +421,8 @@ export function AdsModule({
                     deliveryMode: ad.deliveryMode,
                     priority: ad.priority,
                     isActive: ad.isActive,
+                    startAt: ad.startAt || '',
+                    endAt: ad.endAt || '',
                   })
                 }
                 className="min-h-11 rounded-lg border border-[#E5EAF1] text-xs font-semibold"

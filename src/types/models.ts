@@ -279,7 +279,7 @@ export interface NewsItem {
 
 export type AdType = 'poster' | 'text' | 'video';
 
-export type AdDeliveryMode = 'inline_top' | 'inline_bottom' | 'popup_before_nav';
+export type AdDeliveryMode = 'inline_top' | 'inline_bottom' | 'popup_before_nav' | 'under_header';
 
 export type AdPlacementPage =
   | 'all'
@@ -305,6 +305,8 @@ export interface AdItem {
   deliveryMode: AdDeliveryMode;
   priority: number;
   isActive: boolean;
+  startAt?: string;
+  endAt?: string;
   createdAt: string;
   updatedAt: string;
 }
