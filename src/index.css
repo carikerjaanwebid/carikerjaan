@@ -133,3 +133,12 @@ html.dark .prose-editorial blockquote {
 html.dark .prose-editorial a {
   color: #60A5FA;
 }
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}

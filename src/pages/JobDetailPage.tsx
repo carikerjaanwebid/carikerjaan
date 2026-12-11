@@ -521,9 +521,9 @@ export function JobDetailPage() {
             {related.length > 0 && (
               <div className="space-y-4">
                 <h2 className="text-xl font-bold text-[#082B65] dark:text-white">Lowongan Terkait</h2>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="flex items-stretch gap-3 sm:gap-4 overflow-x-auto snap-x snap-mandatory scroll-smooth no-scrollbar pb-1 -mx-4 px-4 sm:mx-0 sm:px-0">
                   {related.map((relJob) => (
-                    <JobCard key={relJob.id} job={relJob} />
+                    <JobCard key={relJob.id} job={relJob} layout="row" />
                   ))}
                 </div>
               </div>

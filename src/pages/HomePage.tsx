@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
-  ArrowRight,
   Building2,
+  ChevronRight,
   Megaphone,
   Newspaper,
   Search,
+  Send,
   ShieldCheck,
+  UserCheck,
   X,
 } from 'lucide-react';
 import {
@@ -41,8 +43,11 @@ import { GoogleLogo } from '../components/common/GoogleLogo';
 import { LoadingSkeleton } from '../components/common/LoadingSkeleton';
 import { SeoHead } from '../components/common/SeoHead';
 import { CompanyCard } from '../components/jobs/CompanyCard';
-import { JobCard } from '../components/jobs/JobCard';
+import { HorizontalJobSection } from '../components/jobs/HorizontalJobSection';
 import { SearchBar } from '../components/jobs/SearchBar';
+
+const sectionActionBtnCls =
+  'inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg border border-[#E5EAF1] dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-800 text-xs sm:text-sm font-semibold text-[#082B65] dark:text-slate-100 hover:bg-[#082B65] hover:text-white hover:border-[#082B65] dark:hover:bg-blue-600 dark:hover:border-blue-600 transition-colors whitespace-nowrap shrink-0';
 
 const FALLBACK_CATEGORIES: CategoryItem[] = DEFAULT_JOB_CATEGORIES.map((c, idx) => ({
   id: c.slug,
@@ -74,7 +79,7 @@ export function HomePage() {
     let active = true;
     async function loadHomeData() {
       const results = await Promise.allSettled([
-        getPublicJobs({ pageSize: 6 }),
+        getPublicJobs({ pageSize: 36 }),
         getPublicCompanies({ verifiedOnly: true, pageLimit: 6 }),
         getActiveCategories(),
         getPublishedArticles(3),
@@ -118,6 +123,81 @@ export function HomePage() {
       ? filteredHomeCategories
       : filteredHomeCategories.slice(0, 15);
 
+  const jobSections = useMemo(() => {
+    if (jobs.length === 0) return [];
+
+    const flexibleJobs = jobs
+      .filter(
+        (j) =>
+          j.workSystem === 'WFH' ||
+          j.workSystem === 'Hybrid' ||
+          j.jobType === 'Freelance' ||
+          j.jobType === 'Part Time'
+      )
+      .slice(0, 8);
+
+    const entryLevelJobs = jobs
+      .filter((j) => /sma|smk|smp/i.test(j.minEducation))
+      .slice(0, 8);
+
+    const hasThematicRows = flexibleJobs.length > 0 || entryLevelJobs.length > 0;
+    const primaryCount = jobs.length > 6 ? 6 : !hasThematicRows && jobs.length >= 4 ? Math.ceil(jobs.length / 2) : jobs.length;
+
+    const sections: Array<{
+      id: string;
+      title: string;
+      subtitle: string;
+      items: JobPosting[];
+      actionTo: string;
+      actionLabel: string;
+    }> = [
+      {
+        id: 'latest',
+        title: 'Lowongan Terbaru',
+        subtitle: 'Lowongan aktif terbaru yang telah melalui proses moderasi.',
+        items: jobs.slice(0, primaryCount),
+        actionTo: '/lowongan',
+        actionLabel: 'Semua Lowongan',
+      },
+    ];
+
+    if (flexibleJobs.length > 0) {
+      sections.push({
+        id: 'flexible',
+        title: 'Kerja Online, WFH & Fleksibel',
+        subtitle: 'Peluang kerja remote, hybrid, part time, dan freelance.',
+        items: flexibleJobs,
+        actionTo: '/lowongan',
+        actionLabel: 'Lihat Semua',
+      });
+    }
+
+    if (entryLevelJobs.length > 0) {
+      sections.push({
+        id: 'entry-level',
+        title: 'Lulusan SMA/SMK & Umum',
+        subtitle: 'Lowongan kerja terbuka untuk lulusan SMA, SMK, maupun sederajat.',
+        items: entryLevelJobs,
+        actionTo: '/lowongan',
+        actionLabel: 'Lihat Semua',
+      });
+    }
+
+    const remainingJobs = jobs.slice(primaryCount, primaryCount + 10);
+    if (remainingJobs.length > 0) {
+      sections.push({
+        id: 'more-jobs',
+        title: 'Peluang Karir Lainnya',
+        subtitle: 'Pilihan lowongan kerja aktif lainnya dari berbagai bidang dan kota.',
+        items: remainingJobs,
+        actionTo: '/lowongan',
+        actionLabel: 'Buka Semua Loker',
+      });
+    }
+
+    return sections;
+  }, [jobs]);
+
   const organizationLd = {
     '@context': 'https://schema.org',
     '@type': 'Organization',
@@ -150,11 +230,11 @@ export function HomePage() {
 
       <section className="bg-white dark:bg-[#0B1220] border-b border-[#E5EAF1] dark:border-slate-800 transition-colors">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 lg:py-20 text-center">
-          <p className="font-display text-xs sm:text-sm font-semibold tracking-wide text-[#FF8A00] mb-3">
-            Portal Karir Indonesia · {SITE_CONFIG.location}
-          </p>
           <h1 className="font-hero text-[2.125rem] sm:text-5xl lg:text-[3.375rem] font-extrabold text-[#082B65] dark:text-white tracking-[-0.025em] leading-[1.12] max-w-3xl mx-auto">
-            Temukan Peluang Kerja, Bangun Masa Depan.
+            Temukan Peluang Kerja, Bangun{' '}
+            <span className="bg-gradient-to-r from-[#FF8A00] via-[#FF6B00] to-[#F59E0B] bg-clip-text text-transparent">
+              Masa Depan.
+            </span>
           </h1>
           <p className="mt-4 sm:mt-5 font-display text-base sm:text-[1.125rem] font-medium text-[#526077] dark:text-slate-300 leading-relaxed max-w-2xl mx-auto">
             Jelajahi berbagai peluang pekerjaan dari perusahaan dan penerbit lowongan di seluruh Indonesia melalui CariKerjaan.web.id secara transparan dan langsung terhubung ke tim rekrutmen.
@@ -170,41 +250,31 @@ export function HomePage() {
               }}
             />
           </div>
-
-          <div className="mt-5 flex items-center justify-center flex-wrap gap-x-6 gap-y-2 text-xs text-[#687386] dark:text-slate-400">
-            <span>Akses publik tanpa login</span>
-            <span aria-hidden="true">·</span>
-            <span>Moderasi lowongan manual</span>
-            <span aria-hidden="true">·</span>
-            <span>ID Perusahaan CKWI terdata</span>
-          </div>
         </div>
       </section>
 
       <InlineAdSlot placement="inline_top" pageKey="home" />
 
       <section className="bg-white dark:bg-[#0B1220] border-b border-[#E5EAF1] dark:border-slate-800 transition-colors">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
-          <div className="flex items-end justify-between gap-4 mb-8">
-            <div>
-              <h2 className="text-2xl font-bold text-[#082B65] dark:text-white">
-                Lowongan Terbaru
-              </h2>
-              <p className="text-sm text-[#687386] dark:text-slate-400 mt-1">
-                Daftar lowongan aktif yang telah melalui proses moderasi.
-              </p>
-            </div>
-            <Link
-              to="/lowongan"
-              className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#082B65] dark:text-blue-400 hover:text-[#FF8A00] whitespace-nowrap"
-            >
-              <span>Jelajahi Semua</span>
-              <ArrowRight className="w-4 h-4" />
-            </Link>
-          </div>
-
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-14 space-y-10">
           {loading ? (
-            <LoadingSkeleton rows={3} variant="cards" label="Memuat lowongan kerja terbaru..." />
+            <div className="space-y-4">
+              <div className="flex items-end justify-between gap-4">
+                <div>
+                  <h2 className="text-2xl font-bold text-[#082B65] dark:text-white">
+                    Lowongan Terbaru
+                  </h2>
+                  <p className="text-sm text-[#687386] dark:text-slate-400 mt-1">
+                    Daftar lowongan aktif yang telah melalui proses moderasi.
+                  </p>
+                </div>
+                <Link to="/lowongan" className={sectionActionBtnCls}>
+                  <span>Semua Lowongan</span>
+                  <ChevronRight className="w-4 h-4" />
+                </Link>
+              </div>
+              <LoadingSkeleton rows={3} variant="cards" label="Memuat lowongan kerja terbaru..." />
+            </div>
           ) : jobs.length === 0 ? (
             <EmptyState
               title="Belum Ada Lowongan Tersedia"
@@ -213,11 +283,16 @@ export function HomePage() {
               actionTo="/daftar"
             />
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-              {jobs.map((job) => (
-                <JobCard key={job.id} job={job} />
-              ))}
-            </div>
+            jobSections.map((section) => (
+              <HorizontalJobSection
+                key={section.id}
+                title={section.title}
+                subtitle={section.subtitle}
+                jobs={section.items}
+                actionTo={section.actionTo}
+                actionLabel={section.actionLabel}
+              />
+            ))
           )}
         </div>
       </section>
@@ -258,12 +333,9 @@ export function HomePage() {
                   </button>
                 )}
               </div>
-              <Link
-                to="/kategori"
-                className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#082B65] dark:text-blue-400 hover:text-[#FF8A00] whitespace-nowrap"
-              >
+              <Link to="/kategori" className={sectionActionBtnCls}>
                 <span>Semua Kategori</span>
-                <ArrowRight className="w-4 h-4" />
+                <ChevronRight className="w-4 h-4" />
               </Link>
             </div>
           </div>
@@ -323,11 +395,9 @@ export function HomePage() {
                   ? 'Tampilkan lebih ringkas'
                   : `Tampilkan semua ${filteredHomeCategories.length} kategori`}
               </button>
-              <Link
-                to="/kategori"
-                className="text-xs font-medium text-[#687386] dark:text-slate-400 hover:text-[#082B65] dark:hover:text-white transition-colors"
-              >
-                Buka direktori kategori & subkategori →
+              <Link to="/kategori" className={sectionActionBtnCls}>
+                <span>Direktori Kategori</span>
+                <ChevronRight className="w-4 h-4" />
               </Link>
             </div>
           )}
@@ -347,12 +417,9 @@ export function HomePage() {
                   Berita & Kabar Terkini
                 </h2>
               </div>
-              <Link
-                to="/carikabar"
-                className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#082B65] dark:text-blue-400 hover:text-[#FF8A00] whitespace-nowrap"
-              >
+              <Link to="/carikabar" className={sectionActionBtnCls}>
                 <span>Semua Berita</span>
-                <ArrowRight className="w-4 h-4" />
+                <ChevronRight className="w-4 h-4" />
               </Link>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
@@ -413,12 +480,9 @@ export function HomePage() {
                 Profil instansi dan perusahaan yang telah diverifikasi identitasnya oleh tim kami.
               </p>
             </div>
-            <Link
-              to="/perusahaan"
-              className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#082B65] dark:text-blue-400 hover:text-[#FF8A00] whitespace-nowrap"
-            >
+            <Link to="/perusahaan" className={sectionActionBtnCls}>
               <span>Daftar Perusahaan</span>
-              <ArrowRight className="w-4 h-4" />
+              <ChevronRight className="w-4 h-4" />
             </Link>
           </div>
 
@@ -453,8 +517,10 @@ export function HomePage() {
               </p>
             </div>
             <div className="lg:col-span-7 divide-y divide-[#E5EAF1] dark:divide-slate-800 border border-[#E5EAF1] dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900">
-              <div className="p-5 flex gap-4">
-                <span className="text-sm font-mono font-bold text-[#FF8A00] shrink-0">01.</span>
+              <div className="p-5 flex items-start gap-4">
+                <span className="w-10 h-10 rounded-xl bg-[#EFF6FF] dark:bg-slate-800 border border-[#BFDBFE]/60 dark:border-slate-700 text-[#082B65] dark:text-[#FF8A00] flex items-center justify-center shrink-0">
+                  <Search className="w-5 h-5" aria-hidden="true" />
+                </span>
                 <div>
                   <h3 className="text-base font-bold text-[#182338] dark:text-white">
                     Cari Lowongan Sesuai Keahlian & Lokasi
@@ -464,8 +530,10 @@ export function HomePage() {
                   </p>
                 </div>
               </div>
-              <div className="p-5 flex gap-4">
-                <span className="text-sm font-mono font-bold text-[#FF8A00] shrink-0">02.</span>
+              <div className="p-5 flex items-start gap-4">
+                <span className="w-10 h-10 rounded-xl bg-[#EFF6FF] dark:bg-slate-800 border border-[#BFDBFE]/60 dark:border-slate-700 text-[#082B65] dark:text-[#FF8A00] flex items-center justify-center shrink-0">
+                  <UserCheck className="w-5 h-5" aria-hidden="true" />
+                </span>
                 <div>
                   <h3 className="text-base font-bold text-[#182338] dark:text-white">
                     Daftar & Lengkapi Profil Kerja
@@ -475,14 +543,16 @@ export function HomePage() {
                   </p>
                 </div>
               </div>
-              <div className="p-5 flex gap-4">
-                <span className="text-sm font-mono font-bold text-[#FF8A00] shrink-0">03.</span>
+              <div className="p-5 flex items-start gap-4">
+                <span className="w-10 h-10 rounded-xl bg-[#EFF6FF] dark:bg-slate-800 border border-[#BFDBFE]/60 dark:border-slate-700 text-[#082B65] dark:text-[#FF8A00] flex items-center justify-center shrink-0">
+                  <Send className="w-5 h-5" aria-hidden="true" />
+                </span>
                 <div>
                   <h3 className="text-base font-bold text-[#182338] dark:text-white">
-                    Lamar Langsung ke WhatsApp Perusahaan
+                    Lamar Langsung ke Perusahaan
                   </h3>
                   <p className="text-sm text-[#687386] dark:text-slate-400 mt-1 leading-relaxed">
-                    Tekan Lamar Sekarang pada detail lowongan untuk membuka pesan lamaran terstruktur langsung menuju kontak WhatsApp perusahaan.
+                    Tekan Lamar Sekarang pada detail lowongan untuk mengirim lamaran terstruktur langsung menuju kontak WhatsApp, email, atau formulir resmi perusahaan.
                   </p>
                 </div>
               </div>
@@ -526,11 +596,9 @@ export function HomePage() {
               <h2 className="text-xl font-bold text-[#082B65] dark:text-white">
                 Artikel Karir Terbaru
               </h2>
-              <Link
-                to="/artikel"
-                className="text-sm font-semibold text-[#082B65] dark:text-blue-400 hover:text-[#FF8A00]"
-              >
-                Semua Artikel
+              <Link to="/artikel" className={sectionActionBtnCls}>
+                <span>Semua Artikel</span>
+                <ChevronRight className="w-4 h-4" />
               </Link>
             </div>
             {articles.length === 0 ? (
@@ -577,11 +645,9 @@ export function HomePage() {
               <h2 className="text-xl font-bold text-[#082B65] dark:text-white">
                 Pengumuman Terbaru
               </h2>
-              <Link
-                to="/pengumuman"
-                className="text-sm font-semibold text-[#082B65] dark:text-blue-400 hover:text-[#FF8A00]"
-              >
-                Semua Pengumuman
+              <Link to="/pengumuman" className={sectionActionBtnCls}>
+                <span>Semua Pengumuman</span>
+                <ChevronRight className="w-4 h-4" />
               </Link>
             </div>
             {announcements.length === 0 ? (

@@ -328,9 +328,9 @@ export function CompanyDetailPage() {
               description="Perusahaan ini belum memiliki lowongan aktif yang sedang dibuka saat ini."
             />
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            <div className="flex items-stretch gap-3 sm:gap-4 overflow-x-auto snap-x snap-mandatory scroll-smooth no-scrollbar pb-1 -mx-4 px-4 sm:mx-0 sm:px-0">
               {jobs.map((job) => (
-                <JobCard key={job.id} job={job} />
+                <JobCard key={job.id} job={job} layout="row" />
               ))}
             </div>
           )}

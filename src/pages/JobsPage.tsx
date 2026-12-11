@@ -1,8 +1,10 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import type { DocumentData, QueryDocumentSnapshot } from 'firebase/firestore';
+import { ChevronRight } from 'lucide-react';
 import { getActiveCategories, getPublicJobs } from '../services/firestoreService';
 import type { CategoryItem, JobFilterParams, JobPosting } from '../types/models';
+import { generateSlug } from '../utils/format';
 import { InlineAdSlot } from '../components/common/AdManager';
 import { Breadcrumb } from '../components/common/Breadcrumb';
 import { EmptyState } from '../components/common/EmptyState';
@@ -11,7 +13,7 @@ import { LoadingSkeleton, RealLoadingBar } from '../components/common/LoadingSke
 import { Pagination } from '../components/common/Pagination';
 import { SeoHead } from '../components/common/SeoHead';
 import { FilterPanel } from '../components/jobs/FilterPanel';
-import { JobCard } from '../components/jobs/JobCard';
+import { HorizontalJobSection } from '../components/jobs/HorizontalJobSection';
 import { SearchBar } from '../components/jobs/SearchBar';
 
 export function JobsPage() {
@@ -103,6 +105,64 @@ export function JobsPage() {
     loadJobs(prevPage, prevCursor, filters);
   };
 
+  const groupedJobRows = useMemo(() => {
+    if (jobs.length === 0) return [];
+    const rows: Array<{
+      id: string;
+      title: string;
+      items: JobPosting[];
+      actionTo?: string;
+      actionLabel?: string;
+    }> = [];
+
+    if (!filters.category) {
+      const byCat = new Map<string, JobPosting[]>();
+      for (const job of jobs) {
+        const key = job.category || 'Lainnya';
+        const list = byCat.get(key) || [];
+        list.push(job);
+        byCat.set(key, list);
+      }
+
+      const misc: JobPosting[] = [];
+      for (const [catName, list] of byCat.entries()) {
+        if (list.length >= 2) {
+          for (let i = 0; i < list.length; i += 6) {
+            rows.push({
+              id: `cat-${catName}-${i}`,
+              title: i === 0 ? catName : `${catName} (Lanjutan)`,
+              items: list.slice(i, i + 6),
+              actionTo: `/kategori/${generateSlug(catName)}`,
+              actionLabel: 'Lihat Kategori',
+            });
+          }
+        } else {
+          misc.push(...list);
+        }
+      }
+
+      if (misc.length > 0) {
+        for (let i = 0; i < misc.length; i += 6) {
+          rows.push({
+            id: `misc-${i}`,
+            title: rows.length === 0 ? 'Lowongan Tersedia' : 'Bidang Pekerjaan Lainnya',
+            items: misc.slice(i, i + 6),
+          });
+        }
+      }
+      return rows;
+    }
+
+    for (let i = 0; i < jobs.length; i += 6) {
+      rows.push({
+        id: `filtered-${i}`,
+        title: i === 0 ? filters.category : `${filters.category} (Lainnya)`,
+        items: jobs.slice(i, i + 6),
+      });
+    }
+    return rows;
+  }, [jobs, filters.category]);
+
   return (
     <>
       <SeoHead
@@ -152,9 +212,10 @@ export function JobsPage() {
               </p>
               <Link
                 to="/kategori"
-                className="text-xs font-semibold text-[#082B65] dark:text-blue-400 hover:text-[#FF8A00]"
+                className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg border border-[#E5EAF1] dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-800 text-xs font-semibold text-[#082B65] dark:text-slate-100 hover:bg-[#082B65] hover:text-white hover:border-[#082B65] dark:hover:bg-blue-600 dark:hover:border-blue-600 transition-colors whitespace-nowrap"
               >
-                Jelajahi Semua 40 Kategori →
+                <span>Lihat 40 Kategori</span>
+                <ChevronRight className="w-3.5 h-3.5" />
               </Link>
             </div>
 
@@ -174,9 +235,15 @@ export function JobsPage() {
               />
             ) : (
               <>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                  {jobs.map((job) => (
-                    <JobCard key={job.id} job={job} />
+                <div className="space-y-8">
+                  {groupedJobRows.map((row) => (
+                    <HorizontalJobSection
+                      key={row.id}
+                      title={row.title}
+                      jobs={row.items}
+                      actionTo={row.actionTo}
+                      actionLabel={row.actionLabel}
+                    />
                   ))}
                 </div>
                 <Pagination

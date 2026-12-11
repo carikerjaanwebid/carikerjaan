@@ -13,6 +13,8 @@ export const SITE_CONFIG = {
   email: 'carikerjaan.web.id@gmail.com',
   whatsappLocal: '082379474173',
   whatsappIntl: '6282379474173',
+  whatsappGroupUrl: 'https://chat.whatsapp.com/EzSIkZh3ONNI8TScwgcip6?s=cl&p=a&iam=2',
+  instagramUrl: 'https://www.instagram.com/carikerjaan.web.id?knvt=andydGtoZmoyc3Vo',
   adminEmail: 'carikerjaan.web.id@gmail.com',
   logoHorizontal: '/assets/aistudio/file_00000000f5148211b6616dd5919ff6bb_f745941b.png',
   faviconPath: '/assets/aistudio/file_000000001c9c82119d28e210a74d1711_3f924a7a.png',
