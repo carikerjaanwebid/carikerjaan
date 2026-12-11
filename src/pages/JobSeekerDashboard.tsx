@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Bell,
   Bookmark,
+  CheckCircle2,
+  Crown,
   ExternalLink,
   FileText,
   History,
@@ -15,6 +17,7 @@ import {
   UserCog,
 } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
+import { usePriority } from '../components/priority/PriorityContext';
 import {
   deleteUserAccountData,
   getJobViews,
@@ -44,8 +47,20 @@ type SeekerTab =
   | 'notifikasi'
   | 'pengaturan';
 
+const VALID_SEEKER_TABS = new Set<SeekerTab>([
+  'ringkasan',
+  'profil',
+  'edit_profil',
+  'upload_cv',
+  'tersimpan',
+  'riwayat',
+  'notifikasi',
+  'pengaturan',
+]);
+
 export function JobSeekerDashboard() {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const {
     firebaseUser,
     userAccount,
@@ -54,8 +69,17 @@ export function JobSeekerDashboard() {
     refreshProfile,
     logout,
   } = useAuth();
+  const {
+    isActivePremium,
+    subscription: prioritySubscription,
+    activeInvoice: priorityActiveInvoice,
+    openModal: openPriorityModal,
+  } = usePriority();
 
-  const [activeTab, setActiveTab] = useState<SeekerTab>('ringkasan');
+  const initialTabParam = searchParams.get('tab') as SeekerTab | null;
+  const [activeTab, setActiveTab] = useState<SeekerTab>(
+    initialTabParam && VALID_SEEKER_TABS.has(initialTabParam) ? initialTabParam : 'ringkasan'
+  );
   const [savedJobs, setSavedJobs] = useState<SavedJob[]>([]);
   const [jobViews, setJobViews] = useState<JobView[]>([]);
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
@@ -63,6 +87,33 @@ export function JobSeekerDashboard() {
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
   const [deletingAccount, setDeletingAccount] = useState(false);
   const syncedAfterMountRef = useRef(false);
+
+  const selectTab = useCallback(
+    (nextTab: SeekerTab) => {
+      setActiveTab(nextTab);
+      if (nextTab === 'ringkasan') {
+        if (searchParams.has('tab')) {
+          const next = new URLSearchParams(searchParams);
+          next.delete('tab');
+          setSearchParams(next, { replace: true });
+        }
+      } else if (searchParams.get('tab') !== nextTab) {
+        const next = new URLSearchParams(searchParams);
+        next.set('tab', nextTab);
+        setSearchParams(next, { replace: true });
+      }
+    },
+    [searchParams, setSearchParams]
+  );
+
+  useEffect(() => {
+    const tabParam = searchParams.get('tab') as SeekerTab | null;
+    if (tabParam && VALID_SEEKER_TABS.has(tabParam)) {
+      setActiveTab(tabParam);
+    } else if (!tabParam) {
+      setActiveTab('ringkasan');
+    }
+  }, [searchParams]);
 
   const loadDashboardData = useCallback(async (uid: string) => {
     setDataLoading(true);
@@ -189,7 +240,7 @@ export function JobSeekerDashboard() {
                   <button
                     key={item.id}
                     type="button"
-                    onClick={() => setActiveTab(item.id)}
+                    onClick={() => selectTab(item.id)}
                     className={`w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors text-left ${
                       active
                         ? 'bg-[#082B65] dark:bg-blue-700 text-white font-semibold'
@@ -300,6 +351,78 @@ export function JobSeekerDashboard() {
                   </div>
                 </div>
 
+                <div
+                  className={`border rounded-xl p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 ${
+                    isActivePremium
+                      ? 'border-[#FDE68A] dark:border-amber-700/80 bg-[#FFFBEB] dark:bg-amber-950/30'
+                      : 'border-[#E5EAF1] dark:border-slate-800 bg-white dark:bg-slate-900'
+                  }`}
+                >
+                  <div className="flex items-start gap-3">
+                    <span
+                      className={`inline-flex items-center justify-center w-10 h-10 rounded-lg shrink-0 ${
+                        isActivePremium
+                          ? 'bg-[#082B65] text-[#FCD34D]'
+                          : 'bg-[#FEF3C7] dark:bg-amber-950/60 text-[#B45309] dark:text-amber-300'
+                      }`}
+                    >
+                      <Crown className="w-5 h-5" />
+                    </span>
+                    <div>
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <h2 className="text-base font-bold text-[#082B65] dark:text-white">
+                          CariKerjaan PRIORITY
+                        </h2>
+                        {isActivePremium ? (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#F0FDF4] dark:bg-emerald-950/60 border border-[#BBF7D0] dark:border-emerald-800 text-[#15803D] dark:text-emerald-300 text-[11px] font-bold">
+                            <CheckCircle2 className="w-3 h-3" />
+                            PREMIUM AKTIF
+                          </span>
+                        ) : priorityActiveInvoice?.status === 'WP' ? (
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-[#FFFBEB] dark:bg-amber-950/60 border border-[#FDE68A] dark:border-amber-700 text-[#B45309] dark:text-amber-300 text-[11px] font-bold">
+                            Menunggu Pembayaran QRIS
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-[#F3F6FA] dark:bg-slate-800 text-[#687386] dark:text-slate-300 text-[11px] font-semibold">
+                            Belum Aktif
+                          </span>
+                        )}
+                      </div>
+                      {isActivePremium && prioritySubscription ? (
+                        <p className="text-xs text-[#182338] dark:text-slate-200 mt-1">
+                          Masa aktif {formatIndonesianDate(prioritySubscription.startDate)} –{' '}
+                          {formatIndonesianDate(prioritySubscription.endDate)} · Notifikasi WhatsApp ke{' '}
+                          <span className="font-semibold tabular-nums">
+                            {prioritySubscription.whatsapp || jobSeekerProfile.whatsapp}
+                          </span>
+                        </p>
+                      ) : (
+                        <p className="text-xs text-[#687386] dark:text-slate-400 mt-1">
+                          {priorityActiveInvoice?.status === 'WP'
+                            ? 'Tagihan QRIS Force Pay Anda masih menunggu pembayaran Rp12.700 (berlaku 3 bulan).'
+                            : 'Dapatkan info lowongan kerja terbaru langsung via WhatsApp dari admin CariKerjaan selama 3 bulan (Rp12.700).'}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={openPriorityModal}
+                    className={`shrink-0 px-4 py-2 rounded-lg text-xs font-bold transition-colors ${
+                      isActivePremium
+                        ? 'bg-[#082B65] text-white hover:bg-[#06204C]'
+                        : 'bg-[#D97706] hover:bg-[#B45309] text-white'
+                    }`}
+                  >
+                    {isActivePremium
+                      ? 'Lihat Detail Paket'
+                      : priorityActiveInvoice?.status === 'WP'
+                        ? 'Lanjutkan Pembayaran QRIS'
+                        : 'Aktifkan PRIORITY'}
+                  </button>
+                </div>
+
                 <div className="border border-[#E5EAF1] dark:border-slate-800 rounded-xl bg-[#F3F6FA] dark:bg-slate-900 p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                   <div>
                     <h2 className="text-base font-bold text-[#082B65] dark:text-white">
@@ -311,7 +434,7 @@ export function JobSeekerDashboard() {
                   </div>
                   <button
                     type="button"
-                    onClick={() => setActiveTab('riwayat')}
+                    onClick={() => selectTab('riwayat')}
                     className="text-sm font-semibold text-[#082B65] dark:text-blue-400 hover:underline"
                   >
                     Lihat Semua Riwayat
@@ -342,7 +465,7 @@ export function JobSeekerDashboard() {
                   </div>
                   <button
                     type="button"
-                    onClick={() => setActiveTab('edit_profil')}
+                    onClick={() => selectTab('edit_profil')}
                     className="px-4 py-2 rounded-lg bg-[#082B65] text-white text-sm font-semibold hover:bg-[#06204C]"
                   >
                     Edit Profil

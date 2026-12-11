@@ -308,3 +308,101 @@ export function sanitizeRichHtml(inputHtml: string): string {
 export function stripHtml(html: string): string {
   return html.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
 }
+
+export function isPrioritySubscriptionActive(
+  subscription?: { status?: string; endDate?: string } | null,
+  referenceDate: Date = new Date()
+): boolean {
+  if (!subscription || subscription.status !== 'active' || !subscription.endDate) {
+    return false;
+  }
+  const endMs = Date.parse(subscription.endDate);
+  return !Number.isNaN(endMs) && endMs > referenceDate.getTime();
+}
+
+export function validateJobSeekerPriorityEligibility(
+  userAccount?: { role?: string; status?: string; profileCompleted?: boolean } | null,
+  profile?: Partial<JobSeekerProfile> | null,
+  referenceDate: Date = new Date()
+): {
+  eligible: boolean;
+  code: 'OK' | 'UNAUTHENTICATED' | 'ACCOUNT_BLOCKED' | 'NOT_JOB_SEEKER' | 'PROFILE_INCOMPLETE';
+  reason: string;
+  missingFields: Array<{ key: string; label: string }>;
+} {
+  if (!userAccount) {
+    return {
+      eligible: false,
+      code: 'NOT_JOB_SEEKER',
+      reason: 'Paket CariKerjaan PRIORITY hanya tersedia untuk akun Pencari Kerja.',
+      missingFields: [],
+    };
+  }
+  if (userAccount.status === 'blocked') {
+    return {
+      eligible: false,
+      code: 'ACCOUNT_BLOCKED',
+      reason: 'Akun Anda sedang diblokir oleh administrator.',
+      missingFields: [],
+    };
+  }
+  if (userAccount.role !== 'job_seeker') {
+    const label = userAccount.role === 'employer' ? 'Penerbit Lowongan' : 'Administrator';
+    return {
+      eligible: false,
+      code: 'NOT_JOB_SEEKER',
+      reason: `Akun Anda terdaftar sebagai ${label}. Paket CariKerjaan PRIORITY dikhususkan hanya untuk Pencari Kerja.`,
+      missingFields: [],
+    };
+  }
+
+  const missingFields: Array<{ key: string; label: string }> = [];
+  const p = profile || {};
+  if (!p.fullName || p.fullName.trim().length < 2) {
+    missingFields.push({ key: 'fullName', label: 'Nama Lengkap' });
+  }
+  if (!p.birthPlace || p.birthPlace.trim().length < 2) {
+    missingFields.push({ key: 'birthPlace', label: 'Tempat Lahir' });
+  }
+  const birthDate = (p.birthDate || '').trim();
+  const age = calculateAge(birthDate, referenceDate);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(birthDate) || age < 15 || age > 90) {
+    missingFields.push({ key: 'birthDate', label: 'Tanggal Lahir (usia 15–90 tahun)' });
+  }
+  if (p.gender !== 'Laki-laki' && p.gender !== 'Perempuan') {
+    missingFields.push({ key: 'gender', label: 'Jenis Kelamin' });
+  }
+  if (!p.education || p.education.trim().length < 2) {
+    missingFields.push({ key: 'education', label: 'Pendidikan Terakhir' });
+  }
+  if (!p.address || p.address.trim().length < 5) {
+    missingFields.push({ key: 'address', label: 'Alamat Domisili Lengkap' });
+  }
+  const rawWa = (p.whatsapp || '').trim();
+  const normWa = normalizeWhatsappNumber(rawWa);
+  if (rawWa.length < 8 || !normWa.startsWith('628') || normWa.length < 10) {
+    missingFields.push({ key: 'whatsapp', label: 'Nomor WhatsApp Aktif' });
+  }
+  if (!p.photoUrl || p.photoUrl.trim().length < 10) {
+    missingFields.push({ key: 'photoUrl', label: 'Foto Profil Formal' });
+  }
+
+  if (!profile || missingFields.length > 0 || !userAccount.profileCompleted) {
+    return {
+      eligible: false,
+      code: 'PROFILE_INCOMPLETE',
+      reason:
+        missingFields.length > 0
+          ? `Lengkapi kolom profil wajib berikut sebelum berlangganan: ${missingFields.map((m) => m.label).join(', ')}.`
+          : 'Silakan simpan dan lengkapi profil Pencari Kerja Anda terlebih dahulu.',
+      missingFields,
+    };
+  }
+
+  return {
+    eligible: true,
+    code: 'OK',
+    reason: 'Memenuhi syarat langganan CariKerjaan PRIORITY.',
+    missingFields: [],
+  };
+}

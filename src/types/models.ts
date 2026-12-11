@@ -379,5 +379,90 @@ export interface CarishopClick {
   createdAt: string;
 }
 
+export type PriorityEligibilityCode =
+  | 'OK'
+  | 'UNAUTHENTICATED'
+  | 'ACCOUNT_BLOCKED'
+  | 'NOT_JOB_SEEKER'
+  | 'PROFILE_INCOMPLETE';
+
+export interface PriorityMissingField {
+  key: string;
+  label: string;
+}
+
+export interface PriorityEligibilityResult {
+  eligible: boolean;
+  code: PriorityEligibilityCode;
+  reason: string;
+  missingFields: PriorityMissingField[];
+  role?: string;
+}
+
+export interface PrioritySubscription {
+  uid: string;
+  userEmail: string;
+  fullName: string;
+  whatsapp: string;
+  packageName: string;
+  status: 'active' | 'expired';
+  startDate: string;
+  endDate: string;
+  durationDays: number;
+  invoiceId: string;
+  baseAmount: number;
+  totalAmount: number;
+  activatedAt: string;
+  updatedAt: string;
+}
+
+export type PriorityTransactionStatus =
+  | 'WP'
+  | 'PAID'
+  | 'CANCELLED'
+  | 'EXP'
+  | 'SIMULATED_PAID';
+
+export interface PriorityTransaction {
+  invoiceId: string;
+  uid: string;
+  userEmail?: string;
+  userName?: string;
+  whatsapp?: string;
+  packageName: string;
+  durationDays: number;
+  baseAmount: number;
+  totalAmount: number;
+  uniqueCode: number;
+  fee: number;
+  feeMode: string;
+  netAmount: number;
+  creditedAmount: number;
+  qrisImage: string;
+  qrisString: string;
+  sandbox: boolean;
+  qrisMode: 'real' | 'sandbox';
+  sandboxPayUrl?: string | null;
+  status: PriorityTransactionStatus;
+  forcepayStatus: string;
+  statusLabel: string;
+  expiredAt: string;
+  paidAt: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PriorityStatusResponse {
+  packageName: string;
+  price: number;
+  durationDays: number;
+  gatewayConfigured: boolean;
+  isActivePremium: boolean;
+  subscription: PrioritySubscription | null;
+  eligibility: PriorityEligibilityResult;
+  activeInvoice: PriorityTransaction | null;
+  recentTransactions: PriorityTransaction[];
+}
+
 
 

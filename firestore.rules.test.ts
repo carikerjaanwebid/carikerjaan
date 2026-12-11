@@ -66,7 +66,9 @@ test('firestore.rules checks all required collections from blueprint', () => {
     'siteSettings',
     'carishop_categories',
     'carishop_products',
-    'carishop_clicks'
+    'carishop_clicks',
+    'prioritySubscriptions',
+    'priorityTransactions'
   ];
   for (const col of collections) {
     assert.ok(rulesContent.includes(`match /${col}/`), `Missing collection rule for ${col}`);
@@ -76,6 +78,11 @@ test('firestore.rules checks all required collections from blueprint', () => {
 test('firestore.rules secures carishop_products and carishop_clicks properly', () => {
   assert.match(rulesContent, /match \/carishop_products\/\{productId\}[\s\S]*resource\.data\.isPublished == true \|\| isAdmin\(\)/);
   assert.match(rulesContent, /match \/carishop_clicks\/\{clickId\}[\s\S]*allow get, list: if isAdmin\(\);[\s\S]*allow update, delete: if false;/);
+});
+
+test('firestore.rules blocks all client writes to prioritySubscriptions and priorityTransactions', () => {
+  assert.match(rulesContent, /match \/prioritySubscriptions\/\{userId\}[\s\S]*allow get: if isValidId\(userId\) && \(isOwner\(userId\) \|\| isAdmin\(\)\);[\s\S]*allow list: if isAdmin\(\);[\s\S]*allow create, update, delete: if false;/);
+  assert.match(rulesContent, /match \/priorityTransactions\/\{invoiceId\}[\s\S]*allow create, update, delete: if false;/);
 });
 
 

@@ -19,6 +19,7 @@ import {
   injectSsrMetadataIntoHtml,
 } from './src/server/seo.ts';
 import { fetchExternalProductMetadata } from './src/server/carishopMetadata.ts';
+import { registerPriorityRoutes } from './src/server/priority.ts';
 
 interface RateBucket {
   count: number;
@@ -240,6 +241,8 @@ export async function createServerApp() {
       res.json({ ok: true });
     }
   );
+
+  registerPriorityRoutes(app, createRateLimiter, authenticateOfficialAdminRequest);
 
   app.get('/ads.txt', (_req, res) => {
     res.type('text/plain').send('google.com, pub-8960792304511896, DIRECT, f08c47fec0942fa0\n');

@@ -41,6 +41,8 @@ import type {
   NewsCategoryItem,
   NewsItem,
   NotificationItem,
+  PrioritySubscription,
+  PriorityTransaction,
   ReportItem,
   ReportStatus,
   SavedJob,
@@ -3178,6 +3180,97 @@ export async function adminFetchCarishopMetadata(
     throw new Error(data.error || 'Gagal mengambil metadata dari tautan produk.');
   }
   return data;
+}
+
+// ============================================================
+// CariKerjaan PRIORITY — Admin & Subscriber Monitoring
+// ============================================================
+
+export async function adminFetchPriorityData(): Promise<{
+  subscriptions: PrioritySubscription[];
+  transactions: PriorityTransaction[];
+}> {
+  try {
+    const [subSnap, txSnap] = await Promise.all([
+      getDocs(query(collection(db, 'prioritySubscriptions'), limit(300))),
+      getDocs(query(collection(db, 'priorityTransactions'), limit(300))),
+    ]);
+
+    const nowMs = Date.now();
+    const subscriptions: PrioritySubscription[] = subSnap.docs
+      .map((d) => {
+        const data = d.data();
+        const endDate = toIsoString(data.endDate) || String(data.endDate || '');
+        const endMs = endDate ? Date.parse(endDate) : 0;
+        const active = data.status === 'active' && !Number.isNaN(endMs) && endMs > nowMs;
+        return {
+          uid: String(data.uid || d.id),
+          userEmail: String(data.userEmail || ''),
+          fullName: String(data.fullName || ''),
+          whatsapp: String(data.whatsapp || ''),
+          packageName: String(data.packageName || 'CariKerjaan PRIORITY'),
+          status: active ? ('active' as const) : ('expired' as const),
+          startDate: toIsoString(data.startDate) || String(data.startDate || ''),
+          endDate,
+          durationDays: Number(data.durationDays || 90),
+          invoiceId: String(data.invoiceId || ''),
+          baseAmount: Number(data.baseAmount || 12700),
+          totalAmount: Number(data.totalAmount || 12700),
+          activatedAt: toIsoString(data.activatedAt),
+          updatedAt: toIsoString(data.updatedAt),
+        };
+      })
+      .sort((a, b) => (b.activatedAt || b.startDate || '').localeCompare(a.activatedAt || a.startDate || ''));
+
+    const transactions: PriorityTransaction[] = txSnap.docs
+      .map((d) => {
+        const data = d.data();
+        const statusRaw = String(data.status || 'WP').toUpperCase();
+        const status: PriorityTransaction['status'] =
+          statusRaw === 'PAID'
+            ? 'PAID'
+            : statusRaw === 'CANCELLED'
+              ? 'CANCELLED'
+              : statusRaw === 'EXP'
+                ? 'EXP'
+                : statusRaw === 'SIMULATED_PAID'
+                  ? 'SIMULATED_PAID'
+                  : 'WP';
+        return {
+          invoiceId: String(data.invoiceId || d.id),
+          uid: String(data.uid || ''),
+          userEmail: String(data.userEmail || ''),
+          userName: String(data.userName || ''),
+          whatsapp: String(data.whatsapp || ''),
+          packageName: String(data.packageName || 'CariKerjaan PRIORITY'),
+          durationDays: Number(data.durationDays || 90),
+          baseAmount: Number(data.baseAmount || 12700),
+          totalAmount: Number(data.totalAmount || 12700),
+          uniqueCode: Number(data.uniqueCode || 0),
+          fee: Number(data.fee || 0),
+          feeMode: String(data.feeMode || ''),
+          netAmount: Number(data.netAmount || 0),
+          creditedAmount: Number(data.creditedAmount || 0),
+          qrisImage: String(data.qrisImage || ''),
+          qrisString: String(data.qrisString || ''),
+          sandbox: Boolean(data.sandbox),
+          qrisMode: data.qrisMode === 'sandbox' || Boolean(data.sandbox) ? ('sandbox' as const) : ('real' as const),
+          sandboxPayUrl: data.sandbox && data.sandboxPayUrl ? String(data.sandboxPayUrl) : null,
+          status,
+          forcepayStatus: String(data.forcepayStatus || statusRaw),
+          statusLabel: String(data.statusLabel || ''),
+          expiredAt: String(data.expiredAt || ''),
+          paidAt: String(data.paidAt || ''),
+          createdAt: toIsoString(data.createdAt),
+          updatedAt: toIsoString(data.updatedAt),
+        };
+      })
+      .sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+
+    return { subscriptions, transactions };
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, 'prioritySubscriptions');
+  }
 }
 
 

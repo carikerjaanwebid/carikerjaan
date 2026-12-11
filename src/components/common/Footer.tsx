@@ -190,12 +190,33 @@ export function Footer() {
             </div>
           </div>
         </div>
+      </div>
 
-        <div className="mt-12 pt-6 border-t border-[#E5EAF1] dark:border-slate-800 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-[#687386] dark:text-slate-400">
-          <p>
-            Hak Cipta {year} CariKerjaan.web.id. Dikembangkan oleh {SITE_CONFIG.creator} di {SITE_CONFIG.location}.
-          </p>
-          <p>{SITE_CONFIG.slogan}</p>
+      <div className="bg-[#082B65] dark:bg-slate-900 border-t border-[#06204C] dark:border-slate-800 text-white">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-5">
+          <div className="flex flex-wrap items-center gap-4 pb-5 border-b border-white/15">
+            <span className="text-xs sm:text-sm font-semibold tracking-wide text-blue-100 whitespace-nowrap">
+              Network :
+            </span>
+            <Link
+              to="/carishop"
+              aria-label="Kunjungi Network CariShop"
+              className="inline-flex items-center hover:opacity-85 transition-opacity focus-visible:outline-2 focus-visible:outline-white rounded"
+            >
+              <img
+                src="/assets/aistudio/20261211_234749_87a942fb.png"
+                alt="CariShop"
+                className="h-9 sm:h-11 w-auto object-contain brightness-0 invert"
+              />
+            </Link>
+          </div>
+
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs text-blue-100/85">
+            <p>
+              Hak Cipta {year} CariKerjaan.web.id. Dikembangkan oleh {SITE_CONFIG.creator} di {SITE_CONFIG.location}.
+            </p>
+            <p>{SITE_CONFIG.slogan}</p>
+          </div>
         </div>
       </div>
     </footer>

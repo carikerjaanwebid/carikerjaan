@@ -399,6 +399,64 @@
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["productId", "createdAt"]
+    },
+    "PrioritySubscription": {
+      "title": "PrioritySubscription",
+      "description": "Server-verified CariKerjaan PRIORITY premium subscription keyed by job seeker UID",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userEmail": { "type": "string", "minLength": 0, "maxLength": 200 },
+        "fullName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "whatsapp": { "type": "string", "minLength": 8, "maxLength": 20 },
+        "packageName": { "type": "string", "enum": ["CariKerjaan PRIORITY"] },
+        "status": { "type": "string", "enum": ["active", "expired"] },
+        "startDate": { "type": "string", "format": "date-time" },
+        "endDate": { "type": "string", "format": "date-time" },
+        "durationDays": { "type": "number" },
+        "invoiceId": { "type": "string", "minLength": 3, "maxLength": 128 },
+        "baseAmount": { "type": "number" },
+        "totalAmount": { "type": "number" },
+        "activatedAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "fullName", "whatsapp", "packageName", "status", "startDate", "endDate", "durationDays", "invoiceId", "baseAmount", "totalAmount", "activatedAt", "createdAt", "updatedAt"]
+    },
+    "PriorityTransaction": {
+      "title": "PriorityTransaction",
+      "description": "Server-managed Force Pay QRIS payment transaction keyed by Force Pay invoice ID",
+      "type": "object",
+      "properties": {
+        "invoiceId": { "type": "string", "minLength": 3, "maxLength": 128 },
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userEmail": { "type": "string", "minLength": 0, "maxLength": 200 },
+        "userName": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "whatsapp": { "type": "string", "minLength": 0, "maxLength": 20 },
+        "packageName": { "type": "string", "enum": ["CariKerjaan PRIORITY"] },
+        "durationDays": { "type": "number" },
+        "baseAmount": { "type": "number" },
+        "totalAmount": { "type": "number" },
+        "uniqueCode": { "type": "number" },
+        "fee": { "type": "number" },
+        "feeMode": { "type": "string", "minLength": 0, "maxLength": 40 },
+        "netAmount": { "type": "number" },
+        "creditedAmount": { "type": "number" },
+        "qrisImage": { "type": "string", "minLength": 0, "maxLength": 50000 },
+        "qrisString": { "type": "string", "minLength": 0, "maxLength": 2000 },
+        "sandbox": { "type": "boolean" },
+        "qrisMode": { "type": "string", "enum": ["real", "sandbox"] },
+        "sandboxPayUrl": { "type": "string", "minLength": 0, "maxLength": 500 },
+        "status": { "type": "string", "enum": ["WP", "PAID", "CANCELLED", "EXP", "SIMULATED_PAID"] },
+        "forcepayStatus": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "statusLabel": { "type": "string", "minLength": 0, "maxLength": 200 },
+        "expiredAt": { "type": "string", "minLength": 0, "maxLength": 64 },
+        "paidAt": { "type": "string", "minLength": 0, "maxLength": 64 },
+        "activatedSubscriptionId": { "type": "string", "minLength": 0, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["invoiceId", "uid", "packageName", "durationDays", "baseAmount", "totalAmount", "status", "createdAt", "updatedAt"]
     }
   },
   "firestore": {
@@ -481,6 +539,14 @@
     "/carishop_clicks/{clickId}": {
       "schema": { "$ref": "#/entities/CarishopClick" },
       "description": "Anonymous CariShop CTA click events"
+    },
+    "/prioritySubscriptions/{userId}": {
+      "schema": { "$ref": "#/entities/PrioritySubscription" },
+      "description": "Verified CariKerjaan PRIORITY subscriptions (backend Admin SDK writable only)"
+    },
+    "/priorityTransactions/{invoiceId}": {
+      "schema": { "$ref": "#/entities/PriorityTransaction" },
+      "description": "Force Pay QRIS payment invoices & verification records (backend Admin SDK writable only)"
     }
   }
 }

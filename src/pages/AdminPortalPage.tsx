@@ -8,6 +8,7 @@ import {
   Building2,
   CheckCircle2,
   Copy,
+  Crown,
   Edit3,
   FilePlus2,
   FileText,
@@ -110,6 +111,7 @@ import {
   CariShopAdminPanel,
   type CariShopAdminView,
 } from '../components/admin/CariShopAdminPanel';
+import { PriorityAdminPanel } from '../components/admin/PriorityAdminPanel';
 import { useAds } from '../components/common/AdManager';
 import { ConfirmationDialog } from '../components/common/ConfirmationDialog';
 import { ImageUploadField } from '../components/common/FileUploadField';
@@ -133,6 +135,7 @@ type AdminTab =
   | 'carishop_products'
   | 'carishop_add'
   | 'carishop_categories'
+  | 'priority'
   | 'ads'
   | 'reports'
   | 'articles'
@@ -568,6 +571,7 @@ export function AdminPortalPage() {
     { id: 'carishop_products', label: 'CariShop · Kelola Produk', Icon: ShoppingBag },
     { id: 'carishop_add', label: 'CariShop · Tambah Produk', Icon: Plus },
     { id: 'carishop_categories', label: 'CariShop · Kategori Produk', Icon: FolderTree },
+    { id: 'priority', label: 'CariKerjaan PRIORITY', Icon: Crown },
     { id: 'ads', label: 'Manajemen Iklan', Icon: Tv },
     { id: 'reports', label: 'Inbox Laporan', Icon: AlertTriangle, badgeCount: openReports.length },
     { id: 'articles', label: 'CMS Artikel', Icon: FileText },
@@ -3756,6 +3760,8 @@ export function AdminPortalPage() {
                     onToast={showToast}
                   />
                 )}
+
+                {activeTab === 'priority' && <PriorityAdminPanel onToast={showToast} />}
               </>
             )}
           </main>
