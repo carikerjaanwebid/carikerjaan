@@ -18,7 +18,8 @@ export type CloudinaryImageFolder =
   | 'announcements'
   | 'reports'
   | 'news'
-  | 'ads';
+  | 'ads'
+  | 'carishop';
 
 function uploadFormDataWithProgress(
   endpoint: string,

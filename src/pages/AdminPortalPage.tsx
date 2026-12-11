@@ -24,6 +24,7 @@ import {
   Search,
   Settings,
   ShieldCheck,
+  ShoppingBag,
   Tag,
   Trash2,
   Tv,
@@ -105,6 +106,10 @@ import {
   DataTable,
   type AdminNavItem,
 } from '../components/admin/AdminComponents';
+import {
+  CariShopAdminPanel,
+  type CariShopAdminView,
+} from '../components/admin/CariShopAdminPanel';
 import { useAds } from '../components/common/AdManager';
 import { ConfirmationDialog } from '../components/common/ConfirmationDialog';
 import { ImageUploadField } from '../components/common/FileUploadField';
@@ -125,6 +130,9 @@ type AdminTab =
   | 'admin_post_job'
   | 'news'
   | 'news_categories'
+  | 'carishop_products'
+  | 'carishop_add'
+  | 'carishop_categories'
   | 'ads'
   | 'reports'
   | 'articles'
@@ -557,6 +565,9 @@ export function AdminPortalPage() {
     { id: 'all_jobs', label: 'Semua Lowongan', Icon: Briefcase },
     { id: 'news', label: 'CMS CariKabar', Icon: Newspaper },
     { id: 'news_categories', label: 'Kategori CariKabar', Icon: Tag },
+    { id: 'carishop_products', label: 'CariShop · Kelola Produk', Icon: ShoppingBag },
+    { id: 'carishop_add', label: 'CariShop · Tambah Produk', Icon: Plus },
+    { id: 'carishop_categories', label: 'CariShop · Kategori Produk', Icon: FolderTree },
     { id: 'ads', label: 'Manajemen Iklan', Icon: Tv },
     { id: 'reports', label: 'Inbox Laporan', Icon: AlertTriangle, badgeCount: openReports.length },
     { id: 'articles', label: 'CMS Artikel', Icon: FileText },
@@ -3722,6 +3733,28 @@ export function AdminPortalPage() {
                       Simpan Pengaturan
                     </button>
                   </div>
+                )}
+
+                {(activeTab === 'carishop_products' ||
+                  activeTab === 'carishop_add' ||
+                  activeTab === 'carishop_categories') && (
+                  <CariShopAdminPanel
+                    view={
+                      activeTab === 'carishop_add'
+                        ? 'form'
+                        : activeTab === 'carishop_categories'
+                          ? 'categories'
+                          : 'products'
+                    }
+                    onChangeView={(nextView: CariShopAdminView) => {
+                      if (nextView === 'form') setActiveTab('carishop_add');
+                      else if (nextView === 'categories') setActiveTab('carishop_categories');
+                      else setActiveTab('carishop_products');
+                    }}
+                    adminUid={adminUid}
+                    adminEmail={adminEmail}
+                    onToast={showToast}
+                  />
                 )}
               </>
             )}

@@ -3,6 +3,7 @@ import { SERVER_JOB_CATEGORIES } from './categoriesCatalog.ts';
 import {
   buildArticleJsonLd,
   buildBreadcrumbJsonLd,
+  buildCarishopProductJsonLd,
   buildJobPostingJsonLd,
   buildNewsArticleJsonLd,
   buildOrganizationJsonLd,
@@ -65,6 +66,7 @@ const PUBLIC_COLLECTION_FILTERS: Record<string, PublicFilterSpec> = {
   news: { field: 'status', stringValue: 'published' },
   announcements: { field: 'status', stringValue: 'published' },
   categories: { field: 'isActive', booleanValue: true },
+  carishop_products: { field: 'isPublished', booleanValue: true },
 };
 
 async function fetchCollectionPublicRest(collectionName: string): Promise<Array<Record<string, unknown>>> {
@@ -316,6 +318,53 @@ export async function resolveDynamicRouteSeo(pathname: string): Promise<SeoMetad
       }
     }
 
+    if (cleanPath.startsWith('/carishop/')) {
+      const slug = decodeURIComponent(cleanPath.slice('/carishop/'.length));
+      const products = await fetchPublicCollection('carishop_products');
+      const prod = products.find((p) => p.slug === slug && p.isPublished === true);
+      if (prod) {
+        const prodName = String(prod.name || 'Produk Pilihan');
+        const prodDesc = prod.description
+          ? String(prod.description).slice(0, 160)
+          : `${prodName} — Pilihan produk menarik dari TikTok Shop, dikurasi untuk kamu di CariShop CariKerjaan.web.id.`;
+        return {
+          title: `${prodName} — CariShop TikTok Shop Picks`,
+          description: prodDesc,
+          keywords: [
+            prodName,
+            prod.categoryName ? String(prod.categoryName) : '',
+            'carishop',
+            'tiktok shop picks',
+            'carikerjaan',
+          ]
+            .filter(Boolean)
+            .join(', '),
+          canonicalPath: cleanPath,
+          ogType: 'website',
+          ogImage: prod.imageUrl ? String(prod.imageUrl) : baseSeo.ogImage,
+          noindex: false,
+          googleVerification,
+          structuredData: [
+            buildOrganizationJsonLd(),
+            buildCarishopProductJsonLd({
+              name: prodName,
+              description: prod.description ? String(prod.description) : undefined,
+              imageUrl: prod.imageUrl ? String(prod.imageUrl) : undefined,
+              price: typeof prod.price === 'number' ? prod.price : undefined,
+              slug: String(prod.slug || slug),
+              affiliateUrl: String(prod.affiliateUrl || ''),
+              categoryName: prod.categoryName ? String(prod.categoryName) : undefined,
+            }),
+            buildBreadcrumbJsonLd([
+              { name: 'Beranda', path: '/beranda' },
+              { name: 'CariShop', path: '/carishop' },
+              { name: prodName, path: cleanPath },
+            ]),
+          ],
+        };
+      }
+    }
+
     if (cleanPath.startsWith('/pengumuman/')) {
       const slug = decodeURIComponent(cleanPath.slice('/pengumuman/'.length));
       const announcements = await fetchPublicCollection('announcements');
@@ -391,6 +440,7 @@ export async function generateDynamicSitemapEntries(): Promise<SitemapEntry[]> {
     { loc: '/perusahaan', changefreq: 'daily', priority: '0.8' },
     { loc: '/artikel', changefreq: 'weekly', priority: '0.8' },
     { loc: '/carikabar', changefreq: 'daily', priority: '0.9' },
+    { loc: '/carishop', changefreq: 'daily', priority: '0.8' },
     { loc: '/pengumuman', changefreq: 'weekly', priority: '0.7' },
     { loc: '/laporan', changefreq: 'monthly', priority: '0.6' },
     { loc: '/tentang-kami', changefreq: 'monthly', priority: '0.6' },
@@ -403,13 +453,14 @@ export async function generateDynamicSitemapEntries(): Promise<SitemapEntry[]> {
   ];
 
   try {
-    const [jobs, employers, articles, newsList, announcements, dbCategories] = await Promise.all([
+    const [jobs, employers, articles, newsList, announcements, dbCategories, carishopProducts] = await Promise.all([
       fetchPublicCollection('jobs'),
       fetchPublicCollection('employers'),
       fetchPublicCollection('articles'),
       fetchPublicCollection('news'),
       fetchPublicCollection('announcements'),
       fetchPublicCollection('categories'),
+      fetchPublicCollection('carishop_products'),
     ]);
 
     const seenCategorySlugs = new Set<string>();
@@ -489,6 +540,17 @@ export async function generateDynamicSitemapEntries(): Promise<SitemapEntry[]> {
           lastmod: resolveSitemapLastmod(ann.updatedAt, ann.publishedAt, ann.createdAt),
           changefreq: 'weekly',
           priority: '0.6',
+        });
+      }
+    }
+
+    for (const prod of carishopProducts) {
+      if (prod.isPublished === true && prod.slug) {
+        entries.push({
+          loc: `/carishop/${String(prod.slug)}`,
+          lastmod: resolveSitemapLastmod(prod.updatedAt, prod.createdAt),
+          changefreq: 'daily',
+          priority: '0.7',
         });
       }
     }

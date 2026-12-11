@@ -364,6 +364,43 @@ service cloud.firestore {
         data.updatedAt is timestamp;
     }
 
+    function isValidCarishopCategory(data) {
+      return data.keys().hasAll(['name', 'slug', 'sortOrder', 'createdAt']) &&
+        data.keys().hasOnly(['name', 'slug', 'sortOrder', 'createdAt', 'updatedAt']) &&
+        data.name is string && data.name.size() >= 2 && data.name.size() <= 80 &&
+        isValidSlug(data.slug) &&
+        data.sortOrder is number && data.sortOrder >= 0 && data.sortOrder <= 1000 &&
+        data.createdAt is timestamp &&
+        (!('updatedAt' in data) || data.updatedAt is timestamp);
+    }
+
+    function isValidCarishopProduct(data) {
+      return data.keys().hasAll(['name', 'slug', 'affiliateUrl', 'categoryId', 'isFeatured', 'isPublished', 'clickCount', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['name', 'slug', 'affiliateUrl', 'imageUrl', 'description', 'price', 'originalPrice', 'categoryId', 'categoryName', 'label', 'isFeatured', 'isPublished', 'clickCount', 'createdAt', 'updatedAt']) &&
+        data.name is string && data.name.size() >= 2 && data.name.size() <= 200 &&
+        isValidSlug(data.slug) &&
+        data.affiliateUrl is string && data.affiliateUrl.size() >= 10 && data.affiliateUrl.size() <= 1000 && data.affiliateUrl.matches('^https?://.*') &&
+        (!('imageUrl' in data) || (data.imageUrl is string && data.imageUrl.size() <= 1000 && (data.imageUrl == '' || data.imageUrl.matches('^https?://.*')))) &&
+        (!('description' in data) || (data.description is string && data.description.size() <= 5000)) &&
+        (!('price' in data) || (data.price is number && data.price >= 0 && data.price <= 1000000000)) &&
+        (!('originalPrice' in data) || (data.originalPrice is number && data.originalPrice >= 0 && data.originalPrice <= 1000000000)) &&
+        data.categoryId is string && data.categoryId.size() >= 1 && data.categoryId.size() <= 128 &&
+        (!('categoryName' in data) || (data.categoryName is string && data.categoryName.size() <= 100)) &&
+        (!('label' in data) || (data.label is string && data.label.size() <= 60)) &&
+        data.isFeatured is bool &&
+        data.isPublished is bool &&
+        data.clickCount is number && data.clickCount >= 0 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidCarishopClick(data) {
+      return data.keys().hasAll(['productId', 'createdAt']) &&
+        data.keys().hasOnly(['productId', 'createdAt']) &&
+        isValidId(data.productId) &&
+        data.createdAt is timestamp;
+    }
+
     match /users/{userId} {
       allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
       allow list: if isAdmin();
@@ -691,6 +728,49 @@ service cloud.firestore {
         isValidSiteSetting(incoming()) &&
         incoming().updatedAt == request.time;
       allow delete: if isAdmin() && isValidId(settingId);
+    }
+
+    match /carishop_categories/{categoryId} {
+      allow get: if isValidId(categoryId);
+      allow list: if true;
+      allow create: if isAdmin() &&
+        isValidId(categoryId) &&
+        isValidCarishopCategory(incoming()) &&
+        incoming().createdAt == request.time &&
+        (!('updatedAt' in incoming()) || incoming().updatedAt == request.time);
+      allow update: if isAdmin() &&
+        isValidId(categoryId) &&
+        isValidCarishopCategory(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        (!('updatedAt' in incoming()) || incoming().updatedAt == request.time);
+      allow delete: if isAdmin() && isValidId(categoryId);
+    }
+
+    match /carishop_products/{productId} {
+      allow get: if isValidId(productId) && (resource.data.isPublished == true || isAdmin());
+      allow list: if resource.data.isPublished == true || isAdmin();
+      allow create: if isAdmin() &&
+        isValidId(productId) &&
+        isValidCarishopProduct(incoming()) &&
+        incoming().clickCount == 0 &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() &&
+        isValidId(productId) &&
+        isValidCarishopProduct(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(productId);
+    }
+
+    match /carishop_clicks/{clickId} {
+      allow get, list: if isAdmin();
+      allow create: if isValidId(clickId) &&
+        isValidCarishopClick(incoming()) &&
+        incoming().createdAt == request.time &&
+        exists(/databases/$(database)/documents/carishop_products/$(incoming().productId)) &&
+        get(/databases/$(database)/documents/carishop_products/$(incoming().productId)).data.isPublished == true;
+      allow update, delete: if false;
     }
   }
 }

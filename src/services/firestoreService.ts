@@ -1,6 +1,7 @@
 import {
   collection,
   deleteDoc,
+  deleteField,
   doc,
   getDoc,
   getDocs,
@@ -28,6 +29,8 @@ import type {
   AnnouncementItem,
   ApplyMethod,
   ArticleItem,
+  CarishopCategory,
+  CarishopProduct,
   CategoryItem,
   EmployerProfile,
   JobFilterParams,
@@ -51,6 +54,7 @@ import {
   generateCandidateCkwiId,
   generateSlug,
   isJobExpired,
+  isSafeHttpUrl,
   sanitizeRichHtml,
 } from '../utils/format';
 
@@ -2668,4 +2672,512 @@ export async function adminDeleteAd(
     handleFirestoreError(error, OperationType.DELETE, `ads/${ad.id}`);
   }
 }
+
+// ============================================================
+// CariShop — TikTok Shop Picks
+// ============================================================
+
+export interface CarishopFetchedMetadataResponse {
+  ok: boolean;
+  resolvedUrl?: string;
+  name?: string;
+  imageUrl?: string;
+  description?: string;
+  price?: number;
+  originalPrice?: number;
+  warning?: string;
+  error?: string;
+}
+
+export const RECOMMENDED_CARISHOP_CATEGORIES: Array<{ name: string; sortOrder: number }> = [
+  { name: 'Fashion Pria', sortOrder: 1 },
+  { name: 'Fashion Wanita', sortOrder: 2 },
+  { name: 'Elektronik', sortOrder: 3 },
+  { name: 'Kecantikan', sortOrder: 4 },
+  { name: 'Rumah Tangga', sortOrder: 5 },
+  { name: 'Aksesoris', sortOrder: 6 },
+  { name: 'Lainnya', sortOrder: 7 },
+];
+
+function mapCarishopCategoryDoc(d: {
+  id: string;
+  data: () => Record<string, unknown>;
+}): CarishopCategory {
+  const data = d.data();
+  return {
+    id: d.id,
+    name: String(data.name || ''),
+    slug: String(data.slug || ''),
+    sortOrder: Number(data.sortOrder ?? 0),
+    createdAt: toIsoString(data.createdAt),
+    updatedAt: toIsoString(data.updatedAt),
+  };
+}
+
+function mapCarishopProductDoc(d: {
+  id: string;
+  data: () => Record<string, unknown>;
+}): CarishopProduct {
+  const data = d.data();
+  const safeAffiliate = isSafeHttpUrl(String(data.affiliateUrl || ''))
+    ? String(data.affiliateUrl)
+    : '';
+  const safeImage = isSafeHttpUrl(String(data.imageUrl || ''))
+    ? String(data.imageUrl)
+    : '';
+  return {
+    id: d.id,
+    name: String(data.name || ''),
+    slug: String(data.slug || ''),
+    affiliateUrl: safeAffiliate,
+    imageUrl: safeImage,
+    description: data.description ? String(data.description) : '',
+    price: typeof data.price === 'number' && data.price > 0 ? data.price : undefined,
+    originalPrice:
+      typeof data.originalPrice === 'number' && data.originalPrice > 0
+        ? data.originalPrice
+        : undefined,
+    categoryId: String(data.categoryId || ''),
+    categoryName: data.categoryName ? String(data.categoryName) : '',
+    label: data.label ? String(data.label) : '',
+    isFeatured: Boolean(data.isFeatured),
+    isPublished: Boolean(data.isPublished),
+    clickCount: Number(data.clickCount || 0),
+    createdAt: toIsoString(data.createdAt),
+    updatedAt: toIsoString(data.updatedAt),
+  };
+}
+
+export async function getPublicCarishopCategories(): Promise<CarishopCategory[]> {
+  try {
+    const snap = await getDocs(query(collection(db, 'carishop_categories'), limit(100)));
+    return snap.docs
+      .map(mapCarishopCategoryDoc)
+      .sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name, 'id'));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, 'carishop_categories');
+  }
+}
+
+export async function getPublicCarishopProducts(maxRows = 200): Promise<CarishopProduct[]> {
+  try {
+    const q = query(
+      collection(db, 'carishop_products'),
+      where('isPublished', '==', true),
+      orderBy('createdAt', 'desc'),
+      limit(maxRows)
+    );
+    const snap = await getDocs(q);
+    return snap.docs.map(mapCarishopProductDoc);
+  } catch (error) {
+    const message = error instanceof Error ? error.message.toLowerCase() : String(error).toLowerCase();
+    if (message.includes('index') || message.includes('failed-precondition')) {
+      try {
+        const fallbackQ = query(
+          collection(db, 'carishop_products'),
+          where('isPublished', '==', true),
+          limit(maxRows)
+        );
+        const snap = await getDocs(fallbackQ);
+        return snap.docs
+          .map(mapCarishopProductDoc)
+          .sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+      } catch (fallbackErr) {
+        handleFirestoreError(fallbackErr, OperationType.LIST, 'carishop_products');
+      }
+    }
+    handleFirestoreError(error, OperationType.LIST, 'carishop_products');
+  }
+}
+
+export async function getCarishopProductBySlug(slug: string): Promise<CarishopProduct | null> {
+  try {
+    const q = query(
+      collection(db, 'carishop_products'),
+      where('isPublished', '==', true),
+      where('slug', '==', slug),
+      limit(1)
+    );
+    const snap = await getDocs(q);
+    if (snap.empty) return null;
+    return mapCarishopProductDoc(snap.docs[0]);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, `carishop_products?slug=${slug}`);
+  }
+}
+
+export function recordCarishopClick(productId: string): void {
+  if (!productId) return;
+  void (async () => {
+    try {
+      const resp = await fetch(`/api/carishop/products/${encodeURIComponent(productId)}/click`, {
+        method: 'POST',
+        keepalive: true,
+      });
+      if (resp.ok) {
+        const json = (await resp.json().catch(() => ({}))) as { ok?: boolean };
+        if (json.ok) return;
+      }
+    } catch {
+      // Fall back to direct Firestore click event
+    }
+    try {
+      const clickRef = doc(collection(db, 'carishop_clicks'));
+      await setDoc(clickRef, {
+        productId,
+        createdAt: serverTimestamp(),
+      });
+    } catch {
+      // Never block external redirect on telemetry failures
+    }
+  })();
+}
+
+export async function adminFetchCarishopData(): Promise<{
+  categories: CarishopCategory[];
+  products: CarishopProduct[];
+}> {
+  try {
+    const [catSnap, prodSnap, clickSnap] = await Promise.all([
+      getDocs(query(collection(db, 'carishop_categories'), limit(150))),
+      getDocs(query(collection(db, 'carishop_products'), limit(500))),
+      getDocs(query(collection(db, 'carishop_clicks'), limit(2000))),
+    ]);
+
+    const fallbackClickMap = new Map<string, number>();
+    for (const d of clickSnap.docs) {
+      const pid = String(d.data().productId || '');
+      if (pid) {
+        fallbackClickMap.set(pid, (fallbackClickMap.get(pid) || 0) + 1);
+      }
+    }
+
+    const categories = catSnap.docs
+      .map(mapCarishopCategoryDoc)
+      .sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name, 'id'));
+
+    const products = prodSnap.docs
+      .map(mapCarishopProductDoc)
+      .map((p) => ({
+        ...p,
+        clickCount: p.clickCount + (fallbackClickMap.get(p.id) || 0),
+      }))
+      .sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+
+    return { categories, products };
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, 'carishop_products');
+  }
+}
+
+export async function adminSaveCarishopCategory(params: {
+  adminUid: string;
+  adminEmail: string;
+  category: { id?: string; name: string; slug?: string; sortOrder: number };
+}): Promise<string> {
+  const c = params.category;
+  const path = c.id ? `carishop_categories/${c.id}` : 'carishop_categories';
+  try {
+    const cleanName = c.name.trim().slice(0, 80);
+    const cleanSlug = generateSlug(c.slug || cleanName).slice(0, 100);
+    const safeOrder = Math.max(0, Math.min(1000, Math.round(Number(c.sortOrder || 0))));
+    let docId = c.id || '';
+
+    if (c.id) {
+      await updateDoc(doc(db, 'carishop_categories', c.id), {
+        name: cleanName,
+        slug: cleanSlug,
+        sortOrder: safeOrder,
+        updatedAt: serverTimestamp(),
+      });
+    } else {
+      const ref = doc(collection(db, 'carishop_categories'));
+      docId = ref.id;
+      await setDoc(ref, {
+        name: cleanName,
+        slug: cleanSlug,
+        sortOrder: safeOrder,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    }
+
+    await writeAdminLog({
+      adminUid: params.adminUid,
+      adminEmail: params.adminEmail,
+      action: c.id ? 'PERBARUI_KATEGORI_CARISHOP' : 'TAMBAH_KATEGORI_CARISHOP',
+      targetType: 'carishop_category',
+      targetId: docId,
+      details: `Kategori CariShop "${cleanName}" (urutan ${safeOrder}) disimpan.`,
+    });
+    return docId;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
+  }
+}
+
+export async function adminSeedCarishopCategories(params: {
+  adminUid: string;
+  adminEmail: string;
+  existingCategories: CarishopCategory[];
+}): Promise<number> {
+  const existingSlugs = new Set(params.existingCategories.map((c) => c.slug.toLowerCase()));
+  let created = 0;
+  try {
+    for (const item of RECOMMENDED_CARISHOP_CATEGORIES) {
+      const slug = generateSlug(item.name);
+      if (existingSlugs.has(slug)) continue;
+      const ref = doc(collection(db, 'carishop_categories'));
+      await setDoc(ref, {
+        name: item.name,
+        slug,
+        sortOrder: item.sortOrder,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+      created += 1;
+    }
+    if (created > 0) {
+      await writeAdminLog({
+        adminUid: params.adminUid,
+        adminEmail: params.adminEmail,
+        action: 'INISIALISASI_KATEGORI_CARISHOP',
+        targetType: 'carishop_category',
+        targetId: 'batch',
+        details: `${created} kategori bawaan CariShop ditambahkan.`,
+      });
+    }
+    return created;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, 'carishop_categories');
+  }
+}
+
+export async function adminDeleteCarishopCategory(params: {
+  adminUid: string;
+  adminEmail: string;
+  category: CarishopCategory;
+}): Promise<void> {
+  const { category } = params;
+  const usedSnap = await getDocs(
+    query(
+      collection(db, 'carishop_products'),
+      where('categoryId', '==', category.id),
+      limit(1)
+    )
+  );
+  if (!usedSnap.empty) {
+    throw new Error(
+      `Kategori "${category.name}" masih digunakan oleh produk yang tersimpan. Pindahkan produk ke kategori lain terlebih dahulu.`
+    );
+  }
+
+  try {
+    await deleteDoc(doc(db, 'carishop_categories', category.id));
+    await writeAdminLog({
+      adminUid: params.adminUid,
+      adminEmail: params.adminEmail,
+      action: 'HAPUS_KATEGORI_CARISHOP',
+      targetType: 'carishop_category',
+      targetId: category.id,
+      details: `Kategori CariShop "${category.name}" dihapus.`,
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, `carishop_categories/${category.id}`);
+  }
+}
+
+export async function adminSaveCarishopProduct(params: {
+  adminUid: string;
+  adminEmail: string;
+  product: {
+    id?: string;
+    name: string;
+    slug?: string;
+    affiliateUrl: string;
+    imageUrl?: string;
+    description?: string;
+    price?: number;
+    originalPrice?: number;
+    categoryId: string;
+    categoryName?: string;
+    label?: string;
+    isFeatured: boolean;
+    isPublished: boolean;
+  };
+}): Promise<string> {
+  const p = params.product;
+  const path = p.id ? `carishop_products/${p.id}` : 'carishop_products';
+  const cleanName = p.name.trim().slice(0, 200);
+  const cleanAffiliate = p.affiliateUrl.trim().slice(0, 1000);
+  if (!isSafeHttpUrl(cleanAffiliate)) {
+    throw new Error('Tautan produk TikTok Shop harus diawali https:// atau http://.');
+  }
+  const cleanImage = (p.imageUrl || '').trim().slice(0, 1000);
+  if (cleanImage && !isSafeHttpUrl(cleanImage)) {
+    throw new Error('URL foto produk harus diawali https:// atau http://.');
+  }
+
+  const baseSlug = generateSlug(p.slug || cleanName).slice(0, 180);
+  const slug = p.id
+    ? baseSlug
+    : `${baseSlug}-${Math.random().toString(36).slice(2, 6)}`.slice(0, 200);
+
+  const validPrice =
+    typeof p.price === 'number' && Number.isFinite(p.price) && p.price > 0
+      ? Math.round(p.price)
+      : undefined;
+  const validOriginal =
+    typeof p.originalPrice === 'number' && Number.isFinite(p.originalPrice) && p.originalPrice > 0
+      ? Math.round(p.originalPrice)
+      : undefined;
+
+  try {
+    let docId = p.id || '';
+    if (p.id) {
+      const updatePayload: Record<string, unknown> = {
+        name: cleanName,
+        slug,
+        affiliateUrl: cleanAffiliate,
+        imageUrl: cleanImage,
+        description: (p.description || '').trim().slice(0, 5000),
+        price: validPrice !== undefined ? validPrice : deleteField(),
+        originalPrice: validOriginal !== undefined ? validOriginal : deleteField(),
+        categoryId: p.categoryId.trim().slice(0, 128),
+        categoryName: (p.categoryName || '').trim().slice(0, 100),
+        label: (p.label || '').trim().slice(0, 60),
+        isFeatured: Boolean(p.isFeatured),
+        isPublished: Boolean(p.isPublished),
+        updatedAt: serverTimestamp(),
+      };
+      await updateDoc(doc(db, 'carishop_products', p.id), updatePayload);
+    } else {
+      const ref = doc(collection(db, 'carishop_products'));
+      docId = ref.id;
+      const createPayload: Record<string, unknown> = stripUndefined({
+        name: cleanName,
+        slug,
+        affiliateUrl: cleanAffiliate,
+        imageUrl: cleanImage,
+        description: (p.description || '').trim().slice(0, 5000),
+        price: validPrice,
+        originalPrice: validOriginal,
+        categoryId: p.categoryId.trim().slice(0, 128),
+        categoryName: (p.categoryName || '').trim().slice(0, 100),
+        label: (p.label || '').trim().slice(0, 60),
+        isFeatured: Boolean(p.isFeatured),
+        isPublished: Boolean(p.isPublished),
+        clickCount: 0,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+      await setDoc(ref, createPayload);
+    }
+
+    await writeAdminLog({
+      adminUid: params.adminUid,
+      adminEmail: params.adminEmail,
+      action: p.id ? 'PERBARUI_PRODUK_CARISHOP' : 'TAMBAH_PRODUK_CARISHOP',
+      targetType: 'carishop_product',
+      targetId: docId,
+      details: `Produk CariShop "${cleanName}" (${p.isPublished ? 'Published' : 'Draft'}) disimpan.`,
+    });
+    return docId;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
+  }
+}
+
+export async function adminToggleCarishopProductPublish(params: {
+  adminUid: string;
+  adminEmail: string;
+  product: CarishopProduct;
+}): Promise<void> {
+  const nextVal = !params.product.isPublished;
+  try {
+    await updateDoc(doc(db, 'carishop_products', params.product.id), {
+      isPublished: nextVal,
+      updatedAt: serverTimestamp(),
+    });
+    await writeAdminLog({
+      adminUid: params.adminUid,
+      adminEmail: params.adminEmail,
+      action: nextVal ? 'PUBLIKASI_PRODUK_CARISHOP' : 'SEMBUNYIKAN_PRODUK_CARISHOP',
+      targetType: 'carishop_product',
+      targetId: params.product.id,
+      details: `Produk CariShop "${params.product.name}" diubah ke ${nextVal ? 'Tampil' : 'Disembunyikan'}.`,
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, `carishop_products/${params.product.id}`);
+  }
+}
+
+export async function adminToggleCarishopProductFeatured(params: {
+  adminUid: string;
+  adminEmail: string;
+  product: CarishopProduct;
+}): Promise<void> {
+  const nextVal = !params.product.isFeatured;
+  try {
+    await updateDoc(doc(db, 'carishop_products', params.product.id), {
+      isFeatured: nextVal,
+      updatedAt: serverTimestamp(),
+    });
+    await writeAdminLog({
+      adminUid: params.adminUid,
+      adminEmail: params.adminEmail,
+      action: 'UBAH_UNGULAN_CARISHOP',
+      targetType: 'carishop_product',
+      targetId: params.product.id,
+      details: `Produk CariShop "${params.product.name}" ${nextVal ? 'ditandai' : 'dihapus dari'} Produk Pilihan.`,
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, `carishop_products/${params.product.id}`);
+  }
+}
+
+export async function adminDeleteCarishopProduct(params: {
+  adminUid: string;
+  adminEmail: string;
+  product: CarishopProduct;
+}): Promise<void> {
+  try {
+    await deleteDoc(doc(db, 'carishop_products', params.product.id));
+    await writeAdminLog({
+      adminUid: params.adminUid,
+      adminEmail: params.adminEmail,
+      action: 'HAPUS_PRODUK_CARISHOP',
+      targetType: 'carishop_product',
+      targetId: params.product.id,
+      details: `Produk CariShop "${params.product.name}" dihapus.`,
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, `carishop_products/${params.product.id}`);
+  }
+}
+
+export async function adminFetchCarishopMetadata(
+  url: string
+): Promise<CarishopFetchedMetadataResponse> {
+  const currentUser = auth.currentUser;
+  if (!currentUser) {
+    throw new Error('Sesi administrator tidak aktif. Silakan masuk ulang.');
+  }
+  const idToken = await currentUser.getIdToken();
+  const resp = await fetch('/api/carishop/fetch-metadata', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${idToken}`,
+    },
+    body: JSON.stringify({ url }),
+  });
+
+  const data = (await resp.json().catch(() => ({}))) as CarishopFetchedMetadataResponse;
+  if (!resp.ok) {
+    throw new Error(data.error || 'Gagal mengambil metadata dari tautan produk.');
+  }
+  return data;
+}
+
 

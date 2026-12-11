@@ -13,9 +13,12 @@ import { CategoriesPage, CategoryDetailPage } from './pages/CategoriesPage';
 import { CompaniesPage, CompanyDetailPage } from './pages/CompaniesPage';
 import { ArticleDetailPage, ArticlesPage } from './pages/ArticlesPage';
 import { CariKabarDetailPage, CariKabarPage } from './pages/CariKabarPage';
+import { CariShopDetailPage } from './pages/CariShopDetailPage';
+import { CariShopPage } from './pages/CariShopPage';
 import { AnnouncementDetailPage, AnnouncementsPage } from './pages/AnnouncementsPage';
 import { ReportPage } from './pages/ReportPage';
 import { FounderPage } from './pages/FounderPage';
+import { FloatingCariShopButton } from './components/common/FloatingCariShopButton';
 import {
   AboutPage,
   ContactPage,
@@ -68,6 +71,8 @@ export function AppShell() {
                   <Route path="/perusahaan/:slug" element={<CompanyDetailPage />} />
                   <Route path="/carikabar" element={<CariKabarPage />} />
                   <Route path="/carikabar/:slug" element={<CariKabarDetailPage />} />
+                  <Route path="/carishop" element={<CariShopPage />} />
+                  <Route path="/carishop/:slug" element={<CariShopDetailPage />} />
                   <Route path="/artikel" element={<ArticlesPage />} />
                   <Route path="/artikel/:slug" element={<ArticleDetailPage />} />
                   <Route path="/pengumuman" element={<AnnouncementsPage />} />
@@ -91,6 +96,7 @@ export function AppShell() {
                   <Route path="*" element={<NotFoundPage />} />
                 </Routes>
               </div>
+              <FloatingCariShopButton />
               <Footer />
             </div>
           </AdProvider>

@@ -3,10 +3,10 @@ import { Link, Route, Routes, StaticRouter, useLocation, useNavigate, useParams,
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { GoogleAuthProvider, getAuth, onAuthStateChanged, signInWithPopup, signOut } from "firebase/auth";
 import { getApp, getApps, initializeApp } from "firebase/app";
-import { Timestamp, collection, deleteDoc, doc, getDoc, getDocFromServer, getDocs, getFirestore, limit, orderBy, query, runTransaction, serverTimestamp, setDoc, startAfter, updateDoc, where } from "firebase/firestore";
+import { Timestamp, collection, deleteDoc, deleteField, doc, getDoc, getDocFromServer, getDocs, getFirestore, limit, orderBy, query, runTransaction, serverTimestamp, setDoc, startAfter, updateDoc, where } from "firebase/firestore";
 import { ReCaptchaV3Provider, initializeAppCheck } from "firebase/app-check";
 import { Fragment, jsx, jsxs } from "react/jsx-runtime";
-import { Activity, AlertCircle, AlertTriangle, ArrowLeft, ArrowRight, Ban, BarChart3, Bell, Bold, Bookmark, Briefcase, Building2, Calculator, Calendar, CalendarCheck, Car, Check, CheckCircle2, ChevronLeft, ChevronRight, ClipboardList, Clock, Code2, Copy, Edit3, ExternalLink, Eye, Factory, FileEdit, FilePlus2, FileText, Filter, Fingerprint, Fish, Flag, FlaskConical, FolderTree, Globe, GraduationCap, HardHat, Heading2, Heading3, Headphones, History, Home, Hotel, Italic, KeyRound, Landmark, Laptop, LayoutDashboard, Link as Link$1, Link2, List, ListOrdered, Lock, LogOut, Mail, MapPin, Maximize2, Megaphone, Menu, MessageCircle, Moon, Newspaper, Package, PenTool, Plus, Quote, Radio, RefreshCw, RotateCcw, Save, Scale, Scissors, Search, Send, Settings, Share2, Shield, ShieldAlert, ShieldCheck, ShoppingBag, Sparkles, Sprout, Stethoscope, Sun, Tag, Trash2, TrendingUp, Truck, Tv, Upload, User, UserCheck, UserCog, Users, Utensils, Video, Wrench, X, XCircle, Zap, ZoomIn, ZoomOut } from "lucide-react";
+import { Activity, AlertCircle, AlertTriangle, ArrowLeft, ArrowRight, ArrowUpDown, Ban, BarChart3, Bell, Bold, Bookmark, Briefcase, Building2, Calculator, Calendar, CalendarCheck, Car, Check, CheckCircle2, ChevronLeft, ChevronRight, ClipboardList, Clock, Code2, Copy, Download, Edit3, ExternalLink, Eye, EyeOff, Factory, FileEdit, FilePlus2, FileText, Filter, Fingerprint, Fish, Flag, FlaskConical, FolderPlus, FolderTree, Globe, GraduationCap, HardHat, Heading2, Heading3, Headphones, History, Home, Hotel, Italic, KeyRound, Landmark, Laptop, LayoutDashboard, Link as Link$1, Link2, List, ListOrdered, Lock, LogOut, Mail, MapPin, Maximize2, Megaphone, Menu, MessageCircle, Moon, MousePointerClick, Newspaper, Package, PenTool, Plus, Quote, Radio, RefreshCw, RotateCcw, Save, Scale, Scissors, Search, Send, Settings, Share2, Shield, ShieldAlert, ShieldCheck, ShoppingBag, Sparkles, Sprout, Stethoscope, Sun, Tag, Trash2, TrendingUp, Truck, Tv, Upload, User, UserCheck, UserCog, Users, Utensils, Video, Wrench, X, XCircle, Zap, ZoomIn, ZoomOut } from "lucide-react";
 var firebase_applet_config_default = {
 	projectId: "carikerjaanwebid-e84fc",
 	appId: "1:118916681071:web:398c54e1a5cbb342edac9a",
@@ -2804,6 +2804,366 @@ async function adminDeleteAd(adminUid, adminEmail, ad) {
 		handleFirestoreError(error, OperationType.DELETE, `ads/${ad.id}`);
 	}
 }
+var RECOMMENDED_CARISHOP_CATEGORIES = [
+	{
+		name: "Fashion Pria",
+		sortOrder: 1
+	},
+	{
+		name: "Fashion Wanita",
+		sortOrder: 2
+	},
+	{
+		name: "Elektronik",
+		sortOrder: 3
+	},
+	{
+		name: "Kecantikan",
+		sortOrder: 4
+	},
+	{
+		name: "Rumah Tangga",
+		sortOrder: 5
+	},
+	{
+		name: "Aksesoris",
+		sortOrder: 6
+	},
+	{
+		name: "Lainnya",
+		sortOrder: 7
+	}
+];
+function mapCarishopCategoryDoc(d) {
+	const data = d.data();
+	return {
+		id: d.id,
+		name: String(data.name || ""),
+		slug: String(data.slug || ""),
+		sortOrder: Number(data.sortOrder ?? 0),
+		createdAt: toIsoString(data.createdAt),
+		updatedAt: toIsoString(data.updatedAt)
+	};
+}
+function mapCarishopProductDoc(d) {
+	const data = d.data();
+	const safeAffiliate = isSafeHttpUrl(String(data.affiliateUrl || "")) ? String(data.affiliateUrl) : "";
+	const safeImage = isSafeHttpUrl(String(data.imageUrl || "")) ? String(data.imageUrl) : "";
+	return {
+		id: d.id,
+		name: String(data.name || ""),
+		slug: String(data.slug || ""),
+		affiliateUrl: safeAffiliate,
+		imageUrl: safeImage,
+		description: data.description ? String(data.description) : "",
+		price: typeof data.price === "number" && data.price > 0 ? data.price : void 0,
+		originalPrice: typeof data.originalPrice === "number" && data.originalPrice > 0 ? data.originalPrice : void 0,
+		categoryId: String(data.categoryId || ""),
+		categoryName: data.categoryName ? String(data.categoryName) : "",
+		label: data.label ? String(data.label) : "",
+		isFeatured: Boolean(data.isFeatured),
+		isPublished: Boolean(data.isPublished),
+		clickCount: Number(data.clickCount || 0),
+		createdAt: toIsoString(data.createdAt),
+		updatedAt: toIsoString(data.updatedAt)
+	};
+}
+async function getPublicCarishopCategories() {
+	try {
+		return (await getDocs(query(collection(db, "carishop_categories"), limit(100)))).docs.map(mapCarishopCategoryDoc).sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name, "id"));
+	} catch (error) {
+		handleFirestoreError(error, OperationType.LIST, "carishop_categories");
+	}
+}
+async function getPublicCarishopProducts(maxRows = 200) {
+	try {
+		const q = query(collection(db, "carishop_products"), where("isPublished", "==", true), orderBy("createdAt", "desc"), limit(maxRows));
+		return (await getDocs(q)).docs.map(mapCarishopProductDoc);
+	} catch (error) {
+		const message = error instanceof Error ? error.message.toLowerCase() : String(error).toLowerCase();
+		if (message.includes("index") || message.includes("failed-precondition")) try {
+			const fallbackQ = query(collection(db, "carishop_products"), where("isPublished", "==", true), limit(maxRows));
+			return (await getDocs(fallbackQ)).docs.map(mapCarishopProductDoc).sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || ""));
+		} catch (fallbackErr) {
+			handleFirestoreError(fallbackErr, OperationType.LIST, "carishop_products");
+		}
+		handleFirestoreError(error, OperationType.LIST, "carishop_products");
+	}
+}
+async function getCarishopProductBySlug(slug) {
+	try {
+		const q = query(collection(db, "carishop_products"), where("isPublished", "==", true), where("slug", "==", slug), limit(1));
+		const snap = await getDocs(q);
+		if (snap.empty) return null;
+		return mapCarishopProductDoc(snap.docs[0]);
+	} catch (error) {
+		handleFirestoreError(error, OperationType.LIST, `carishop_products?slug=${slug}`);
+	}
+}
+function recordCarishopClick(productId) {
+	if (!productId) return;
+	(async () => {
+		try {
+			const resp = await fetch(`/api/carishop/products/${encodeURIComponent(productId)}/click`, {
+				method: "POST",
+				keepalive: true
+			});
+			if (resp.ok) {
+				if ((await resp.json().catch(() => ({}))).ok) return;
+			}
+		} catch {}
+		try {
+			const clickRef = doc(collection(db, "carishop_clicks"));
+			await setDoc(clickRef, {
+				productId,
+				createdAt: serverTimestamp()
+			});
+		} catch {}
+	})();
+}
+async function adminFetchCarishopData() {
+	try {
+		const [catSnap, prodSnap, clickSnap] = await Promise.all([
+			getDocs(query(collection(db, "carishop_categories"), limit(150))),
+			getDocs(query(collection(db, "carishop_products"), limit(500))),
+			getDocs(query(collection(db, "carishop_clicks"), limit(2e3)))
+		]);
+		const fallbackClickMap = /* @__PURE__ */ new Map();
+		for (const d of clickSnap.docs) {
+			const pid = String(d.data().productId || "");
+			if (pid) fallbackClickMap.set(pid, (fallbackClickMap.get(pid) || 0) + 1);
+		}
+		return {
+			categories: catSnap.docs.map(mapCarishopCategoryDoc).sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name, "id")),
+			products: prodSnap.docs.map(mapCarishopProductDoc).map((p) => ({
+				...p,
+				clickCount: p.clickCount + (fallbackClickMap.get(p.id) || 0)
+			})).sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || ""))
+		};
+	} catch (error) {
+		handleFirestoreError(error, OperationType.LIST, "carishop_products");
+	}
+}
+async function adminSaveCarishopCategory(params) {
+	const c = params.category;
+	const path = c.id ? `carishop_categories/${c.id}` : "carishop_categories";
+	try {
+		const cleanName = c.name.trim().slice(0, 80);
+		const cleanSlug = generateSlug(c.slug || cleanName).slice(0, 100);
+		const safeOrder = Math.max(0, Math.min(1e3, Math.round(Number(c.sortOrder || 0))));
+		let docId = c.id || "";
+		if (c.id) await updateDoc(doc(db, "carishop_categories", c.id), {
+			name: cleanName,
+			slug: cleanSlug,
+			sortOrder: safeOrder,
+			updatedAt: serverTimestamp()
+		});
+		else {
+			const ref = doc(collection(db, "carishop_categories"));
+			docId = ref.id;
+			await setDoc(ref, {
+				name: cleanName,
+				slug: cleanSlug,
+				sortOrder: safeOrder,
+				createdAt: serverTimestamp(),
+				updatedAt: serverTimestamp()
+			});
+		}
+		await writeAdminLog({
+			adminUid: params.adminUid,
+			adminEmail: params.adminEmail,
+			action: c.id ? "PERBARUI_KATEGORI_CARISHOP" : "TAMBAH_KATEGORI_CARISHOP",
+			targetType: "carishop_category",
+			targetId: docId,
+			details: `Kategori CariShop "${cleanName}" (urutan ${safeOrder}) disimpan.`
+		});
+		return docId;
+	} catch (error) {
+		handleFirestoreError(error, OperationType.WRITE, path);
+	}
+}
+async function adminSeedCarishopCategories(params) {
+	const existingSlugs = new Set(params.existingCategories.map((c) => c.slug.toLowerCase()));
+	let created = 0;
+	try {
+		for (const item of RECOMMENDED_CARISHOP_CATEGORIES) {
+			const slug = generateSlug(item.name);
+			if (existingSlugs.has(slug)) continue;
+			const ref = doc(collection(db, "carishop_categories"));
+			await setDoc(ref, {
+				name: item.name,
+				slug,
+				sortOrder: item.sortOrder,
+				createdAt: serverTimestamp(),
+				updatedAt: serverTimestamp()
+			});
+			created += 1;
+		}
+		if (created > 0) await writeAdminLog({
+			adminUid: params.adminUid,
+			adminEmail: params.adminEmail,
+			action: "INISIALISASI_KATEGORI_CARISHOP",
+			targetType: "carishop_category",
+			targetId: "batch",
+			details: `${created} kategori bawaan CariShop ditambahkan.`
+		});
+		return created;
+	} catch (error) {
+		handleFirestoreError(error, OperationType.WRITE, "carishop_categories");
+	}
+}
+async function adminDeleteCarishopCategory(params) {
+	const { category } = params;
+	if (!(await getDocs(query(collection(db, "carishop_products"), where("categoryId", "==", category.id), limit(1)))).empty) throw new Error(`Kategori "${category.name}" masih digunakan oleh produk yang tersimpan. Pindahkan produk ke kategori lain terlebih dahulu.`);
+	try {
+		await deleteDoc(doc(db, "carishop_categories", category.id));
+		await writeAdminLog({
+			adminUid: params.adminUid,
+			adminEmail: params.adminEmail,
+			action: "HAPUS_KATEGORI_CARISHOP",
+			targetType: "carishop_category",
+			targetId: category.id,
+			details: `Kategori CariShop "${category.name}" dihapus.`
+		});
+	} catch (error) {
+		handleFirestoreError(error, OperationType.DELETE, `carishop_categories/${category.id}`);
+	}
+}
+async function adminSaveCarishopProduct(params) {
+	const p = params.product;
+	const path = p.id ? `carishop_products/${p.id}` : "carishop_products";
+	const cleanName = p.name.trim().slice(0, 200);
+	const cleanAffiliate = p.affiliateUrl.trim().slice(0, 1e3);
+	if (!isSafeHttpUrl(cleanAffiliate)) throw new Error("Tautan produk TikTok Shop harus diawali https:// atau http://.");
+	const cleanImage = (p.imageUrl || "").trim().slice(0, 1e3);
+	if (cleanImage && !isSafeHttpUrl(cleanImage)) throw new Error("URL foto produk harus diawali https:// atau http://.");
+	const baseSlug = generateSlug(p.slug || cleanName).slice(0, 180);
+	const slug = p.id ? baseSlug : `${baseSlug}-${Math.random().toString(36).slice(2, 6)}`.slice(0, 200);
+	const validPrice = typeof p.price === "number" && Number.isFinite(p.price) && p.price > 0 ? Math.round(p.price) : void 0;
+	const validOriginal = typeof p.originalPrice === "number" && Number.isFinite(p.originalPrice) && p.originalPrice > 0 ? Math.round(p.originalPrice) : void 0;
+	try {
+		let docId = p.id || "";
+		if (p.id) {
+			const updatePayload = {
+				name: cleanName,
+				slug,
+				affiliateUrl: cleanAffiliate,
+				imageUrl: cleanImage,
+				description: (p.description || "").trim().slice(0, 5e3),
+				price: validPrice !== void 0 ? validPrice : deleteField(),
+				originalPrice: validOriginal !== void 0 ? validOriginal : deleteField(),
+				categoryId: p.categoryId.trim().slice(0, 128),
+				categoryName: (p.categoryName || "").trim().slice(0, 100),
+				label: (p.label || "").trim().slice(0, 60),
+				isFeatured: Boolean(p.isFeatured),
+				isPublished: Boolean(p.isPublished),
+				updatedAt: serverTimestamp()
+			};
+			await updateDoc(doc(db, "carishop_products", p.id), updatePayload);
+		} else {
+			const ref = doc(collection(db, "carishop_products"));
+			docId = ref.id;
+			const createPayload = stripUndefined({
+				name: cleanName,
+				slug,
+				affiliateUrl: cleanAffiliate,
+				imageUrl: cleanImage,
+				description: (p.description || "").trim().slice(0, 5e3),
+				price: validPrice,
+				originalPrice: validOriginal,
+				categoryId: p.categoryId.trim().slice(0, 128),
+				categoryName: (p.categoryName || "").trim().slice(0, 100),
+				label: (p.label || "").trim().slice(0, 60),
+				isFeatured: Boolean(p.isFeatured),
+				isPublished: Boolean(p.isPublished),
+				clickCount: 0,
+				createdAt: serverTimestamp(),
+				updatedAt: serverTimestamp()
+			});
+			await setDoc(ref, createPayload);
+		}
+		await writeAdminLog({
+			adminUid: params.adminUid,
+			adminEmail: params.adminEmail,
+			action: p.id ? "PERBARUI_PRODUK_CARISHOP" : "TAMBAH_PRODUK_CARISHOP",
+			targetType: "carishop_product",
+			targetId: docId,
+			details: `Produk CariShop "${cleanName}" (${p.isPublished ? "Published" : "Draft"}) disimpan.`
+		});
+		return docId;
+	} catch (error) {
+		handleFirestoreError(error, OperationType.WRITE, path);
+	}
+}
+async function adminToggleCarishopProductPublish(params) {
+	const nextVal = !params.product.isPublished;
+	try {
+		await updateDoc(doc(db, "carishop_products", params.product.id), {
+			isPublished: nextVal,
+			updatedAt: serverTimestamp()
+		});
+		await writeAdminLog({
+			adminUid: params.adminUid,
+			adminEmail: params.adminEmail,
+			action: nextVal ? "PUBLIKASI_PRODUK_CARISHOP" : "SEMBUNYIKAN_PRODUK_CARISHOP",
+			targetType: "carishop_product",
+			targetId: params.product.id,
+			details: `Produk CariShop "${params.product.name}" diubah ke ${nextVal ? "Tampil" : "Disembunyikan"}.`
+		});
+	} catch (error) {
+		handleFirestoreError(error, OperationType.UPDATE, `carishop_products/${params.product.id}`);
+	}
+}
+async function adminToggleCarishopProductFeatured(params) {
+	const nextVal = !params.product.isFeatured;
+	try {
+		await updateDoc(doc(db, "carishop_products", params.product.id), {
+			isFeatured: nextVal,
+			updatedAt: serverTimestamp()
+		});
+		await writeAdminLog({
+			adminUid: params.adminUid,
+			adminEmail: params.adminEmail,
+			action: "UBAH_UNGULAN_CARISHOP",
+			targetType: "carishop_product",
+			targetId: params.product.id,
+			details: `Produk CariShop "${params.product.name}" ${nextVal ? "ditandai" : "dihapus dari"} Produk Pilihan.`
+		});
+	} catch (error) {
+		handleFirestoreError(error, OperationType.UPDATE, `carishop_products/${params.product.id}`);
+	}
+}
+async function adminDeleteCarishopProduct(params) {
+	try {
+		await deleteDoc(doc(db, "carishop_products", params.product.id));
+		await writeAdminLog({
+			adminUid: params.adminUid,
+			adminEmail: params.adminEmail,
+			action: "HAPUS_PRODUK_CARISHOP",
+			targetType: "carishop_product",
+			targetId: params.product.id,
+			details: `Produk CariShop "${params.product.name}" dihapus.`
+		});
+	} catch (error) {
+		handleFirestoreError(error, OperationType.DELETE, `carishop_products/${params.product.id}`);
+	}
+}
+async function adminFetchCarishopMetadata(url) {
+	const currentUser = auth.currentUser;
+	if (!currentUser) throw new Error("Sesi administrator tidak aktif. Silakan masuk ulang.");
+	const idToken = await currentUser.getIdToken();
+	const resp = await fetch("/api/carishop/fetch-metadata", {
+		method: "POST",
+		headers: {
+			"Content-Type": "application/json",
+			Authorization: `Bearer ${idToken}`
+		},
+		body: JSON.stringify({ url })
+	});
+	const data = await resp.json().catch(() => ({}));
+	if (!resp.ok) throw new Error(data.error || "Gagal mengambil metadata dari tautan produk.");
+	return data;
+}
 // src/hooks/useAuth.tsx
 var AuthContext = createContext(null);
 function AuthProvider({ children }) {
@@ -4703,22 +5063,6 @@ function HomePage() {
 							if (province) params.set("provinsi", province);
 							navigate(`/lowongan${params.toString() ? `?${params.toString()}` : ""}`);
 						} })
-					}),
-					/* @__PURE__ */ jsxs("div", {
-						className: "mt-5 flex items-center justify-center flex-wrap gap-x-6 gap-y-2 text-xs text-[#687386] dark:text-slate-400",
-						children: [
-							/* @__PURE__ */ jsx("span", { children: "Akses publik tanpa login" }),
-							/* @__PURE__ */ jsx("span", {
-								"aria-hidden": "true",
-								children: "·"
-							}),
-							/* @__PURE__ */ jsx("span", { children: "Moderasi lowongan manual" }),
-							/* @__PURE__ */ jsx("span", {
-								"aria-hidden": "true",
-								children: "·"
-							}),
-							/* @__PURE__ */ jsx("span", { children: "ID Perusahaan CKWI terdata" })
-						]
 					})
 				]
 			})
@@ -5266,7 +5610,7 @@ function Pagination({ currentPage, hasPrev, hasNext, onPrev, onNext, loading = f
 }
 // src/components/jobs/FilterPanel.tsx
 var fieldCls = "w-full px-3 py-2 rounded-lg border border-[#E5EAF1] dark:border-slate-700 text-sm text-[#182338] dark:text-slate-100 bg-white dark:bg-slate-800 focus:outline-none focus:border-[#082B65] dark:focus:border-blue-400";
-var labelCls$5 = "block text-xs font-semibold text-[#182338] dark:text-slate-200 mb-1.5";
+var labelCls$6 = "block text-xs font-semibold text-[#182338] dark:text-slate-200 mb-1.5";
 function FilterPanel({ filters, categories, categoryItems, onChange, onReset }) {
 	const updateField = (key, value) => {
 		onChange({
@@ -5293,7 +5637,7 @@ function FilterPanel({ filters, categories, categoryItems, onChange, onReset }) 
 			children: [
 				/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 					htmlFor: "filter-province",
-					className: labelCls$5,
+					className: labelCls$6,
 					children: "Provinsi"
 				}), /* @__PURE__ */ jsxs("select", {
 					id: "filter-province",
@@ -5310,7 +5654,7 @@ function FilterPanel({ filters, categories, categoryItems, onChange, onReset }) 
 				})] }),
 				/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 					htmlFor: "filter-city",
-					className: labelCls$5,
+					className: labelCls$6,
 					children: "Kabupaten / Kota"
 				}), /* @__PURE__ */ jsx("input", {
 					id: "filter-city",
@@ -5322,7 +5666,7 @@ function FilterPanel({ filters, categories, categoryItems, onChange, onReset }) 
 				})] }),
 				/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 					htmlFor: "filter-category",
-					className: labelCls$5,
+					className: labelCls$6,
 					children: "Kategori Pekerjaan"
 				}), /* @__PURE__ */ jsxs("select", {
 					id: "filter-category",
@@ -5343,7 +5687,7 @@ function FilterPanel({ filters, categories, categoryItems, onChange, onReset }) 
 				})] }),
 				activeSubcategories.length > 0 && /* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 					htmlFor: "filter-subcategory",
-					className: labelCls$5,
+					className: labelCls$6,
 					children: "Subkategori Pekerjaan"
 				}), /* @__PURE__ */ jsxs("select", {
 					id: "filter-subcategory",
@@ -5360,7 +5704,7 @@ function FilterPanel({ filters, categories, categoryItems, onChange, onReset }) 
 				})] }),
 				/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 					htmlFor: "filter-education",
-					className: labelCls$5,
+					className: labelCls$6,
 					children: "Pendidikan Minimal"
 				}), /* @__PURE__ */ jsxs("select", {
 					id: "filter-education",
@@ -5377,7 +5721,7 @@ function FilterPanel({ filters, categories, categoryItems, onChange, onReset }) 
 				})] }),
 				/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 					htmlFor: "filter-jobType",
-					className: labelCls$5,
+					className: labelCls$6,
 					children: "Jenis Pekerjaan"
 				}), /* @__PURE__ */ jsxs("select", {
 					id: "filter-jobType",
@@ -5394,7 +5738,7 @@ function FilterPanel({ filters, categories, categoryItems, onChange, onReset }) 
 				})] }),
 				/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 					htmlFor: "filter-workSystem",
-					className: labelCls$5,
+					className: labelCls$6,
 					children: "Sistem Kerja"
 				}), /* @__PURE__ */ jsxs("select", {
 					id: "filter-workSystem",
@@ -5411,7 +5755,7 @@ function FilterPanel({ filters, categories, categoryItems, onChange, onReset }) 
 				})] }),
 				/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 					htmlFor: "filter-salary",
-					className: labelCls$5,
+					className: labelCls$6,
 					children: "Gaji Minimal (IDR)"
 				}), /* @__PURE__ */ jsxs("select", {
 					id: "filter-salary",
@@ -5443,7 +5787,7 @@ function FilterPanel({ filters, categories, categoryItems, onChange, onReset }) 
 				})] }),
 				/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 					htmlFor: "filter-date",
-					className: labelCls$5,
+					className: labelCls$6,
 					children: "Tanggal Publikasi"
 				}), /* @__PURE__ */ jsxs("select", {
 					id: "filter-date",
@@ -7717,6 +8061,586 @@ function CariKabarDetailPage() {
 		]
 	})] });
 }
+// src/components/carishop/CariShopProductCard.tsx
+function CariShopProductCard({ product, categoryLabel }) {
+	const [imgError, setImgError] = useState(false);
+	const hasValidPrice = typeof product.price === "number" && product.price > 0;
+	const hasDiscount = hasValidPrice && typeof product.originalPrice === "number" && product.originalPrice > (product.price || 0);
+	const safeTargetUrl = isSafeHttpUrl(product.affiliateUrl) ? product.affiliateUrl : "#";
+	const safeImageUrl = !imgError && isSafeHttpUrl(product.imageUrl) ? product.imageUrl : "";
+	const badgeText = product.label?.trim() || (product.isFeatured ? "Produk Pilihan" : "");
+	return /* @__PURE__ */ jsxs("article", {
+		className: "group flex flex-col border border-[#E5EAF1] dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900 overflow-hidden hover:border-[#082B65]/40 dark:hover:border-blue-500/40 hover:shadow-md transition-all duration-200",
+		children: [/* @__PURE__ */ jsxs(Link, {
+			to: `/carishop/${product.slug}`,
+			className: "relative aspect-square w-full bg-[#F6F8FB] dark:bg-slate-800 overflow-hidden block",
+			children: [safeImageUrl ? /* @__PURE__ */ jsx("img", {
+				src: safeImageUrl,
+				alt: product.name,
+				loading: "lazy",
+				referrerPolicy: "no-referrer",
+				onError: () => setImgError(true),
+				className: "w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+			}) : /* @__PURE__ */ jsxs("div", {
+				className: "w-full h-full flex flex-col items-center justify-center text-[#94A3B8] dark:text-slate-500 gap-1.5 px-3 text-center",
+				children: [/* @__PURE__ */ jsx(ShoppingBag, { className: "w-8 h-8 stroke-[1.5]" }), /* @__PURE__ */ jsx("span", {
+					className: "text-[11px] font-medium",
+					children: "Foto Produk"
+				})]
+			}), badgeText && /* @__PURE__ */ jsxs("span", {
+				className: `absolute top-2.5 left-2.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold shadow-sm ${product.isFeatured && !product.label?.trim() ? "bg-[#FF8A00] text-white" : "bg-[#082B65] text-white"}`,
+				children: [product.isFeatured && /* @__PURE__ */ jsx(Sparkles, { className: "w-3 h-3 shrink-0" }), /* @__PURE__ */ jsx("span", {
+					className: "truncate max-w-[130px]",
+					children: badgeText
+				})]
+			})]
+		}), /* @__PURE__ */ jsxs("div", {
+			className: "flex-1 flex flex-col justify-between p-3 sm:p-4 gap-3",
+			children: [/* @__PURE__ */ jsxs("div", {
+				className: "space-y-1.5",
+				children: [
+					categoryLabel && /* @__PURE__ */ jsx("p", {
+						className: "text-[11px] font-medium text-[#687386] dark:text-slate-400 truncate",
+						children: categoryLabel
+					}),
+					/* @__PURE__ */ jsx(Link, {
+						to: `/carishop/${product.slug}`,
+						className: "block",
+						children: /* @__PURE__ */ jsx("h3", {
+							className: "text-sm font-semibold text-[#182338] dark:text-slate-100 leading-snug line-clamp-2 group-hover:text-[#082B65] dark:group-hover:text-blue-300 transition-colors",
+							children: product.name
+						})
+					}),
+					hasValidPrice ? /* @__PURE__ */ jsxs("div", {
+						className: "pt-0.5 flex flex-wrap items-baseline gap-x-2 gap-y-0.5",
+						children: [/* @__PURE__ */ jsx("span", {
+							className: "text-sm sm:text-base font-bold text-[#082B65] dark:text-white tabular-nums",
+							children: formatRupiah(product.price)
+						}), hasDiscount && /* @__PURE__ */ jsx("span", {
+							className: "text-xs text-[#94A3B8] dark:text-slate-500 line-through tabular-nums",
+							children: formatRupiah(product.originalPrice)
+						})]
+					}) : /* @__PURE__ */ jsx("p", {
+						className: "pt-0.5 text-xs text-[#687386] dark:text-slate-400",
+						children: "Lihat harga terbaru di TikTok Shop"
+					})
+				]
+			}), /* @__PURE__ */ jsxs("a", {
+				href: safeTargetUrl,
+				target: "_blank",
+				rel: "noopener noreferrer",
+				onClick: () => recordCarishopClick(product.id),
+				className: "w-full inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-lg bg-[#082B65] dark:bg-blue-700 text-white text-xs sm:text-sm font-semibold hover:bg-[#FF8A00] dark:hover:bg-[#FF8A00] transition-colors min-h-[40px]",
+				children: [/* @__PURE__ */ jsx("span", { children: "Beli Sekarang" }), /* @__PURE__ */ jsx(ExternalLink, { className: "w-3.5 h-3.5 shrink-0" })]
+			})]
+		})]
+	});
+}
+// src/pages/CariShopDetailPage.tsx
+function CariShopDetailPage() {
+	const { slug = "" } = useParams();
+	const [product, setProduct] = useState(null);
+	const [categories, setCategories] = useState([]);
+	const [relatedProducts, setRelatedProducts] = useState([]);
+	const [loading, setLoading] = useState(true);
+	const [error, setError] = useState(null);
+	const [imgError, setImgError] = useState(false);
+	const loadDetail = useCallback(async () => {
+		setLoading(true);
+		setError(null);
+		setImgError(false);
+		try {
+			const [found, cats, allPublished] = await Promise.all([
+				getCarishopProductBySlug(slug),
+				getPublicCarishopCategories(),
+				getPublicCarishopProducts(24)
+			]);
+			setProduct(found);
+			setCategories(cats);
+			if (found) {
+				const sameCategory = allPublished.filter((p) => p.id !== found.id && p.categoryId === found.categoryId);
+				const others = allPublished.filter((p) => p.id !== found.id && p.categoryId !== found.categoryId);
+				setRelatedProducts([...sameCategory, ...others].slice(0, 5));
+			} else setRelatedProducts([]);
+		} catch (err) {
+			setError(err instanceof Error ? err.message : "Gagal memuat detail produk CariShop.");
+		} finally {
+			setLoading(false);
+		}
+	}, [slug]);
+	useEffect(() => {
+		loadDetail();
+	}, [loadDetail]);
+	const categoryNameMap = useMemo(() => {
+		const map = /* @__PURE__ */ new Map();
+		for (const c of categories) map.set(c.id, c.name);
+		return map;
+	}, [categories]);
+	if (loading) return /* @__PURE__ */ jsx("div", {
+		className: "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10",
+		children: /* @__PURE__ */ jsx(LoadingSkeleton, { rows: 4 })
+	});
+	if (error) return /* @__PURE__ */ jsx("div", {
+		className: "max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12",
+		children: /* @__PURE__ */ jsx(ErrorState, {
+			message: error,
+			onRetry: loadDetail
+		})
+	});
+	if (!product) return /* @__PURE__ */ jsxs(Fragment, { children: [/* @__PURE__ */ jsx(SeoHead, {
+		title: "Produk Tidak Ditemukan — CariShop",
+		description: "Produk yang Anda cari tidak tersedia atau telah disembunyikan.",
+		canonicalPath: `/carishop/${slug}`,
+		noindex: true
+	}), /* @__PURE__ */ jsx("div", {
+		className: "max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-14",
+		children: /* @__PURE__ */ jsx(EmptyState, {
+			title: "Produk Tidak Ditemukan",
+			description: "Produk yang Anda cari mungkin sudah tidak tersedia atau tautannya telah diperbarui.",
+			actionLabel: "Kembali ke CariShop",
+			actionTo: "/carishop"
+		})
+	})] });
+	const categoryLabel = categoryNameMap.get(product.categoryId) || product.categoryName || "Produk Pilihan";
+	const hasValidPrice = typeof product.price === "number" && product.price > 0;
+	const hasDiscount = hasValidPrice && typeof product.originalPrice === "number" && product.originalPrice > (product.price || 0);
+	const safeTargetUrl = isSafeHttpUrl(product.affiliateUrl) ? product.affiliateUrl : "#";
+	const safeImageUrl = !imgError && isSafeHttpUrl(product.imageUrl) ? product.imageUrl : "";
+	return /* @__PURE__ */ jsxs(Fragment, { children: [
+		/* @__PURE__ */ jsx(SeoHead, {
+			title: `${product.name} — CariShop TikTok Shop Picks`,
+			description: product.description?.slice(0, 160) || `${product.name} — Pilihan produk menarik dari TikTok Shop di CariShop CariKerjaan.web.id.`,
+			canonicalPath: `/carishop/${product.slug}`,
+			ogImage: product.imageUrl || void 0
+		}),
+		/* @__PURE__ */ jsx("div", {
+			className: "bg-white dark:bg-slate-950 border-b border-[#E5EAF1] dark:border-slate-800",
+			children: /* @__PURE__ */ jsxs("div", {
+				className: "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex items-center justify-between gap-3",
+				children: [/* @__PURE__ */ jsxs(Link, {
+					to: "/carishop",
+					className: "inline-flex items-center gap-2 text-sm font-semibold text-[#082B65] dark:text-blue-300 hover:text-[#FF8A00] transition-colors",
+					children: [/* @__PURE__ */ jsx(ArrowLeft, { className: "w-4 h-4" }), /* @__PURE__ */ jsx("span", { children: "Kembali ke Katalog CariShop" })]
+				}), /* @__PURE__ */ jsx(Link, {
+					to: "/beranda",
+					className: "text-xs font-medium text-[#687386] dark:text-slate-400 hover:text-[#082B65] dark:hover:text-white",
+					children: "CariKerjaan.web.id"
+				})]
+			})
+		}),
+		/* @__PURE__ */ jsxs("main", {
+			className: "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-12",
+			children: [
+				/* @__PURE__ */ jsx(Breadcrumb, { items: [
+					{
+						label: "Beranda",
+						to: "/beranda"
+					},
+					{
+						label: "CariShop",
+						to: "/carishop"
+					},
+					{ label: product.name }
+				] }),
+				/* @__PURE__ */ jsxs("div", {
+					className: "grid grid-cols-1 lg:grid-cols-12 gap-8 items-start",
+					children: [/* @__PURE__ */ jsx("div", {
+						className: "lg:col-span-5 border border-[#E5EAF1] dark:border-slate-800 rounded-2xl bg-[#F8FAFC] dark:bg-slate-900 overflow-hidden aspect-square flex items-center justify-center",
+						children: safeImageUrl ? /* @__PURE__ */ jsx("img", {
+							src: safeImageUrl,
+							alt: product.name,
+							referrerPolicy: "no-referrer",
+							onError: () => setImgError(true),
+							className: "w-full h-full object-cover"
+						}) : /* @__PURE__ */ jsxs("div", {
+							className: "flex flex-col items-center justify-center text-[#94A3B8] dark:text-slate-500 gap-2 p-8",
+							children: [/* @__PURE__ */ jsx(ShoppingBag, { className: "w-14 h-14 stroke-[1.4]" }), /* @__PURE__ */ jsx("span", {
+								className: "text-sm font-medium",
+								children: "Foto Produk Belum Tersedia"
+							})]
+						})
+					}), /* @__PURE__ */ jsxs("div", {
+						className: "lg:col-span-7 space-y-6",
+						children: [
+							/* @__PURE__ */ jsxs("div", {
+								className: "space-y-2.5",
+								children: [/* @__PURE__ */ jsxs("div", {
+									className: "flex items-center gap-2.5 flex-wrap text-xs font-semibold",
+									children: [
+										/* @__PURE__ */ jsx("span", {
+											className: "text-[#082B65] dark:text-blue-300",
+											children: categoryLabel
+										}),
+										product.label?.trim() && /* @__PURE__ */ jsxs(Fragment, { children: [/* @__PURE__ */ jsx("span", {
+											className: "text-[#CBD5E1] dark:text-slate-700",
+											children: "·"
+										}), /* @__PURE__ */ jsx("span", {
+											className: "px-2.5 py-0.5 rounded bg-[#082B65] text-white",
+											children: product.label.trim()
+										})] }),
+										product.isFeatured && /* @__PURE__ */ jsxs(Fragment, { children: [/* @__PURE__ */ jsx("span", {
+											className: "text-[#CBD5E1] dark:text-slate-700",
+											children: "·"
+										}), /* @__PURE__ */ jsxs("span", {
+											className: "inline-flex items-center gap-1 px-2.5 py-0.5 rounded bg-[#FFF7ED] dark:bg-amber-950/50 text-[#C2410C] dark:text-amber-300 border border-[#FED7AA] dark:border-amber-800",
+											children: [/* @__PURE__ */ jsx(Sparkles, { className: "w-3.5 h-3.5 text-[#FF8A00]" }), "Produk Pilihan"]
+										})] })
+									]
+								}), /* @__PURE__ */ jsx("h1", {
+									className: "text-2xl sm:text-3xl font-bold text-[#082B65] dark:text-white leading-tight",
+									children: product.name
+								})]
+							}),
+							/* @__PURE__ */ jsx("div", {
+								className: "border-y border-[#E5EAF1] dark:border-slate-800 py-4",
+								children: hasValidPrice ? /* @__PURE__ */ jsxs("div", {
+									className: "flex flex-wrap items-baseline gap-3",
+									children: [/* @__PURE__ */ jsx("span", {
+										className: "text-2xl sm:text-3xl font-bold text-[#082B65] dark:text-white tabular-nums",
+										children: formatRupiah(product.price)
+									}), hasDiscount && /* @__PURE__ */ jsx("span", {
+										className: "text-base text-[#94A3B8] dark:text-slate-500 line-through tabular-nums",
+										children: formatRupiah(product.originalPrice)
+									})]
+								}) : /* @__PURE__ */ jsx("p", {
+									className: "text-sm font-medium text-[#475569] dark:text-slate-300",
+									children: "Harga terbaru dapat dilihat langsung pada halaman TikTok Shop produk ini."
+								})
+							}),
+							/* @__PURE__ */ jsxs("div", {
+								className: "space-y-3",
+								children: [/* @__PURE__ */ jsxs("a", {
+									href: safeTargetUrl,
+									target: "_blank",
+									rel: "noopener noreferrer",
+									onClick: () => recordCarishopClick(product.id),
+									className: "w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-7 py-3.5 rounded-xl bg-[#FF8A00] text-white text-sm sm:text-base font-bold hover:bg-[#E67C00] transition-colors shadow-sm",
+									children: [
+										/* @__PURE__ */ jsx(ShoppingBag, { className: "w-5 h-5" }),
+										/* @__PURE__ */ jsx("span", { children: "Beli Sekarang di TikTok Shop" }),
+										/* @__PURE__ */ jsx(ExternalLink, { className: "w-4 h-4" })
+									]
+								}), /* @__PURE__ */ jsx("p", {
+									className: "text-xs text-[#687386] dark:text-slate-400",
+									children: "Tombol ini akan membuka tautan produk di tab baru sehingga Anda tetap dapat menjelajahi CariShop."
+								})]
+							}),
+							/* @__PURE__ */ jsxs("div", {
+								className: "space-y-2 pt-2",
+								children: [/* @__PURE__ */ jsx("h2", {
+									className: "text-base font-bold text-[#182338] dark:text-white",
+									children: "Deskripsi Produk"
+								}), product.description ? /* @__PURE__ */ jsx("p", {
+									className: "text-sm text-[#475569] dark:text-slate-300 leading-relaxed whitespace-pre-line",
+									children: product.description
+								}) : /* @__PURE__ */ jsx("p", {
+									className: "text-sm text-[#687386] dark:text-slate-400",
+									children: "Detail spesifikasi lengkap tersedia pada halaman resmi penjual di TikTok Shop."
+								})]
+							}),
+							/* @__PURE__ */ jsx("div", {
+								className: "border border-[#E5EAF1] dark:border-slate-800 rounded-xl bg-[#F8FAFC] dark:bg-slate-900/60 p-4 text-xs text-[#687386] dark:text-slate-400 leading-relaxed",
+								children: "Tautan produk di atas merupakan tautan afiliasi rekomendasi CariShop. CariShop tidak berafiliasi secara resmi dengan TikTok, dan harga/stok mengikuti informasi penjual saat transaksi berlangsung."
+							})
+						]
+					})]
+				}),
+				relatedProducts.length > 0 && /* @__PURE__ */ jsxs("section", {
+					className: "space-y-5 pt-4 border-t border-[#E5EAF1] dark:border-slate-800",
+					children: [/* @__PURE__ */ jsxs("div", {
+						className: "flex items-center justify-between gap-3",
+						children: [/* @__PURE__ */ jsx("h2", {
+							className: "text-lg sm:text-xl font-bold text-[#082B65] dark:text-white",
+							children: "Produk Pilihan Lainnya"
+						}), /* @__PURE__ */ jsx(Link, {
+							to: "/carishop",
+							className: "text-xs sm:text-sm font-semibold text-[#FF8A00] hover:underline",
+							children: "Lihat Semua Produk"
+						})]
+					}), /* @__PURE__ */ jsx("div", {
+						className: "grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3.5 sm:gap-5",
+						children: relatedProducts.map((item) => /* @__PURE__ */ jsx(CariShopProductCard, {
+							product: item,
+							categoryLabel: categoryNameMap.get(item.categoryId) || item.categoryName || ""
+						}, item.id))
+					})]
+				})
+			]
+		})
+	] });
+}
+// src/pages/CariShopPage.tsx
+function CariShopPage() {
+	const [categories, setCategories] = useState([]);
+	const [products, setProducts] = useState([]);
+	const [loading, setLoading] = useState(true);
+	const [error, setError] = useState(null);
+	const [searchQuery, setSearchQuery] = useState("");
+	const [selectedCategoryId, setSelectedCategoryId] = useState("all");
+	const [sortBy, setSortBy] = useState("terbaru");
+	const [onlyFeatured, setOnlyFeatured] = useState(false);
+	const loadStorefrontData = useCallback(async () => {
+		setLoading(true);
+		setError(null);
+		try {
+			const [cats, prods] = await Promise.all([getPublicCarishopCategories(), getPublicCarishopProducts(200)]);
+			setCategories(cats);
+			setProducts(prods);
+		} catch (err) {
+			setError(err instanceof Error ? err.message : "Gagal memuat daftar produk CariShop. Silakan coba lagi.");
+		} finally {
+			setLoading(false);
+		}
+	}, []);
+	useEffect(() => {
+		loadStorefrontData();
+	}, [loadStorefrontData]);
+	const categoryNameMap = useMemo(() => {
+		const map = /* @__PURE__ */ new Map();
+		for (const c of categories) map.set(c.id, c.name);
+		return map;
+	}, [categories]);
+	const filteredProducts = useMemo(() => {
+		const q = searchQuery.trim().toLowerCase();
+		const list = products.filter((item) => {
+			if (selectedCategoryId !== "all" && item.categoryId !== selectedCategoryId) return false;
+			if (onlyFeatured && !item.isFeatured) return false;
+			if (q) {
+				if (!`${item.name} ${item.label || ""} ${item.categoryName || ""}`.toLowerCase().includes(q)) return false;
+			}
+			return true;
+		});
+		if (sortBy === "unggulan") return [...list].sort((a, b) => {
+			if (a.isFeatured !== b.isFeatured) return a.isFeatured ? -1 : 1;
+			return (b.createdAt || "").localeCompare(a.createdAt || "");
+		});
+		if (sortBy === "harga_terendah") return [...list].sort((a, b) => {
+			const priceA = typeof a.price === "number" && a.price > 0 ? a.price : Number.POSITIVE_INFINITY;
+			const priceB = typeof b.price === "number" && b.price > 0 ? b.price : Number.POSITIVE_INFINITY;
+			if (priceA !== priceB) return priceA - priceB;
+			return (b.createdAt || "").localeCompare(a.createdAt || "");
+		});
+		return [...list].sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || ""));
+	}, [
+		products,
+		searchQuery,
+		selectedCategoryId,
+		onlyFeatured,
+		sortBy
+	]);
+	const featuredProducts = useMemo(() => products.filter((p) => p.isFeatured), [products]);
+	const resetFilters = () => {
+		setSearchQuery("");
+		setSelectedCategoryId("all");
+		setOnlyFeatured(false);
+		setSortBy("terbaru");
+	};
+	return /* @__PURE__ */ jsxs(Fragment, { children: [
+		/* @__PURE__ */ jsx(SeoHead, {
+			title: "CariShop — TikTok Shop Picks & Produk Pilihan",
+			description: "Temukan Produk Menarik Pilihan Kami. Berbagai pilihan produk menarik dari TikTok Shop, dikurasi untuk kamu di CariKerjaan.web.id.",
+			canonicalPath: "/carishop"
+		}),
+		/* @__PURE__ */ jsx("div", {
+			className: "bg-white dark:bg-slate-950 border-b border-[#E5EAF1] dark:border-slate-800",
+			children: /* @__PURE__ */ jsxs("div", {
+				className: "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-col gap-3.5",
+				children: [/* @__PURE__ */ jsxs("div", {
+					className: "flex flex-wrap items-center justify-between gap-3",
+					children: [/* @__PURE__ */ jsxs("div", {
+						className: "flex items-center gap-3 min-w-0",
+						children: [/* @__PURE__ */ jsx("div", {
+							className: "w-10 h-10 rounded-xl bg-[#082B65] dark:bg-blue-700 text-white flex items-center justify-center shrink-0",
+							children: /* @__PURE__ */ jsx(ShoppingBag, { className: "w-5 h-5" })
+						}), /* @__PURE__ */ jsxs("div", {
+							className: "min-w-0",
+							children: [/* @__PURE__ */ jsxs("div", {
+								className: "flex items-center gap-2 flex-wrap",
+								children: [/* @__PURE__ */ jsx("span", {
+									className: "text-lg font-bold text-[#082B65] dark:text-white tracking-tight",
+									children: "CariShop"
+								}), /* @__PURE__ */ jsx("span", {
+									className: "text-xs font-semibold text-[#FF8A00] border-l border-[#E5EAF1] dark:border-slate-700 pl-2",
+									children: "TikTok Shop Picks"
+								})]
+							}), /* @__PURE__ */ jsx("p", {
+								className: "text-xs text-[#687386] dark:text-slate-400 truncate",
+								children: "Temukan Produk Menarik Pilihan Kami."
+							})]
+						})]
+					}), /* @__PURE__ */ jsxs("div", {
+						className: "flex items-center gap-2.5 flex-1 sm:flex-initial justify-end min-w-[240px]",
+						children: [/* @__PURE__ */ jsxs("div", {
+							className: "relative flex-1 sm:w-64 md:w-72",
+							children: [
+								/* @__PURE__ */ jsx(Search, { className: "w-4 h-4 text-[#687386] dark:text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" }),
+								/* @__PURE__ */ jsx("input", {
+									type: "search",
+									value: searchQuery,
+									onChange: (e) => setSearchQuery(e.target.value),
+									placeholder: "Cari nama produk...",
+									"aria-label": "Cari nama produk di CariShop",
+									className: "w-full pl-9 pr-8 py-2 rounded-lg border border-[#E5EAF1] dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-900 text-sm text-[#182338] dark:text-slate-100 placeholder:text-[#94A3B8] focus:outline-none focus:border-[#082B65] dark:focus:border-blue-400"
+								}),
+								searchQuery && /* @__PURE__ */ jsx("button", {
+									type: "button",
+									onClick: () => setSearchQuery(""),
+									"aria-label": "Hapus kata kunci pencarian",
+									className: "absolute right-2.5 top-1/2 -translate-y-1/2 text-[#687386] hover:text-[#182338] dark:hover:text-white",
+									children: /* @__PURE__ */ jsx(X, { className: "w-3.5 h-3.5" })
+								})
+							]
+						}), /* @__PURE__ */ jsxs(Link, {
+							to: "/beranda",
+							className: "inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#E5EAF1] dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold text-[#082B65] dark:text-slate-200 hover:bg-[#F3F6FA] dark:hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0",
+							children: [
+								/* @__PURE__ */ jsx(ArrowLeft, { className: "w-3.5 h-3.5" }),
+								/* @__PURE__ */ jsx("span", {
+									className: "hidden sm:inline",
+									children: "Kembali ke CariKerjaan"
+								}),
+								/* @__PURE__ */ jsx("span", {
+									className: "sm:hidden",
+									children: "CariKerjaan"
+								})
+							]
+						})]
+					})]
+				}), /* @__PURE__ */ jsxs("nav", {
+					"aria-label": "Kategori produk CariShop",
+					className: "flex items-center gap-2 overflow-x-auto no-scrollbar pb-1",
+					children: [/* @__PURE__ */ jsx("button", {
+						type: "button",
+						onClick: () => setSelectedCategoryId("all"),
+						className: `px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors shrink-0 ${selectedCategoryId === "all" ? "bg-[#082B65] dark:bg-blue-700 text-white" : "bg-[#F3F6FA] dark:bg-slate-900 text-[#475569] dark:text-slate-300 hover:text-[#082B65] dark:hover:text-white"}`,
+						children: "Semua Produk"
+					}), categories.map((cat) => /* @__PURE__ */ jsx("button", {
+						type: "button",
+						onClick: () => setSelectedCategoryId(cat.id),
+						className: `px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors shrink-0 ${selectedCategoryId === cat.id ? "bg-[#082B65] dark:bg-blue-700 text-white" : "bg-[#F3F6FA] dark:bg-slate-900 text-[#475569] dark:text-slate-300 hover:text-[#082B65] dark:hover:text-white"}`,
+						children: cat.name
+					}, cat.id))]
+				})]
+			})
+		}),
+		/* @__PURE__ */ jsx("section", {
+			className: "relative overflow-hidden bg-gradient-to-br from-[#F7F9FC] via-white to-[#FFF7ED] dark:from-slate-900 dark:via-slate-950 dark:to-slate-900 border-b border-[#E5EAF1] dark:border-slate-800",
+			children: /* @__PURE__ */ jsx("div", {
+				className: "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14",
+				children: /* @__PURE__ */ jsxs("div", {
+					className: "max-w-2xl space-y-3",
+					children: [
+						/* @__PURE__ */ jsx("p", {
+							className: "text-xs font-semibold uppercase tracking-wider text-[#FF8A00]",
+							children: "CariShop · TikTok Shop Picks"
+						}),
+						/* @__PURE__ */ jsxs("h1", {
+							className: "text-2xl sm:text-4xl font-bold text-[#082B65] dark:text-white tracking-tight leading-tight",
+							children: ["Temukan Produk ", /* @__PURE__ */ jsx("span", {
+								className: "text-[#FF8A00]",
+								children: "Favoritmu."
+							})]
+						}),
+						/* @__PURE__ */ jsx("p", {
+							className: "text-sm sm:text-base text-[#475569] dark:text-slate-300 leading-relaxed",
+							children: "Berbagai pilihan produk menarik dari TikTok Shop, dikurasi untuk kamu."
+						})
+					]
+				})
+			})
+		}),
+		/* @__PURE__ */ jsxs("main", {
+			className: "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-8",
+			children: [
+				/* @__PURE__ */ jsxs("div", {
+					className: "flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[#E5EAF1] dark:border-slate-800",
+					children: [/* @__PURE__ */ jsxs("div", {
+						className: "flex items-center gap-3 flex-wrap",
+						children: [/* @__PURE__ */ jsx("p", {
+							className: "text-sm font-semibold text-[#182338] dark:text-slate-200 tabular-nums",
+							children: loading ? "Memuat katalog produk..." : `${filteredProducts.length} produk ditampilkan`
+						}), featuredProducts.length > 0 && /* @__PURE__ */ jsxs("button", {
+							type: "button",
+							onClick: () => setOnlyFeatured((prev) => !prev),
+							className: `inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors ${onlyFeatured ? "bg-[#FFF7ED] dark:bg-amber-950/50 border-[#FF8A00] text-[#C2410C] dark:text-amber-300" : "bg-white dark:bg-slate-900 border-[#E5EAF1] dark:border-slate-700 text-[#475569] dark:text-slate-300 hover:border-[#082B65]/40"}`,
+							children: [/* @__PURE__ */ jsx(Sparkles, { className: "w-3.5 h-3.5 text-[#FF8A00]" }), /* @__PURE__ */ jsxs("span", { children: [
+								"Produk Unggulan (",
+								featuredProducts.length,
+								")"
+							] })]
+						})]
+					}), /* @__PURE__ */ jsxs("div", {
+						className: "flex items-center gap-2",
+						children: [
+							/* @__PURE__ */ jsx(ArrowUpDown, { className: "w-4 h-4 text-[#687386] dark:text-slate-400 shrink-0" }),
+							/* @__PURE__ */ jsx("label", {
+								htmlFor: "carishop-sort",
+								className: "text-xs font-medium text-[#687386] dark:text-slate-400",
+								children: "Urutkan:"
+							}),
+							/* @__PURE__ */ jsxs("select", {
+								id: "carishop-sort",
+								value: sortBy,
+								onChange: (e) => setSortBy(e.target.value),
+								className: "px-3 py-1.5 rounded-lg border border-[#E5EAF1] dark:border-slate-700 bg-white dark:bg-slate-900 text-xs sm:text-sm font-medium text-[#182338] dark:text-slate-100 focus:outline-none focus:border-[#082B65]",
+								children: [
+									/* @__PURE__ */ jsx("option", {
+										value: "terbaru",
+										children: "Produk Terbaru"
+									}),
+									/* @__PURE__ */ jsx("option", {
+										value: "harga_terendah",
+										children: "Harga Terendah"
+									}),
+									/* @__PURE__ */ jsx("option", {
+										value: "unggulan",
+										children: "Produk Unggulan"
+									})
+								]
+							})
+						]
+					})]
+				}),
+				error ? /* @__PURE__ */ jsx(ErrorState, {
+					message: error,
+					onRetry: loadStorefrontData
+				}) : loading ? /* @__PURE__ */ jsx("div", {
+					className: "grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3.5 sm:gap-5",
+					children: Array.from({ length: 10 }).map((_, idx) => /* @__PURE__ */ jsxs("div", {
+						className: "border border-[#E5EAF1] dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900 overflow-hidden animate-pulse",
+						children: [/* @__PURE__ */ jsx("div", { className: "aspect-square bg-[#E5EAF1] dark:bg-slate-800" }), /* @__PURE__ */ jsxs("div", {
+							className: "p-3 sm:p-4 space-y-2.5",
+							children: [
+								/* @__PURE__ */ jsx("div", { className: "h-3 w-1/3 bg-[#E5EAF1] dark:bg-slate-800 rounded" }),
+								/* @__PURE__ */ jsx("div", { className: "h-4 w-5/6 bg-[#E5EAF1] dark:bg-slate-800 rounded" }),
+								/* @__PURE__ */ jsx("div", { className: "h-4 w-1/2 bg-[#E5EAF1] dark:bg-slate-800 rounded" }),
+								/* @__PURE__ */ jsx("div", { className: "h-9 w-full bg-[#E5EAF1] dark:bg-slate-800 rounded-lg mt-2" })
+							]
+						})]
+					}, idx))
+				}) : filteredProducts.length === 0 ? /* @__PURE__ */ jsx(EmptyState, {
+					title: "Belum ada produk yang cocok",
+					description: products.length === 0 ? "Katalog CariShop sedang dikurasi oleh tim kami. Silakan kembali beberapa saat lagi." : "Tidak ditemukan produk sesuai kata kunci atau kategori yang dipilih.",
+					actionLabel: products.length > 0 ? "Reset Filter Produk" : "Kembali ke Beranda",
+					onAction: products.length > 0 ? resetFilters : void 0
+				}) : /* @__PURE__ */ jsx("div", {
+					className: "grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3.5 sm:gap-5",
+					children: filteredProducts.map((product) => /* @__PURE__ */ jsx(CariShopProductCard, {
+						product,
+						categoryLabel: categoryNameMap.get(product.categoryId) || product.categoryName || ""
+					}, product.id))
+				}),
+				/* @__PURE__ */ jsxs("aside", {
+					className: "border border-[#E5EAF1] dark:border-slate-800 rounded-xl bg-[#F8FAFC] dark:bg-slate-900/70 p-4 sm:p-5 text-xs text-[#687386] dark:text-slate-400 leading-relaxed",
+					children: [/* @__PURE__ */ jsx("p", {
+						className: "font-semibold text-[#182338] dark:text-slate-200 mb-1",
+						children: "Informasi Katalog & Tautan Produk"
+					}), /* @__PURE__ */ jsx("p", { children: "CariShop merupakan fitur kurasi rekomendasi produk pilihan dari CariKerjaan.web.id dan bukan bagian atau layanan resmi dari TikTok. Beberapa tautan produk mengarah ke halaman TikTok Shop melalui tautan afiliasi. Harga, ketersediaan stok, dan promo akhir mengikuti halaman resmi penjual di TikTok Shop saat pembelian dilakukan." })]
+				})
+			]
+		})
+	] });
+}
 // src/pages/AnnouncementsPage.tsx
 function AnnouncementsPage() {
 	const [items, setItems] = useState([]);
@@ -8373,8 +9297,8 @@ function CvUploadField({ currentFileName, onUploaded }) {
 	});
 }
 // src/pages/ReportPage.tsx
-var inputCls$4 = "w-full px-3.5 py-2.5 rounded-lg border border-[#E5EAF1] dark:border-slate-700 bg-white dark:bg-slate-800 text-[#182338] dark:text-slate-100 text-sm focus:outline-none focus:border-[#082B65] dark:focus:border-blue-400";
-var labelCls$4 = "block text-sm font-semibold text-[#182338] dark:text-slate-200 mb-1.5";
+var inputCls$5 = "w-full px-3.5 py-2.5 rounded-lg border border-[#E5EAF1] dark:border-slate-700 bg-white dark:bg-slate-800 text-[#182338] dark:text-slate-100 text-sm focus:outline-none focus:border-[#082B65] dark:focus:border-blue-400";
+var labelCls$5 = "block text-sm font-semibold text-[#182338] dark:text-slate-200 mb-1.5";
 function ReportPage() {
 	const [searchParams] = useSearchParams();
 	const { firebaseUser, userAccount } = useAuth();
@@ -8527,7 +9451,7 @@ function ReportPage() {
 							children: [
 								/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 									htmlFor: "rep-companyId",
-									className: labelCls$4,
+									className: labelCls$5,
 									children: "ID Perusahaan (CKWI-XXXXXXXX) *"
 								}), /* @__PURE__ */ jsx("input", {
 									id: "rep-companyId",
@@ -8536,11 +9460,11 @@ function ReportPage() {
 									value: companyId,
 									onChange: (e) => setCompanyId(e.target.value.toUpperCase()),
 									placeholder: "CKWI-12345678",
-									className: `${inputCls$4} font-mono`
+									className: `${inputCls$5} font-mono`
 								})] }),
 								/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 									htmlFor: "rep-jobId",
-									className: labelCls$4,
+									className: labelCls$5,
 									children: "ID Lowongan (Opsional)"
 								}), /* @__PURE__ */ jsx("input", {
 									id: "rep-jobId",
@@ -8548,11 +9472,11 @@ function ReportPage() {
 									value: jobId,
 									onChange: (e) => setJobId(e.target.value),
 									placeholder: "ID lowongan terkait jika ada",
-									className: inputCls$4
+									className: inputCls$5
 								})] }),
 								/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 									htmlFor: "rep-name",
-									className: labelCls$4,
+									className: labelCls$5,
 									children: "Nama Pelapor *"
 								}), /* @__PURE__ */ jsx("input", {
 									id: "rep-name",
@@ -8560,11 +9484,11 @@ function ReportPage() {
 									required: true,
 									value: reporterName,
 									onChange: (e) => setReporterName(e.target.value),
-									className: inputCls$4
+									className: inputCls$5
 								})] }),
 								/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 									htmlFor: "rep-email",
-									className: labelCls$4,
+									className: labelCls$5,
 									children: "Email Pelapor *"
 								}), /* @__PURE__ */ jsx("input", {
 									id: "rep-email",
@@ -8572,19 +9496,19 @@ function ReportPage() {
 									required: true,
 									value: reporterEmail,
 									onChange: (e) => setReporterEmail(e.target.value),
-									className: inputCls$4
+									className: inputCls$5
 								})] })
 							]
 						}),
 						/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 							htmlFor: "rep-category",
-							className: labelCls$4,
+							className: labelCls$5,
 							children: "Kategori Laporan *"
 						}), /* @__PURE__ */ jsx("select", {
 							id: "rep-category",
 							value: category,
 							onChange: (e) => setCategory(e.target.value),
-							className: inputCls$4,
+							className: inputCls$5,
 							children: REPORT_CATEGORIES.map((cat) => /* @__PURE__ */ jsx("option", {
 								value: cat,
 								children: cat
@@ -8592,7 +9516,7 @@ function ReportPage() {
 						})] }),
 						/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 							htmlFor: "rep-desc",
-							className: labelCls$4,
+							className: labelCls$5,
 							children: "Deskripsi Laporan & Kronologi *"
 						}), /* @__PURE__ */ jsx("textarea", {
 							id: "rep-desc",
@@ -8601,7 +9525,7 @@ function ReportPage() {
 							value: description,
 							onChange: (e) => setDescription(e.target.value),
 							placeholder: "Jelaskan kronologi kejadian, bukti percakapan, atau ketidaksesuaian informasi secara rinci...",
-							className: inputCls$4
+							className: inputCls$5
 						})] }),
 						/* @__PURE__ */ jsx(ImageUploadField, {
 							label: "Bukti Gambar (Opsional)",
@@ -8615,7 +9539,7 @@ function ReportPage() {
 							className: "max-w-xs",
 							children: [/* @__PURE__ */ jsxs("label", {
 								htmlFor: "rep-math",
-								className: labelCls$4,
+								className: labelCls$5,
 								children: [
 									"Verifikasi Keamanan: Berapa ",
 									mathChallenge.a,
@@ -8629,7 +9553,7 @@ function ReportPage() {
 								required: true,
 								value: mathAnswer,
 								onChange: (e) => setMathAnswer(e.target.value),
-								className: `${inputCls$4} tabular-nums`
+								className: `${inputCls$5} tabular-nums`
 							})]
 						}),
 						error && /* @__PURE__ */ jsx("p", {
@@ -8839,6 +9763,31 @@ function FounderPage() {
 			})
 		})
 	] });
+}
+// src/components/common/FloatingCariShopButton.tsx
+function FloatingCariShopButton() {
+	const { pathname } = useLocation();
+	if (pathname.startsWith("/admin") || pathname.startsWith("/dashboard") || pathname.startsWith("/onboarding") || pathname.startsWith("/carishop")) return null;
+	return /* @__PURE__ */ jsx("div", {
+		className: "fixed bottom-5 right-4 sm:bottom-6 sm:right-6 z-40",
+		children: /* @__PURE__ */ jsxs(Link, {
+			to: "/carishop",
+			"aria-label": "Buka CariShop — Produk Pilihan TikTok Shop",
+			className: "group relative inline-flex items-center gap-2.5 h-12 px-4 rounded-full bg-[#082B65] dark:bg-blue-700 text-white shadow-lg shadow-[#082B65]/25 hover:bg-[#FF8A00] dark:hover:bg-[#FF8A00] hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FF8A00]",
+			children: [
+				/* @__PURE__ */ jsx(ShoppingBag, { className: "w-5 h-5 shrink-0 transition-transform duration-200 group-hover:scale-105" }),
+				/* @__PURE__ */ jsx("span", {
+					className: "text-xs sm:text-sm font-semibold tracking-tight whitespace-nowrap",
+					children: "CariShop"
+				}),
+				/* @__PURE__ */ jsx("span", {
+					role: "tooltip",
+					className: "pointer-events-none hidden sm:block absolute bottom-full right-0 mb-2 px-2.5 py-1 rounded-md bg-[#182338] text-white text-[11px] font-medium whitespace-nowrap opacity-0 translate-y-1 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-150 shadow-md",
+					children: "CariShop · TikTok Shop Picks"
+				})
+			]
+		})
+	});
 }
 // src/pages/StaticAndLegalPages.tsx
 function AboutPage() {
@@ -9283,8 +10232,8 @@ function NotFoundPage() {
 	})] });
 }
 // src/components/forms/JobSeekerProfileForm.tsx
-var inputCls$3 = "w-full px-3.5 py-2.5 rounded-lg border border-[#E5EAF1] dark:border-slate-700 bg-white dark:bg-slate-800 text-[#182338] dark:text-slate-100 text-sm focus:outline-none focus:border-[#082B65] dark:focus:border-blue-400";
-var labelCls$3 = "block text-sm font-semibold text-[#182338] dark:text-slate-200 mb-1.5";
+var inputCls$4 = "w-full px-3.5 py-2.5 rounded-lg border border-[#E5EAF1] dark:border-slate-700 bg-white dark:bg-slate-800 text-[#182338] dark:text-slate-100 text-sm focus:outline-none focus:border-[#082B65] dark:focus:border-blue-400";
+var labelCls$4 = "block text-sm font-semibold text-[#182338] dark:text-slate-200 mb-1.5";
 function JobSeekerProfileForm({ initialProfile, defaultName = "", onSave, submitLabel = "Simpan Profil Pencari Kerja" }) {
 	const [fullName, setFullName] = useState(initialProfile?.fullName || defaultName);
 	const [birthPlace, setBirthPlace] = useState(initialProfile?.birthPlace || "");
@@ -9447,7 +10396,7 @@ function JobSeekerProfileForm({ initialProfile, defaultName = "", onSave, submit
 				children: [
 					/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 						htmlFor: "js-fullName",
-						className: labelCls$3,
+						className: labelCls$4,
 						children: "Nama Lengkap *"
 					}), /* @__PURE__ */ jsx("input", {
 						id: "js-fullName",
@@ -9455,17 +10404,17 @@ function JobSeekerProfileForm({ initialProfile, defaultName = "", onSave, submit
 						required: true,
 						value: fullName,
 						onChange: (e) => setFullName(e.target.value),
-						className: inputCls$3
+						className: inputCls$4
 					})] }),
 					/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 						htmlFor: "js-gender",
-						className: labelCls$3,
+						className: labelCls$4,
 						children: "Jenis Kelamin *"
 					}), /* @__PURE__ */ jsxs("select", {
 						id: "js-gender",
 						value: gender,
 						onChange: (e) => setGender(e.target.value),
-						className: inputCls$3,
+						className: inputCls$4,
 						children: [/* @__PURE__ */ jsx("option", {
 							value: "Laki-laki",
 							children: "Laki-laki"
@@ -9476,7 +10425,7 @@ function JobSeekerProfileForm({ initialProfile, defaultName = "", onSave, submit
 					})] }),
 					/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 						htmlFor: "js-birthPlace",
-						className: labelCls$3,
+						className: labelCls$4,
 						children: "Tempat Lahir *"
 					}), /* @__PURE__ */ jsx("input", {
 						id: "js-birthPlace",
@@ -9484,7 +10433,7 @@ function JobSeekerProfileForm({ initialProfile, defaultName = "", onSave, submit
 						required: true,
 						value: birthPlace,
 						onChange: (e) => setBirthPlace(e.target.value),
-						className: inputCls$3
+						className: inputCls$4
 					})] }),
 					/* @__PURE__ */ jsxs("div", {
 						className: "grid grid-cols-3 gap-3",
@@ -9492,7 +10441,7 @@ function JobSeekerProfileForm({ initialProfile, defaultName = "", onSave, submit
 							className: "col-span-2",
 							children: [/* @__PURE__ */ jsx("label", {
 								htmlFor: "js-birthDate",
-								className: labelCls$3,
+								className: labelCls$4,
 								children: "Tanggal Lahir *"
 							}), /* @__PURE__ */ jsx("input", {
 								id: "js-birthDate",
@@ -9500,11 +10449,11 @@ function JobSeekerProfileForm({ initialProfile, defaultName = "", onSave, submit
 								required: true,
 								value: birthDate,
 								onChange: (e) => setBirthDate(e.target.value),
-								className: `${inputCls$3} tabular-nums`
+								className: `${inputCls$4} tabular-nums`
 							})]
 						}), /* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 							htmlFor: "js-age",
-							className: labelCls$3,
+							className: labelCls$4,
 							children: "Umur"
 						}), /* @__PURE__ */ jsx("input", {
 							id: "js-age",
@@ -9516,13 +10465,13 @@ function JobSeekerProfileForm({ initialProfile, defaultName = "", onSave, submit
 					}),
 					/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 						htmlFor: "js-education",
-						className: labelCls$3,
+						className: labelCls$4,
 						children: "Pendidikan Terakhir *"
 					}), /* @__PURE__ */ jsx("select", {
 						id: "js-education",
 						value: education,
 						onChange: (e) => setEducation(e.target.value),
-						className: inputCls$3,
+						className: inputCls$4,
 						children: EDUCATION_LEVELS.map((lvl) => /* @__PURE__ */ jsx("option", {
 							value: lvl,
 							children: lvl
@@ -9530,7 +10479,7 @@ function JobSeekerProfileForm({ initialProfile, defaultName = "", onSave, submit
 					})] }),
 					/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 						htmlFor: "js-whatsapp",
-						className: labelCls$3,
+						className: labelCls$4,
 						children: "Nomor WhatsApp Aktif *"
 					}), /* @__PURE__ */ jsx("input", {
 						id: "js-whatsapp",
@@ -9539,13 +10488,13 @@ function JobSeekerProfileForm({ initialProfile, defaultName = "", onSave, submit
 						value: whatsapp,
 						onChange: (e) => setWhatsapp(e.target.value),
 						placeholder: "08xxxxxxxxxx",
-						className: `${inputCls$3} tabular-nums`
+						className: `${inputCls$4} tabular-nums`
 					})] }),
 					/* @__PURE__ */ jsxs("div", {
 						className: "md:col-span-2",
 						children: [/* @__PURE__ */ jsx("label", {
 							htmlFor: "js-address",
-							className: labelCls$3,
+							className: labelCls$4,
 							children: "Alamat Domisili Lengkap *"
 						}), /* @__PURE__ */ jsx("textarea", {
 							id: "js-address",
@@ -9553,7 +10502,7 @@ function JobSeekerProfileForm({ initialProfile, defaultName = "", onSave, submit
 							required: true,
 							value: address,
 							onChange: (e) => setAddress(e.target.value),
-							className: inputCls$3
+							className: inputCls$4
 						})]
 					})
 				]
@@ -9567,7 +10516,7 @@ function JobSeekerProfileForm({ initialProfile, defaultName = "", onSave, submit
 					}),
 					/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 						htmlFor: "js-skills",
-						className: labelCls$3,
+						className: labelCls$4,
 						children: "Keahlian (pisahkan dengan koma)"
 					}), /* @__PURE__ */ jsx("input", {
 						id: "js-skills",
@@ -9575,11 +10524,11 @@ function JobSeekerProfileForm({ initialProfile, defaultName = "", onSave, submit
 						value: skillsText,
 						onChange: (e) => setSkillsText(e.target.value),
 						placeholder: "Contoh: Microsoft Excel, Administrasi Perkantoran, Akuntansi Dasar",
-						className: inputCls$3
+						className: inputCls$4
 					})] }),
 					/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 						htmlFor: "js-workExp",
-						className: labelCls$3,
+						className: labelCls$4,
 						children: "Pengalaman Kerja"
 					}), /* @__PURE__ */ jsx("textarea", {
 						id: "js-workExp",
@@ -9587,11 +10536,11 @@ function JobSeekerProfileForm({ initialProfile, defaultName = "", onSave, submit
 						value: workExperience,
 						onChange: (e) => setWorkExperience(e.target.value),
 						placeholder: "Tuliskan pengalaman kerja sebelumnya beserta jabatan dan durasi...",
-						className: inputCls$3
+						className: inputCls$4
 					})] }),
 					/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 						htmlFor: "js-internExp",
-						className: labelCls$3,
+						className: labelCls$4,
 						children: "Pengalaman Magang"
 					}), /* @__PURE__ */ jsx("textarea", {
 						id: "js-internExp",
@@ -9599,11 +10548,11 @@ function JobSeekerProfileForm({ initialProfile, defaultName = "", onSave, submit
 						value: internshipExperience,
 						onChange: (e) => setInternshipExperience(e.target.value),
 						placeholder: "Tuliskan pengalaman magang atau praktik kerja jika ada...",
-						className: inputCls$3
+						className: inputCls$4
 					})] }),
 					/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 						htmlFor: "js-bio",
-						className: labelCls$3,
+						className: labelCls$4,
 						children: "Deskripsi Singkat Diri"
 					}), /* @__PURE__ */ jsx("textarea", {
 						id: "js-bio",
@@ -9611,7 +10560,7 @@ function JobSeekerProfileForm({ initialProfile, defaultName = "", onSave, submit
 						value: bio,
 						onChange: (e) => setBio(e.target.value),
 						placeholder: "Ringkasan profil singkat mengenai minat dan kesiapan kerja Anda...",
-						className: inputCls$3
+						className: inputCls$4
 					})] }),
 					/* @__PURE__ */ jsx(CvUploadField, {
 						currentFileName: cvFileName,
@@ -9646,8 +10595,8 @@ function JobSeekerProfileForm({ initialProfile, defaultName = "", onSave, submit
 	});
 }
 // src/components/forms/EmployerProfileForm.tsx
-var inputCls$2 = "w-full px-3.5 py-2.5 rounded-lg border border-[#E5EAF1] dark:border-slate-700 bg-white dark:bg-slate-800 text-[#182338] dark:text-slate-100 text-sm focus:outline-none focus:border-[#082B65] dark:focus:border-blue-400";
-var labelCls$2 = "block text-sm font-semibold text-[#182338] dark:text-slate-200 mb-1.5";
+var inputCls$3 = "w-full px-3.5 py-2.5 rounded-lg border border-[#E5EAF1] dark:border-slate-700 bg-white dark:bg-slate-800 text-[#182338] dark:text-slate-100 text-sm focus:outline-none focus:border-[#082B65] dark:focus:border-blue-400";
+var labelCls$3 = "block text-sm font-semibold text-[#182338] dark:text-slate-200 mb-1.5";
 function EmployerProfileForm({ initialProfile, onSave, submitLabel = "Simpan Profil Perusahaan" }) {
 	const [companyName, setCompanyName] = useState(initialProfile?.companyName || "");
 	const [address, setAddress] = useState(initialProfile?.address || "");
@@ -9767,7 +10716,7 @@ function EmployerProfileForm({ initialProfile, onSave, submitLabel = "Simpan Pro
 						className: "md:col-span-2",
 						children: [/* @__PURE__ */ jsx("label", {
 							htmlFor: "emp-name",
-							className: labelCls$2,
+							className: labelCls$3,
 							children: "Nama Perusahaan / Instansi *"
 						}), /* @__PURE__ */ jsx("input", {
 							id: "emp-name",
@@ -9775,14 +10724,14 @@ function EmployerProfileForm({ initialProfile, onSave, submitLabel = "Simpan Pro
 							required: true,
 							value: companyName,
 							onChange: (e) => setCompanyName(e.target.value),
-							className: inputCls$2
+							className: inputCls$3
 						})]
 					}),
 					/* @__PURE__ */ jsxs("div", {
 						className: "md:col-span-2",
 						children: [/* @__PURE__ */ jsx("label", {
 							htmlFor: "emp-address",
-							className: labelCls$2,
+							className: labelCls$3,
 							children: "Alamat Lengkap *"
 						}), /* @__PURE__ */ jsx("textarea", {
 							id: "emp-address",
@@ -9790,18 +10739,18 @@ function EmployerProfileForm({ initialProfile, onSave, submitLabel = "Simpan Pro
 							required: true,
 							value: address,
 							onChange: (e) => setAddress(e.target.value),
-							className: inputCls$2
+							className: inputCls$3
 						})]
 					}),
 					/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 						htmlFor: "emp-province",
-						className: labelCls$2,
+						className: labelCls$3,
 						children: "Provinsi *"
 					}), /* @__PURE__ */ jsx("select", {
 						id: "emp-province",
 						value: province,
 						onChange: (e) => setProvince(e.target.value),
-						className: inputCls$2,
+						className: inputCls$3,
 						children: INDONESIAN_PROVINCES.map((prov) => /* @__PURE__ */ jsx("option", {
 							value: prov,
 							children: prov
@@ -9809,7 +10758,7 @@ function EmployerProfileForm({ initialProfile, onSave, submitLabel = "Simpan Pro
 					})] }),
 					/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 						htmlFor: "emp-city",
-						className: labelCls$2,
+						className: labelCls$3,
 						children: "Kabupaten / Kota *"
 					}), /* @__PURE__ */ jsx("input", {
 						id: "emp-city",
@@ -9817,11 +10766,11 @@ function EmployerProfileForm({ initialProfile, onSave, submitLabel = "Simpan Pro
 						required: true,
 						value: city,
 						onChange: (e) => setCity(e.target.value),
-						className: inputCls$2
+						className: inputCls$3
 					})] }),
 					/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 						htmlFor: "emp-district",
-						className: labelCls$2,
+						className: labelCls$3,
 						children: "Kecamatan *"
 					}), /* @__PURE__ */ jsx("input", {
 						id: "emp-district",
@@ -9829,11 +10778,11 @@ function EmployerProfileForm({ initialProfile, onSave, submitLabel = "Simpan Pro
 						required: true,
 						value: district,
 						onChange: (e) => setDistrict(e.target.value),
-						className: inputCls$2
+						className: inputCls$3
 					})] }),
 					/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 						htmlFor: "emp-phone",
-						className: labelCls$2,
+						className: labelCls$3,
 						children: "Nomor Telepon Perusahaan *"
 					}), /* @__PURE__ */ jsx("input", {
 						id: "emp-phone",
@@ -9841,11 +10790,11 @@ function EmployerProfileForm({ initialProfile, onSave, submitLabel = "Simpan Pro
 						required: true,
 						value: phone,
 						onChange: (e) => setPhone(e.target.value),
-						className: `${inputCls$2} tabular-nums`
+						className: `${inputCls$3} tabular-nums`
 					})] }),
 					/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 						htmlFor: "emp-whatsapp",
-						className: labelCls$2,
+						className: labelCls$3,
 						children: "Nomor WhatsApp Perusahaan *"
 					}), /* @__PURE__ */ jsx("input", {
 						id: "emp-whatsapp",
@@ -9854,11 +10803,11 @@ function EmployerProfileForm({ initialProfile, onSave, submitLabel = "Simpan Pro
 						value: whatsapp,
 						onChange: (e) => setWhatsapp(e.target.value),
 						placeholder: "08xxxxxxxxxx",
-						className: `${inputCls$2} tabular-nums`
+						className: `${inputCls$3} tabular-nums`
 					})] }),
 					/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 						htmlFor: "emp-website",
-						className: labelCls$2,
+						className: labelCls$3,
 						children: "Website Perusahaan (Opsional)"
 					}), /* @__PURE__ */ jsx("input", {
 						id: "emp-website",
@@ -9866,13 +10815,13 @@ function EmployerProfileForm({ initialProfile, onSave, submitLabel = "Simpan Pro
 						value: website,
 						onChange: (e) => setWebsite(e.target.value),
 						placeholder: "https://perusahaan.co.id",
-						className: inputCls$2
+						className: inputCls$3
 					})] }),
 					/* @__PURE__ */ jsxs("div", {
 						className: "md:col-span-2",
 						children: [/* @__PURE__ */ jsx("label", {
 							htmlFor: "emp-desc",
-							className: labelCls$2,
+							className: labelCls$3,
 							children: "Deskripsi Profil Perusahaan *"
 						}), /* @__PURE__ */ jsx("textarea", {
 							id: "emp-desc",
@@ -9881,7 +10830,7 @@ function EmployerProfileForm({ initialProfile, onSave, submitLabel = "Simpan Pro
 							value: description,
 							onChange: (e) => setDescription(e.target.value),
 							placeholder: "Jelaskan bidang usaha, budaya kerja, dan profil singkat perusahaan...",
-							className: inputCls$2
+							className: inputCls$3
 						})]
 					})
 				]
@@ -9903,7 +10852,7 @@ function EmployerProfileForm({ initialProfile, onSave, submitLabel = "Simpan Pro
 						value: instagram,
 						onChange: (e) => setInstagram(e.target.value),
 						placeholder: "https://instagram.com/...",
-						className: inputCls$2
+						className: inputCls$3
 					})] }),
 					/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 						htmlFor: "emp-tt",
@@ -9915,7 +10864,7 @@ function EmployerProfileForm({ initialProfile, onSave, submitLabel = "Simpan Pro
 						value: tiktok,
 						onChange: (e) => setTiktok(e.target.value),
 						placeholder: "https://tiktok.com/@...",
-						className: inputCls$2
+						className: inputCls$3
 					})] }),
 					/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 						htmlFor: "emp-fb",
@@ -9927,7 +10876,7 @@ function EmployerProfileForm({ initialProfile, onSave, submitLabel = "Simpan Pro
 						value: facebook,
 						onChange: (e) => setFacebook(e.target.value),
 						placeholder: "https://facebook.com/...",
-						className: inputCls$2
+						className: inputCls$3
 					})] }),
 					/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 						htmlFor: "emp-x",
@@ -9939,7 +10888,7 @@ function EmployerProfileForm({ initialProfile, onSave, submitLabel = "Simpan Pro
 						value: twitter,
 						onChange: (e) => setTwitter(e.target.value),
 						placeholder: "https://x.com/...",
-						className: inputCls$2
+						className: inputCls$3
 					})] })
 				]
 			}),
@@ -11066,8 +12015,8 @@ function JobSeekerDashboard() {
 	] });
 }
 // src/components/jobs/JobForm.tsx
-var inputCls$1 = "w-full px-3.5 py-2.5 rounded-lg border border-[#E5EAF1] dark:border-slate-700 bg-white dark:bg-slate-800 text-[#182338] dark:text-slate-100 text-sm focus:outline-none focus:border-[#082B65] dark:focus:border-blue-400";
-var labelCls$1 = "block text-sm font-semibold text-[#182338] dark:text-slate-200 mb-1.5";
+var inputCls$2 = "w-full px-3.5 py-2.5 rounded-lg border border-[#E5EAF1] dark:border-slate-700 bg-white dark:bg-slate-800 text-[#182338] dark:text-slate-100 text-sm focus:outline-none focus:border-[#082B65] dark:focus:border-blue-400";
+var labelCls$2 = "block text-sm font-semibold text-[#182338] dark:text-slate-200 mb-1.5";
 function JobForm({ employer, initialJob, categories, categoryItems, onSubmit, onCancel }) {
 	const categoryOptions = categories && categories.length > 0 ? categories : DEFAULT_JOB_CATEGORIES.map((c) => c.name);
 	const [title, setTitle] = useState(initialJob?.title || "");
@@ -11203,7 +12152,7 @@ function JobForm({ employer, initialJob, categories, categoryItems, onSubmit, on
 						children: [
 							/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 								htmlFor: "job-title",
-								className: labelCls$1,
+								className: labelCls$2,
 								children: "Judul Lowongan *"
 							}), /* @__PURE__ */ jsx("input", {
 								id: "job-title",
@@ -11212,11 +12161,11 @@ function JobForm({ employer, initialJob, categories, categoryItems, onSubmit, on
 								value: title,
 								onChange: (e) => setTitle(e.target.value),
 								placeholder: "Contoh: Lowongan Staff Administrasi",
-								className: inputCls$1
+								className: inputCls$2
 							})] }),
 							/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 								htmlFor: "job-position",
-								className: labelCls$1,
+								className: labelCls$2,
 								children: "Nama Posisi *"
 							}), /* @__PURE__ */ jsx("input", {
 								id: "job-position",
@@ -11225,11 +12174,11 @@ function JobForm({ employer, initialJob, categories, categoryItems, onSubmit, on
 								value: position,
 								onChange: (e) => setPosition(e.target.value),
 								placeholder: "Contoh: Staff Administrasi",
-								className: inputCls$1
+								className: inputCls$2
 							})] }),
 							/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 								htmlFor: "job-category",
-								className: labelCls$1,
+								className: labelCls$2,
 								children: "Kategori Pekerjaan *"
 							}), /* @__PURE__ */ jsx("select", {
 								id: "job-category",
@@ -11239,7 +12188,7 @@ function JobForm({ employer, initialJob, categories, categoryItems, onSubmit, on
 									setCategory(e.target.value);
 									setSubcategory("");
 								},
-								className: inputCls$1,
+								className: inputCls$2,
 								children: categoryOptions.map((cat) => /* @__PURE__ */ jsx("option", {
 									value: cat,
 									children: cat
@@ -11247,13 +12196,13 @@ function JobForm({ employer, initialJob, categories, categoryItems, onSubmit, on
 							})] }),
 							currentSubcategoryOptions.length > 0 && /* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 								htmlFor: "job-subcategory",
-								className: labelCls$1,
+								className: labelCls$2,
 								children: "Subkategori Pekerjaan"
 							}), /* @__PURE__ */ jsxs("select", {
 								id: "job-subcategory",
 								value: subcategory,
 								onChange: (e) => setSubcategory(e.target.value),
-								className: inputCls$1,
+								className: inputCls$2,
 								children: [/* @__PURE__ */ jsx("option", {
 									value: "",
 									children: "Umum / Sesuai Kategori Utama"
@@ -11264,13 +12213,13 @@ function JobForm({ employer, initialJob, categories, categoryItems, onSubmit, on
 							})] }),
 							/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 								htmlFor: "job-education",
-								className: labelCls$1,
+								className: labelCls$2,
 								children: "Pendidikan Minimal *"
 							}), /* @__PURE__ */ jsx("select", {
 								id: "job-education",
 								value: minEducation,
 								onChange: (e) => setMinEducation(e.target.value),
-								className: inputCls$1,
+								className: inputCls$2,
 								children: EDUCATION_LEVELS.map((lvl) => /* @__PURE__ */ jsx("option", {
 									value: lvl,
 									children: lvl
@@ -11280,7 +12229,7 @@ function JobForm({ employer, initialJob, categories, categoryItems, onSubmit, on
 					}),
 					/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 						htmlFor: "job-description",
-						className: labelCls$1,
+						className: labelCls$2,
 						children: "Deskripsi Pekerjaan *"
 					}), /* @__PURE__ */ jsx("textarea", {
 						id: "job-description",
@@ -11289,11 +12238,11 @@ function JobForm({ employer, initialJob, categories, categoryItems, onSubmit, on
 						value: description,
 						onChange: (e) => setDescription(e.target.value),
 						placeholder: "Jelaskan tanggung jawab harian, ruang lingkup pekerjaan, dan detail posisi...",
-						className: inputCls$1
+						className: inputCls$2
 					})] }),
 					/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 						htmlFor: "job-requirements",
-						className: labelCls$1,
+						className: labelCls$2,
 						children: "Persyaratan Pekerjaan *"
 					}), /* @__PURE__ */ jsx("textarea", {
 						id: "job-requirements",
@@ -11302,7 +12251,7 @@ function JobForm({ employer, initialJob, categories, categoryItems, onSubmit, on
 						value: requirements,
 						onChange: (e) => setRequirements(e.target.value),
 						placeholder: "Tuliskan kualifikasi, keterampilan, dan syarat pelamar...",
-						className: inputCls$1
+						className: inputCls$2
 					})] }),
 					/* @__PURE__ */ jsxs("div", {
 						className: "border border-[#E5EAF1] dark:border-slate-700 rounded-xl p-4 space-y-4",
@@ -11333,7 +12282,7 @@ function JobForm({ employer, initialJob, categories, categoryItems, onSubmit, on
 								value: salaryMin,
 								onChange: (e) => setSalaryMin(e.target.value),
 								placeholder: "Contoh: 3500000",
-								className: `${inputCls$1} tabular-nums`
+								className: `${inputCls$2} tabular-nums`
 							})] }), /* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 								htmlFor: "job-salary-max",
 								className: "block text-xs font-semibold text-[#687386] dark:text-slate-400 mb-1",
@@ -11345,7 +12294,7 @@ function JobForm({ employer, initialJob, categories, categoryItems, onSubmit, on
 								value: salaryMax,
 								onChange: (e) => setSalaryMax(e.target.value),
 								placeholder: "Contoh: 5500000",
-								className: `${inputCls$1} tabular-nums`
+								className: `${inputCls$2} tabular-nums`
 							})] })]
 						})]
 					}),
@@ -11356,7 +12305,7 @@ function JobForm({ employer, initialJob, categories, categoryItems, onSubmit, on
 								className: "md:col-span-2",
 								children: [/* @__PURE__ */ jsx("label", {
 									htmlFor: "job-address",
-									className: labelCls$1,
+									className: labelCls$2,
 									children: "Alamat Lokasi Kerja *"
 								}), /* @__PURE__ */ jsx("input", {
 									id: "job-address",
@@ -11364,18 +12313,18 @@ function JobForm({ employer, initialJob, categories, categoryItems, onSubmit, on
 									required: true,
 									value: workAddress,
 									onChange: (e) => setWorkAddress(e.target.value),
-									className: inputCls$1
+									className: inputCls$2
 								})]
 							}),
 							/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 								htmlFor: "job-province",
-								className: labelCls$1,
+								className: labelCls$2,
 								children: "Provinsi *"
 							}), /* @__PURE__ */ jsx("select", {
 								id: "job-province",
 								value: province,
 								onChange: (e) => setProvince(e.target.value),
-								className: inputCls$1,
+								className: inputCls$2,
 								children: INDONESIAN_PROVINCES.map((prov) => /* @__PURE__ */ jsx("option", {
 									value: prov,
 									children: prov
@@ -11383,7 +12332,7 @@ function JobForm({ employer, initialJob, categories, categoryItems, onSubmit, on
 							})] }),
 							/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 								htmlFor: "job-city",
-								className: labelCls$1,
+								className: labelCls$2,
 								children: "Kabupaten / Kota *"
 							}), /* @__PURE__ */ jsx("input", {
 								id: "job-city",
@@ -11391,11 +12340,11 @@ function JobForm({ employer, initialJob, categories, categoryItems, onSubmit, on
 								required: true,
 								value: city,
 								onChange: (e) => setCity(e.target.value),
-								className: inputCls$1
+								className: inputCls$2
 							})] }),
 							/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 								htmlFor: "job-district",
-								className: labelCls$1,
+								className: labelCls$2,
 								children: "Kecamatan *"
 							}), /* @__PURE__ */ jsx("input", {
 								id: "job-district",
@@ -11403,13 +12352,13 @@ function JobForm({ employer, initialJob, categories, categoryItems, onSubmit, on
 								required: true,
 								value: district,
 								onChange: (e) => setDistrict(e.target.value),
-								className: inputCls$1
+								className: inputCls$2
 							})] }),
 							/* @__PURE__ */ jsxs("div", {
 								className: "grid grid-cols-2 gap-3",
 								children: [/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 									htmlFor: "job-minAge",
-									className: labelCls$1,
+									className: labelCls$2,
 									children: "Umur Min. *"
 								}), /* @__PURE__ */ jsx("input", {
 									id: "job-minAge",
@@ -11419,10 +12368,10 @@ function JobForm({ employer, initialJob, categories, categoryItems, onSubmit, on
 									required: true,
 									value: minAge,
 									onChange: (e) => setMinAge(e.target.value),
-									className: `${inputCls$1} tabular-nums`
+									className: `${inputCls$2} tabular-nums`
 								})] }), /* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 									htmlFor: "job-maxAge",
-									className: labelCls$1,
+									className: labelCls$2,
 									children: "Umur Maks. *"
 								}), /* @__PURE__ */ jsx("input", {
 									id: "job-maxAge",
@@ -11432,12 +12381,12 @@ function JobForm({ employer, initialJob, categories, categoryItems, onSubmit, on
 									required: true,
 									value: maxAge,
 									onChange: (e) => setMaxAge(e.target.value),
-									className: `${inputCls$1} tabular-nums`
+									className: `${inputCls$2} tabular-nums`
 								})] })]
 							}),
 							/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 								htmlFor: "job-experience",
-								className: labelCls$1,
+								className: labelCls$2,
 								children: "Pengalaman Kerja (Opsional)"
 							}), /* @__PURE__ */ jsx("input", {
 								id: "job-experience",
@@ -11445,11 +12394,11 @@ function JobForm({ employer, initialJob, categories, categoryItems, onSubmit, on
 								value: experience,
 								onChange: (e) => setExperience(e.target.value),
 								placeholder: "Contoh: Minimal 1 tahun / Fresh graduate dipersilakan",
-								className: inputCls$1
+								className: inputCls$2
 							})] }),
 							/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 								htmlFor: "job-headcount",
-								className: labelCls$1,
+								className: labelCls$2,
 								children: "Jumlah Tenaga Kerja (Opsional)"
 							}), /* @__PURE__ */ jsx("input", {
 								id: "job-headcount",
@@ -11458,17 +12407,17 @@ function JobForm({ employer, initialJob, categories, categoryItems, onSubmit, on
 								max: 1e3,
 								value: headcount,
 								onChange: (e) => setHeadcount(e.target.value),
-								className: `${inputCls$1} tabular-nums`
+								className: `${inputCls$2} tabular-nums`
 							})] }),
 							/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 								htmlFor: "job-type",
-								className: labelCls$1,
+								className: labelCls$2,
 								children: "Jenis Pekerjaan *"
 							}), /* @__PURE__ */ jsx("select", {
 								id: "job-type",
 								value: jobType,
 								onChange: (e) => setJobType(e.target.value),
-								className: inputCls$1,
+								className: inputCls$2,
 								children: JOB_TYPES.map((t) => /* @__PURE__ */ jsx("option", {
 									value: t,
 									children: t
@@ -11476,13 +12425,13 @@ function JobForm({ employer, initialJob, categories, categoryItems, onSubmit, on
 							})] }),
 							/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 								htmlFor: "job-workSystem",
-								className: labelCls$1,
+								className: labelCls$2,
 								children: "Sistem Kerja *"
 							}), /* @__PURE__ */ jsx("select", {
 								id: "job-workSystem",
 								value: workSystem,
 								onChange: (e) => setWorkSystem(e.target.value),
-								className: inputCls$1,
+								className: inputCls$2,
 								children: WORK_SYSTEMS.map((ws) => /* @__PURE__ */ jsx("option", {
 									value: ws,
 									children: ws
@@ -11492,7 +12441,7 @@ function JobForm({ employer, initialJob, categories, categoryItems, onSubmit, on
 								className: "md:col-span-2 border border-[#E5EAF1] dark:border-slate-700 rounded-xl p-4 space-y-3 bg-[#F3F6FA]/50 dark:bg-slate-800/40",
 								children: [
 									/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("span", {
-										className: labelCls$1,
+										className: labelCls$2,
 										children: "Tujuan Pengiriman Lamaran *"
 									}), /* @__PURE__ */ jsx("p", {
 										className: "text-xs text-[#687386] dark:text-slate-400",
@@ -11529,7 +12478,7 @@ function JobForm({ employer, initialJob, categories, categoryItems, onSubmit, on
 									}),
 									applyMethod === "whatsapp" && /* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 										htmlFor: "job-whatsapp",
-										className: labelCls$1,
+										className: labelCls$2,
 										children: "Nomor WhatsApp Tujuan Lamaran *"
 									}), /* @__PURE__ */ jsx("input", {
 										id: "job-whatsapp",
@@ -11538,11 +12487,11 @@ function JobForm({ employer, initialJob, categories, categoryItems, onSubmit, on
 										value: whatsappNumber,
 										onChange: (e) => setWhatsappNumber(e.target.value),
 										placeholder: "08xxxxxxxxxx",
-										className: `${inputCls$1} tabular-nums`
+										className: `${inputCls$2} tabular-nums`
 									})] }),
 									applyMethod === "email" && /* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 										htmlFor: "job-apply-email",
-										className: labelCls$1,
+										className: labelCls$2,
 										children: "Alamat Email Tujuan Lamaran *"
 									}), /* @__PURE__ */ jsx("input", {
 										id: "job-apply-email",
@@ -11551,11 +12500,11 @@ function JobForm({ employer, initialJob, categories, categoryItems, onSubmit, on
 										value: applyEmail,
 										onChange: (e) => setApplyEmail(e.target.value),
 										placeholder: "hrd@perusahaan.co.id",
-										className: inputCls$1
+										className: inputCls$2
 									})] }),
 									applyMethod === "link" && /* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 										htmlFor: "job-apply-url",
-										className: labelCls$1,
+										className: labelCls$2,
 										children: "Link / URL Formulir Lamaran *"
 									}), /* @__PURE__ */ jsx("input", {
 										id: "job-apply-url",
@@ -11564,13 +12513,13 @@ function JobForm({ employer, initialJob, categories, categoryItems, onSubmit, on
 										value: applyUrl,
 										onChange: (e) => setApplyUrl(e.target.value),
 										placeholder: "https://forms.gle/... atau https://karir.perusahaan.co.id",
-										className: inputCls$1
+										className: inputCls$2
 									})] })
 								]
 							}),
 							/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 								htmlFor: "job-deadline",
-								className: labelCls$1,
+								className: labelCls$2,
 								children: "Tanggal Batas Akhir Lamaran *"
 							}), /* @__PURE__ */ jsx("input", {
 								id: "job-deadline",
@@ -11579,7 +12528,7 @@ function JobForm({ employer, initialJob, categories, categoryItems, onSubmit, on
 								min: getTodayIsoDate(),
 								value: deadline,
 								onChange: (e) => setDeadline(e.target.value),
-								className: `${inputCls$1} tabular-nums`
+								className: `${inputCls$2} tabular-nums`
 							})] })
 						]
 					}),
@@ -12593,6 +13542,1041 @@ function DataTable({ columns, rows, keyExtractor, emptyText = "Belum ada data te
 		})
 	});
 }
+// src/components/admin/CariShopAdminPanel.tsx
+var inputCls$1 = "w-full px-3.5 py-2 rounded-lg border border-[#E5EAF1] dark:border-slate-700 bg-white dark:bg-slate-800 text-[#182338] dark:text-slate-100 text-sm focus:outline-none focus:border-[#082B65] dark:focus:border-blue-400";
+var labelCls$1 = "block text-xs font-semibold text-[#182338] dark:text-slate-200 mb-1";
+var EMPTY_PRODUCT_FORM = {
+	name: "",
+	slug: "",
+	affiliateUrl: "",
+	imageUrl: "",
+	description: "",
+	price: "",
+	originalPrice: "",
+	categoryId: "",
+	label: "",
+	isFeatured: false,
+	isPublished: true
+};
+function CariShopAdminPanel({ view, onChangeView, adminUid, adminEmail, onToast }) {
+	const [categories, setCategories] = useState([]);
+	const [products, setProducts] = useState([]);
+	const [loading, setLoading] = useState(true);
+	const [saving, setSaving] = useState(false);
+	const [fetchingMeta, setFetchingMeta] = useState(false);
+	const [error, setError] = useState(null);
+	const [fetchInfo, setFetchInfo] = useState(null);
+	const [productForm, setProductForm] = useState(EMPTY_PRODUCT_FORM);
+	const [categoryForm, setCategoryForm] = useState({
+		name: "",
+		slug: "",
+		sortOrder: 1
+	});
+	const [confirmTarget, setConfirmTarget] = useState(null);
+	const loadData = useCallback(async () => {
+		setLoading(true);
+		setError(null);
+		try {
+			const data = await adminFetchCarishopData();
+			setCategories(data.categories);
+			setProducts(data.products);
+			setProductForm((prev) => {
+				if (prev.categoryId || data.categories.length === 0) return prev;
+				return {
+					...prev,
+					categoryId: data.categories[0].id
+				};
+			});
+		} catch (err) {
+			setError(err instanceof Error ? err.message : "Gagal memuat data CariShop.");
+		} finally {
+			setLoading(false);
+		}
+	}, []);
+	useEffect(() => {
+		loadData();
+	}, [loadData]);
+	const categoryMap = useMemo(() => {
+		const map = /* @__PURE__ */ new Map();
+		for (const c of categories) map.set(c.id, c);
+		return map;
+	}, [categories]);
+	const productCountByCategory = useMemo(() => {
+		const counts = /* @__PURE__ */ new Map();
+		for (const p of products) counts.set(p.categoryId, (counts.get(p.categoryId) || 0) + 1);
+		return counts;
+	}, [products]);
+	const stats = useMemo(() => {
+		const totalClicks = products.reduce((sum, p) => sum + (p.clickCount || 0), 0);
+		const publishedCount = products.filter((p) => p.isPublished).length;
+		const topProduct = products.length > 0 ? [...products].sort((a, b) => (b.clickCount || 0) - (a.clickCount || 0))[0] : null;
+		return {
+			totalProducts: products.length,
+			publishedCount,
+			hiddenCount: products.length - publishedCount,
+			totalClicks,
+			topProduct
+		};
+	}, [products]);
+	const handleFetchMetadata = async () => {
+		setError(null);
+		setFetchInfo(null);
+		const url = productForm.affiliateUrl.trim();
+		if (!isSafeHttpUrl(url)) {
+			setError("Masukkan tautan produk TikTok Shop yang valid (diawali https:// atau http://).");
+			return;
+		}
+		setFetchingMeta(true);
+		try {
+			const meta = await adminFetchCarishopMetadata(url);
+			if (!meta.ok) {
+				setFetchInfo({
+					type: "warning",
+					text: meta.warning || meta.error || "Metadata tidak dapat diambil otomatis. Silakan isi data produk secara manual."
+				});
+				return;
+			}
+			setProductForm((prev) => ({
+				...prev,
+				name: meta.name || prev.name,
+				slug: !prev.id && meta.name ? generateSlug(meta.name) : prev.slug,
+				imageUrl: meta.imageUrl || prev.imageUrl,
+				description: meta.description || prev.description,
+				price: meta.price ? String(meta.price) : prev.price,
+				originalPrice: meta.originalPrice ? String(meta.originalPrice) : prev.originalPrice
+			}));
+			setFetchInfo({
+				type: meta.warning ? "warning" : "success",
+				text: meta.warning || "Data produk berhasil diambil. Periksa pratinjau di bawah sebelum menyimpan."
+			});
+		} catch (err) {
+			setFetchInfo({
+				type: "warning",
+				text: err instanceof Error ? `${err.message} Anda tetap dapat mengisi detail produk dan mengunggah foto secara manual.` : "Gagal mengambil data produk otomatis. Silakan lengkapi secara manual."
+			});
+		} finally {
+			setFetchingMeta(false);
+		}
+	};
+	const handleSaveProduct = async (e) => {
+		e.preventDefault();
+		setError(null);
+		if (productForm.name.trim().length < 2) {
+			setError("Nama produk minimal 2 karakter.");
+			return;
+		}
+		if (!isSafeHttpUrl(productForm.affiliateUrl.trim())) {
+			setError("Tautan produk TikTok Shop wajib diisi dengan URL valid (https:// atau http://).");
+			return;
+		}
+		if (!productForm.categoryId) {
+			setError("Pilih kategori produk terlebih dahulu (tambahkan di menu Kategori Produk jika kosong).");
+			return;
+		}
+		if (productForm.imageUrl.trim() && !isSafeHttpUrl(productForm.imageUrl.trim())) {
+			setError("URL foto produk harus diawali https:// atau http://.");
+			return;
+		}
+		const numericPrice = productForm.price.trim() ? Number(productForm.price.trim()) : void 0;
+		const numericOriginal = productForm.originalPrice.trim() ? Number(productForm.originalPrice.trim()) : void 0;
+		if (numericPrice !== void 0 && (!Number.isFinite(numericPrice) || numericPrice <= 0)) {
+			setError("Harga produk harus berupa angka positif yang valid (atau kosongkan jika tidak ditampilkan).");
+			return;
+		}
+		if (numericOriginal !== void 0 && (!Number.isFinite(numericOriginal) || numericOriginal <= 0)) {
+			setError("Harga sebelum diskon harus berupa angka positif yang valid.");
+			return;
+		}
+		const chosenCat = categoryMap.get(productForm.categoryId);
+		setSaving(true);
+		try {
+			await adminSaveCarishopProduct({
+				adminUid,
+				adminEmail,
+				product: {
+					id: productForm.id,
+					name: productForm.name,
+					slug: productForm.slug || void 0,
+					affiliateUrl: productForm.affiliateUrl,
+					imageUrl: productForm.imageUrl,
+					description: productForm.description,
+					price: numericPrice,
+					originalPrice: numericOriginal,
+					categoryId: productForm.categoryId,
+					categoryName: chosenCat?.name || "",
+					label: productForm.label,
+					isFeatured: productForm.isFeatured,
+					isPublished: productForm.isPublished
+				}
+			});
+			onToast(productForm.id ? "Produk CariShop berhasil diperbarui." : "Produk CariShop baru berhasil disimpan.");
+			setProductForm({
+				...EMPTY_PRODUCT_FORM,
+				categoryId: categories[0]?.id || ""
+			});
+			setFetchInfo(null);
+			await loadData();
+			onChangeView("products");
+		} catch (err) {
+			setError(err instanceof Error ? err.message : "Gagal menyimpan produk CariShop.");
+		} finally {
+			setSaving(false);
+		}
+	};
+	const handleSaveCategory = async (e) => {
+		e.preventDefault();
+		setError(null);
+		if (categoryForm.name.trim().length < 2) {
+			setError("Nama kategori minimal 2 karakter.");
+			return;
+		}
+		setSaving(true);
+		try {
+			await adminSaveCarishopCategory({
+				adminUid,
+				adminEmail,
+				category: categoryForm
+			});
+			onToast(categoryForm.id ? "Kategori CariShop berhasil diperbarui." : "Kategori CariShop baru berhasil ditambahkan.");
+			setCategoryForm({
+				name: "",
+				slug: "",
+				sortOrder: categories.length + 1
+			});
+			await loadData();
+		} catch (err) {
+			setError(err instanceof Error ? err.message : "Gagal menyimpan kategori CariShop.");
+		} finally {
+			setSaving(false);
+		}
+	};
+	const startEditProduct = (product) => {
+		setError(null);
+		setFetchInfo(null);
+		setProductForm({
+			id: product.id,
+			name: product.name,
+			slug: product.slug,
+			affiliateUrl: product.affiliateUrl,
+			imageUrl: product.imageUrl || "",
+			description: product.description || "",
+			price: product.price ? String(product.price) : "",
+			originalPrice: product.originalPrice ? String(product.originalPrice) : "",
+			categoryId: product.categoryId,
+			label: product.label || "",
+			isFeatured: product.isFeatured,
+			isPublished: product.isPublished
+		});
+		onChangeView("form");
+	};
+	return /* @__PURE__ */ jsxs("div", {
+		className: "space-y-6",
+		children: [
+			/* @__PURE__ */ jsxs("div", {
+				className: "flex flex-wrap items-center justify-between gap-3 border border-[#E5EAF1] dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900 p-3",
+				children: [/* @__PURE__ */ jsxs("div", {
+					className: "flex items-center gap-2 flex-wrap",
+					children: [
+						/* @__PURE__ */ jsxs("button", {
+							type: "button",
+							onClick: () => onChangeView("products"),
+							className: `inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors ${view === "products" ? "bg-[#082B65] dark:bg-blue-700 text-white" : "bg-[#F3F6FA] dark:bg-slate-800 text-[#182338] dark:text-slate-200 hover:bg-[#E5EAF1] dark:hover:bg-slate-700"}`,
+							children: [/* @__PURE__ */ jsx(ShoppingBag, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ jsxs("span", { children: [
+								"Kelola Produk (",
+								products.length,
+								")"
+							] })]
+						}),
+						/* @__PURE__ */ jsxs("button", {
+							type: "button",
+							onClick: () => {
+								setError(null);
+								setFetchInfo(null);
+								if (!productForm.id) setProductForm({
+									...EMPTY_PRODUCT_FORM,
+									categoryId: categories[0]?.id || ""
+								});
+								onChangeView("form");
+							},
+							className: `inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors ${view === "form" ? "bg-[#082B65] dark:bg-blue-700 text-white" : "bg-[#F3F6FA] dark:bg-slate-800 text-[#182338] dark:text-slate-200 hover:bg-[#E5EAF1] dark:hover:bg-slate-700"}`,
+							children: [/* @__PURE__ */ jsx(Plus, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ jsx("span", { children: productForm.id ? "Edit Produk" : "Tambah Produk" })]
+						}),
+						/* @__PURE__ */ jsxs("button", {
+							type: "button",
+							onClick: () => onChangeView("categories"),
+							className: `inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors ${view === "categories" ? "bg-[#082B65] dark:bg-blue-700 text-white" : "bg-[#F3F6FA] dark:bg-slate-800 text-[#182338] dark:text-slate-200 hover:bg-[#E5EAF1] dark:hover:bg-slate-700"}`,
+							children: [/* @__PURE__ */ jsx(FolderPlus, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ jsxs("span", { children: [
+								"Kategori Produk (",
+								categories.length,
+								")"
+							] })]
+						})
+					]
+				}), /* @__PURE__ */ jsxs("div", {
+					className: "flex items-center gap-2",
+					children: [/* @__PURE__ */ jsxs(Link, {
+						to: "/carishop",
+						target: "_blank",
+						rel: "noopener noreferrer",
+						className: "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E5EAF1] dark:border-slate-700 text-xs font-semibold text-[#082B65] dark:text-blue-300 hover:bg-[#F3F6FA] dark:hover:bg-slate-800",
+						children: [/* @__PURE__ */ jsx("span", { children: "Lihat Halaman CariShop" }), /* @__PURE__ */ jsx(ExternalLink, { className: "w-3.5 h-3.5" })]
+					}), /* @__PURE__ */ jsxs("button", {
+						type: "button",
+						onClick: loadData,
+						disabled: loading,
+						className: "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E5EAF1] dark:border-slate-700 text-xs font-semibold text-[#687386] dark:text-slate-300 hover:text-[#182338]",
+						children: [/* @__PURE__ */ jsx(RefreshCw, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ jsx("span", { children: "Muat Ulang" })]
+					})]
+				})]
+			}),
+			/* @__PURE__ */ jsx(RealLoadingBar, { active: loading || saving || fetchingMeta }),
+			error && /* @__PURE__ */ jsx("div", {
+				className: "border border-[#FECACA] dark:border-red-900 bg-[#FEF2F2] dark:bg-red-950/40 text-[#B91C1C] dark:text-red-300 rounded-lg px-4 py-3 text-sm font-medium",
+				children: error
+			}),
+			loading ? /* @__PURE__ */ jsx(LoadingSkeleton, { rows: 4 }) : view === "products" ? /* @__PURE__ */ jsxs("div", {
+				className: "space-y-6",
+				children: [/* @__PURE__ */ jsxs("div", {
+					className: "space-y-2.5",
+					children: [/* @__PURE__ */ jsxs("div", {
+						className: "grid grid-cols-1 sm:grid-cols-3 gap-4",
+						children: [
+							/* @__PURE__ */ jsx(DashboardStatistic, {
+								label: "Total Produk CariShop",
+								value: stats.totalProducts,
+								subtext: `${stats.publishedCount} tampil · ${stats.hiddenCount} disembunyikan`
+							}),
+							/* @__PURE__ */ jsx(DashboardStatistic, {
+								label: "Total Klik Tombol Beli",
+								value: stats.totalClicks,
+								subtext: "Klik keluar menuju tautan produk"
+							}),
+							/* @__PURE__ */ jsx(DashboardStatistic, {
+								label: "Produk Paling Banyak Diklik",
+								value: stats.topProduct ? `${stats.topProduct.clickCount} klik` : "Belum ada klik",
+								subtext: stats.topProduct ? stats.topProduct.name.slice(0, 46) : "Tambahkan produk untuk mulai melacak"
+							})
+						]
+					}), /* @__PURE__ */ jsxs("p", {
+						className: "text-xs text-[#687386] dark:text-slate-400 flex items-center gap-1.5",
+						children: [/* @__PURE__ */ jsx(MousePointerClick, { className: "w-3.5 h-3.5 shrink-0 text-[#FF8A00]" }), /* @__PURE__ */ jsx("span", { children: "Catatan: Statistik di atas mencatat klik pada tombol \"Beli Sekarang\" menuju TikTok Shop, bukan data transaksi pembelian atau komisi yang terjadi di platform eksternal." })]
+					})]
+				}), /* @__PURE__ */ jsx(DataTable, {
+					rows: products,
+					keyExtractor: (row) => row.id,
+					emptyText: "Belum ada produk CariShop. Klik 'Tambah Produk' untuk menambahkan rekomendasi pertama.",
+					columns: [
+						{
+							key: "product",
+							header: "Produk",
+							render: (row) => /* @__PURE__ */ jsxs("div", {
+								className: "flex items-start gap-3 min-w-[220px]",
+								children: [isSafeHttpUrl(row.imageUrl) ? /* @__PURE__ */ jsx("img", {
+									src: row.imageUrl,
+									alt: row.name,
+									referrerPolicy: "no-referrer",
+									className: "w-12 h-12 rounded-lg object-cover border border-[#E5EAF1] dark:border-slate-700 shrink-0 bg-[#F8FAFC]"
+								}) : /* @__PURE__ */ jsx("div", {
+									className: "w-12 h-12 rounded-lg border border-[#E5EAF1] dark:border-slate-700 bg-[#F3F6FA] dark:bg-slate-800 flex items-center justify-center shrink-0 text-[#94A3B8]",
+									children: /* @__PURE__ */ jsx(ShoppingBag, { className: "w-5 h-5" })
+								}), /* @__PURE__ */ jsxs("div", {
+									className: "min-w-0 space-y-0.5",
+									children: [/* @__PURE__ */ jsx("p", {
+										className: "font-semibold text-[#182338] dark:text-white line-clamp-2",
+										children: row.name
+									}), /* @__PURE__ */ jsxs("div", {
+										className: "flex items-center gap-2 flex-wrap text-xs text-[#687386] dark:text-slate-400",
+										children: [row.label && /* @__PURE__ */ jsx("span", {
+											className: "px-1.5 py-0.5 rounded bg-[#F3F6FA] dark:bg-slate-800 text-[#082B65] dark:text-blue-300 font-medium",
+											children: row.label
+										}), row.isPublished && /* @__PURE__ */ jsx(Link, {
+											to: `/carishop/${row.slug}`,
+											target: "_blank",
+											rel: "noopener noreferrer",
+											className: "text-[#082B65] dark:text-blue-400 hover:underline",
+											children: "Buka Halaman"
+										})]
+									})]
+								})]
+							})
+						},
+						{
+							key: "category",
+							header: "Kategori",
+							render: (row) => /* @__PURE__ */ jsx("span", {
+								className: "text-xs font-medium text-[#182338] dark:text-slate-200 whitespace-nowrap",
+								children: categoryMap.get(row.categoryId)?.name || row.categoryName || "-"
+							})
+						},
+						{
+							key: "price",
+							header: "Harga",
+							render: (row) => row.price ? /* @__PURE__ */ jsxs("div", {
+								className: "whitespace-nowrap tabular-nums",
+								children: [/* @__PURE__ */ jsx("p", {
+									className: "font-semibold text-[#082B65] dark:text-white",
+									children: formatRupiah(row.price)
+								}), row.originalPrice && row.originalPrice > row.price && /* @__PURE__ */ jsx("p", {
+									className: "text-xs text-[#94A3B8] line-through",
+									children: formatRupiah(row.originalPrice)
+								})]
+							}) : /* @__PURE__ */ jsx("span", {
+								className: "text-xs text-[#94A3B8]",
+								children: "Tidak dicantumkan"
+							})
+						},
+						{
+							key: "status",
+							header: "Status & Pilihan",
+							render: (row) => /* @__PURE__ */ jsxs("div", {
+								className: "space-y-1",
+								children: [/* @__PURE__ */ jsx("span", {
+									className: `inline-block px-2 py-0.5 rounded text-xs font-semibold ${row.isPublished ? "bg-[#DCFCE7] dark:bg-emerald-950/60 text-[#15803D] dark:text-emerald-300" : "bg-[#F1F5F9] dark:bg-slate-800 text-[#64748B] dark:text-slate-400"}`,
+									children: row.isPublished ? "Tampil" : "Disembunyikan"
+								}), row.isFeatured && /* @__PURE__ */ jsx("div", { children: /* @__PURE__ */ jsxs("span", {
+									className: "inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#FFF7ED] dark:bg-amber-950/50 text-[#C2410C] dark:text-amber-300 text-xs font-semibold",
+									children: [/* @__PURE__ */ jsx(Sparkles, { className: "w-3 h-3" }), "Pilihan"]
+								}) })]
+							})
+						},
+						{
+							key: "clicks",
+							header: "Klik",
+							align: "right",
+							render: (row) => /* @__PURE__ */ jsx("span", {
+								className: "font-bold text-[#082B65] dark:text-white tabular-nums",
+								children: row.clickCount || 0
+							})
+						},
+						{
+							key: "created",
+							header: "Ditambahkan",
+							render: (row) => /* @__PURE__ */ jsx("span", {
+								className: "text-xs text-[#687386] dark:text-slate-400 whitespace-nowrap",
+								children: row.createdAt ? formatIndonesianDate(row.createdAt) : "-"
+							})
+						},
+						{
+							key: "actions",
+							header: "Aksi",
+							align: "right",
+							render: (row) => /* @__PURE__ */ jsxs("div", {
+								className: "flex items-center justify-end gap-1.5 flex-wrap",
+								children: [
+									/* @__PURE__ */ jsxs("button", {
+										type: "button",
+										onClick: () => startEditProduct(row),
+										className: "inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#E5EAF1] dark:border-slate-700 text-xs font-semibold text-[#082B65] dark:text-blue-300 hover:bg-[#F3F6FA] dark:hover:bg-slate-800",
+										title: "Edit Produk",
+										children: [/* @__PURE__ */ jsx(Edit3, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ jsx("span", { children: "Edit" })]
+									}),
+									/* @__PURE__ */ jsx("button", {
+										type: "button",
+										disabled: saving,
+										onClick: async () => {
+											setSaving(true);
+											try {
+												await adminToggleCarishopProductPublish({
+													adminUid,
+													adminEmail,
+													product: row
+												});
+												onToast(row.isPublished ? `Produk "${row.name}" disembunyikan.` : `Produk "${row.name}" dipublikasikan ke CariShop.`);
+												await loadData();
+											} catch (err) {
+												setError(err instanceof Error ? err.message : "Gagal mengubah status.");
+											} finally {
+												setSaving(false);
+											}
+										},
+										className: "inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#E5EAF1] dark:border-slate-700 text-xs font-semibold text-[#182338] dark:text-slate-200 hover:bg-[#F3F6FA] dark:hover:bg-slate-800",
+										title: row.isPublished ? "Sembunyikan" : "Publikasikan",
+										children: row.isPublished ? /* @__PURE__ */ jsxs(Fragment, { children: [/* @__PURE__ */ jsx(EyeOff, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ jsx("span", { children: "Sembunyikan" })] }) : /* @__PURE__ */ jsxs(Fragment, { children: [/* @__PURE__ */ jsx(Eye, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ jsx("span", { children: "Tampilkan" })] })
+									}),
+									/* @__PURE__ */ jsxs("button", {
+										type: "button",
+										disabled: saving,
+										onClick: async () => {
+											setSaving(true);
+											try {
+												await adminToggleCarishopProductFeatured({
+													adminUid,
+													adminEmail,
+													product: row
+												});
+												onToast(row.isFeatured ? `Produk "${row.name}" dihapus dari Produk Pilihan.` : `Produk "${row.name}" ditandai sebagai Produk Pilihan.`);
+												await loadData();
+											} catch (err) {
+												setError(err instanceof Error ? err.message : "Gagal memperbarui unggulan.");
+											} finally {
+												setSaving(false);
+											}
+										},
+										className: `inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border text-xs font-semibold ${row.isFeatured ? "border-[#FF8A00] bg-[#FFF7ED] dark:bg-amber-950/50 text-[#C2410C] dark:text-amber-300" : "border-[#E5EAF1] dark:border-slate-700 text-[#687386] dark:text-slate-300 hover:bg-[#F3F6FA] dark:hover:bg-slate-800"}`,
+										title: "Tandai Produk Pilihan",
+										children: [/* @__PURE__ */ jsx(Sparkles, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ jsx("span", { children: row.isFeatured ? "Pilihan" : "Unggulkan" })]
+									}),
+									/* @__PURE__ */ jsx("button", {
+										type: "button",
+										onClick: () => setConfirmTarget({
+											title: "Hapus Produk CariShop?",
+											description: `Produk "${row.name}" akan dihapus permanen dari katalog CariShop.`,
+											onConfirm: async () => {
+												setConfirmTarget(null);
+												setSaving(true);
+												try {
+													await adminDeleteCarishopProduct({
+														adminUid,
+														adminEmail,
+														product: row
+													});
+													onToast(`Produk "${row.name}" berhasil dihapus.`);
+													await loadData();
+												} catch (err) {
+													setError(err instanceof Error ? err.message : "Gagal menghapus produk.");
+												} finally {
+													setSaving(false);
+												}
+											}
+										}),
+										className: "inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#FECACA] dark:border-red-900 text-xs font-semibold text-[#B91C1C] dark:text-red-400 hover:bg-[#FEF2F2] dark:hover:bg-red-950/40",
+										title: "Hapus Produk",
+										children: /* @__PURE__ */ jsx(Trash2, { className: "w-3.5 h-3.5" })
+									})
+								]
+							})
+						}
+					]
+				})]
+			}) : view === "form" ? /* @__PURE__ */ jsxs("form", {
+				onSubmit: handleSaveProduct,
+				className: "border border-[#E5EAF1] dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900 p-5 sm:p-6 space-y-6",
+				children: [
+					/* @__PURE__ */ jsxs("div", {
+						className: "flex items-center justify-between gap-3 border-b border-[#E5EAF1] dark:border-slate-800 pb-4",
+						children: [/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("h2", {
+							className: "text-lg font-bold text-[#082B65] dark:text-white",
+							children: productForm.id ? "Edit Produk CariShop" : "Tambah Produk CariShop"
+						}), /* @__PURE__ */ jsx("p", {
+							className: "text-xs text-[#687386] dark:text-slate-400 mt-0.5",
+							children: "Tempelkan tautan produk TikTok Shop lalu gunakan \"Ambil Data Produk\", atau lengkapi detail secara manual."
+						})] }), productForm.id && /* @__PURE__ */ jsx("button", {
+							type: "button",
+							onClick: () => {
+								setProductForm({
+									...EMPTY_PRODUCT_FORM,
+									categoryId: categories[0]?.id || ""
+								});
+								setFetchInfo(null);
+								onChangeView("products");
+							},
+							className: "px-3 py-1.5 rounded-lg border border-[#E5EAF1] dark:border-slate-700 text-xs font-semibold",
+							children: "Batal Edit"
+						})]
+					}),
+					/* @__PURE__ */ jsxs("div", {
+						className: "border border-[#E5EAF1] dark:border-slate-800 rounded-xl bg-[#F8FAFC] dark:bg-slate-800/50 p-4 space-y-3",
+						children: [
+							/* @__PURE__ */ jsx("label", {
+								className: labelCls$1,
+								children: "Tautan Produk TikTok Shop *"
+							}),
+							/* @__PURE__ */ jsxs("div", {
+								className: "flex flex-col sm:flex-row gap-2.5",
+								children: [/* @__PURE__ */ jsx("input", {
+									type: "url",
+									required: true,
+									value: productForm.affiliateUrl,
+									onChange: (e) => setProductForm({
+										...productForm,
+										affiliateUrl: e.target.value
+									}),
+									placeholder: "https://vt.tokopedia.com/t/... atau https://www.tiktok.com/...",
+									className: `${inputCls$1} flex-1`
+								}), /* @__PURE__ */ jsxs("button", {
+									type: "button",
+									disabled: fetchingMeta || !productForm.affiliateUrl.trim(),
+									onClick: handleFetchMetadata,
+									className: "inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-[#FF8A00] text-white text-xs sm:text-sm font-semibold hover:bg-[#E67C00] transition-colors disabled:opacity-60 shrink-0",
+									children: [/* @__PURE__ */ jsx(Download, { className: "w-4 h-4" }), /* @__PURE__ */ jsx("span", { children: fetchingMeta ? "Mengambil Data..." : "Ambil Data Produk" })]
+								})]
+							}),
+							/* @__PURE__ */ jsx("p", {
+								className: "text-[11px] text-[#687386] dark:text-slate-400",
+								children: "Fitur ini mengambil metadata publik (judul, foto, deskripsi, dan harga bila tersedia secara publik) secara aman. Jika tautan dibatasi oleh sistem sumber, lengkapi data dan unggah foto secara manual."
+							}),
+							fetchInfo && /* @__PURE__ */ jsx("div", {
+								className: `rounded-lg px-3.5 py-2.5 text-xs font-medium border ${fetchInfo.type === "success" ? "bg-[#F0FDF4] dark:bg-emerald-950/40 border-[#BBF7D0] dark:border-emerald-800 text-[#15803D] dark:text-emerald-300" : "bg-[#FFF7ED] dark:bg-amber-950/40 border-[#FED7AA] dark:border-amber-800 text-[#C2410C] dark:text-amber-300"}`,
+								children: fetchInfo.text
+							})
+						]
+					}),
+					/* @__PURE__ */ jsxs("div", {
+						className: "grid grid-cols-1 lg:grid-cols-3 gap-6",
+						children: [/* @__PURE__ */ jsxs("div", {
+							className: "lg:col-span-2 space-y-4",
+							children: [
+								/* @__PURE__ */ jsxs("div", {
+									className: "grid grid-cols-1 sm:grid-cols-2 gap-4",
+									children: [
+										/* @__PURE__ */ jsxs("div", {
+											className: "sm:col-span-2",
+											children: [/* @__PURE__ */ jsx("label", {
+												className: labelCls$1,
+												children: "Nama Produk *"
+											}), /* @__PURE__ */ jsx("input", {
+												type: "text",
+												required: true,
+												value: productForm.name,
+												onChange: (e) => setProductForm({
+													...productForm,
+													name: e.target.value
+												}),
+												placeholder: "Contoh: Tas Kerja Minimalis Anti Air",
+												className: inputCls$1
+											})]
+										}),
+										/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
+											className: labelCls$1,
+											children: "Kategori Produk *"
+										}), categories.length === 0 ? /* @__PURE__ */ jsxs("div", {
+											className: "p-3 rounded-lg border border-[#FED7AA] bg-[#FFF7ED] dark:bg-amber-950/40 dark:border-amber-800 text-xs text-[#C2410C] dark:text-amber-300 space-y-2",
+											children: [/* @__PURE__ */ jsx("p", { children: "Belum ada kategori CariShop." }), /* @__PURE__ */ jsx("button", {
+												type: "button",
+												onClick: () => onChangeView("categories"),
+												className: "font-bold underline",
+												children: "Buat Kategori Terlebih Dahulu"
+											})]
+										}) : /* @__PURE__ */ jsxs("select", {
+											required: true,
+											value: productForm.categoryId,
+											onChange: (e) => setProductForm({
+												...productForm,
+												categoryId: e.target.value
+											}),
+											className: inputCls$1,
+											children: [/* @__PURE__ */ jsx("option", {
+												value: "",
+												children: "-- Pilih Kategori --"
+											}), categories.map((cat) => /* @__PURE__ */ jsx("option", {
+												value: cat.id,
+												children: cat.name
+											}, cat.id))]
+										})] }),
+										/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
+											className: labelCls$1,
+											children: "Label Promo (Opsional)"
+										}), /* @__PURE__ */ jsx("input", {
+											type: "text",
+											maxLength: 60,
+											value: productForm.label,
+											onChange: (e) => setProductForm({
+												...productForm,
+												label: e.target.value
+											}),
+											placeholder: "Contoh: Best Seller, Promo, Favorit",
+											className: inputCls$1
+										})] }),
+										/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
+											className: labelCls$1,
+											children: "Harga Produk (Rp, Opsional)"
+										}), /* @__PURE__ */ jsx("input", {
+											type: "number",
+											min: 1,
+											max: 1e9,
+											value: productForm.price,
+											onChange: (e) => setProductForm({
+												...productForm,
+												price: e.target.value
+											}),
+											placeholder: "Contoh: 129000",
+											className: `${inputCls$1} tabular-nums`
+										})] }),
+										/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
+											className: labelCls$1,
+											children: "Harga Sebelum Diskon (Rp, Opsional)"
+										}), /* @__PURE__ */ jsx("input", {
+											type: "number",
+											min: 1,
+											max: 1e9,
+											value: productForm.originalPrice,
+											onChange: (e) => setProductForm({
+												...productForm,
+												originalPrice: e.target.value
+											}),
+											placeholder: "Contoh: 189000",
+											className: `${inputCls$1} tabular-nums`
+										})] }),
+										/* @__PURE__ */ jsxs("div", {
+											className: "sm:col-span-2",
+											children: [/* @__PURE__ */ jsx("label", {
+												className: labelCls$1,
+												children: "URL Slug (Opsional)"
+											}), /* @__PURE__ */ jsx("input", {
+												type: "text",
+												value: productForm.slug,
+												onChange: (e) => setProductForm({
+													...productForm,
+													slug: e.target.value
+												}),
+												placeholder: "otomatis-dari-nama-produk",
+												className: `${inputCls$1} font-mono text-xs`
+											})]
+										}),
+										/* @__PURE__ */ jsxs("div", {
+											className: "sm:col-span-2",
+											children: [/* @__PURE__ */ jsx("label", {
+												className: labelCls$1,
+												children: "Deskripsi Produk (Opsional)"
+											}), /* @__PURE__ */ jsx("textarea", {
+												rows: 4,
+												maxLength: 5e3,
+												value: productForm.description,
+												onChange: (e) => setProductForm({
+													...productForm,
+													description: e.target.value
+												}),
+												placeholder: "Tuliskan keunggulan singkat, bahan, ukuran, atau catatan penting produk...",
+												className: inputCls$1
+											})]
+										})
+									]
+								}),
+								/* @__PURE__ */ jsxs("div", {
+									className: "space-y-4 pt-2 border-t border-[#E5EAF1] dark:border-slate-800",
+									children: [/* @__PURE__ */ jsx(ImageUploadField, {
+										label: "Unggah Foto Produk ke Cloudinary (Opsional)",
+										helperText: "Unggah foto produk rasio 1:1 (JPG/PNG/WebP), atau tempel URL foto hasil fetch di bawah.",
+										valueUrl: productForm.imageUrl,
+										squareCrop: true,
+										subFolder: "carishop",
+										onUploaded: (res) => setProductForm((prev) => ({
+											...prev,
+											imageUrl: res.secureUrl
+										}))
+									}), /* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
+										className: labelCls$1,
+										children: "Atau URL Foto Produk (Opsional)"
+									}), /* @__PURE__ */ jsx("input", {
+										type: "url",
+										value: productForm.imageUrl,
+										onChange: (e) => setProductForm({
+											...productForm,
+											imageUrl: e.target.value
+										}),
+										placeholder: "https://...",
+										className: inputCls$1
+									})] })]
+								}),
+								/* @__PURE__ */ jsxs("div", {
+									className: "flex flex-wrap gap-5 pt-2",
+									children: [/* @__PURE__ */ jsxs("label", {
+										className: "inline-flex items-center gap-2 text-sm font-medium text-[#182338] dark:text-slate-200 cursor-pointer",
+										children: [/* @__PURE__ */ jsx("input", {
+											type: "checkbox",
+											checked: productForm.isPublished,
+											onChange: (e) => setProductForm({
+												...productForm,
+												isPublished: e.target.checked
+											}),
+											className: "rounded border-[#CBD5E1] text-[#082B65]"
+										}), /* @__PURE__ */ jsx("span", { children: "Tampilkan produk di halaman /carishop" })]
+									}), /* @__PURE__ */ jsxs("label", {
+										className: "inline-flex items-center gap-2 text-sm font-medium text-[#182338] dark:text-slate-200 cursor-pointer",
+										children: [/* @__PURE__ */ jsx("input", {
+											type: "checkbox",
+											checked: productForm.isFeatured,
+											onChange: (e) => setProductForm({
+												...productForm,
+												isFeatured: e.target.checked
+											}),
+											className: "rounded border-[#CBD5E1] text-[#FF8A00]"
+										}), /* @__PURE__ */ jsx("span", { children: "Tandai sebagai Produk Pilihan" })]
+									})]
+								})
+							]
+						}), /* @__PURE__ */ jsxs("div", {
+							className: "space-y-2.5",
+							children: [/* @__PURE__ */ jsx("p", {
+								className: "text-xs font-semibold text-[#687386] dark:text-slate-400 uppercase tracking-wider",
+								children: "Pratinjau Kartu Produk"
+							}), /* @__PURE__ */ jsxs("div", {
+								className: "border border-[#E5EAF1] dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900 overflow-hidden max-w-[260px]",
+								children: [/* @__PURE__ */ jsxs("div", {
+									className: "relative aspect-square bg-[#F6F8FB] dark:bg-slate-800 overflow-hidden",
+									children: [isSafeHttpUrl(productForm.imageUrl) ? /* @__PURE__ */ jsx("img", {
+										src: productForm.imageUrl,
+										alt: "Pratinjau produk",
+										referrerPolicy: "no-referrer",
+										className: "w-full h-full object-cover"
+									}) : /* @__PURE__ */ jsxs("div", {
+										className: "w-full h-full flex flex-col items-center justify-center text-[#94A3B8] gap-1.5",
+										children: [/* @__PURE__ */ jsx(ShoppingBag, { className: "w-8 h-8" }), /* @__PURE__ */ jsx("span", {
+											className: "text-xs",
+											children: "Belum ada foto"
+										})]
+									}), (productForm.label.trim() || productForm.isFeatured) && /* @__PURE__ */ jsxs("span", {
+										className: `absolute top-2.5 left-2.5 inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-semibold ${productForm.isFeatured && !productForm.label.trim() ? "bg-[#FF8A00] text-white" : "bg-[#082B65] text-white"}`,
+										children: [productForm.isFeatured && /* @__PURE__ */ jsx(Sparkles, { className: "w-3 h-3" }), /* @__PURE__ */ jsx("span", { children: productForm.label.trim() || "Produk Pilihan" })]
+									})]
+								}), /* @__PURE__ */ jsxs("div", {
+									className: "p-3.5 space-y-2",
+									children: [
+										/* @__PURE__ */ jsx("p", {
+											className: "text-[11px] text-[#687386] dark:text-slate-400",
+											children: categoryMap.get(productForm.categoryId)?.name || "Kategori"
+										}),
+										/* @__PURE__ */ jsx("p", {
+											className: "text-sm font-semibold text-[#182338] dark:text-white line-clamp-2",
+											children: productForm.name.trim() || "Nama Produk Akan Tampil di Sini"
+										}),
+										Number(productForm.price) > 0 ? /* @__PURE__ */ jsxs("div", {
+											className: "flex items-baseline gap-2 tabular-nums",
+											children: [/* @__PURE__ */ jsx("span", {
+												className: "text-sm font-bold text-[#082B65] dark:text-white",
+												children: formatRupiah(Number(productForm.price))
+											}), Number(productForm.originalPrice) > Number(productForm.price) && /* @__PURE__ */ jsx("span", {
+												className: "text-xs text-[#94A3B8] line-through",
+												children: formatRupiah(Number(productForm.originalPrice))
+											})]
+										}) : /* @__PURE__ */ jsx("p", {
+											className: "text-xs text-[#687386]",
+											children: "Lihat harga terbaru di TikTok Shop"
+										}),
+										/* @__PURE__ */ jsx("div", {
+											className: "pt-1",
+											children: /* @__PURE__ */ jsx("span", {
+												className: "w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-[#082B65] text-white text-xs font-semibold",
+												children: "Beli Sekarang"
+											})
+										})
+									]
+								})]
+							})]
+						})]
+					}),
+					/* @__PURE__ */ jsxs("div", {
+						className: "flex items-center gap-3 pt-4 border-t border-[#E5EAF1] dark:border-slate-800",
+						children: [/* @__PURE__ */ jsxs("button", {
+							type: "submit",
+							disabled: saving,
+							className: "inline-flex items-center gap-2 px-6 py-2.5 rounded-lg bg-[#082B65] text-white text-sm font-semibold hover:bg-[#06204C] disabled:opacity-60",
+							children: [/* @__PURE__ */ jsx(Plus, { className: "w-4 h-4" }), /* @__PURE__ */ jsx("span", { children: saving ? "Menyimpan..." : productForm.id ? "Simpan Perubahan Produk" : "Simpan Produk CariShop" })]
+						}), /* @__PURE__ */ jsx("button", {
+							type: "button",
+							onClick: () => onChangeView("products"),
+							className: "px-4 py-2.5 rounded-lg border border-[#E5EAF1] dark:border-slate-700 text-sm font-semibold text-[#687386] dark:text-slate-300",
+							children: "Kembali ke Daftar"
+						})]
+					})
+				]
+			}) : /* @__PURE__ */ jsxs("div", {
+				className: "space-y-6",
+				children: [/* @__PURE__ */ jsxs("form", {
+					onSubmit: handleSaveCategory,
+					className: "border border-[#E5EAF1] dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900 p-5 space-y-4",
+					children: [
+						/* @__PURE__ */ jsxs("div", {
+							className: "flex flex-wrap items-center justify-between gap-3",
+							children: [/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("h2", {
+								className: "text-base font-bold text-[#082B65] dark:text-white",
+								children: categoryForm.id ? "Edit Kategori Produk" : "Tambah Kategori Produk"
+							}), /* @__PURE__ */ jsx("p", {
+								className: "text-xs text-[#687386] dark:text-slate-400",
+								children: "Kategori di sini akan tampil otomatis di navigasi halaman publik /carishop."
+							})] }), categories.length < 7 && /* @__PURE__ */ jsxs("button", {
+								type: "button",
+								disabled: saving,
+								onClick: async () => {
+									setSaving(true);
+									setError(null);
+									try {
+										const added = await adminSeedCarishopCategories({
+											adminUid,
+											adminEmail,
+											existingCategories: categories
+										});
+										onToast(added > 0 ? `${added} kategori bawaan berhasil ditambahkan ke Firestore.` : "Semua kategori bawaan sudah tersedia.");
+										await loadData();
+									} catch (err) {
+										setError(err instanceof Error ? err.message : "Gagal memuat kategori bawaan.");
+									} finally {
+										setSaving(false);
+									}
+								},
+								className: "inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-[#E5EAF1] dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-800 text-xs font-semibold text-[#082B65] dark:text-blue-300 hover:bg-[#F3F6FA]",
+								children: [/* @__PURE__ */ jsx(FolderPlus, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ jsx("span", { children: "Tambahkan Kategori Rekomendasi" })]
+							})]
+						}),
+						/* @__PURE__ */ jsxs("div", {
+							className: "grid grid-cols-1 sm:grid-cols-4 gap-3 items-end",
+							children: [
+								/* @__PURE__ */ jsxs("div", {
+									className: "sm:col-span-2",
+									children: [/* @__PURE__ */ jsx("label", {
+										className: labelCls$1,
+										children: "Nama Kategori *"
+									}), /* @__PURE__ */ jsx("input", {
+										type: "text",
+										required: true,
+										value: categoryForm.name,
+										onChange: (e) => setCategoryForm({
+											...categoryForm,
+											name: e.target.value,
+											slug: categoryForm.id ? categoryForm.slug : generateSlug(e.target.value)
+										}),
+										placeholder: "Contoh: Fashion Pria",
+										className: inputCls$1
+									})]
+								}),
+								/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
+									className: labelCls$1,
+									children: "Slug"
+								}), /* @__PURE__ */ jsx("input", {
+									type: "text",
+									value: categoryForm.slug,
+									onChange: (e) => setCategoryForm({
+										...categoryForm,
+										slug: e.target.value
+									}),
+									placeholder: "fashion-pria",
+									className: `${inputCls$1} font-mono text-xs`
+								})] }),
+								/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
+									className: labelCls$1,
+									children: "Urutan Tampil"
+								}), /* @__PURE__ */ jsx("input", {
+									type: "number",
+									min: 0,
+									max: 1e3,
+									value: categoryForm.sortOrder,
+									onChange: (e) => setCategoryForm({
+										...categoryForm,
+										sortOrder: Number(e.target.value)
+									}),
+									className: `${inputCls$1} tabular-nums`
+								})] })
+							]
+						}),
+						/* @__PURE__ */ jsxs("div", {
+							className: "flex items-center gap-2",
+							children: [/* @__PURE__ */ jsx("button", {
+								type: "submit",
+								disabled: saving,
+								className: "px-4 py-2 rounded-lg bg-[#082B65] text-white text-xs font-semibold hover:bg-[#06204C] disabled:opacity-60",
+								children: categoryForm.id ? "Simpan Perubahan" : "Tambah Kategori"
+							}), categoryForm.id && /* @__PURE__ */ jsx("button", {
+								type: "button",
+								onClick: () => setCategoryForm({
+									name: "",
+									slug: "",
+									sortOrder: categories.length + 1
+								}),
+								className: "px-3.5 py-2 rounded-lg border border-[#E5EAF1] dark:border-slate-700 text-xs font-semibold",
+								children: "Batal"
+							})]
+						})
+					]
+				}), /* @__PURE__ */ jsx(DataTable, {
+					rows: categories,
+					keyExtractor: (row) => row.id,
+					emptyText: "Belum ada kategori CariShop. Tambahkan secara manual atau klik tombol Tambahkan Kategori Rekomendasi di atas.",
+					columns: [
+						{
+							key: "sortOrder",
+							header: "Urutan",
+							render: (row) => /* @__PURE__ */ jsx("span", {
+								className: "font-mono text-xs tabular-nums",
+								children: row.sortOrder
+							})
+						},
+						{
+							key: "name",
+							header: "Nama Kategori",
+							render: (row) => /* @__PURE__ */ jsx("span", {
+								className: "font-semibold text-[#182338] dark:text-white",
+								children: row.name
+							})
+						},
+						{
+							key: "slug",
+							header: "Slug",
+							render: (row) => /* @__PURE__ */ jsx("span", {
+								className: "font-mono text-xs text-[#687386] dark:text-slate-400",
+								children: row.slug
+							})
+						},
+						{
+							key: "count",
+							header: "Jumlah Produk",
+							align: "right",
+							render: (row) => /* @__PURE__ */ jsx("span", {
+								className: "tabular-nums font-semibold",
+								children: productCountByCategory.get(row.id) || 0
+							})
+						},
+						{
+							key: "actions",
+							header: "Aksi",
+							align: "right",
+							render: (row) => /* @__PURE__ */ jsxs("div", {
+								className: "flex items-center justify-end gap-1.5",
+								children: [/* @__PURE__ */ jsx("button", {
+									type: "button",
+									onClick: () => setCategoryForm({
+										id: row.id,
+										name: row.name,
+										slug: row.slug,
+										sortOrder: row.sortOrder
+									}),
+									className: "px-2.5 py-1 rounded-lg border border-[#E5EAF1] dark:border-slate-700 text-xs font-semibold text-[#082B65] dark:text-blue-300",
+									children: "Edit"
+								}), /* @__PURE__ */ jsx("button", {
+									type: "button",
+									onClick: () => setConfirmTarget({
+										title: "Hapus Kategori CariShop?",
+										description: `Kategori "${row.name}" akan dihapus permanen. Kategori yang masih digunakan produk tidak akan dihapus.`,
+										onConfirm: async () => {
+											setConfirmTarget(null);
+											setSaving(true);
+											setError(null);
+											try {
+												await adminDeleteCarishopCategory({
+													adminUid,
+													adminEmail,
+													category: row
+												});
+												onToast(`Kategori "${row.name}" dihapus.`);
+												await loadData();
+											} catch (err) {
+												setError(err instanceof Error ? err.message : "Gagal menghapus kategori.");
+											} finally {
+												setSaving(false);
+											}
+										}
+									}),
+									className: "px-2.5 py-1 rounded-lg border border-[#FECACA] dark:border-red-900 text-xs font-semibold text-[#B91C1C] dark:text-red-400",
+									children: "Hapus"
+								})]
+							})
+						}
+					]
+				})]
+			}),
+			/* @__PURE__ */ jsx(ConfirmationDialog, {
+				open: Boolean(confirmTarget),
+				title: confirmTarget?.title || "",
+				description: confirmTarget?.description || "",
+				confirmLabel: "Ya, Hapus",
+				destructive: true,
+				onCancel: () => setConfirmTarget(null),
+				onConfirm: () => {
+					confirmTarget?.onConfirm();
+				}
+			})
+		]
+	});
+}
 // src/components/common/RichTextEditor.tsx
 function RichTextEditor({ label, value, onChange }) {
 	const textareaRef = useRef(null);
@@ -13073,6 +15057,21 @@ function AdminPortalPage() {
 			id: "news_categories",
 			label: "Kategori CariKabar",
 			Icon: Tag
+		},
+		{
+			id: "carishop_products",
+			label: "CariShop · Kelola Produk",
+			Icon: ShoppingBag
+		},
+		{
+			id: "carishop_add",
+			label: "CariShop · Tambah Produk",
+			Icon: Plus
+		},
+		{
+			id: "carishop_categories",
+			label: "CariShop · Kategori Produk",
+			Icon: FolderTree
 		},
 		{
 			id: "ads",
@@ -16213,6 +18212,17 @@ function AdminPortalPage() {
 										children: "Simpan Pengaturan"
 									})
 								]
+							}),
+							(activeTab === "carishop_products" || activeTab === "carishop_add" || activeTab === "carishop_categories") && /* @__PURE__ */ jsx(CariShopAdminPanel, {
+								view: activeTab === "carishop_add" ? "form" : activeTab === "carishop_categories" ? "categories" : "products",
+								onChangeView: (nextView) => {
+									if (nextView === "form") setActiveTab("carishop_add");
+									else if (nextView === "categories") setActiveTab("carishop_categories");
+									else setActiveTab("carishop_products");
+								},
+								adminUid,
+								adminEmail,
+								onToast: showToast
 							})
 						] })
 					]
@@ -16421,6 +18431,14 @@ function AppShell() {
 						element: /* @__PURE__ */ jsx(CariKabarDetailPage, {})
 					}),
 					/* @__PURE__ */ jsx(Route, {
+						path: "/carishop",
+						element: /* @__PURE__ */ jsx(CariShopPage, {})
+					}),
+					/* @__PURE__ */ jsx(Route, {
+						path: "/carishop/:slug",
+						element: /* @__PURE__ */ jsx(CariShopDetailPage, {})
+					}),
+					/* @__PURE__ */ jsx(Route, {
 						path: "/artikel",
 						element: /* @__PURE__ */ jsx(ArticlesPage, {})
 					}),
@@ -16506,6 +18524,7 @@ function AppShell() {
 					})
 				] })
 			}),
+			/* @__PURE__ */ jsx(FloatingCariShopButton, {}),
 			/* @__PURE__ */ jsx(Footer, {})
 		]
 	})] }) }) }) });

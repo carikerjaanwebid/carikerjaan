@@ -353,6 +353,52 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["siteName", "slogan", "contactEmail", "contactWhatsapp", "location", "maintenanceMode", "updatedAt"]
+    },
+    "CarishopCategory": {
+      "title": "CarishopCategory",
+      "description": "Product category for CariShop managed by administrator",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "slug": { "type": "string", "minLength": 2, "maxLength": 100, "pattern": "^[a-z0-9\\-]+$" },
+        "sortOrder": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "slug", "sortOrder", "createdAt"]
+    },
+    "CarishopProduct": {
+      "title": "CarishopProduct",
+      "description": "Curated TikTok Shop product recommendation managed by administrator",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 2, "maxLength": 200 },
+        "slug": { "type": "string", "minLength": 2, "maxLength": 200, "pattern": "^[a-z0-9\\-]+$" },
+        "affiliateUrl": { "type": "string", "minLength": 10, "maxLength": 1000 },
+        "imageUrl": { "type": "string", "minLength": 0, "maxLength": 1000 },
+        "description": { "type": "string", "minLength": 0, "maxLength": 5000 },
+        "price": { "type": "number" },
+        "originalPrice": { "type": "number" },
+        "categoryId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "categoryName": { "type": "string", "minLength": 0, "maxLength": 100 },
+        "label": { "type": "string", "minLength": 0, "maxLength": 60 },
+        "isFeatured": { "type": "boolean" },
+        "isPublished": { "type": "boolean" },
+        "clickCount": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "slug", "affiliateUrl", "categoryId", "isFeatured", "isPublished", "clickCount", "createdAt", "updatedAt"]
+    },
+    "CarishopClick": {
+      "title": "CarishopClick",
+      "description": "Anonymous outbound click log on CariShop buy CTA",
+      "type": "object",
+      "properties": {
+        "productId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["productId", "createdAt"]
     }
   },
   "firestore": {
@@ -423,6 +469,18 @@
     "/siteSettings/{settingId}": {
       "schema": { "$ref": "#/entities/SiteSetting" },
       "description": "Site configuration"
+    },
+    "/carishop_categories/{categoryId}": {
+      "schema": { "$ref": "#/entities/CarishopCategory" },
+      "description": "CariShop product categories"
+    },
+    "/carishop_products/{productId}": {
+      "schema": { "$ref": "#/entities/CarishopProduct" },
+      "description": "CariShop curated TikTok Shop product picks"
+    },
+    "/carishop_clicks/{clickId}": {
+      "schema": { "$ref": "#/entities/CarishopClick" },
+      "description": "Anonymous CariShop CTA click events"
     }
   }
 }

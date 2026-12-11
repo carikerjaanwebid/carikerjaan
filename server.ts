@@ -18,6 +18,7 @@ import {
   buildSitemapXml,
   injectSsrMetadataIntoHtml,
 } from './src/server/seo.ts';
+import { fetchExternalProductMetadata } from './src/server/carishopMetadata.ts';
 
 interface RateBucket {
   count: number;
@@ -163,6 +164,74 @@ export async function createServerApp() {
         const db = getAdminFirestore();
         await db.collection('jobs').doc(jobId).update({
           viewsCount: FieldValue.increment(1),
+        });
+      } catch {
+        res.json({ ok: false });
+        return;
+      }
+      res.json({ ok: true });
+    }
+  );
+
+  app.post(
+    '/api/carishop/fetch-metadata',
+    createRateLimiter(20, 60_000),
+    async (req, res) => {
+      try {
+        await authenticateOfficialAdminRequest(req);
+      } catch (err) {
+        const status = err instanceof AdminHttpAuthError ? err.status : 401;
+        res.status(status).json({
+          ok: false,
+          error: err instanceof Error ? err.message : 'Autentikasi admin gagal.',
+        });
+        return;
+      }
+
+      const rawUrl = typeof req.body?.url === 'string' ? req.body.url.trim() : '';
+      if (!rawUrl || rawUrl.length > 1000) {
+        res.status(400).json({
+          ok: false,
+          error: 'Masukkan tautan produk TikTok Shop yang valid.',
+        });
+        return;
+      }
+
+      try {
+        const metadata = await fetchExternalProductMetadata(rawUrl);
+        res.json(metadata);
+      } catch (err) {
+        res.status(400).json({
+          ok: false,
+          resolvedUrl: rawUrl,
+          error:
+            err instanceof Error
+              ? err.message
+              : 'Gagal mengambil metadata produk dari tautan tersebut.',
+        });
+      }
+    }
+  );
+
+  app.post(
+    '/api/carishop/products/:productId/click',
+    createRateLimiter(45, 60_000),
+    async (req, res) => {
+      const { productId } = req.params;
+      if (!productId || !/^[a-zA-Z0-9_-]{1,128}$/.test(productId)) {
+        res.status(400).json({ ok: false });
+        return;
+      }
+      try {
+        const db = getAdminFirestore();
+        const ref = db.collection('carishop_products').doc(productId);
+        const snap = await ref.get();
+        if (!snap.exists || snap.data()?.isPublished !== true) {
+          res.json({ ok: false });
+          return;
+        }
+        await ref.update({
+          clickCount: FieldValue.increment(1),
         });
       } catch {
         res.json({ ok: false });

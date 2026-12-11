@@ -343,6 +343,42 @@ export function buildBreadcrumbJsonLd(
   };
 }
 
+export function buildCarishopProductJsonLd(product: {
+  name: string;
+  description?: string;
+  imageUrl?: string;
+  price?: number;
+  slug: string;
+  affiliateUrl: string;
+  categoryName?: string;
+}): Record<string, unknown> {
+  const payload: Record<string, unknown> = {
+    '@context': 'https://schema.org',
+    '@type': 'Product',
+    name: product.name,
+    description:
+      product.description ||
+      `${product.name} — Rekomendasi produk pilihan CariShop di CariKerjaan.web.id.`,
+    url: `${SITE_DOMAIN}/carishop/${product.slug}`,
+  };
+  if (product.imageUrl) {
+    payload.image = [product.imageUrl];
+  }
+  if (product.categoryName) {
+    payload.category = product.categoryName;
+  }
+  if (typeof product.price === 'number' && product.price > 0) {
+    payload.offers = {
+      '@type': 'Offer',
+      priceCurrency: 'IDR',
+      price: product.price,
+      availability: 'https://schema.org/InStock',
+      url: `${SITE_DOMAIN}/carishop/${product.slug}`,
+    };
+  }
+  return payload;
+}
+
 export function resolveStaticRouteSeo(pathname: string): SeoMetadataPayload {
   const cleanPath = pathname.split('?')[0] || '/';
   const baseOrg = buildOrganizationJsonLd();
@@ -397,6 +433,13 @@ export function resolveStaticRouteSeo(pathname: string): SeoMetadataPayload {
         'Baca berita terbaru, kabar ketenagakerjaan, informasi ekonomi, teknologi, dan peristiwa terkini di CariKabar CariKerjaan.web.id.',
       keywords:
         'carikabar, berita terbaru, berita indonesia, kabar ketenagakerjaan, berita karir, info terkini, carikerjaan',
+    },
+    '/carishop': {
+      title: 'CariShop — TikTok Shop Picks & Produk Pilihan | CariKerjaan.web.id',
+      description:
+        'Temukan Produk Menarik Pilihan Kami. Berbagai pilihan produk menarik dari TikTok Shop, dikurasi oleh CariKerjaan.web.id.',
+      keywords:
+        'carishop, tiktok shop picks, rekomendasi produk pilihan, belanja pilihan, produk populer, carikerjaan',
     },
     '/pengumuman': {
       title: 'Pengumuman Resmi — CariKerjaan.web.id',

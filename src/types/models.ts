@@ -345,4 +345,39 @@ export interface JobFilterParams {
   publishedWithinDays?: number;
 }
 
+export interface CarishopCategory {
+  id: string;
+  name: string;
+  slug: string;
+  sortOrder: number;
+  createdAt: string;
+  updatedAt?: string;
+}
+
+export interface CarishopProduct {
+  id: string;
+  name: string;
+  slug: string;
+  affiliateUrl: string;
+  imageUrl?: string;
+  description?: string;
+  price?: number;
+  originalPrice?: number;
+  categoryId: string;
+  categoryName?: string;
+  label?: string;
+  isFeatured: boolean;
+  isPublished: boolean;
+  clickCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CarishopClick {
+  id: string;
+  productId: string;
+  createdAt: string;
+}
+
+
 
