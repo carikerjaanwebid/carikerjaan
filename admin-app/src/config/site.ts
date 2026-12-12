@@ -17,6 +17,10 @@ export const SITE_CONFIG = {
   whatsappLocal: '082379474173',
   whatsappIntl: '6282379474173',
   adminEmail: 'carikerjaan.web.id@gmail.com',
+  adminEmails: [
+    'carikerjaan.web.id@gmail.com',
+    'muflihalnadhie@gmail.com',
+  ] as const,
   brandLogo: '/brand-logo.png',
   appIcon: '/pwa-192x192.png',
 };

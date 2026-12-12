@@ -6,6 +6,16 @@ import { getAuth, type DecodedIdToken } from 'firebase-admin/auth';
 import { getFirestore, type Firestore } from 'firebase-admin/firestore';
 
 export const ADMIN_OFFICIAL_EMAIL = 'carikerjaan.web.id@gmail.com';
+export const ADMIN_OFFICIAL_EMAILS = [
+  'carikerjaan.web.id@gmail.com',
+  'muflihalnadhie@gmail.com',
+] as const;
+
+export function isOfficialAdminEmailAddress(email?: string | null): boolean {
+  const normalized = String(email || '').trim().toLowerCase();
+  if (!normalized) return false;
+  return (ADMIN_OFFICIAL_EMAILS as readonly string[]).includes(normalized);
+}
 
 interface FirebaseAppletConfig {
   projectId: string;
@@ -86,10 +96,10 @@ export async function verifyFirebaseIdToken(bearerHeader?: string): Promise<Deco
 }
 
 export function isDecodedTokenOfficialAdmin(decoded: DecodedIdToken): boolean {
-  const emailMatch =
+  return (
     Boolean(decoded.email_verified) &&
-    String(decoded.email || '').toLowerCase() === ADMIN_OFFICIAL_EMAIL;
-  return emailMatch || decoded.admin === true;
+    isOfficialAdminEmailAddress(decoded.email)
+  );
 }
 
 export async function trySetAdminClaims(uid: string): Promise<{ updated: boolean; reason?: string }> {

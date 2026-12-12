@@ -16,9 +16,19 @@ export const SITE_CONFIG = {
   whatsappGroupUrl: 'https://chat.whatsapp.com/EzSIkZh3ONNI8TScwgcip6?s=cl&p=a&iam=2',
   instagramUrl: 'https://www.instagram.com/carikerjaan.web.id?knvt=andydGtoZmoyc3Vo',
   adminEmail: 'carikerjaan.web.id@gmail.com',
+  adminEmails: [
+    'carikerjaan.web.id@gmail.com',
+    'muflihalnadhie@gmail.com',
+  ] as const,
   logoHorizontal: '/assets/aistudio/file_00000000f5148211b6616dd5919ff6bb_f745941b.png',
   faviconPath: '/assets/aistudio/file_000000001c9c82119d28e210a74d1711_3f924a7a.png',
 };
+
+export function isOfficialAdminEmail(email?: string | null): boolean {
+  const normalized = String(email || '').trim().toLowerCase();
+  if (!normalized) return false;
+  return (SITE_CONFIG.adminEmails as readonly string[]).includes(normalized);
+}
 
 export const BRAND_COLORS = {
   navy: '#082B65',

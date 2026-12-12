@@ -473,8 +473,8 @@ export function AdminPortalPage() {
               <h1 className="text-xl font-bold text-[#082B65] dark:text-white">Portal Administrator</h1>
               <p className="text-sm text-[#687386] dark:text-slate-300 leading-relaxed">
                 Halaman ini dikunci khusus untuk akun Google administrator resmi{' '}
-                <span className="font-mono font-semibold text-[#182338] dark:text-white">
-                  {SITE_CONFIG.adminEmail}
+                <span className="font-semibold text-[#182338] dark:text-white">
+                  CariKerjaan.web.id
                 </span>
                 .
               </p>

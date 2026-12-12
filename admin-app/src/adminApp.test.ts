@@ -11,10 +11,14 @@ import {
   sanitizeRichHtml,
 } from './utils/format';
 
-test('Admin auth guard restricts access exclusively to verified official admin email', () => {
+test('Admin auth guard restricts access exclusively to verified official admin emails', () => {
   assert.equal(isOfficialAdminCandidate(null), false);
   assert.equal(
     isOfficialAdminCandidate({ email: 'carikerjaan.web.id@gmail.com', emailVerified: false }),
+    false
+  );
+  assert.equal(
+    isOfficialAdminCandidate({ email: 'muflihalnadhie@gmail.com', emailVerified: false }),
     false
   );
   assert.equal(
@@ -27,6 +31,14 @@ test('Admin auth guard restricts access exclusively to verified official admin e
   );
   assert.equal(
     isOfficialAdminCandidate({ email: '  CariKerjaan.Web.ID@gmail.com ', emailVerified: true }),
+    true
+  );
+  assert.equal(
+    isOfficialAdminCandidate({ email: 'muflihalnadhie@gmail.com', emailVerified: true }),
+    true
+  );
+  assert.equal(
+    isOfficialAdminCandidate({ email: '  MuflihAlnadhie@gmail.com ', emailVerified: true }),
     true
   );
 });
@@ -46,6 +58,10 @@ test('Firebase configuration matches CariKerjaan.web.id production project and d
     'ai-studio-3060eb98-c843-4b2a-b5d1-b096bc14ba87'
   );
   assert.equal(SITE_CONFIG.adminEmail, 'carikerjaan.web.id@gmail.com');
+  assert.deepEqual(SITE_CONFIG.adminEmails, [
+    'carikerjaan.web.id@gmail.com',
+    'muflihalnadhie@gmail.com',
+  ]);
 });
 
 test('All 40 Indonesian job categories exist with unique slugs and subcategories', () => {

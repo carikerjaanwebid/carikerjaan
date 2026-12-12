@@ -4,8 +4,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import express, { type NextFunction, type Request, type Response } from 'express';
 import { FieldValue } from 'firebase-admin/firestore';
 import {
-  ADMIN_OFFICIAL_EMAIL,
   getAdminFirestore,
+  isDecodedTokenOfficialAdmin,
   trySetAdminClaims,
   verifyFirebaseIdToken,
 } from './src/server/firebaseAdmin.ts';
@@ -86,10 +86,7 @@ async function authenticateOfficialAdminRequest(req: Request): Promise<{
       err instanceof Error ? err.message : 'Autentikasi Firebase gagal.'
     );
   }
-  const isOfficial =
-    Boolean(decoded.email_verified) &&
-    String(decoded.email || '').toLowerCase() === ADMIN_OFFICIAL_EMAIL;
-  if (!isOfficial) {
+  if (!isDecodedTokenOfficialAdmin(decoded)) {
     throw new AdminHttpAuthError(
       403,
       'Akses ditolak. Hanya akun administrator resmi terverifikasi yang diizinkan.'
@@ -97,7 +94,7 @@ async function authenticateOfficialAdminRequest(req: Request): Promise<{
   }
   return {
     uid: decoded.uid,
-    email: String(decoded.email || ADMIN_OFFICIAL_EMAIL),
+    email: String(decoded.email || '').trim().toLowerCase(),
     idToken,
   };
 }

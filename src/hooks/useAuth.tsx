@@ -6,7 +6,7 @@ import {
   type User as FirebaseUser,
 } from 'firebase/auth';
 import { auth, googleProvider, testConnection } from '../lib/firebase';
-import { SITE_CONFIG } from '../config/site';
+import { isOfficialAdminEmail } from '../config/site';
 import {
   createUserAccount,
   getEmployerProfile,
@@ -74,12 +74,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     try {
       const tokenResult = await user.getIdTokenResult();
       const emailVerified = Boolean(user.emailVerified);
-      const isOfficialAdminEmail =
-        emailVerified &&
-        (user.email || '').toLowerCase() === SITE_CONFIG.adminEmail.toLowerCase();
+      const isOfficialAdmin =
+        emailVerified && isOfficialAdminEmail(user.email);
       const hasAdminClaim = Boolean(tokenResult.claims.admin === true);
 
-      if (isOfficialAdminEmail) {
+      if (isOfficialAdmin) {
         setIsAdmin(true);
         if (!hasAdminClaim) {
           const idToken = await user.getIdToken();
@@ -156,8 +155,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
         if (options?.adminMode) {
           const isOfficialAdmin =
-            user.emailVerified &&
-            (user.email || '').toLowerCase() === SITE_CONFIG.adminEmail.toLowerCase();
+            Boolean(user.emailVerified) && isOfficialAdminEmail(user.email);
           if (!isOfficialAdmin) {
             await signOut(auth);
             const msg = 'Akses ditolak. Portal administrator hanya dapat diakses oleh akun resmi CariKerjaan.web.id.';
@@ -201,16 +199,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           return {
             account: existingAccount,
             isAdmin:
-              user.emailVerified &&
-              (user.email || '').toLowerCase() === SITE_CONFIG.adminEmail.toLowerCase(),
+              Boolean(user.emailVerified) && isOfficialAdminEmail(user.email),
             needsOnboarding: !existingAccount.profileCompleted,
             role: existingAccount.role,
           };
         }
 
         const isOfficialAdmin =
-          user.emailVerified &&
-          (user.email || '').toLowerCase() === SITE_CONFIG.adminEmail.toLowerCase();
+          Boolean(user.emailVerified) && isOfficialAdminEmail(user.email);
         if (isOfficialAdmin && !options?.selectedRole) {
           await loadUserContext(user);
           return {

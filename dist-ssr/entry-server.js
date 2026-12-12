@@ -6,7 +6,7 @@ import { getApp, getApps, initializeApp } from "firebase/app";
 import { Timestamp, collection, deleteDoc, deleteField, doc, getDoc, getDocFromServer, getDocs, getFirestore, limit, orderBy, query, runTransaction, serverTimestamp, setDoc, startAfter, updateDoc, where } from "firebase/firestore";
 import { ReCaptchaV3Provider, initializeAppCheck } from "firebase/app-check";
 import { Fragment, jsx, jsxs } from "react/jsx-runtime";
-import { Activity, AlertCircle, AlertTriangle, ArrowLeft, ArrowRight, ArrowUpDown, Ban, BarChart3, Bell, Bold, Bookmark, Briefcase, Building2, Calculator, Calendar, CalendarCheck, Car, Check, CheckCircle2, ChevronLeft, ChevronRight, ClipboardList, Clock, Code2, Copy, Download, Edit3, ExternalLink, Eye, EyeOff, Factory, FileEdit, FilePlus2, FileText, Filter, Fingerprint, Fish, Flag, FlaskConical, FolderPlus, FolderTree, Globe, GraduationCap, HardHat, Heading2, Heading3, Headphones, History, Home, Hotel, Italic, KeyRound, Landmark, Laptop, LayoutDashboard, Link as Link$1, Link2, List, ListOrdered, Lock, LogOut, Mail, MapPin, Maximize2, Megaphone, Menu, MessageCircle, Moon, MousePointerClick, Newspaper, Package, PenTool, Plus, Quote, Radio, RefreshCw, RotateCcw, Save, Scale, Scissors, Search, Send, Settings, Share2, Shield, ShieldAlert, ShieldCheck, ShoppingBag, Sparkles, Sprout, Stethoscope, Sun, Tag, Trash2, TrendingUp, Truck, Tv, Upload, User, UserCheck, UserCog, Users, Utensils, Video, Wrench, X, XCircle, Zap, ZoomIn, ZoomOut } from "lucide-react";
+import { Activity, AlertCircle, AlertTriangle, ArrowLeft, ArrowRight, ArrowUpDown, Ban, BarChart3, Bell, Bold, Bookmark, Briefcase, Building2, Calculator, Calendar, CalendarCheck, Car, Check, CheckCircle2, ChevronLeft, ChevronRight, ClipboardList, Clock, Clock3, Code2, Copy, Crown, Download, Edit3, ExternalLink, Eye, EyeOff, Factory, FileEdit, FilePlus2, FileText, Filter, Fingerprint, Fish, Flag, FlaskConical, FolderPlus, FolderTree, Globe, GraduationCap, HardHat, Heading2, Heading3, Headphones, History, Home, Hotel, Italic, KeyRound, Landmark, Laptop, LayoutDashboard, Link as Link$1, Link2, List, ListOrdered, Loader2, Lock, LogOut, Mail, MapPin, Maximize2, Megaphone, Menu, MessageCircle, Moon, MousePointerClick, Newspaper, Package, PenTool, Plus, QrCode, Quote, Radio, RefreshCw, RotateCcw, Save, Scale, Scissors, Search, Send, Settings, Share2, Shield, ShieldAlert, ShieldCheck, ShoppingBag, Sparkles, Sprout, Stethoscope, Sun, Tag, Trash2, TrendingUp, Truck, Tv, Upload, User, UserCheck, UserCog, Users, Utensils, Video, Wallet, Wrench, X, XCircle, Zap, ZoomIn, ZoomOut } from "lucide-react";
 var firebase_applet_config_default = {
 	projectId: "carikerjaanwebid-e84fc",
 	appId: "1:118916681071:web:398c54e1a5cbb342edac9a",
@@ -84,9 +84,15 @@ var SITE_CONFIG = {
 	whatsappGroupUrl: "https://chat.whatsapp.com/EzSIkZh3ONNI8TScwgcip6?s=cl&p=a&iam=2",
 	instagramUrl: "https://www.instagram.com/carikerjaan.web.id?knvt=andydGtoZmoyc3Vo",
 	adminEmail: "carikerjaan.web.id@gmail.com",
+	adminEmails: ["carikerjaan.web.id@gmail.com", "muflihalnadhie@gmail.com"],
 	logoHorizontal: "/assets/aistudio/file_00000000f5148211b6616dd5919ff6bb_f745941b.png",
 	faviconPath: "/assets/aistudio/file_000000001c9c82119d28e210a74d1711_3f924a7a.png"
 };
+function isOfficialAdminEmail(email) {
+	const normalized = String(email || "").trim().toLowerCase();
+	if (!normalized) return false;
+	return SITE_CONFIG.adminEmails.includes(normalized);
+}
 var INDONESIAN_PROVINCES = [
 	"Aceh",
 	"Sumatera Utara",
@@ -841,6 +847,81 @@ function sanitizeRichHtml(inputHtml) {
 		return `<${tag}>`;
 	});
 	return cleaned.trim();
+}
+function isPrioritySubscriptionActive(subscription, referenceDate = /* @__PURE__ */ new Date()) {
+	if (!subscription || subscription.status !== "active" || !subscription.endDate) return false;
+	const endMs = Date.parse(subscription.endDate);
+	return !Number.isNaN(endMs) && endMs > referenceDate.getTime();
+}
+function validateJobSeekerPriorityEligibility(userAccount, profile, referenceDate = /* @__PURE__ */ new Date()) {
+	if (!userAccount) return {
+		eligible: false,
+		code: "NOT_JOB_SEEKER",
+		reason: "Paket CariKerjaan PRIORITY hanya tersedia untuk akun Pencari Kerja.",
+		missingFields: []
+	};
+	if (userAccount.status === "blocked") return {
+		eligible: false,
+		code: "ACCOUNT_BLOCKED",
+		reason: "Akun Anda sedang diblokir oleh administrator.",
+		missingFields: []
+	};
+	if (userAccount.role !== "job_seeker") return {
+		eligible: false,
+		code: "NOT_JOB_SEEKER",
+		reason: `Akun Anda terdaftar sebagai ${userAccount.role === "employer" ? "Penerbit Lowongan" : "Administrator"}. Paket CariKerjaan PRIORITY dikhususkan hanya untuk Pencari Kerja.`,
+		missingFields: []
+	};
+	const missingFields = [];
+	const p = profile || {};
+	if (!p.fullName || p.fullName.trim().length < 2) missingFields.push({
+		key: "fullName",
+		label: "Nama Lengkap"
+	});
+	if (!p.birthPlace || p.birthPlace.trim().length < 2) missingFields.push({
+		key: "birthPlace",
+		label: "Tempat Lahir"
+	});
+	const birthDate = (p.birthDate || "").trim();
+	const age = calculateAge(birthDate, referenceDate);
+	if (!/^\d{4}-\d{2}-\d{2}$/.test(birthDate) || age < 15 || age > 90) missingFields.push({
+		key: "birthDate",
+		label: "Tanggal Lahir (usia 15–90 tahun)"
+	});
+	if (p.gender !== "Laki-laki" && p.gender !== "Perempuan") missingFields.push({
+		key: "gender",
+		label: "Jenis Kelamin"
+	});
+	if (!p.education || p.education.trim().length < 2) missingFields.push({
+		key: "education",
+		label: "Pendidikan Terakhir"
+	});
+	if (!p.address || p.address.trim().length < 5) missingFields.push({
+		key: "address",
+		label: "Alamat Domisili Lengkap"
+	});
+	const rawWa = (p.whatsapp || "").trim();
+	const normWa = normalizeWhatsappNumber(rawWa);
+	if (rawWa.length < 8 || !normWa.startsWith("628") || normWa.length < 10) missingFields.push({
+		key: "whatsapp",
+		label: "Nomor WhatsApp Aktif"
+	});
+	if (!p.photoUrl || p.photoUrl.trim().length < 10) missingFields.push({
+		key: "photoUrl",
+		label: "Foto Profil Formal"
+	});
+	if (!profile || missingFields.length > 0 || !userAccount.profileCompleted) return {
+		eligible: false,
+		code: "PROFILE_INCOMPLETE",
+		reason: missingFields.length > 0 ? `Lengkapi kolom profil wajib berikut sebelum berlangganan: ${missingFields.map((m) => m.label).join(", ")}.` : "Silakan simpan dan lengkapi profil Pencari Kerja Anda terlebih dahulu.",
+		missingFields
+	};
+	return {
+		eligible: true,
+		code: "OK",
+		reason: "Memenuhi syarat langganan CariKerjaan PRIORITY.",
+		missingFields: []
+	};
 }
 // src/services/firestoreService.ts
 function toIsoString(value) {
@@ -2051,10 +2132,13 @@ async function adminFetchOverviewData() {
 					bodyText: data.bodyText ? String(data.bodyText) : "",
 					ctaLabel: data.ctaLabel ? String(data.ctaLabel) : "",
 					targetUrl: data.targetUrl ? String(data.targetUrl) : "",
+					backgroundColor: data.backgroundColor ? String(data.backgroundColor) : "",
 					placementPages: Array.isArray(data.placementPages) ? data.placementPages.map(String) : ["all"],
 					deliveryMode: data.deliveryMode || "inline_top",
 					priority: Number(data.priority || 1),
 					isActive: data.isActive !== false,
+					startAt: data.startAt ? String(data.startAt) : "",
+					endAt: data.endAt ? String(data.endAt) : "",
 					createdAt: toIsoString(data.createdAt),
 					updatedAt: toIsoString(data.updatedAt)
 				};
@@ -2738,10 +2822,13 @@ async function getActiveAds() {
 				bodyText: data.bodyText ? String(data.bodyText) : "",
 				ctaLabel: data.ctaLabel ? String(data.ctaLabel) : "",
 				targetUrl: data.targetUrl ? String(data.targetUrl) : "",
+				backgroundColor: data.backgroundColor ? String(data.backgroundColor) : "",
 				placementPages: Array.isArray(data.placementPages) ? data.placementPages.map(String) : ["all"],
 				deliveryMode: data.deliveryMode || "inline_top",
 				priority: Number(data.priority || 1),
 				isActive: Boolean(data.isActive),
+				startAt: data.startAt ? String(data.startAt) : "",
+				endAt: data.endAt ? String(data.endAt) : "",
 				createdAt: toIsoString(data.createdAt),
 				updatedAt: toIsoString(data.updatedAt)
 			};
@@ -2763,10 +2850,13 @@ async function adminSaveAd(params) {
 			bodyText: (ad.bodyText || "").trim().slice(0, 1e3),
 			ctaLabel: (ad.ctaLabel || "").trim().slice(0, 60),
 			targetUrl: (ad.targetUrl || "").trim().slice(0, 500),
+			backgroundColor: (ad.backgroundColor || "").trim().slice(0, 20),
 			placementPages: ad.placementPages.length > 0 ? ad.placementPages.slice(0, 20) : ["all"],
 			deliveryMode: ad.deliveryMode,
 			priority: Math.max(0, Math.min(1e3, Number(ad.priority || 1))),
 			isActive: Boolean(ad.isActive),
+			startAt: (ad.startAt || "").trim().slice(0, 40),
+			endAt: (ad.endAt || "").trim().slice(0, 40),
 			updatedAt: serverTimestamp()
 		};
 		if (ad.id) await updateDoc(doc(db, "ads", ad.id), payload);
@@ -3164,6 +3254,71 @@ async function adminFetchCarishopMetadata(url) {
 	if (!resp.ok) throw new Error(data.error || "Gagal mengambil metadata dari tautan produk.");
 	return data;
 }
+async function adminFetchPriorityData() {
+	try {
+		const [subSnap, txSnap] = await Promise.all([getDocs(query(collection(db, "prioritySubscriptions"), limit(300))), getDocs(query(collection(db, "priorityTransactions"), limit(300)))]);
+		const nowMs = Date.now();
+		return {
+			subscriptions: subSnap.docs.map((d) => {
+				const data = d.data();
+				const endDate = toIsoString(data.endDate) || String(data.endDate || "");
+				const endMs = endDate ? Date.parse(endDate) : 0;
+				const active = data.status === "active" && !Number.isNaN(endMs) && endMs > nowMs;
+				return {
+					uid: String(data.uid || d.id),
+					userEmail: String(data.userEmail || ""),
+					fullName: String(data.fullName || ""),
+					whatsapp: String(data.whatsapp || ""),
+					packageName: String(data.packageName || "CariKerjaan PRIORITY"),
+					status: active ? "active" : "expired",
+					startDate: toIsoString(data.startDate) || String(data.startDate || ""),
+					endDate,
+					durationDays: Number(data.durationDays || 90),
+					invoiceId: String(data.invoiceId || ""),
+					baseAmount: Number(data.baseAmount || 12700),
+					totalAmount: Number(data.totalAmount || 12700),
+					activatedAt: toIsoString(data.activatedAt),
+					updatedAt: toIsoString(data.updatedAt)
+				};
+			}).sort((a, b) => (b.activatedAt || b.startDate || "").localeCompare(a.activatedAt || a.startDate || "")),
+			transactions: txSnap.docs.map((d) => {
+				const data = d.data();
+				const statusRaw = String(data.status || "WP").toUpperCase();
+				const status = statusRaw === "PAID" ? "PAID" : statusRaw === "CANCELLED" ? "CANCELLED" : statusRaw === "EXP" ? "EXP" : statusRaw === "SIMULATED_PAID" ? "SIMULATED_PAID" : "WP";
+				return {
+					invoiceId: String(data.invoiceId || d.id),
+					uid: String(data.uid || ""),
+					userEmail: String(data.userEmail || ""),
+					userName: String(data.userName || ""),
+					whatsapp: String(data.whatsapp || ""),
+					packageName: String(data.packageName || "CariKerjaan PRIORITY"),
+					durationDays: Number(data.durationDays || 90),
+					baseAmount: Number(data.baseAmount || 12700),
+					totalAmount: Number(data.totalAmount || 12700),
+					uniqueCode: Number(data.uniqueCode || 0),
+					fee: Number(data.fee || 0),
+					feeMode: String(data.feeMode || ""),
+					netAmount: Number(data.netAmount || 0),
+					creditedAmount: Number(data.creditedAmount || 0),
+					qrisImage: String(data.qrisImage || ""),
+					qrisString: String(data.qrisString || ""),
+					sandbox: Boolean(data.sandbox),
+					qrisMode: data.qrisMode === "sandbox" || Boolean(data.sandbox) ? "sandbox" : "real",
+					sandboxPayUrl: data.sandbox && data.sandboxPayUrl ? String(data.sandboxPayUrl) : null,
+					status,
+					forcepayStatus: String(data.forcepayStatus || statusRaw),
+					statusLabel: String(data.statusLabel || ""),
+					expiredAt: String(data.expiredAt || ""),
+					paidAt: String(data.paidAt || ""),
+					createdAt: toIsoString(data.createdAt),
+					updatedAt: toIsoString(data.updatedAt)
+				};
+			}).sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || ""))
+		};
+	} catch (error) {
+		handleFirestoreError(error, OperationType.LIST, "prioritySubscriptions");
+	}
+}
 // src/hooks/useAuth.tsx
 var AuthContext = createContext(null);
 function AuthProvider({ children }) {
@@ -3189,9 +3344,9 @@ function AuthProvider({ children }) {
 		}
 		try {
 			const tokenResult = await user.getIdTokenResult();
-			const isOfficialAdminEmail = Boolean(user.emailVerified) && (user.email || "").toLowerCase() === SITE_CONFIG.adminEmail.toLowerCase();
+			const isOfficialAdmin = Boolean(user.emailVerified) && isOfficialAdminEmail(user.email);
 			const hasAdminClaim = Boolean(tokenResult.claims.admin === true);
-			if (isOfficialAdminEmail) {
+			if (isOfficialAdmin) {
 				setIsAdmin(true);
 				if (!hasAdminClaim) {
 					const idToken = await user.getIdToken();
@@ -3243,7 +3398,7 @@ function AuthProvider({ children }) {
 		try {
 			const user = (await signInWithPopup(auth, googleProvider)).user;
 			if (options?.adminMode) {
-				if (!(user.emailVerified && (user.email || "").toLowerCase() === SITE_CONFIG.adminEmail.toLowerCase())) {
+				if (!(Boolean(user.emailVerified) && isOfficialAdminEmail(user.email))) {
 					await signOut(auth);
 					const msg = "Akses ditolak. Portal administrator hanya dapat diakses oleh akun resmi CariKerjaan.web.id.";
 					setAuthError(msg);
@@ -3278,12 +3433,12 @@ function AuthProvider({ children }) {
 				await loadUserContext(user);
 				return {
 					account: existingAccount,
-					isAdmin: user.emailVerified && (user.email || "").toLowerCase() === SITE_CONFIG.adminEmail.toLowerCase(),
+					isAdmin: Boolean(user.emailVerified) && isOfficialAdminEmail(user.email),
 					needsOnboarding: !existingAccount.profileCompleted,
 					role: existingAccount.role
 				};
 			}
-			if (user.emailVerified && (user.email || "").toLowerCase() === SITE_CONFIG.adminEmail.toLowerCase() && !options?.selectedRole) {
+			if (Boolean(user.emailVerified) && isOfficialAdminEmail(user.email) && !options?.selectedRole) {
 				await loadUserContext(user);
 				return {
 					account: null,
@@ -3405,7 +3560,9 @@ function useTheme() {
 	if (!ctx) throw new Error("useTheme harus digunakan di dalam ThemeProvider.");
 	return ctx;
 }
-// src/components/common/AdManager.tsx
+// src/utils/adSchedule.ts
+var SCROLL_DISPLAY_IDENTITY_LOGO = "/assets/aistudio/20261212_034609_e33871de.png";
+var SCROLL_DISPLAY_LABEL = "Iklan — Scroll ke bawah untuk melanjutkan";
 function resolvePageKey(pathname) {
 	if (pathname === "/" || pathname.startsWith("/beranda")) return "home";
 	if (pathname === "/lowongan") return "jobs";
@@ -3415,6 +3572,92 @@ function resolvePageKey(pathname) {
 	if (pathname.startsWith("/artikel")) return "articles";
 	if (pathname.startsWith("/pengumuman")) return "announcements";
 	return "all";
+}
+function isScrollDisplayMode(mode) {
+	return mode === "scroll_display" || mode === "under_header";
+}
+function isSuppressedScrollDisplayPath(pathname) {
+	return pathname.startsWith("/admin") || pathname.startsWith("/onboarding") || pathname.startsWith("/dashboard") || pathname === "/login" || pathname === "/daftar";
+}
+function isAdWithinSchedule(ad, now = /* @__PURE__ */ new Date()) {
+	if (!ad.isActive) return false;
+	const nowMs = now.getTime();
+	if (ad.startAt && ad.startAt.trim()) {
+		const startMs = Date.parse(ad.startAt.trim());
+		if (!Number.isNaN(startMs) && nowMs < startMs) return false;
+	}
+	if (ad.endAt && ad.endAt.trim()) {
+		const endMs = Date.parse(ad.endAt.trim());
+		if (!Number.isNaN(endMs) && nowMs > endMs) return false;
+	}
+	return true;
+}
+function isValidAdScheduleRange(startAt, endAt) {
+	const start = (startAt || "").trim();
+	const end = (endAt || "").trim();
+	if (!start || !end) return true;
+	const startMs = Date.parse(start);
+	const endMs = Date.parse(end);
+	if (Number.isNaN(startMs) || Number.isNaN(endMs)) return true;
+	return endMs >= startMs;
+}
+function sanitizeAdBackgroundColor(raw) {
+	const value = (raw || "").trim();
+	if (/^#[0-9A-Fa-f]{6}$/.test(value)) return value.toUpperCase();
+	return "#F3F6FA";
+}
+function isDarkHexColor(hex) {
+	const clean = sanitizeAdBackgroundColor(hex).slice(1);
+	const r = parseInt(clean.slice(0, 2), 16);
+	const g = parseInt(clean.slice(2, 4), 16);
+	const b = parseInt(clean.slice(4, 6), 16);
+	return (.299 * r + .587 * g + .114 * b) / 255 < .55;
+}
+function selectScrollDisplayAd(ads, pathname, dismissedIds = [], now = /* @__PURE__ */ new Date()) {
+	if (isSuppressedScrollDisplayPath(pathname)) return null;
+	const pageKey = resolvePageKey(pathname);
+	const dismissedSet = new Set(dismissedIds);
+	return ads.filter((ad) => isScrollDisplayMode(ad.deliveryMode) && !dismissedSet.has(ad.id) && isAdWithinSchedule(ad, now) && (ad.placementPages.includes("all") || ad.placementPages.includes(pageKey))).sort((a, b) => a.priority - b.priority)[0] ?? null;
+}
+function selectInArticleScrollAd(ads, pageKey, dismissedIds = [], now = /* @__PURE__ */ new Date()) {
+	const dismissedSet = new Set(dismissedIds);
+	return ads.filter((ad) => isScrollDisplayMode(ad.deliveryMode) && !dismissedSet.has(ad.id) && isAdWithinSchedule(ad, now) && (ad.placementPages.includes("all") || ad.placementPages.includes(pageKey))).sort((a, b) => a.priority - b.priority)[0] ?? null;
+}
+function splitHtmlAtParagraph(html, afterParagraphIndex = 2) {
+	if (!html || !html.trim()) return null;
+	const regex = /<\/p>/gi;
+	const splitOffsets = [];
+	let match;
+	while ((match = regex.exec(html)) !== null) splitOffsets.push(match.index + match[0].length);
+	if (splitOffsets.length < 2) return null;
+	const targetCount = splitOffsets.length >= 3 ? Math.max(1, afterParagraphIndex) : 1;
+	const splitPos = splitOffsets[Math.min(targetCount - 1, splitOffsets.length - 2)];
+	const before = html.slice(0, splitPos).trim();
+	const after = html.slice(splitPos).trim();
+	if (!before || !after) return null;
+	return {
+		before,
+		after
+	};
+}
+// src/components/common/AdManager.tsx
+var SCROLL_DISPLAY_DISMISSED_KEY = "ck_scroll_display_dismissed_ids";
+function readDismissedScrollIds() {
+	if (typeof window === "undefined") return [];
+	try {
+		const raw = window.sessionStorage.getItem(SCROLL_DISPLAY_DISMISSED_KEY);
+		if (!raw) return [];
+		const parsed = JSON.parse(raw);
+		return Array.isArray(parsed) ? parsed.map(String) : [];
+	} catch {
+		return [];
+	}
+}
+function saveDismissedScrollIds(ids) {
+	if (typeof window === "undefined") return;
+	try {
+		window.sessionStorage.setItem(SCROLL_DISPLAY_DISMISSED_KEY, JSON.stringify(ids));
+	} catch {}
 }
 function getYoutubeEmbedUrl(url) {
 	try {
@@ -3434,6 +3677,200 @@ function getYoutubeEmbedUrl(url) {
 		return null;
 	}
 	return null;
+}
+function ScrollDisplayIdentityLogo({ compact = false }) {
+	return /* @__PURE__ */ jsx("div", {
+		className: `relative overflow-hidden mx-auto shrink-0 aspect-[2864/835] ${compact ? "w-36 sm:w-44" : "w-44 sm:w-56"}`,
+		children: /* @__PURE__ */ jsx("img", {
+			src: SCROLL_DISPLAY_IDENTITY_LOGO,
+			alt: "Advertisement CariKerjaan.web.id",
+			className: "block max-w-none w-[113.97%] h-auto -ml-[6.98%] -mt-[38.41%] select-none pointer-events-none"
+		})
+	});
+}
+function ScrollDisplayTopSurface({ ad, onDismiss, isPreview = false }) {
+	const containerRef = useRef(null);
+	const bgHex = sanitizeAdBackgroundColor(ad.backgroundColor);
+	const darkBg = isDarkHexColor(bgHex);
+	const hasTarget = isSafeHttpUrl(ad.targetUrl);
+	const youtubeEmbed = ad.videoUrl ? getYoutubeEmbedUrl(ad.videoUrl) : null;
+	const hasCopy = Boolean(ad.headline?.trim() || ad.bodyText?.trim());
+	const ctaText = (ad.ctaLabel || "").trim() || "Kunjungi Sekarang";
+	useEffect(() => {
+		if (containerRef.current) containerRef.current.style.backgroundColor = bgHex;
+	}, [bgHex]);
+	const labelCls = darkBg ? "text-[11px] sm:text-xs font-medium tracking-wide text-slate-200" : "text-[11px] sm:text-xs font-medium tracking-wide text-[#526077]";
+	const closeBtnCls = darkBg ? "w-11 h-11 sm:w-9 sm:h-9 rounded-full border border-white/25 bg-black/35 text-white hover:bg-black/55 flex items-center justify-center shrink-0 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-white" : "w-11 h-11 sm:w-9 sm:h-9 rounded-full border border-[#CBD5E1] bg-white/95 text-[#182338] hover:bg-white shadow-xs flex items-center justify-center shrink-0 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[#082B65]";
+	const headingCls = darkBg ? "text-base sm:text-lg font-bold text-white" : "text-base sm:text-lg font-bold text-[#082B65]";
+	const bodyCls = darkBg ? "text-xs sm:text-sm text-slate-200" : "text-xs sm:text-sm text-[#526077]";
+	const renderPoster = () => {
+		const inner = /* @__PURE__ */ jsxs("div", {
+			className: "w-full flex flex-col items-center justify-center gap-3",
+			children: [ad.imageUrl ? /* @__PURE__ */ jsx("img", {
+				src: ad.imageUrl,
+				alt: ad.headline || ad.title || "Materi Advertisement Scroll Display",
+				className: `w-full h-auto object-contain mx-auto rounded-lg ${isPreview ? "max-h-52" : "max-h-[54vh] sm:max-h-[340px] lg:max-h-[400px]"}`,
+				referrerPolicy: "no-referrer"
+			}) : /* @__PURE__ */ jsx("div", {
+				className: `w-full max-w-2xl py-10 px-4 rounded-xl border border-dashed text-center text-xs ${darkBg ? "border-white/30 text-slate-200 bg-white/5" : "border-[#CBD5E1] text-[#64748B] bg-white/70"}`,
+				children: "Materi gambar iklan belum diunggah"
+			}), hasCopy && /* @__PURE__ */ jsxs("div", {
+				className: "text-center max-w-2xl space-y-1.5 px-2",
+				children: [
+					ad.headline?.trim() && /* @__PURE__ */ jsx("p", {
+						className: headingCls,
+						children: ad.headline
+					}),
+					ad.bodyText?.trim() && /* @__PURE__ */ jsx("p", {
+						className: bodyCls,
+						children: ad.bodyText
+					}),
+					hasTarget && ad.ctaLabel?.trim() && /* @__PURE__ */ jsxs("span", {
+						className: "mt-1 inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#FF8A00] text-white text-xs font-semibold",
+						children: [/* @__PURE__ */ jsx("span", { children: ad.ctaLabel }), /* @__PURE__ */ jsx(ExternalLink, { className: "w-3.5 h-3.5" })]
+					})
+				]
+			})]
+		});
+		if (hasTarget && !isPreview) return /* @__PURE__ */ jsx("a", {
+			href: ad.targetUrl,
+			target: "_blank",
+			rel: "noopener noreferrer",
+			"aria-label": ad.headline || ad.title || "Buka tautan iklan",
+			className: "block w-full hover:opacity-95 transition-opacity focus-visible:outline-2 focus-visible:outline-[#FF8A00] rounded-lg",
+			children: inner
+		});
+		return inner;
+	};
+	const renderVideo = () => /* @__PURE__ */ jsxs("div", {
+		className: "w-full max-w-2xl mx-auto space-y-3",
+		children: [ad.videoUrl ? youtubeEmbed ? /* @__PURE__ */ jsx("div", {
+			className: "aspect-video w-full rounded-xl overflow-hidden bg-black",
+			children: /* @__PURE__ */ jsx("iframe", {
+				src: youtubeEmbed,
+				title: ad.headline || ad.title || "Video Iklan",
+				className: "w-full h-full border-0",
+				allow: "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture",
+				allowFullScreen: true
+			})
+		}) : /* @__PURE__ */ jsx("video", {
+			src: ad.videoUrl,
+			controls: true,
+			playsInline: true,
+			preload: "metadata",
+			className: "w-full max-h-[340px] rounded-xl bg-black mx-auto"
+		}) : /* @__PURE__ */ jsx("div", {
+			className: "py-10 px-4 rounded-xl border border-dashed border-[#CBD5E1] text-center text-xs text-[#64748B] bg-white/70",
+			children: "URL Video iklan belum diisi"
+		}), (hasCopy || hasTarget) && /* @__PURE__ */ jsxs("div", {
+			className: "flex flex-col sm:flex-row items-center justify-between gap-3 pt-1",
+			children: [/* @__PURE__ */ jsxs("div", {
+				className: "text-center sm:text-left",
+				children: [/* @__PURE__ */ jsx("p", {
+					className: headingCls,
+					children: ad.headline?.trim() || ad.title || "Video Sponsor"
+				}), ad.bodyText?.trim() && /* @__PURE__ */ jsx("p", {
+					className: bodyCls,
+					children: ad.bodyText
+				})]
+			}), hasTarget && !isPreview && /* @__PURE__ */ jsxs("a", {
+				href: ad.targetUrl,
+				target: "_blank",
+				rel: "noopener noreferrer",
+				className: "inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg bg-[#FF8A00] text-white text-xs font-semibold hover:bg-[#E67C00] whitespace-nowrap shrink-0",
+				children: [/* @__PURE__ */ jsx("span", { children: ctaText }), /* @__PURE__ */ jsx(ExternalLink, { className: "w-3.5 h-3.5" })]
+			})]
+		})]
+	});
+	const renderText = () => {
+		const inner = /* @__PURE__ */ jsxs("div", {
+			className: "w-full max-w-3xl mx-auto text-center space-y-2.5 py-6 sm:py-8 px-4",
+			children: [
+				/* @__PURE__ */ jsx("p", {
+					className: headingCls,
+					children: ad.headline?.trim() || ad.title || "Promosi Sponsor"
+				}),
+				ad.bodyText?.trim() && /* @__PURE__ */ jsx("p", {
+					className: `${bodyCls} max-w-2xl mx-auto`,
+					children: ad.bodyText
+				}),
+				hasTarget && /* @__PURE__ */ jsx("div", {
+					className: "pt-1",
+					children: /* @__PURE__ */ jsxs("span", {
+						className: "inline-flex items-center gap-1.5 px-5 py-2.5 rounded-lg bg-[#FF8A00] text-white text-xs font-semibold",
+						children: [/* @__PURE__ */ jsx("span", { children: ctaText }), /* @__PURE__ */ jsx(ExternalLink, { className: "w-3.5 h-3.5" })]
+					})
+				})
+			]
+		});
+		if (hasTarget && !isPreview) return /* @__PURE__ */ jsx("a", {
+			href: ad.targetUrl,
+			target: "_blank",
+			rel: "noopener noreferrer",
+			className: "block w-full hover:opacity-95 transition-opacity focus-visible:outline-2 focus-visible:outline-[#FF8A00] rounded-lg",
+			children: inner
+		});
+		return inner;
+	};
+	return /* @__PURE__ */ jsxs("section", {
+		ref: containerRef,
+		"aria-label": ad.headline || ad.title || "Advertisement Scroll Display",
+		className: `w-full border-b border-[#E5EAF1] bg-[#F3F6FA] ${isPreview ? "min-h-[260px]" : "min-h-[54vh] sm:min-h-[280px] lg:min-h-[320px]"} flex flex-col justify-between`,
+		children: [/* @__PURE__ */ jsxs("div", {
+			className: "max-w-7xl mx-auto w-full px-3 sm:px-6 lg:px-8 pt-2.5 pb-1 flex items-center justify-between gap-2",
+			children: [
+				/* @__PURE__ */ jsx("span", {
+					className: "w-11 sm:w-9 shrink-0",
+					"aria-hidden": "true"
+				}),
+				/* @__PURE__ */ jsx("p", {
+					className: `${labelCls} text-center`,
+					children: SCROLL_DISPLAY_LABEL
+				}),
+				onDismiss ? /* @__PURE__ */ jsx("button", {
+					type: "button",
+					onClick: onDismiss,
+					className: closeBtnCls,
+					"aria-label": "Tutup tampilan iklan",
+					title: "Tutup iklan",
+					children: /* @__PURE__ */ jsx(X, { className: "w-4 h-4" })
+				}) : /* @__PURE__ */ jsx("span", {
+					"aria-hidden": "true",
+					className: closeBtnCls,
+					children: /* @__PURE__ */ jsx(X, { className: "w-4 h-4" })
+				})
+			]
+		}), /* @__PURE__ */ jsx("div", {
+			className: "max-w-7xl mx-auto w-full px-3 sm:px-6 lg:px-8 pb-5 sm:pb-7 pt-2 flex-1 flex items-center justify-center",
+			children: ad.adType === "poster" ? renderPoster() : ad.adType === "video" ? renderVideo() : renderText()
+		})]
+	});
+}
+function AdIdentityStrip() {
+	return /* @__PURE__ */ jsx("div", {
+		"aria-label": "Identitas Advertisement CariKerjaan.web.id",
+		className: "w-full bg-[#FFFFFF] border-b border-[#E5EAF1] py-2 sm:py-2.5 px-4",
+		children: /* @__PURE__ */ jsx("div", {
+			className: "max-w-7xl mx-auto flex items-center justify-center bg-[#FFFFFF]",
+			children: /* @__PURE__ */ jsx(ScrollDisplayIdentityLogo, {})
+		})
+	});
+}
+function ScrollDisplayAdPreview({ ad }) {
+	return /* @__PURE__ */ jsxs("div", {
+		className: "rounded-xl border border-[#E5EAF1] overflow-hidden shadow-xs",
+		children: [
+			/* @__PURE__ */ jsx(ScrollDisplayTopSurface, {
+				ad,
+				isPreview: true
+			}),
+			/* @__PURE__ */ jsx("div", {
+				className: "bg-[#082B65] text-white text-[11px] font-semibold px-4 py-2 text-center",
+				children: "Header Website (Sticky Navigasi CariKerjaan.web.id)"
+			}),
+			/* @__PURE__ */ jsx(AdIdentityStrip, {})
+		]
+	});
 }
 function AdContentRenderer({ ad }) {
 	const hasTarget = isSafeHttpUrl(ad.targetUrl);
@@ -3526,14 +3963,18 @@ function useAds() {
 }
 function AdProvider({ children }) {
 	const [ads, setAds] = useState([]);
+	const [dismissedScrollIds, setDismissedScrollIds] = useState(readDismissedScrollIds);
 	const [popupAd, setPopupAd] = useState(null);
 	const [pendingPath, setPendingPath] = useState(null);
 	const [lastShownMap, setLastShownMap] = useState({});
+	const [allowTopScrollInsert, setAllowTopScrollInsert] = useState(true);
 	const location = useLocation();
 	const navigate = useNavigate();
 	const refreshAds = useCallback(async () => {
 		try {
 			const list = await getActiveAds();
+			if (typeof window !== "undefined" && (window.scrollY || window.pageYOffset || 0) > 40) setAllowTopScrollInsert(false);
+			else setAllowTopScrollInsert(true);
 			setAds(list);
 		} catch {
 			setAds([]);
@@ -3543,7 +3984,35 @@ function AdProvider({ children }) {
 		refreshAds();
 	}, [refreshAds]);
 	useEffect(() => {
-		const popupAds = ads.filter((a) => a.isActive && a.deliveryMode === "popup_before_nav");
+		if (allowTopScrollInsert) return;
+		const handleTopReturn = () => {
+			if ((window.scrollY || window.pageYOffset || 0) <= 24) setAllowTopScrollInsert(true);
+		};
+		window.addEventListener("scroll", handleTopReturn, { passive: true });
+		return () => window.removeEventListener("scroll", handleTopReturn);
+	}, [allowTopScrollInsert]);
+	useEffect(() => {
+		setAllowTopScrollInsert(true);
+	}, [location.pathname]);
+	const dismissTopScrollAd = useCallback((adId) => {
+		setDismissedScrollIds((prev) => {
+			if (prev.includes(adId)) return prev;
+			const next = [...prev, adId];
+			saveDismissedScrollIds(next);
+			return next;
+		});
+	}, []);
+	const activeTopScrollAd = useMemo(() => {
+		if (!allowTopScrollInsert) return null;
+		return selectScrollDisplayAd(ads, location.pathname, dismissedScrollIds);
+	}, [
+		ads,
+		location.pathname,
+		dismissedScrollIds,
+		allowTopScrollInsert
+	]);
+	useEffect(() => {
+		const popupAds = ads.filter((a) => a.deliveryMode === "popup_before_nav" && isAdWithinSchedule(a)).sort((a, b) => a.priority - b.priority);
 		if (popupAds.length === 0) return;
 		const handleDocumentClick = (e) => {
 			if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
@@ -3566,6 +4035,7 @@ function AdProvider({ children }) {
 			const currKey = resolvePageKey(location.pathname);
 			const now = Date.now();
 			const matching = popupAds.find((ad) => {
+				if (!isAdWithinSchedule(ad, new Date(now))) return false;
 				const lastShown = lastShownMap[ad.id] || 0;
 				if (now - lastShown < 9e4) return false;
 				return ad.placementPages.includes("all") || ad.placementPages.includes(destKey) || ad.placementPages.includes(currKey);
@@ -3597,6 +4067,8 @@ function AdProvider({ children }) {
 	return /* @__PURE__ */ jsxs(AdContext.Provider, {
 		value: {
 			ads,
+			activeTopScrollAd,
+			dismissTopScrollAd,
 			refreshAds
 		},
 		children: [children, popupAd && /* @__PURE__ */ jsx("div", {
@@ -3635,13 +4107,83 @@ function AdProvider({ children }) {
 		})]
 	});
 }
+function TopScrollDisplayAd() {
+	const ctx = useContext(AdContext);
+	if (!ctx?.activeTopScrollAd) return null;
+	return /* @__PURE__ */ jsx(ScrollDisplayTopSurface, {
+		ad: ctx.activeTopScrollAd,
+		onDismiss: () => ctx.dismissTopScrollAd(ctx.activeTopScrollAd.id)
+	});
+}
+function HeaderAdIdentityBar() {
+	if (!useContext(AdContext)?.activeTopScrollAd) return null;
+	return /* @__PURE__ */ jsx(AdIdentityStrip, {});
+}
+function InArticleScrollAd({ pageKey }) {
+	const ctx = useContext(AdContext);
+	const bgRef = useRef(null);
+	const ad = useMemo(() => {
+		if (!ctx) return null;
+		return selectInArticleScrollAd(ctx.ads, pageKey);
+	}, [ctx, pageKey]);
+	const bgHex = ad?.backgroundColor ? sanitizeAdBackgroundColor(ad.backgroundColor) : "#F8FAFC";
+	useEffect(() => {
+		if (bgRef.current) bgRef.current.style.backgroundColor = bgHex;
+	}, [bgHex]);
+	if (!ad) return null;
+	const hasTarget = isSafeHttpUrl(ad.targetUrl);
+	const darkBg = isDarkHexColor(bgHex);
+	return /* @__PURE__ */ jsxs("aside", {
+		"aria-label": ad.headline || ad.title || "Iklan Konten Artikel",
+		className: "my-8 rounded-xl border border-[#E5EAF1] dark:border-slate-700 overflow-hidden bg-white",
+		children: [/* @__PURE__ */ jsxs("div", {
+			className: "bg-[#FFFFFF] border-b border-[#E5EAF1] px-4 py-2 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2",
+			children: [/* @__PURE__ */ jsx("p", {
+				className: "text-[11px] sm:text-xs font-medium text-[#526077] text-center sm:text-left",
+				children: SCROLL_DISPLAY_LABEL
+			}), /* @__PURE__ */ jsx("div", {
+				className: "flex justify-center sm:justify-end bg-[#FFFFFF]",
+				children: /* @__PURE__ */ jsx(ScrollDisplayIdentityLogo, { compact: true })
+			})]
+		}), /* @__PURE__ */ jsx("div", {
+			ref: bgRef,
+			className: "p-4 sm:p-5 bg-[#F8FAFC]",
+			children: ad.adType === "poster" && ad.imageUrl ? hasTarget ? /* @__PURE__ */ jsxs("a", {
+				href: ad.targetUrl,
+				target: "_blank",
+				rel: "noopener noreferrer",
+				className: "block group",
+				children: [/* @__PURE__ */ jsx("img", {
+					src: ad.imageUrl,
+					alt: ad.headline || ad.title,
+					className: "w-full h-auto max-h-[380px] object-contain mx-auto rounded-lg",
+					referrerPolicy: "no-referrer"
+				}), (ad.headline?.trim() || ad.ctaLabel?.trim()) && /* @__PURE__ */ jsxs("div", {
+					className: "mt-3 text-center space-y-1",
+					children: [ad.headline?.trim() && /* @__PURE__ */ jsx("p", {
+						className: `text-sm font-bold ${darkBg ? "text-white" : "text-[#082B65]"}`,
+						children: ad.headline
+					}), ad.ctaLabel?.trim() && /* @__PURE__ */ jsxs("span", {
+						className: "inline-flex items-center gap-1 text-xs font-semibold text-[#FF8A00]",
+						children: [/* @__PURE__ */ jsx("span", { children: ad.ctaLabel }), /* @__PURE__ */ jsx(ExternalLink, { className: "w-3.5 h-3.5" })]
+					})]
+				})]
+			}) : /* @__PURE__ */ jsx("img", {
+				src: ad.imageUrl,
+				alt: ad.headline || ad.title,
+				className: "w-full h-auto max-h-[380px] object-contain mx-auto rounded-lg",
+				referrerPolicy: "no-referrer"
+			}) : /* @__PURE__ */ jsx(AdContentRenderer, { ad })
+		})]
+	});
+}
 function InlineAdSlot({ placement, pageKey }) {
 	const ctx = useContext(AdContext);
 	const location = useLocation();
 	const activeKey = pageKey || resolvePageKey(location.pathname);
 	const matchingAds = useMemo(() => {
 		if (!ctx) return [];
-		return ctx.ads.filter((ad) => ad.isActive && ad.deliveryMode === placement && (ad.placementPages.includes("all") || ad.placementPages.includes(activeKey)));
+		return ctx.ads.filter((ad) => ad.deliveryMode === placement && isAdWithinSchedule(ad) && (ad.placementPages.includes("all") || ad.placementPages.includes(activeKey))).sort((a, b) => a.priority - b.priority);
 	}, [
 		ctx,
 		placement,
@@ -3661,6 +4203,850 @@ function InlineAdSlot({ placement, pageKey }) {
 				})
 			}), /* @__PURE__ */ jsx(AdContentRenderer, { ad })]
 		}, ad.id))
+	});
+}
+// src/components/priority/PriorityContext.tsx
+var PRIORITY_POPUP_DISMISSED_KEY = "ckwi_priority_popup_dismissed_v1";
+var DEFAULT_ELIGIBILITY = {
+	eligible: false,
+	code: "UNAUTHENTICATED",
+	reason: "Silakan login dengan akun Pencari Kerja terlebih dahulu.",
+	missingFields: []
+};
+var PriorityContext = createContext(null);
+function isPopupSuppressedRoute(pathname) {
+	return pathname.startsWith("/admin") || pathname === "/login" || pathname === "/daftar" || pathname.startsWith("/onboarding");
+}
+function PriorityProvider({ children }) {
+	const location = useLocation();
+	const { firebaseUser, userAccount, jobSeekerProfile, loading: authLoading, getIdToken } = useAuth();
+	const [isModalOpen, setIsModalOpen] = useState(false);
+	const [subscription, setSubscription] = useState(null);
+	const [activeInvoice, setActiveInvoice] = useState(null);
+	const [backendEligibility, setBackendEligibility] = useState(null);
+	const [gatewayConfigured, setGatewayConfigured] = useState(true);
+	const [statusLoading, setStatusLoading] = useState(false);
+	const [statusChecked, setStatusChecked] = useState(false);
+	const [statusError, setStatusError] = useState(null);
+	const autoOpenedOnceRef = useRef(false);
+	const refreshPriorityStatus = useCallback(async () => {
+		if (!firebaseUser) {
+			setSubscription(null);
+			setActiveInvoice(null);
+			setBackendEligibility(DEFAULT_ELIGIBILITY);
+			setStatusChecked(true);
+			setStatusError(null);
+			return null;
+		}
+		setStatusLoading(true);
+		setStatusError(null);
+		try {
+			const token = await getIdToken();
+			const resp = await fetch("/api/priority/status", { headers: { Authorization: `Bearer ${token}` } });
+			const data = await resp.json().catch(() => ({}));
+			if (!resp.ok) throw new Error(data.error || "Gagal memeriksa status CariKerjaan PRIORITY.");
+			setSubscription(data.subscription || null);
+			setActiveInvoice(data.activeInvoice || null);
+			if (data.eligibility) setBackendEligibility(data.eligibility);
+			if (typeof data.gatewayConfigured === "boolean") setGatewayConfigured(data.gatewayConfigured);
+			setStatusChecked(true);
+			return data;
+		} catch (err) {
+			setStatusError(err instanceof Error ? err.message : "Gagal memeriksa status PRIORITY.");
+			setStatusChecked(true);
+			return null;
+		} finally {
+			setStatusLoading(false);
+		}
+	}, [firebaseUser, getIdToken]);
+	useEffect(() => {
+		if (authLoading) return;
+		if (!firebaseUser) {
+			setSubscription(null);
+			setActiveInvoice(null);
+			setBackendEligibility(DEFAULT_ELIGIBILITY);
+			setStatusChecked(true);
+			return;
+		}
+		refreshPriorityStatus();
+	}, [
+		authLoading,
+		firebaseUser,
+		userAccount?.profileCompleted,
+		jobSeekerProfile?.updatedAt,
+		refreshPriorityStatus
+	]);
+	const isActivePremium = isPrioritySubscriptionActive(subscription);
+	useEffect(() => {
+		if (typeof window === "undefined") return;
+		if (authLoading || !statusChecked || statusLoading) return;
+		if (autoOpenedOnceRef.current) return;
+		if (isPopupSuppressedRoute(location.pathname)) return;
+		if (isActivePremium) return;
+		let dismissed = false;
+		try {
+			dismissed = window.localStorage.getItem(PRIORITY_POPUP_DISMISSED_KEY) === "1";
+		} catch {
+			dismissed = false;
+		}
+		if (dismissed) return;
+		autoOpenedOnceRef.current = true;
+		setIsModalOpen(true);
+	}, [
+		authLoading,
+		statusChecked,
+		statusLoading,
+		isActivePremium,
+		location.pathname
+	]);
+	const openModal = useCallback(() => {
+		setIsModalOpen(true);
+		if (firebaseUser) refreshPriorityStatus();
+	}, [firebaseUser, refreshPriorityStatus]);
+	const closeModal = useCallback(() => {
+		setIsModalOpen(false);
+		if (typeof window !== "undefined") try {
+			window.localStorage.setItem(PRIORITY_POPUP_DISMISSED_KEY, "1");
+		} catch {}
+	}, []);
+	const applyActivationResult = useCallback((nextSub, nextInvoice) => {
+		if (nextSub) setSubscription(nextSub);
+		if (nextInvoice !== void 0) setActiveInvoice(nextInvoice && nextInvoice.status === "WP" ? nextInvoice : null);
+	}, []);
+	const setActiveInvoiceDirect = useCallback((invoice) => {
+		setActiveInvoice(invoice && invoice.status === "WP" ? invoice : null);
+	}, []);
+	const localFallbackEligibility = !firebaseUser ? DEFAULT_ELIGIBILITY : validateJobSeekerPriorityEligibility(userAccount, jobSeekerProfile);
+	const eligibility = firebaseUser ? backendEligibility && backendEligibility.code !== "UNAUTHENTICATED" ? backendEligibility : localFallbackEligibility : DEFAULT_ELIGIBILITY;
+	return /* @__PURE__ */ jsx(PriorityContext.Provider, {
+		value: {
+			isModalOpen,
+			openModal,
+			closeModal,
+			isActivePremium,
+			subscription,
+			activeInvoice,
+			eligibility,
+			statusLoading,
+			gatewayConfigured,
+			statusError,
+			refreshPriorityStatus,
+			applyActivationResult,
+			setActiveInvoiceDirect
+		},
+		children
+	});
+}
+function usePriority() {
+	const ctx = useContext(PriorityContext);
+	if (!ctx) throw new Error("usePriority harus digunakan di dalam PriorityProvider.");
+	return ctx;
+}
+// src/components/priority/PriorityOfferModal.tsx
+var POLL_INTERVAL_MS = 4e3;
+var PROMO_DEADLINE_STORAGE_KEY = "ckwi_priority_promo_deadline_v1";
+var PROMO_DURATION_MS = 432e5;
+function getOrInitPromoDeadline() {
+	const fallback = Date.now() + PROMO_DURATION_MS;
+	if (typeof window === "undefined") return fallback;
+	try {
+		const raw = window.localStorage.getItem(PROMO_DEADLINE_STORAGE_KEY);
+		const parsed = raw ? Number(raw) : 0;
+		if (Number.isFinite(parsed) && parsed > Date.now() + 6e4) return parsed;
+		window.localStorage.setItem(PROMO_DEADLINE_STORAGE_KEY, String(fallback));
+	} catch {}
+	return fallback;
+}
+function formatCountdownParts(remainingMs) {
+	const totalSeconds = Math.max(0, Math.floor(remainingMs / 1e3));
+	const hours = Math.floor(totalSeconds / 3600);
+	const minutes = Math.floor(totalSeconds % 3600 / 60);
+	const seconds = totalSeconds % 60;
+	return {
+		hours: String(hours).padStart(2, "0"),
+		minutes: String(minutes).padStart(2, "0"),
+		seconds: String(seconds).padStart(2, "0")
+	};
+}
+function PriorityOfferModal() {
+	const navigate = useNavigate();
+	const { firebaseUser, userAccount, getIdToken } = useAuth();
+	const { isModalOpen, closeModal, isActivePremium, subscription, activeInvoice, eligibility, statusLoading, refreshPriorityStatus, applyActivationResult, setActiveInvoiceDirect } = usePriority();
+	const [checkoutInvoice, setCheckoutInvoice] = useState(null);
+	const [creatingInvoice, setCreatingInvoice] = useState(false);
+	const [checkingPayment, setCheckingPayment] = useState(false);
+	const [cancellingInvoice, setCancellingInvoice] = useState(false);
+	const [checkoutError, setCheckoutError] = useState(null);
+	const [statusMessage, setStatusMessage] = useState(null);
+	const [gateFeedbackVisible, setGateFeedbackVisible] = useState(false);
+	const [justPaidSub, setJustPaidSub] = useState(null);
+	const [promoDeadlineMs, setPromoDeadlineMs] = useState(() => getOrInitPromoDeadline());
+	const [remainingMs, setRemainingMs] = useState(() => Math.max(0, promoDeadlineMs - Date.now()));
+	const closeButtonRef = useRef(null);
+	useEffect(() => {
+		if (!isModalOpen) return;
+		const target = getOrInitPromoDeadline();
+		setPromoDeadlineMs(target);
+		setRemainingMs(Math.max(0, target - Date.now()));
+		const interval = window.setInterval(() => {
+			setRemainingMs(Math.max(0, target - Date.now()));
+		}, 1e3);
+		return () => window.clearInterval(interval);
+	}, [isModalOpen]);
+	useEffect(() => {
+		if (!isModalOpen) {
+			setCheckoutError(null);
+			setStatusMessage(null);
+			setGateFeedbackVisible(false);
+			setJustPaidSub(null);
+			return;
+		}
+		if (activeInvoice && activeInvoice.status === "WP" && !isActivePremium) setCheckoutInvoice((prev) => prev && prev.invoiceId === activeInvoice.invoiceId ? prev : activeInvoice);
+		else if (isActivePremium) setCheckoutInvoice(null);
+	}, [
+		isModalOpen,
+		activeInvoice,
+		isActivePremium
+	]);
+	useEffect(() => {
+		if (!isModalOpen) return;
+		const handleKeyDown = (e) => {
+			if (e.key === "Escape") closeModal();
+		};
+		window.addEventListener("keydown", handleKeyDown);
+		return () => window.removeEventListener("keydown", handleKeyDown);
+	}, [isModalOpen, closeModal]);
+	const checkInvoiceStatus = useCallback(async (invoiceId, silent = false) => {
+		if (!firebaseUser || !invoiceId) return;
+		if (!silent) setCheckingPayment(true);
+		try {
+			const token = await getIdToken();
+			const resp = await fetch("/api/priority/invoice/check", {
+				method: "POST",
+				headers: {
+					"Content-Type": "application/json",
+					Authorization: `Bearer ${token}`
+				},
+				body: JSON.stringify({ invoiceId })
+			});
+			const data = await resp.json().catch(() => ({}));
+			if (!resp.ok) {
+				if (!silent) setCheckoutError(data.error || "Gagal memeriksa status pembayaran QRIS.");
+				return;
+			}
+			if (data.invoice) setCheckoutInvoice(data.invoice);
+			if (data.paid && data.status === "PAID" && data.subscription) {
+				setCheckoutError(null);
+				setStatusMessage(data.message || "Pembayaran terverifikasi! CariKerjaan PRIORITY aktif.");
+				setJustPaidSub(data.subscription);
+				applyActivationResult(data.subscription, null);
+				refreshPriorityStatus();
+				return;
+			}
+			if (data.sandboxRejected) {
+				setCheckoutError(data.message || "Pembayaran simulasi Sandbox tidak dapat mengaktifkan CariKerjaan PRIORITY.");
+				setActiveInvoiceDirect(null);
+				return;
+			}
+			if (data.status === "EXP" || data.status === "CANCELLED") {
+				setStatusMessage(data.message || null);
+				setActiveInvoiceDirect(null);
+				return;
+			}
+			if (!silent && data.message) setStatusMessage(data.message);
+		} catch (err) {
+			if (!silent) setCheckoutError(err instanceof Error ? err.message : "Gagal menghubungi server verifikasi pembayaran.");
+		} finally {
+			if (!silent) setCheckingPayment(false);
+		}
+	}, [
+		firebaseUser,
+		getIdToken,
+		applyActivationResult,
+		refreshPriorityStatus,
+		setActiveInvoiceDirect
+	]);
+	useEffect(() => {
+		if (!isModalOpen || !checkoutInvoice || checkoutInvoice.status !== "WP") return;
+		const timer = window.setInterval(() => {
+			checkInvoiceStatus(checkoutInvoice.invoiceId, true);
+		}, POLL_INTERVAL_MS);
+		return () => window.clearInterval(timer);
+	}, [
+		isModalOpen,
+		checkoutInvoice,
+		checkInvoiceStatus
+	]);
+	if (!isModalOpen) return null;
+	const handlePrimaryActivate = async () => {
+		setCheckoutError(null);
+		setStatusMessage(null);
+		if (!firebaseUser) {
+			setGateFeedbackVisible(true);
+			return;
+		}
+		if (!eligibility.eligible) {
+			setGateFeedbackVisible(true);
+			return;
+		}
+		if (activeInvoice && activeInvoice.status === "WP") {
+			setCheckoutInvoice(activeInvoice);
+			return;
+		}
+		setCreatingInvoice(true);
+		try {
+			const token = await getIdToken();
+			const resp = await fetch("/api/priority/invoice/create", {
+				method: "POST",
+				headers: {
+					"Content-Type": "application/json",
+					Authorization: `Bearer ${token}`
+				}
+			});
+			const data = await resp.json().catch(() => ({}));
+			if (!resp.ok) {
+				if (data.alreadyActive && data.subscription) {
+					applyActivationResult(data.subscription, null);
+					return;
+				}
+				if (resp.status === 403 && data.eligibilityCode) {
+					await refreshPriorityStatus();
+					setGateFeedbackVisible(true);
+					return;
+				}
+				throw new Error(data.error || "Gagal membuat tagihan pembayaran QRIS.");
+			}
+			if (data.alreadyActive && data.subscription) {
+				applyActivationResult(data.subscription, null);
+				return;
+			}
+			if (data.invoice) {
+				setCheckoutInvoice(data.invoice);
+				setActiveInvoiceDirect(data.invoice);
+			}
+		} catch (err) {
+			setCheckoutError(err instanceof Error ? err.message : "Gagal membuat tagihan QRIS Force Pay.");
+		} finally {
+			setCreatingInvoice(false);
+		}
+	};
+	const handleCancelInvoice = async () => {
+		if (!checkoutInvoice || !firebaseUser) return;
+		setCancellingInvoice(true);
+		setCheckoutError(null);
+		try {
+			const token = await getIdToken();
+			const resp = await fetch("/api/priority/invoice/cancel", {
+				method: "POST",
+				headers: {
+					"Content-Type": "application/json",
+					Authorization: `Bearer ${token}`
+				},
+				body: JSON.stringify({ invoiceId: checkoutInvoice.invoiceId })
+			});
+			const data = await resp.json().catch(() => ({}));
+			if (!resp.ok) throw new Error(data.error || "Gagal membatalkan tagihan pembayaran.");
+			setCheckoutInvoice({
+				...checkoutInvoice,
+				status: "CANCELLED",
+				forcepayStatus: "CANCELLED"
+			});
+			setActiveInvoiceDirect(null);
+			setStatusMessage("Tagihan QRIS berhasil dibatalkan.");
+		} catch (err) {
+			setCheckoutError(err instanceof Error ? err.message : "Gagal membatalkan tagihan.");
+		} finally {
+			setCancellingInvoice(false);
+		}
+	};
+	const goTo = (to) => {
+		closeModal();
+		navigate(to);
+	};
+	const displaySubscription = justPaidSub || (isActivePremium ? subscription : null);
+	const countdown = formatCountdownParts(remainingMs);
+	return /* @__PURE__ */ jsxs("div", {
+		className: "fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-[#082B65]/70 dark:bg-black/80",
+		role: "dialog",
+		"aria-modal": "true",
+		"aria-labelledby": "priority-modal-title",
+		children: [/* @__PURE__ */ jsx("div", {
+			className: "fixed inset-0",
+			onClick: closeModal,
+			"aria-hidden": "true"
+		}), /* @__PURE__ */ jsxs("div", {
+			className: "relative z-10 w-full max-w-lg max-h-[92vh] overflow-y-auto rounded-xl bg-white dark:bg-slate-900 border border-[#E5EAF1] dark:border-slate-700 shadow-2xl",
+			children: [/* @__PURE__ */ jsxs("div", {
+				className: "relative bg-[#082B65] text-white px-5 sm:px-7 pt-6 pb-5 rounded-t-xl border-b border-[#06204C]",
+				children: [
+					/* @__PURE__ */ jsx("button", {
+						ref: closeButtonRef,
+						type: "button",
+						onClick: closeModal,
+						"aria-label": "Tutup jendela CariKerjaan PRIORITY",
+						className: "absolute top-4 right-4 w-9 h-9 rounded-lg bg-white/10 hover:bg-white/20 text-white inline-flex items-center justify-center transition-colors focus-visible:outline-2 focus-visible:outline-[#FF8A00]",
+						children: /* @__PURE__ */ jsx(X, { className: "w-5 h-5" })
+					}),
+					/* @__PURE__ */ jsx("p", {
+						className: "text-xs font-bold tracking-wide text-[#FF8A00]",
+						children: displaySubscription ? "PREMIUM AKTIF · CariKerjaan PRIORITY" : "CariKerjaan PRIORITY"
+					}),
+					/* @__PURE__ */ jsx("h2", {
+						id: "priority-modal-title",
+						className: "mt-1.5 text-xl sm:text-2xl font-bold leading-snug tracking-tight pr-10",
+						children: displaySubscription ? "Status Langganan CariKerjaan PRIORITY" : checkoutInvoice ? "Pembayaran QRIS CariKerjaan PRIORITY" : "Jangan Sampai Ketinggalan Loker Terbaru!"
+					}),
+					!displaySubscription && !checkoutInvoice && /* @__PURE__ */ jsx("p", {
+						className: "mt-2 text-xs sm:text-sm text-blue-100 leading-relaxed",
+						children: "Dapatkan informasi lowongan kerja terbaru langsung melalui WhatsApp kamu bersama CariKerjaan PRIORITY."
+					})
+				]
+			}), /* @__PURE__ */ jsx("div", {
+				className: "p-5 sm:p-7 space-y-5",
+				children: displaySubscription ? /* @__PURE__ */ jsxs("div", {
+					className: "space-y-5",
+					children: [
+						/* @__PURE__ */ jsxs("div", {
+							className: "rounded-lg border border-emerald-200 dark:border-emerald-800/70 bg-emerald-50 dark:bg-emerald-950/35 p-4 flex items-start gap-3",
+							children: [/* @__PURE__ */ jsx(CheckCircle2, { className: "w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" }), /* @__PURE__ */ jsxs("div", {
+								className: "space-y-1",
+								children: [/* @__PURE__ */ jsx("p", {
+									className: "text-sm font-bold text-[#182338] dark:text-white",
+									children: "Langganan CariKerjaan PRIORITY Anda Aktif"
+								}), /* @__PURE__ */ jsx("p", {
+									className: "text-xs text-[#687386] dark:text-slate-300 leading-relaxed",
+									children: "Setiap lowongan kerja terbaru yang dipublikasikan akan diinformasikan oleh admin CariKerjaan langsung melalui WhatsApp Anda selama masa berlangganan."
+								})]
+							})]
+						}),
+						/* @__PURE__ */ jsxs("div", {
+							className: "divide-y divide-[#E5EAF1] dark:divide-slate-800 border-y border-[#E5EAF1] dark:border-slate-800 text-sm",
+							children: [
+								/* @__PURE__ */ jsxs("div", {
+									className: "py-2.5 flex items-center justify-between gap-2",
+									children: [/* @__PURE__ */ jsx("span", {
+										className: "text-xs text-[#687386] dark:text-slate-400",
+										children: "Paket"
+									}), /* @__PURE__ */ jsx("span", {
+										className: "font-bold text-[#082B65] dark:text-white",
+										children: displaySubscription.packageName
+									})]
+								}),
+								/* @__PURE__ */ jsxs("div", {
+									className: "py-2.5 flex items-center justify-between gap-2",
+									children: [/* @__PURE__ */ jsx("span", {
+										className: "text-xs text-[#687386] dark:text-slate-400",
+										children: "Status"
+									}), /* @__PURE__ */ jsxs("span", {
+										className: "inline-flex items-center gap-1 font-bold text-emerald-700 dark:text-emerald-300 text-xs",
+										children: [/* @__PURE__ */ jsx(ShieldCheck, { className: "w-3.5 h-3.5" }), "PREMIUM AKTIF"]
+									})]
+								}),
+								/* @__PURE__ */ jsxs("div", {
+									className: "py-2.5 flex items-center justify-between gap-2",
+									children: [/* @__PURE__ */ jsx("span", {
+										className: "text-xs text-[#687386] dark:text-slate-400",
+										children: "WhatsApp Penerima"
+									}), /* @__PURE__ */ jsx("span", {
+										className: "font-semibold text-[#182338] dark:text-white tabular-nums",
+										children: displaySubscription.whatsapp || "-"
+									})]
+								}),
+								/* @__PURE__ */ jsxs("div", {
+									className: "py-2.5 flex items-center justify-between gap-2",
+									children: [/* @__PURE__ */ jsx("span", {
+										className: "text-xs text-[#687386] dark:text-slate-400",
+										children: "Mulai Aktif"
+									}), /* @__PURE__ */ jsx("span", {
+										className: "font-medium text-[#182338] dark:text-slate-200",
+										children: formatIndonesianDate(displaySubscription.startDate)
+									})]
+								}),
+								/* @__PURE__ */ jsxs("div", {
+									className: "py-2.5 flex items-center justify-between gap-2",
+									children: [/* @__PURE__ */ jsx("span", {
+										className: "text-xs text-[#687386] dark:text-slate-400",
+										children: "Berlaku Hingga"
+									}), /* @__PURE__ */ jsx("span", {
+										className: "font-bold text-[#082B65] dark:text-white",
+										children: formatIndonesianDate(displaySubscription.endDate)
+									})]
+								}),
+								displaySubscription.invoiceId && /* @__PURE__ */ jsxs("div", {
+									className: "py-2.5 flex items-center justify-between gap-2",
+									children: [/* @__PURE__ */ jsx("span", {
+										className: "text-xs text-[#687386] dark:text-slate-400",
+										children: "ID Invoice"
+									}), /* @__PURE__ */ jsx("span", {
+										className: "font-mono text-xs text-[#182338] dark:text-slate-200",
+										children: displaySubscription.invoiceId
+									})]
+								})
+							]
+						}),
+						/* @__PURE__ */ jsxs("div", {
+							className: "flex items-center justify-end gap-2.5 pt-1",
+							children: [/* @__PURE__ */ jsx("button", {
+								type: "button",
+								onClick: () => goTo("/dashboard/pencari-kerja"),
+								className: "px-4 py-2.5 rounded-lg bg-[#082B65] text-white text-xs sm:text-sm font-semibold hover:bg-[#06204C] transition-colors",
+								children: "Buka Dashboard Pencari Kerja"
+							}), /* @__PURE__ */ jsx("button", {
+								type: "button",
+								onClick: closeModal,
+								className: "px-4 py-2.5 rounded-lg border border-[#E5EAF1] dark:border-slate-700 text-xs sm:text-sm font-semibold text-[#182338] dark:text-slate-200 hover:bg-[#F3F6FA] dark:hover:bg-slate-800",
+								children: "Tutup"
+							})]
+						})
+					]
+				}) : checkoutInvoice ? /* @__PURE__ */ jsxs("div", {
+					className: "space-y-4",
+					children: [
+						checkoutInvoice.sandbox && /* @__PURE__ */ jsxs("div", {
+							className: "rounded-lg border border-amber-300 bg-amber-50 dark:bg-amber-950/40 dark:border-amber-700 p-3.5 text-xs text-amber-900 dark:text-amber-200 flex items-start gap-2.5",
+							children: [/* @__PURE__ */ jsx(AlertCircle, { className: "w-4 h-4 shrink-0 mt-0.5" }), /* @__PURE__ */ jsxs("div", {
+								className: "space-y-1",
+								children: [
+									/* @__PURE__ */ jsx("p", {
+										className: "font-bold",
+										children: "Mode Sandbox Force Pay Aktif"
+									}),
+									/* @__PURE__ */ jsx("p", {
+										className: "leading-relaxed",
+										children: "Gateway sedang berada di mode uji Sandbox. Simulasi pembayaran Sandbox tidak akan mengaktifkan langganan CariKerjaan PRIORITY asli."
+									}),
+									checkoutInvoice.sandboxPayUrl && /* @__PURE__ */ jsxs("a", {
+										href: checkoutInvoice.sandboxPayUrl,
+										target: "_blank",
+										rel: "noopener noreferrer",
+										className: "inline-flex items-center gap-1 font-semibold underline",
+										children: ["Buka Halaman Uji Sandbox", /* @__PURE__ */ jsx(ExternalLink, { className: "w-3 h-3" })]
+									})
+								]
+							})]
+						}),
+						checkoutError && /* @__PURE__ */ jsxs("div", {
+							className: "rounded-lg border border-red-200 dark:border-red-900 bg-red-50 dark:bg-red-950/40 p-3.5 text-xs text-[#B91C1C] dark:text-red-300 flex items-start gap-2",
+							children: [/* @__PURE__ */ jsx(XCircle, { className: "w-4 h-4 shrink-0 mt-0.5" }), /* @__PURE__ */ jsx("span", { children: checkoutError })]
+						}),
+						statusMessage && !checkoutError && /* @__PURE__ */ jsxs("div", {
+							className: "rounded-lg border border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/40 p-3 text-xs text-[#082B65] dark:text-blue-200 flex items-center gap-2",
+							children: [/* @__PURE__ */ jsx(Clock, { className: "w-4 h-4 shrink-0" }), /* @__PURE__ */ jsx("span", { children: statusMessage })]
+						}),
+						/* @__PURE__ */ jsxs("div", {
+							className: "rounded-lg border border-[#E5EAF1] dark:border-slate-800 bg-[#F8FAFC] dark:bg-slate-800/60 p-4 space-y-2 text-xs sm:text-sm",
+							children: [
+								/* @__PURE__ */ jsxs("div", {
+									className: "flex items-center justify-between",
+									children: [/* @__PURE__ */ jsx("span", {
+										className: "text-[#687386] dark:text-slate-400",
+										children: "Status Tagihan"
+									}), /* @__PURE__ */ jsx("span", {
+										className: `font-bold text-xs ${checkoutInvoice.status === "WP" ? "text-amber-700 dark:text-amber-300" : checkoutInvoice.status === "PAID" ? "text-emerald-700 dark:text-emerald-300" : "text-[#B91C1C] dark:text-red-300"}`,
+										children: checkoutInvoice.status === "WP" ? "Menunggu Pembayaran" : checkoutInvoice.status === "EXP" ? "Kedaluwarsa" : checkoutInvoice.status === "CANCELLED" ? "Dibatalkan" : checkoutInvoice.status === "SIMULATED_PAID" ? "Simulasi Sandbox" : checkoutInvoice.status
+									})]
+								}),
+								/* @__PURE__ */ jsxs("div", {
+									className: "flex items-center justify-between",
+									children: [/* @__PURE__ */ jsx("span", {
+										className: "text-[#687386] dark:text-slate-400",
+										children: "ID Invoice"
+									}), /* @__PURE__ */ jsx("span", {
+										className: "font-mono font-semibold text-[#182338] dark:text-white",
+										children: checkoutInvoice.invoiceId
+									})]
+								}),
+								/* @__PURE__ */ jsxs("div", {
+									className: "flex items-center justify-between",
+									children: [/* @__PURE__ */ jsx("span", {
+										className: "text-[#687386] dark:text-slate-400",
+										children: "Harga Paket (3 Bulan)"
+									}), /* @__PURE__ */ jsx("span", {
+										className: "font-medium text-[#182338] dark:text-slate-200 tabular-nums",
+										children: formatRupiah(checkoutInvoice.baseAmount)
+									})]
+								}),
+								checkoutInvoice.uniqueCode > 0 && /* @__PURE__ */ jsxs("div", {
+									className: "flex items-center justify-between",
+									children: [/* @__PURE__ */ jsx("span", {
+										className: "text-[#687386] dark:text-slate-400",
+										children: "Kode Unik"
+									}), /* @__PURE__ */ jsxs("span", {
+										className: "font-medium text-[#182338] dark:text-slate-200 tabular-nums",
+										children: ["+", formatRupiah(checkoutInvoice.uniqueCode)]
+									})]
+								}),
+								checkoutInvoice.fee > 0 && /* @__PURE__ */ jsxs("div", {
+									className: "flex items-center justify-between",
+									children: [/* @__PURE__ */ jsx("span", {
+										className: "text-[#687386] dark:text-slate-400",
+										children: "Biaya Layanan QRIS"
+									}), /* @__PURE__ */ jsx("span", {
+										className: "font-medium text-[#182338] dark:text-slate-200 tabular-nums",
+										children: formatRupiah(checkoutInvoice.fee)
+									})]
+								}),
+								/* @__PURE__ */ jsxs("div", {
+									className: "flex items-center justify-between pt-2 border-t border-[#E5EAF1] dark:border-slate-700",
+									children: [/* @__PURE__ */ jsx("span", {
+										className: "font-bold text-[#182338] dark:text-white",
+										children: "Total Pembayaran QRIS"
+									}), /* @__PURE__ */ jsx("span", {
+										className: "text-lg font-extrabold text-[#FF8A00] tabular-nums",
+										children: formatRupiah(checkoutInvoice.totalAmount)
+									})]
+								})
+							]
+						}),
+						checkoutInvoice.status === "WP" && checkoutInvoice.qrisImage ? /* @__PURE__ */ jsxs("div", {
+							className: "flex flex-col items-center gap-3 rounded-lg border border-[#E5EAF1] dark:border-slate-800 p-4 bg-[#F3F6FA]/60 dark:bg-slate-800/40",
+							children: [
+								/* @__PURE__ */ jsxs("div", {
+									className: "flex items-center gap-1.5 text-xs font-semibold text-[#082B65] dark:text-blue-300",
+									children: [/* @__PURE__ */ jsx(QrCode, { className: "w-4 h-4" }), /* @__PURE__ */ jsx("span", { children: "Scan QRIS melalui DANA, OVO, GoPay, ShopeePay, atau Mobile Banking" })]
+								}),
+								/* @__PURE__ */ jsx("div", {
+									className: "bg-white p-3 rounded-lg border border-[#E5EAF1]",
+									children: /* @__PURE__ */ jsx("img", {
+										src: checkoutInvoice.qrisImage,
+										alt: `QRIS Pembayaran ${checkoutInvoice.invoiceId}`,
+										className: "w-52 h-52 sm:w-56 sm:h-56 object-contain"
+									})
+								}),
+								checkoutInvoice.expiredAt && /* @__PURE__ */ jsxs("p", {
+									className: "text-[11px] text-[#687386] dark:text-slate-400 text-center",
+									children: [
+										"Selesaikan sebelum:",
+										" ",
+										/* @__PURE__ */ jsx("span", {
+											className: "font-semibold",
+											children: formatIndonesianDate(checkoutInvoice.expiredAt)
+										})
+									]
+								}),
+								/* @__PURE__ */ jsxs("div", {
+									className: "flex flex-wrap items-center justify-center gap-2 w-full",
+									children: [/* @__PURE__ */ jsxs("a", {
+										href: checkoutInvoice.qrisImage,
+										download: `QRIS-${checkoutInvoice.invoiceId}.png`,
+										className: "inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-[#E5EAF1] dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold text-[#082B65] dark:text-slate-100 hover:bg-[#F3F6FA] dark:hover:bg-slate-800",
+										children: [/* @__PURE__ */ jsx(Download, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ jsx("span", { children: "Simpan Gambar QRIS" })]
+									}), /* @__PURE__ */ jsxs("button", {
+										type: "button",
+										disabled: checkingPayment,
+										onClick: () => void checkInvoiceStatus(checkoutInvoice.invoiceId, false),
+										className: "inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#082B65] text-white text-xs font-semibold hover:bg-[#06204C] disabled:opacity-60",
+										children: [/* @__PURE__ */ jsx(RefreshCw, { className: `w-3.5 h-3.5 ${checkingPayment ? "animate-spin" : ""}` }), /* @__PURE__ */ jsx("span", { children: checkingPayment ? "Memeriksa..." : "Cek Status Pembayaran" })]
+									})]
+								}),
+								/* @__PURE__ */ jsx("button", {
+									type: "button",
+									disabled: cancellingInvoice,
+									onClick: () => void handleCancelInvoice(),
+									className: "text-xs font-semibold text-[#B91C1C] dark:text-red-400 hover:underline disabled:opacity-60",
+									children: cancellingInvoice ? "Membatalkan..." : "Batalkan Tagihan Ini"
+								})
+							]
+						}) : /* @__PURE__ */ jsxs("div", {
+							className: "flex flex-wrap items-center justify-end gap-2.5 pt-2",
+							children: [/* @__PURE__ */ jsx("button", {
+								type: "button",
+								onClick: () => {
+									setCheckoutInvoice(null);
+									setCheckoutError(null);
+									setStatusMessage(null);
+								},
+								className: "px-4 py-2.5 rounded-lg bg-[#FF8A00] text-white text-xs sm:text-sm font-semibold hover:bg-[#E67C00]",
+								children: "Buat Tagihan QRIS Baru"
+							}), /* @__PURE__ */ jsx("button", {
+								type: "button",
+								onClick: closeModal,
+								className: "px-4 py-2.5 rounded-lg border border-[#E5EAF1] dark:border-slate-700 text-xs sm:text-sm font-semibold text-[#182338] dark:text-slate-200",
+								children: "Tutup"
+							})]
+						})
+					]
+				}) : /* @__PURE__ */ jsxs("div", {
+					className: "space-y-5",
+					children: [
+						/* @__PURE__ */ jsxs("div", {
+							className: "pb-5 border-b border-[#E5EAF1] dark:border-slate-800 space-y-4",
+							children: [/* @__PURE__ */ jsxs("div", {
+								className: "flex items-center justify-between gap-3 bg-[#F3F6FA] dark:bg-slate-800/80 px-3.5 py-2.5 rounded-lg",
+								children: [/* @__PURE__ */ jsx("span", {
+									className: "text-xs font-semibold text-[#182338] dark:text-slate-200",
+									children: "Promo Berakhir Dalam"
+								}), /* @__PURE__ */ jsxs("div", {
+									className: "flex items-center gap-1 font-mono text-xs sm:text-sm font-bold tabular-nums text-[#082B65] dark:text-white",
+									"aria-label": `Sisa waktu penawaran ${countdown.hours} jam ${countdown.minutes} menit ${countdown.seconds} detik`,
+									children: [
+										/* @__PURE__ */ jsx("span", {
+											className: "px-2 py-0.5 rounded bg-white dark:bg-slate-900 border border-[#E5EAF1] dark:border-slate-700",
+											children: countdown.hours
+										}),
+										/* @__PURE__ */ jsx("span", {
+											"aria-hidden": "true",
+											children: ":"
+										}),
+										/* @__PURE__ */ jsx("span", {
+											className: "px-2 py-0.5 rounded bg-white dark:bg-slate-900 border border-[#E5EAF1] dark:border-slate-700",
+											children: countdown.minutes
+										}),
+										/* @__PURE__ */ jsx("span", {
+											"aria-hidden": "true",
+											children: ":"
+										}),
+										/* @__PURE__ */ jsx("span", {
+											className: "px-2 py-0.5 rounded bg-white dark:bg-slate-900 border border-[#E5EAF1] dark:border-slate-700 text-[#FF8A00]",
+											children: countdown.seconds
+										})
+									]
+								})]
+							}), /* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsxs("div", {
+								className: "flex items-center gap-2 text-xs sm:text-sm",
+								children: [
+									/* @__PURE__ */ jsx("span", {
+										className: "text-[#687386] dark:text-slate-400 line-through tabular-nums",
+										children: "Rp98.500"
+									}),
+									/* @__PURE__ */ jsx("span", {
+										"aria-hidden": "true",
+										className: "text-[#687386] dark:text-slate-500",
+										children: "·"
+									}),
+									/* @__PURE__ */ jsx("span", {
+										className: "font-bold text-[#FF8A00]",
+										children: "Hemat 87%"
+									})
+								]
+							}), /* @__PURE__ */ jsxs("div", {
+								className: "mt-1 flex items-baseline gap-2.5 flex-wrap",
+								children: [/* @__PURE__ */ jsx("span", {
+									className: "text-3xl sm:text-4xl font-extrabold text-[#082B65] dark:text-white tracking-tight tabular-nums",
+									children: "Rp12.700"
+								}), /* @__PURE__ */ jsx("span", {
+									className: "text-sm font-medium text-[#687386] dark:text-slate-300",
+									children: "/ Masa aktif: 3 bulan"
+								})]
+							})] })]
+						}),
+						/* @__PURE__ */ jsxs("div", {
+							className: "space-y-3",
+							children: [/* @__PURE__ */ jsx("p", {
+								className: "text-xs font-bold uppercase tracking-wider text-[#687386] dark:text-slate-400",
+								children: "Keuntungan Paket PRIORITY"
+							}), /* @__PURE__ */ jsxs("ol", {
+								className: "divide-y divide-[#E5EAF1] dark:divide-slate-800 text-xs sm:text-sm text-[#182338] dark:text-slate-200",
+								children: [
+									/* @__PURE__ */ jsxs("li", {
+										className: "py-2.5 flex items-baseline gap-3",
+										children: [/* @__PURE__ */ jsx("span", {
+											className: "font-mono text-xs font-bold text-[#FF8A00] tabular-nums shrink-0",
+											children: "01."
+										}), /* @__PURE__ */ jsx("span", { children: "Notifikasi lowongan terbaru melalui WhatsApp." })]
+									}),
+									/* @__PURE__ */ jsxs("li", {
+										className: "py-2.5 flex items-baseline gap-3",
+										children: [/* @__PURE__ */ jsx("span", {
+											className: "font-mono text-xs font-bold text-[#FF8A00] tabular-nums shrink-0",
+											children: "02."
+										}), /* @__PURE__ */ jsx("span", { children: "Informasi langsung dari admin CariKerjaan." })]
+									}),
+									/* @__PURE__ */ jsxs("li", {
+										className: "py-2.5 flex items-baseline gap-3",
+										children: [/* @__PURE__ */ jsx("span", {
+											className: "font-mono text-xs font-bold text-[#FF8A00] tabular-nums shrink-0",
+											children: "03."
+										}), /* @__PURE__ */ jsx("span", { children: "Mendapatkan informasi setiap kali ada lowongan baru yang dipublikasikan selama masa berlangganan." })]
+									})
+								]
+							})]
+						}),
+						(gateFeedbackVisible || checkoutError) && /* @__PURE__ */ jsx("div", {
+							className: "rounded-lg border border-[#E5EAF1] dark:border-slate-700 bg-[#F3F6FA] dark:bg-slate-800/70 p-4 space-y-3",
+							children: checkoutError ? /* @__PURE__ */ jsxs("div", {
+								className: "flex items-start gap-2 text-xs text-[#B91C1C] dark:text-red-300",
+								children: [/* @__PURE__ */ jsx(AlertCircle, { className: "w-4 h-4 shrink-0 mt-0.5" }), /* @__PURE__ */ jsx("span", { children: checkoutError })]
+							}) : !firebaseUser ? /* @__PURE__ */ jsxs("div", {
+								className: "space-y-2.5",
+								children: [/* @__PURE__ */ jsxs("div", {
+									className: "flex items-start gap-2 text-xs text-[#082B65] dark:text-blue-200",
+									children: [/* @__PURE__ */ jsx(UserCheck, { className: "w-4 h-4 shrink-0 mt-0.5" }), /* @__PURE__ */ jsxs("p", {
+										className: "leading-relaxed",
+										children: [
+											"Untuk mengaktifkan ",
+											/* @__PURE__ */ jsx("strong", { children: "CariKerjaan PRIORITY" }),
+											", Anda wajib masuk terlebih dahulu dengan akun ",
+											/* @__PURE__ */ jsx("strong", { children: "Pencari Kerja" }),
+											" dan melengkapi profil Anda."
+										]
+									})]
+								}), /* @__PURE__ */ jsxs("div", {
+									className: "flex flex-wrap gap-2",
+									children: [/* @__PURE__ */ jsx("button", {
+										type: "button",
+										onClick: () => goTo("/login"),
+										className: "px-4 py-2 rounded-lg bg-[#082B65] text-white text-xs font-semibold hover:bg-[#06204C]",
+										children: "Masuk Akun"
+									}), /* @__PURE__ */ jsx("button", {
+										type: "button",
+										onClick: () => goTo("/daftar"),
+										className: "px-4 py-2 rounded-lg bg-[#FF8A00] text-white text-xs font-semibold hover:bg-[#E67C00]",
+										children: "Daftar Pencari Kerja"
+									})]
+								})]
+							}) : eligibility.code === "NOT_JOB_SEEKER" || eligibility.code === "ACCOUNT_BLOCKED" ? /* @__PURE__ */ jsxs("div", {
+								className: "space-y-1.5 text-xs text-[#B91C1C] dark:text-red-300",
+								children: [/* @__PURE__ */ jsxs("p", {
+									className: "font-bold flex items-center gap-1.5",
+									children: [/* @__PURE__ */ jsx(AlertCircle, { className: "w-4 h-4 shrink-0" }), "Paket Khusus Pencari Kerja"]
+								}), /* @__PURE__ */ jsx("p", {
+									className: "leading-relaxed",
+									children: eligibility.reason
+								})]
+							}) : eligibility.code === "PROFILE_INCOMPLETE" ? /* @__PURE__ */ jsxs("div", {
+								className: "space-y-2.5",
+								children: [/* @__PURE__ */ jsxs("div", {
+									className: "text-xs text-amber-900 dark:text-amber-200 space-y-1.5",
+									children: [
+										/* @__PURE__ */ jsxs("p", {
+											className: "font-bold flex items-center gap-1.5",
+											children: [/* @__PURE__ */ jsx(AlertCircle, { className: "w-4 h-4 shrink-0" }), "Profil Pencari Kerja Belum Lengkap"]
+										}),
+										/* @__PURE__ */ jsx("p", {
+											className: "leading-relaxed",
+											children: "Lengkapi seluruh kolom profil wajib agar kami bisa mengirimkan info loker terbaru ke WhatsApp Anda dengan tepat:"
+										}),
+										eligibility.missingFields.length > 0 && /* @__PURE__ */ jsx("ul", {
+											className: "list-disc pl-5 space-y-0.5 font-medium",
+											children: eligibility.missingFields.map((field) => /* @__PURE__ */ jsx("li", { children: field.label }, field.key))
+										})
+									]
+								}), /* @__PURE__ */ jsx("button", {
+									type: "button",
+									onClick: () => goTo(userAccount?.profileCompleted ? "/dashboard/pencari-kerja?tab=edit_profil" : "/onboarding/pencari-kerja"),
+									className: "inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#082B65] text-white text-xs font-semibold hover:bg-[#06204C]",
+									children: /* @__PURE__ */ jsx("span", { children: "Lengkapi Profil Pencari Kerja" })
+								})]
+							}) : null
+						}),
+						/* @__PURE__ */ jsxs("div", {
+							className: "space-y-2.5 pt-1",
+							children: [/* @__PURE__ */ jsx("button", {
+								type: "button",
+								disabled: creatingInvoice || statusLoading,
+								onClick: () => void handlePrimaryActivate(),
+								className: "w-full inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-lg bg-[#FF8A00] hover:bg-[#E67C00] text-white text-sm font-bold tracking-wide transition-colors disabled:opacity-60 cursor-pointer",
+								children: creatingInvoice || statusLoading ? /* @__PURE__ */ jsxs(Fragment, { children: [/* @__PURE__ */ jsx(Loader2, { className: "w-4 h-4 animate-spin" }), /* @__PURE__ */ jsx("span", { children: creatingInvoice ? "Menyiapkan Pembayaran QRIS..." : "Memeriksa Status..." })] }) : activeInvoice && activeInvoice.status === "WP" ? /* @__PURE__ */ jsx("span", { children: "LANJUTKAN PEMBAYARAN QRIS" }) : /* @__PURE__ */ jsx("span", { children: "AKTIFKAN PRIORITY SEKARANG" })
+							}), /* @__PURE__ */ jsx("p", {
+								className: "text-xs text-[#687386] dark:text-slate-400 text-center",
+								children: "Pembayaran aman via QRIS · Aktif otomatis setelah pembayaran terverifikasi"
+							})]
+						})
+					]
+				})
+			})]
+		})]
 	});
 }
 // src/components/common/ErrorBoundary.tsx
@@ -3741,11 +5127,11 @@ function InstagramIcon({ className = "w-4 h-4" }) {
 }
 function Footer() {
 	const year = (/* @__PURE__ */ new Date()).getFullYear();
-	return /* @__PURE__ */ jsx("footer", {
+	return /* @__PURE__ */ jsxs("footer", {
 		className: "bg-[#F3F6FA] dark:bg-slate-950 border-t border-[#E5EAF1] dark:border-slate-800 text-[#182338] dark:text-slate-200 transition-colors",
-		children: /* @__PURE__ */ jsxs("div", {
+		children: [/* @__PURE__ */ jsx("div", {
 			className: "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16",
-			children: [/* @__PURE__ */ jsxs("div", {
+			children: /* @__PURE__ */ jsxs("div", {
 				className: "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-10",
 				children: [
 					/* @__PURE__ */ jsxs("div", {
@@ -3920,19 +5306,40 @@ function Footer() {
 						})
 					] })
 				]
-			}), /* @__PURE__ */ jsxs("div", {
-				className: "mt-12 pt-6 border-t border-[#E5EAF1] dark:border-slate-800 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-[#687386] dark:text-slate-400",
-				children: [/* @__PURE__ */ jsxs("p", { children: [
-					"Hak Cipta ",
-					year,
-					" CariKerjaan.web.id. Dikembangkan oleh ",
-					SITE_CONFIG.creator,
-					" di ",
-					SITE_CONFIG.location,
-					"."
-				] }), /* @__PURE__ */ jsx("p", { children: SITE_CONFIG.slogan })]
-			})]
-		})
+			})
+		}), /* @__PURE__ */ jsx("div", {
+			className: "bg-[#082B65] dark:bg-slate-900 border-t border-[#06204C] dark:border-slate-800 text-white",
+			children: /* @__PURE__ */ jsxs("div", {
+				className: "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-5",
+				children: [/* @__PURE__ */ jsxs("div", {
+					className: "flex flex-wrap items-center gap-4 pb-5 border-b border-white/15",
+					children: [/* @__PURE__ */ jsx("span", {
+						className: "text-xs sm:text-sm font-semibold tracking-wide text-blue-100 whitespace-nowrap",
+						children: "Network :"
+					}), /* @__PURE__ */ jsx(Link, {
+						to: "/carishop",
+						"aria-label": "Kunjungi Network CariShop",
+						className: "inline-flex items-center hover:opacity-85 transition-opacity focus-visible:outline-2 focus-visible:outline-white rounded",
+						children: /* @__PURE__ */ jsx("img", {
+							src: "/assets/aistudio/20261211_234749_87a942fb.png",
+							alt: "CariShop",
+							className: "h-9 sm:h-11 w-auto object-contain brightness-0 invert"
+						})
+					})]
+				}), /* @__PURE__ */ jsxs("div", {
+					className: "flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs text-blue-100/85",
+					children: [/* @__PURE__ */ jsxs("p", { children: [
+						"Hak Cipta ",
+						year,
+						" CariKerjaan.web.id. Dikembangkan oleh ",
+						SITE_CONFIG.creator,
+						" di ",
+						SITE_CONFIG.location,
+						"."
+					] }), /* @__PURE__ */ jsx("p", { children: SITE_CONFIG.slogan })]
+				})]
+			})
+		})]
 	});
 }
 // src/components/common/GoogleLogo.tsx
@@ -4095,12 +5502,13 @@ function Header() {
 	const location = useLocation();
 	const { firebaseUser, userAccount, isAdmin } = useAuth();
 	const { isDark, toggleTheme } = useTheme();
+	const { isActivePremium, openModal } = usePriority();
 	const [mobileOpen, setMobileOpen] = useState(false);
 	const dashboardPath = isAdmin ? "/admin" : userAccount?.role === "employer" ? userAccount.profileCompleted ? "/dashboard/penerbit" : "/onboarding/penerbit" : userAccount?.role === "job_seeker" ? userAccount.profileCompleted ? "/dashboard/pencari-kerja" : "/onboarding/pencari-kerja" : "/daftar";
 	return /* @__PURE__ */ jsxs(Fragment, { children: [/* @__PURE__ */ jsx("header", {
 		className: "sticky top-0 z-40 bg-white dark:bg-slate-950 border-b border-[#E5EAF1] dark:border-slate-800 transition-colors",
 		children: /* @__PURE__ */ jsxs("div", {
-			className: "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between gap-4 sm:gap-8",
+			className: "max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between gap-3 sm:gap-6",
 			children: [
 				/* @__PURE__ */ jsx(Link, {
 					to: "/beranda",
@@ -4109,13 +5517,13 @@ function Header() {
 					children: /* @__PURE__ */ jsx("img", {
 						src: SITE_CONFIG.logoHorizontal,
 						alt: "CariKerjaan.web.id",
-						className: "h-11 sm:h-14 w-auto object-contain",
+						className: "h-11 sm:h-14 lg:h-16 w-auto object-contain",
 						referrerPolicy: "no-referrer"
 					})
 				}),
 				/* @__PURE__ */ jsx("nav", {
 					"aria-label": "Navigasi utama",
-					className: "hidden md:flex items-center gap-6 text-sm font-medium text-[#182338] dark:text-slate-200",
+					className: "hidden md:flex items-center gap-5 lg:gap-6 text-sm font-medium text-[#182338] dark:text-slate-200",
 					children: NAV_ITEMS.map((item) => {
 						const isActive = location.pathname === item.to || item.to === "/beranda" && location.pathname === "/" || item.to !== "/beranda" && location.pathname.startsWith(item.to);
 						return /* @__PURE__ */ jsx(Link, {
@@ -4126,12 +5534,22 @@ function Header() {
 					})
 				}),
 				/* @__PURE__ */ jsxs("div", {
-					className: "flex items-center gap-2.5 shrink-0",
+					className: "flex items-center gap-2 sm:gap-2.5 shrink-0",
 					children: [
+						/* @__PURE__ */ jsxs("button", {
+							type: "button",
+							onClick: openModal,
+							"aria-label": isActivePremium ? "Lihat status langganan PREMIUM AKTIF CariKerjaan PRIORITY" : "Buka penawaran langganan CariKerjaan PRIORITY",
+							className: isActivePremium ? "inline-flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-lg bg-[#082B65] border border-[#F59E0B] text-amber-300 text-[11px] sm:text-xs font-extrabold tracking-wide whitespace-nowrap shrink-0 hover:bg-[#06204C] transition-colors cursor-pointer" : "inline-flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-lg bg-[#FFFBEB] dark:bg-amber-950/50 border border-[#F59E0B] text-[#92400E] dark:text-amber-300 text-[11px] sm:text-xs font-extrabold tracking-wide whitespace-nowrap shrink-0 hover:bg-[#FEF3C7] dark:hover:bg-amber-900/60 transition-colors cursor-pointer",
+							children: [/* @__PURE__ */ jsx(Crown, {
+								className: "w-3.5 h-3.5 shrink-0 text-[#F59E0B]",
+								"aria-hidden": "true"
+							}), /* @__PURE__ */ jsx("span", { children: isActivePremium ? "PREMIUM AKTIF" : "PRIORITY" })]
+						}),
 						/* @__PURE__ */ jsx("button", {
 							type: "button",
 							onClick: toggleTheme,
-							className: "inline-flex items-center justify-center w-10 h-10 rounded-lg border border-[#E5EAF1] dark:border-slate-700 bg-white dark:bg-slate-900 text-[#082B65] dark:text-amber-300 hover:bg-[#F3F6FA] dark:hover:bg-slate-800 transition-colors",
+							className: "inline-flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 rounded-lg border border-[#E5EAF1] dark:border-slate-700 bg-white dark:bg-slate-900 text-[#082B65] dark:text-amber-300 hover:bg-[#F3F6FA] dark:hover:bg-slate-800 transition-colors shrink-0",
 							"aria-label": isDark ? "Aktifkan mode terang" : "Aktifkan mode gelap",
 							title: isDark ? "Mode Terang" : "Mode Gelap",
 							children: isDark ? /* @__PURE__ */ jsx(Sun, { className: "w-4 h-4" }) : /* @__PURE__ */ jsx(Moon, { className: "w-4 h-4" })
@@ -4151,7 +5569,7 @@ function Header() {
 						/* @__PURE__ */ jsx("button", {
 							type: "button",
 							onClick: () => setMobileOpen(true),
-							className: "md:hidden inline-flex items-center justify-center w-10 h-10 rounded-lg border border-[#E5EAF1] dark:border-slate-700 text-[#082B65] dark:text-slate-200 hover:bg-[#F3F6FA] dark:hover:bg-slate-800 transition-colors",
+							className: "md:hidden inline-flex items-center justify-center w-9 h-9 rounded-lg border border-[#E5EAF1] dark:border-slate-700 text-[#082B65] dark:text-slate-200 hover:bg-[#F3F6FA] dark:hover:bg-slate-800 transition-colors shrink-0",
 							"aria-label": "Buka menu navigasi",
 							children: /* @__PURE__ */ jsx(Menu, { className: "w-5 h-5" })
 						})
@@ -7756,10 +9174,25 @@ function ArticleDetailPage() {
 					referrerPolicy: "no-referrer"
 				})
 			}),
-			/* @__PURE__ */ jsx("div", {
-				className: "mt-6 prose-editorial",
-				dangerouslySetInnerHTML: { __html: sanitizeRichHtml(article.content) }
-			})
+			(() => {
+				const cleanHtml = sanitizeRichHtml(article.content);
+				const parts = splitHtmlAtParagraph(cleanHtml, 2);
+				if (!parts) return /* @__PURE__ */ jsxs(Fragment, { children: [/* @__PURE__ */ jsx("div", {
+					className: "mt-6 prose-editorial",
+					dangerouslySetInnerHTML: { __html: cleanHtml }
+				}), /* @__PURE__ */ jsx(InArticleScrollAd, { pageKey: "articles" })] });
+				return /* @__PURE__ */ jsxs(Fragment, { children: [
+					/* @__PURE__ */ jsx("div", {
+						className: "mt-6 prose-editorial",
+						dangerouslySetInnerHTML: { __html: parts.before }
+					}),
+					/* @__PURE__ */ jsx(InArticleScrollAd, { pageKey: "articles" }),
+					/* @__PURE__ */ jsx("div", {
+						className: "prose-editorial",
+						dangerouslySetInnerHTML: { __html: parts.after }
+					})
+				] });
+			})()
 		]
 	})] });
 }
@@ -8054,10 +9487,25 @@ function CariKabarDetailPage() {
 					referrerPolicy: "no-referrer"
 				})
 			}),
-			/* @__PURE__ */ jsx("div", {
-				className: "mt-6 prose-editorial",
-				dangerouslySetInnerHTML: { __html: sanitizeRichHtml(newsItem.content) }
-			})
+			(() => {
+				const cleanHtml = sanitizeRichHtml(newsItem.content);
+				const parts = splitHtmlAtParagraph(cleanHtml, 2);
+				if (!parts) return /* @__PURE__ */ jsxs(Fragment, { children: [/* @__PURE__ */ jsx("div", {
+					className: "mt-6 prose-editorial",
+					dangerouslySetInnerHTML: { __html: cleanHtml }
+				}), /* @__PURE__ */ jsx(InArticleScrollAd, { pageKey: "carikabar" })] });
+				return /* @__PURE__ */ jsxs(Fragment, { children: [
+					/* @__PURE__ */ jsx("div", {
+						className: "mt-6 prose-editorial",
+						dangerouslySetInnerHTML: { __html: parts.before }
+					}),
+					/* @__PURE__ */ jsx(InArticleScrollAd, { pageKey: "carikabar" }),
+					/* @__PURE__ */ jsx("div", {
+						className: "prose-editorial",
+						dangerouslySetInnerHTML: { __html: parts.after }
+					})
+				] });
+			})()
 		]
 	})] });
 }
@@ -8216,15 +9664,30 @@ function CariShopDetailPage() {
 		/* @__PURE__ */ jsx("div", {
 			className: "bg-white dark:bg-slate-950 border-b border-[#E5EAF1] dark:border-slate-800",
 			children: /* @__PURE__ */ jsxs("div", {
-				className: "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex items-center justify-between gap-3",
-				children: [/* @__PURE__ */ jsxs(Link, {
-					to: "/carishop",
-					className: "inline-flex items-center gap-2 text-sm font-semibold text-[#082B65] dark:text-blue-300 hover:text-[#FF8A00] transition-colors",
-					children: [/* @__PURE__ */ jsx(ArrowLeft, { className: "w-4 h-4" }), /* @__PURE__ */ jsx("span", { children: "Kembali ke Katalog CariShop" })]
-				}), /* @__PURE__ */ jsx(Link, {
-					to: "/beranda",
-					className: "text-xs font-medium text-[#687386] dark:text-slate-400 hover:text-[#082B65] dark:hover:text-white",
-					children: "CariKerjaan.web.id"
+				className: "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 space-y-3",
+				children: [/* @__PURE__ */ jsx("div", {
+					className: "flex justify-center",
+					children: /* @__PURE__ */ jsx(Link, {
+						to: "/carishop",
+						"aria-label": "CariShop — TikTok Shop Picks",
+						className: "inline-flex items-center justify-center dark:bg-white dark:px-4 dark:py-2 dark:rounded-xl",
+						children: /* @__PURE__ */ jsx("img", {
+							src: "/assets/aistudio/20261211_234749_87a942fb.png",
+							alt: "CariShop — TikTok Shop Picks",
+							className: "h-20 sm:h-28 md:h-32 w-auto max-w-[90vw] object-contain mx-auto"
+						})
+					})
+				}), /* @__PURE__ */ jsxs("div", {
+					className: "flex items-center justify-between gap-3",
+					children: [/* @__PURE__ */ jsxs(Link, {
+						to: "/carishop",
+						className: "inline-flex items-center gap-2 text-sm font-semibold text-[#082B65] dark:text-blue-300 hover:text-[#FF8A00] transition-colors",
+						children: [/* @__PURE__ */ jsx(ArrowLeft, { className: "w-4 h-4" }), /* @__PURE__ */ jsx("span", { children: "Kembali ke Katalog CariShop" })]
+					}), /* @__PURE__ */ jsx(Link, {
+						to: "/beranda",
+						className: "text-xs font-medium text-[#687386] dark:text-slate-400 hover:text-[#082B65] dark:hover:text-white",
+						children: "CariKerjaan.web.id"
+					})]
 				})]
 			})
 		}),
@@ -8444,34 +9907,28 @@ function CariShopPage() {
 		/* @__PURE__ */ jsx("div", {
 			className: "bg-white dark:bg-slate-950 border-b border-[#E5EAF1] dark:border-slate-800",
 			children: /* @__PURE__ */ jsxs("div", {
-				className: "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-col gap-3.5",
-				children: [/* @__PURE__ */ jsxs("div", {
-					className: "flex flex-wrap items-center justify-between gap-3",
-					children: [/* @__PURE__ */ jsxs("div", {
-						className: "flex items-center gap-3 min-w-0",
-						children: [/* @__PURE__ */ jsx("div", {
-							className: "w-10 h-10 rounded-xl bg-[#082B65] dark:bg-blue-700 text-white flex items-center justify-center shrink-0",
-							children: /* @__PURE__ */ jsx(ShoppingBag, { className: "w-5 h-5" })
-						}), /* @__PURE__ */ jsxs("div", {
-							className: "min-w-0",
-							children: [/* @__PURE__ */ jsxs("div", {
-								className: "flex items-center gap-2 flex-wrap",
-								children: [/* @__PURE__ */ jsx("span", {
-									className: "text-lg font-bold text-[#082B65] dark:text-white tracking-tight",
-									children: "CariShop"
-								}), /* @__PURE__ */ jsx("span", {
-									className: "text-xs font-semibold text-[#FF8A00] border-l border-[#E5EAF1] dark:border-slate-700 pl-2",
-									children: "TikTok Shop Picks"
-								})]
-							}), /* @__PURE__ */ jsx("p", {
-								className: "text-xs text-[#687386] dark:text-slate-400 truncate",
-								children: "Temukan Produk Menarik Pilihan Kami."
-							})]
+				className: "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-5 flex flex-col gap-4",
+				children: [
+					/* @__PURE__ */ jsxs("div", {
+						className: "flex flex-col items-center text-center",
+						children: [/* @__PURE__ */ jsx(Link, {
+							to: "/carishop",
+							"aria-label": "CariShop — TikTok Shop Picks",
+							className: "inline-flex items-center justify-center dark:bg-white dark:px-4 dark:py-2 dark:rounded-xl",
+							children: /* @__PURE__ */ jsx("img", {
+								src: "/assets/aistudio/20261211_234749_87a942fb.png",
+								alt: "CariShop — TikTok Shop Picks",
+								className: "h-24 sm:h-32 md:h-36 w-auto max-w-[90vw] object-contain mx-auto"
+							})
+						}), /* @__PURE__ */ jsx("p", {
+							className: "text-xs sm:text-sm text-[#687386] dark:text-slate-400 mt-1.5",
+							children: "Temukan Produk Menarik Pilihan Kami."
 						})]
-					}), /* @__PURE__ */ jsxs("div", {
-						className: "flex items-center gap-2.5 flex-1 sm:flex-initial justify-end min-w-[240px]",
+					}),
+					/* @__PURE__ */ jsxs("div", {
+						className: "flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5",
 						children: [/* @__PURE__ */ jsxs("div", {
-							className: "relative flex-1 sm:w-64 md:w-72",
+							className: "relative flex-1 sm:max-w-md",
 							children: [
 								/* @__PURE__ */ jsx(Search, { className: "w-4 h-4 text-[#687386] dark:text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" }),
 								/* @__PURE__ */ jsx("input", {
@@ -8492,35 +9949,26 @@ function CariShopPage() {
 							]
 						}), /* @__PURE__ */ jsxs(Link, {
 							to: "/beranda",
-							className: "inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#E5EAF1] dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold text-[#082B65] dark:text-slate-200 hover:bg-[#F3F6FA] dark:hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0",
-							children: [
-								/* @__PURE__ */ jsx(ArrowLeft, { className: "w-3.5 h-3.5" }),
-								/* @__PURE__ */ jsx("span", {
-									className: "hidden sm:inline",
-									children: "Kembali ke CariKerjaan"
-								}),
-								/* @__PURE__ */ jsx("span", {
-									className: "sm:hidden",
-									children: "CariKerjaan"
-								})
-							]
+							className: "inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg border border-[#E5EAF1] dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold text-[#082B65] dark:text-slate-200 hover:bg-[#F3F6FA] dark:hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0",
+							children: [/* @__PURE__ */ jsx(ArrowLeft, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ jsx("span", { children: "Kembali ke CariKerjaan" })]
 						})]
-					})]
-				}), /* @__PURE__ */ jsxs("nav", {
-					"aria-label": "Kategori produk CariShop",
-					className: "flex items-center gap-2 overflow-x-auto no-scrollbar pb-1",
-					children: [/* @__PURE__ */ jsx("button", {
-						type: "button",
-						onClick: () => setSelectedCategoryId("all"),
-						className: `px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors shrink-0 ${selectedCategoryId === "all" ? "bg-[#082B65] dark:bg-blue-700 text-white" : "bg-[#F3F6FA] dark:bg-slate-900 text-[#475569] dark:text-slate-300 hover:text-[#082B65] dark:hover:text-white"}`,
-						children: "Semua Produk"
-					}), categories.map((cat) => /* @__PURE__ */ jsx("button", {
-						type: "button",
-						onClick: () => setSelectedCategoryId(cat.id),
-						className: `px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors shrink-0 ${selectedCategoryId === cat.id ? "bg-[#082B65] dark:bg-blue-700 text-white" : "bg-[#F3F6FA] dark:bg-slate-900 text-[#475569] dark:text-slate-300 hover:text-[#082B65] dark:hover:text-white"}`,
-						children: cat.name
-					}, cat.id))]
-				})]
+					}),
+					/* @__PURE__ */ jsxs("nav", {
+						"aria-label": "Kategori produk CariShop",
+						className: "flex items-center gap-2 overflow-x-auto no-scrollbar pb-1",
+						children: [/* @__PURE__ */ jsx("button", {
+							type: "button",
+							onClick: () => setSelectedCategoryId("all"),
+							className: `px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors shrink-0 ${selectedCategoryId === "all" ? "bg-[#082B65] dark:bg-blue-700 text-white" : "bg-[#F3F6FA] dark:bg-slate-900 text-[#475569] dark:text-slate-300 hover:text-[#082B65] dark:hover:text-white"}`,
+							children: "Semua Produk"
+						}), categories.map((cat) => /* @__PURE__ */ jsx("button", {
+							type: "button",
+							onClick: () => setSelectedCategoryId(cat.id),
+							className: `px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors shrink-0 ${selectedCategoryId === cat.id ? "bg-[#082B65] dark:bg-blue-700 text-white" : "bg-[#F3F6FA] dark:bg-slate-900 text-[#475569] dark:text-slate-300 hover:text-[#082B65] dark:hover:text-white"}`,
+							children: cat.name
+						}, cat.id))]
+					})
+				]
 			})
 		}),
 		/* @__PURE__ */ jsx("section", {
@@ -11354,10 +12802,23 @@ function NotificationCenter({ notifications, onMarkRead }) {
 	});
 }
 // src/pages/JobSeekerDashboard.tsx
+var VALID_SEEKER_TABS = /* @__PURE__ */ new Set([
+	"ringkasan",
+	"profil",
+	"edit_profil",
+	"upload_cv",
+	"tersimpan",
+	"riwayat",
+	"notifikasi",
+	"pengaturan"
+]);
 function JobSeekerDashboard() {
 	const navigate = useNavigate();
+	const [searchParams, setSearchParams] = useSearchParams();
 	const { firebaseUser, userAccount, jobSeekerProfile, loading, refreshProfile, logout } = useAuth();
-	const [activeTab, setActiveTab] = useState("ringkasan");
+	const { isActivePremium, subscription: prioritySubscription, activeInvoice: priorityActiveInvoice, openModal: openPriorityModal } = usePriority();
+	const initialTabParam = searchParams.get("tab");
+	const [activeTab, setActiveTab] = useState(initialTabParam && VALID_SEEKER_TABS.has(initialTabParam) ? initialTabParam : "ringkasan");
 	const [savedJobs, setSavedJobs] = useState([]);
 	const [jobViews, setJobViews] = useState([]);
 	const [notifications, setNotifications] = useState([]);
@@ -11365,6 +12826,25 @@ function JobSeekerDashboard() {
 	const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
 	const [deletingAccount, setDeletingAccount] = useState(false);
 	const syncedAfterMountRef = useRef(false);
+	const selectTab = useCallback((nextTab) => {
+		setActiveTab(nextTab);
+		if (nextTab === "ringkasan") {
+			if (searchParams.has("tab")) {
+				const next = new URLSearchParams(searchParams);
+				next.delete("tab");
+				setSearchParams(next, { replace: true });
+			}
+		} else if (searchParams.get("tab") !== nextTab) {
+			const next = new URLSearchParams(searchParams);
+			next.set("tab", nextTab);
+			setSearchParams(next, { replace: true });
+		}
+	}, [searchParams, setSearchParams]);
+	useEffect(() => {
+		const tabParam = searchParams.get("tab");
+		if (tabParam && VALID_SEEKER_TABS.has(tabParam)) setActiveTab(tabParam);
+		else if (!tabParam) setActiveTab("ringkasan");
+	}, [searchParams]);
 	const loadDashboardData = useCallback(async (uid) => {
 		setDataLoading(true);
 		try {
@@ -11526,7 +13006,7 @@ function JobSeekerDashboard() {
 								const active = activeTab === item.id;
 								return /* @__PURE__ */ jsxs("button", {
 									type: "button",
-									onClick: () => setActiveTab(item.id),
+									onClick: () => selectTab(item.id),
 									className: `w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors text-left ${active ? "bg-[#082B65] dark:bg-blue-700 text-white font-semibold" : "text-[#182338] dark:text-slate-200 hover:bg-[#F3F6FA] dark:hover:bg-slate-800"}`,
 									children: [/* @__PURE__ */ jsxs("span", {
 										className: "flex items-center gap-2.5 truncate",
@@ -11634,6 +13114,54 @@ function JobSeekerDashboard() {
 									]
 								}),
 								/* @__PURE__ */ jsxs("div", {
+									className: `border rounded-xl p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 ${isActivePremium ? "border-[#FDE68A] dark:border-amber-700/80 bg-[#FFFBEB] dark:bg-amber-950/30" : "border-[#E5EAF1] dark:border-slate-800 bg-white dark:bg-slate-900"}`,
+									children: [/* @__PURE__ */ jsxs("div", {
+										className: "flex items-start gap-3",
+										children: [/* @__PURE__ */ jsx("span", {
+											className: `inline-flex items-center justify-center w-10 h-10 rounded-lg shrink-0 ${isActivePremium ? "bg-[#082B65] text-[#FCD34D]" : "bg-[#FEF3C7] dark:bg-amber-950/60 text-[#B45309] dark:text-amber-300"}`,
+											children: /* @__PURE__ */ jsx(Crown, { className: "w-5 h-5" })
+										}), /* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsxs("div", {
+											className: "flex items-center gap-2 flex-wrap",
+											children: [/* @__PURE__ */ jsx("h2", {
+												className: "text-base font-bold text-[#082B65] dark:text-white",
+												children: "CariKerjaan PRIORITY"
+											}), isActivePremium ? /* @__PURE__ */ jsxs("span", {
+												className: "inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#F0FDF4] dark:bg-emerald-950/60 border border-[#BBF7D0] dark:border-emerald-800 text-[#15803D] dark:text-emerald-300 text-[11px] font-bold",
+												children: [/* @__PURE__ */ jsx(CheckCircle2, { className: "w-3 h-3" }), "PREMIUM AKTIF"]
+											}) : priorityActiveInvoice?.status === "WP" ? /* @__PURE__ */ jsx("span", {
+												className: "inline-flex items-center px-2 py-0.5 rounded-md bg-[#FFFBEB] dark:bg-amber-950/60 border border-[#FDE68A] dark:border-amber-700 text-[#B45309] dark:text-amber-300 text-[11px] font-bold",
+												children: "Menunggu Pembayaran QRIS"
+											}) : /* @__PURE__ */ jsx("span", {
+												className: "inline-flex items-center px-2 py-0.5 rounded-md bg-[#F3F6FA] dark:bg-slate-800 text-[#687386] dark:text-slate-300 text-[11px] font-semibold",
+												children: "Belum Aktif"
+											})]
+										}), isActivePremium && prioritySubscription ? /* @__PURE__ */ jsxs("p", {
+											className: "text-xs text-[#182338] dark:text-slate-200 mt-1",
+											children: [
+												"Masa aktif ",
+												formatIndonesianDate(prioritySubscription.startDate),
+												" –",
+												" ",
+												formatIndonesianDate(prioritySubscription.endDate),
+												" · Notifikasi WhatsApp ke",
+												" ",
+												/* @__PURE__ */ jsx("span", {
+													className: "font-semibold tabular-nums",
+													children: prioritySubscription.whatsapp || jobSeekerProfile.whatsapp
+												})
+											]
+										}) : /* @__PURE__ */ jsx("p", {
+											className: "text-xs text-[#687386] dark:text-slate-400 mt-1",
+											children: priorityActiveInvoice?.status === "WP" ? "Tagihan QRIS Force Pay Anda masih menunggu pembayaran Rp12.700 (berlaku 3 bulan)." : "Dapatkan info lowongan kerja terbaru langsung via WhatsApp dari admin CariKerjaan selama 3 bulan (Rp12.700)."
+										})] })]
+									}), /* @__PURE__ */ jsx("button", {
+										type: "button",
+										onClick: openPriorityModal,
+										className: `shrink-0 px-4 py-2 rounded-lg text-xs font-bold transition-colors ${isActivePremium ? "bg-[#082B65] text-white hover:bg-[#06204C]" : "bg-[#D97706] hover:bg-[#B45309] text-white"}`,
+										children: isActivePremium ? "Lihat Detail Paket" : priorityActiveInvoice?.status === "WP" ? "Lanjutkan Pembayaran QRIS" : "Aktifkan PRIORITY"
+									})]
+								}),
+								/* @__PURE__ */ jsxs("div", {
 									className: "border border-[#E5EAF1] dark:border-slate-800 rounded-xl bg-[#F3F6FA] dark:bg-slate-900 p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4",
 									children: [/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("h2", {
 										className: "text-base font-bold text-[#082B65] dark:text-white",
@@ -11643,7 +13171,7 @@ function JobSeekerDashboard() {
 										children: [jobViews.length, " lowongan terakhir yang pernah Anda buka."]
 									})] }), /* @__PURE__ */ jsx("button", {
 										type: "button",
-										onClick: () => setActiveTab("riwayat"),
+										onClick: () => selectTab("riwayat"),
 										className: "text-sm font-semibold text-[#082B65] dark:text-blue-400 hover:underline",
 										children: "Lihat Semua Riwayat"
 									})]
@@ -11681,7 +13209,7 @@ function JobSeekerDashboard() {
 									] })]
 								}), /* @__PURE__ */ jsx("button", {
 									type: "button",
-									onClick: () => setActiveTab("edit_profil"),
+									onClick: () => selectTab("edit_profil"),
 									className: "px-4 py-2 rounded-lg bg-[#082B65] text-white text-sm font-semibold hover:bg-[#06204C]",
 									children: "Edit Profil"
 								})]
@@ -14577,6 +16105,433 @@ function CariShopAdminPanel({ view, onChangeView, adminUid, adminEmail, onToast 
 		]
 	});
 }
+// src/components/admin/PriorityAdminPanel.tsx
+function TransactionStatusBadge({ status }) {
+	if (status === "PAID") return /* @__PURE__ */ jsxs("span", {
+		className: "inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md border border-[#BBF7D0] dark:border-emerald-800 bg-[#F0FDF4] dark:bg-emerald-950/50 text-[#15803D] dark:text-emerald-300 text-xs font-semibold",
+		children: [/* @__PURE__ */ jsx(CheckCircle2, { className: "w-3 h-3" }), "Lunas (PAID)"]
+	});
+	if (status === "WP") return /* @__PURE__ */ jsxs("span", {
+		className: "inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md border border-[#FDE68A] dark:border-amber-700 bg-[#FFFBEB] dark:bg-amber-950/40 text-[#B45309] dark:text-amber-300 text-xs font-semibold",
+		children: [/* @__PURE__ */ jsx(Clock3, { className: "w-3 h-3" }), "Menunggu Bayar (WP)"]
+	});
+	if (status === "SIMULATED_PAID") return /* @__PURE__ */ jsx("span", {
+		className: "inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md border border-[#DDD6FE] dark:border-violet-800 bg-[#F5F3FF] dark:bg-violet-950/40 text-[#6D28D9] dark:text-violet-300 text-xs font-semibold",
+		children: "Simulasi Sandbox"
+	});
+	return /* @__PURE__ */ jsxs("span", {
+		className: "inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md border border-[#E5EAF1] dark:border-slate-700 bg-[#F3F6FA] dark:bg-slate-800 text-[#687386] dark:text-slate-300 text-xs font-semibold",
+		children: [/* @__PURE__ */ jsx(XCircle, { className: "w-3 h-3" }), status === "EXP" ? "Kedaluwarsa (EXP)" : "Dibatalkan"]
+	});
+}
+function PriorityAdminPanel({ onToast }) {
+	const { getIdToken } = useAuth();
+	const [subscriptions, setSubscriptions] = useState([]);
+	const [transactions, setTransactions] = useState([]);
+	const [loading, setLoading] = useState(true);
+	const [error, setError] = useState(null);
+	const [searchQuery, setSearchQuery] = useState("");
+	const [subFilter, setSubFilter] = useState("all");
+	const [txFilter, setTxFilter] = useState("all");
+	const [balanceState, setBalanceState] = useState(null);
+	const [balanceLoading, setBalanceLoading] = useState(false);
+	const [balanceError, setBalanceError] = useState(null);
+	const loadPriorityData = useCallback(async () => {
+		setLoading(true);
+		setError(null);
+		try {
+			const data = await adminFetchPriorityData();
+			setSubscriptions(data.subscriptions);
+			setTransactions(data.transactions);
+		} catch (err) {
+			setError(err instanceof Error ? err.message : "Gagal memuat data pelanggan & transaksi CariKerjaan PRIORITY.");
+		} finally {
+			setLoading(false);
+		}
+	}, []);
+	const handleFetchForcePayBalance = useCallback(async () => {
+		setBalanceLoading(true);
+		setBalanceError(null);
+		try {
+			const token = await getIdToken();
+			const resp = await fetch("/api/priority/admin/balance", { headers: { Authorization: `Bearer ${token}` } });
+			const data = await resp.json().catch(() => ({}));
+			if (!resp.ok) throw new Error(data.error || "Gagal memeriksa saldo Force Pay.");
+			setBalanceState({
+				...data,
+				fetchedAt: (/* @__PURE__ */ new Date()).toISOString()
+			});
+			onToast("Saldo Force Pay berhasil diperbarui.");
+		} catch (err) {
+			setBalanceError(err instanceof Error ? err.message : "Saldo Force Pay belum dapat dimuat.");
+		} finally {
+			setBalanceLoading(false);
+		}
+	}, [getIdToken, onToast]);
+	useEffect(() => {
+		loadPriorityData();
+	}, [loadPriorityData]);
+	const stats = useMemo(() => {
+		const activeCount = subscriptions.filter((s) => s.status === "active").length;
+		const expiredCount = subscriptions.filter((s) => s.status === "expired").length;
+		const verifiedPaidTx = transactions.filter((t) => t.status === "PAID" && !t.sandbox);
+		const totalRevenue = verifiedPaidTx.reduce((sum, t) => sum + Number(t.baseAmount || 12700), 0);
+		const pendingWpCount = transactions.filter((t) => t.status === "WP").length;
+		return {
+			activeCount,
+			expiredCount,
+			paidCount: verifiedPaidTx.length,
+			totalRevenue,
+			pendingWpCount
+		};
+	}, [subscriptions, transactions]);
+	const normalizedQuery = searchQuery.trim().toLowerCase();
+	const filteredSubscriptions = useMemo(() => {
+		return subscriptions.filter((sub) => {
+			if (subFilter !== "all" && sub.status !== subFilter) return false;
+			if (!normalizedQuery) return true;
+			return sub.fullName.toLowerCase().includes(normalizedQuery) || sub.userEmail.toLowerCase().includes(normalizedQuery) || sub.whatsapp.toLowerCase().includes(normalizedQuery) || sub.invoiceId.toLowerCase().includes(normalizedQuery);
+		});
+	}, [
+		subscriptions,
+		subFilter,
+		normalizedQuery
+	]);
+	const filteredTransactions = useMemo(() => {
+		return transactions.filter((tx) => {
+			if (txFilter !== "all" && tx.status !== txFilter) return false;
+			if (!normalizedQuery) return true;
+			return tx.invoiceId.toLowerCase().includes(normalizedQuery) || (tx.userName || "").toLowerCase().includes(normalizedQuery) || (tx.userEmail || "").toLowerCase().includes(normalizedQuery) || (tx.whatsapp || "").toLowerCase().includes(normalizedQuery);
+		});
+	}, [
+		transactions,
+		txFilter,
+		normalizedQuery
+	]);
+	return /* @__PURE__ */ jsxs("div", {
+		className: "space-y-6",
+		children: [
+			/* @__PURE__ */ jsx(RealLoadingBar, { active: loading || balanceLoading }),
+			/* @__PURE__ */ jsxs("div", {
+				className: "flex flex-col sm:flex-row sm:items-center justify-between gap-3 border border-[#FDE68A] dark:border-amber-800/70 bg-[#FFFBEB] dark:bg-amber-950/30 rounded-xl p-4 sm:p-5",
+				children: [/* @__PURE__ */ jsxs("div", {
+					className: "flex items-start gap-3",
+					children: [/* @__PURE__ */ jsx("span", {
+						className: "inline-flex items-center justify-center w-10 h-10 rounded-lg bg-[#082B65] text-[#FCD34D] shrink-0",
+						children: /* @__PURE__ */ jsx(Crown, { className: "w-5 h-5" })
+					}), /* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("h2", {
+						className: "text-base font-bold text-[#082B65] dark:text-white",
+						children: "Monitoring Langganan CariKerjaan PRIORITY"
+					}), /* @__PURE__ */ jsx("p", {
+						className: "text-xs text-[#687386] dark:text-slate-300 mt-0.5",
+						children: "Paket Rp12.700 / 3 bulan (90 hari). Status premium hanya aktif setelah Force Pay QRIS nyata terverifikasi."
+					})] })]
+				}), /* @__PURE__ */ jsxs("div", {
+					className: "flex flex-wrap items-center gap-2 shrink-0",
+					children: [/* @__PURE__ */ jsxs("button", {
+						type: "button",
+						disabled: balanceLoading,
+						onClick: () => void handleFetchForcePayBalance(),
+						className: "inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-[#E5EAF1] dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold text-[#082B65] dark:text-white hover:bg-[#F3F6FA] dark:hover:bg-slate-800 disabled:opacity-60",
+						children: [/* @__PURE__ */ jsx(Wallet, { className: "w-3.5 h-3.5 text-[#FF8A00]" }), /* @__PURE__ */ jsx("span", { children: balanceLoading ? "Memeriksa Saldo..." : "Cek Saldo Force Pay" })]
+					}), /* @__PURE__ */ jsxs("button", {
+						type: "button",
+						disabled: loading,
+						onClick: () => void loadPriorityData(),
+						className: "inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#082B65] text-white text-xs font-semibold hover:bg-[#06204C] disabled:opacity-60",
+						children: [/* @__PURE__ */ jsx(RefreshCw, { className: `w-3.5 h-3.5 ${loading ? "animate-spin" : ""}` }), /* @__PURE__ */ jsx("span", { children: "Muat Ulang Data" })]
+					})]
+				})]
+			}),
+			(balanceState || balanceError) && /* @__PURE__ */ jsx("div", {
+				className: `rounded-xl border px-4 py-3 text-sm flex flex-col sm:flex-row sm:items-center justify-between gap-2 ${balanceError ? "border-[#FECACA] dark:border-red-900 bg-[#FEF2F2] dark:bg-red-950/40 text-[#B91C1C] dark:text-red-300" : "border-[#BBF7D0] dark:border-emerald-800 bg-[#F0FDF4] dark:bg-emerald-950/40 text-[#15803D] dark:text-emerald-300"}`,
+				children: balanceError ? /* @__PURE__ */ jsx("span", {
+					className: "text-xs font-medium",
+					children: balanceError
+				}) : /* @__PURE__ */ jsxs(Fragment, { children: [/* @__PURE__ */ jsxs("div", {
+					className: "flex flex-wrap items-center gap-2",
+					children: [
+						/* @__PURE__ */ jsx(Wallet, { className: "w-4 h-4 shrink-0" }),
+						/* @__PURE__ */ jsxs("span", {
+							className: "font-semibold",
+							children: [
+								"Saldo Force Pay:",
+								" ",
+								typeof balanceState?.balance === "number" ? formatRupiah(balanceState.balance) : balanceState?.balanceStr || "-"
+							]
+						}),
+						typeof balanceState?.paid === "number" && typeof balanceState?.pending === "number" && /* @__PURE__ */ jsxs("span", {
+							className: "text-xs opacity-90",
+							children: [
+								"(Lunas: ",
+								formatRupiah(balanceState.paid),
+								" · Pending: ",
+								formatRupiah(balanceState.pending),
+								")"
+							]
+						})
+					]
+				}), balanceState?.fetchedAt && /* @__PURE__ */ jsxs("span", {
+					className: "text-xs opacity-80",
+					children: ["Diperbarui ", formatIndonesianDate(balanceState.fetchedAt)]
+				})] })
+			}),
+			error && /* @__PURE__ */ jsx("div", {
+				className: "border border-[#FECACA] dark:border-red-900 bg-[#FEF2F2] dark:bg-red-950/40 text-[#B91C1C] dark:text-red-300 rounded-lg px-4 py-3 text-sm font-medium",
+				children: error
+			}),
+			/* @__PURE__ */ jsxs("div", {
+				className: "grid grid-cols-2 lg:grid-cols-4 gap-4",
+				children: [
+					/* @__PURE__ */ jsx(DashboardStatistic, {
+						label: "Pelanggan PRIORITY Aktif",
+						value: stats.activeCount,
+						subtext: `${subscriptions.length} total pernah berlangganan`
+					}),
+					/* @__PURE__ */ jsx(DashboardStatistic, {
+						label: "Langganan Kedaluwarsa",
+						value: stats.expiredCount,
+						subtext: "Masa aktif 90 hari selesai"
+					}),
+					/* @__PURE__ */ jsx(DashboardStatistic, {
+						label: "Pendapatan Terverifikasi",
+						value: formatRupiah(stats.totalRevenue),
+						subtext: `${stats.paidCount} pembayaran QRIS real lunas`
+					}),
+					/* @__PURE__ */ jsx(DashboardStatistic, {
+						label: "Menunggu Pembayaran (WP)",
+						value: stats.pendingWpCount,
+						subtext: `${transactions.length} total invoice tercatat`
+					})
+				]
+			}),
+			/* @__PURE__ */ jsxs("div", {
+				className: "relative",
+				children: [/* @__PURE__ */ jsx(Search, { className: "w-4 h-4 text-[#687386] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" }), /* @__PURE__ */ jsx("input", {
+					type: "text",
+					value: searchQuery,
+					onChange: (e) => setSearchQuery(e.target.value),
+					placeholder: "Cari nama, email, nomor WhatsApp, atau ID Invoice Force Pay...",
+					className: "w-full pl-10 pr-4 py-2.5 rounded-lg border border-[#E5EAF1] dark:border-slate-700 bg-white dark:bg-slate-900 text-sm text-[#182338] dark:text-slate-100 focus:outline-none focus:border-[#082B65] dark:focus:border-blue-400"
+				})]
+			}),
+			loading && subscriptions.length === 0 && transactions.length === 0 ? /* @__PURE__ */ jsx(LoadingSkeleton, { rows: 5 }) : /* @__PURE__ */ jsxs(Fragment, { children: [/* @__PURE__ */ jsxs("div", {
+				className: "space-y-3",
+				children: [/* @__PURE__ */ jsxs("div", {
+					className: "flex flex-col sm:flex-row sm:items-center justify-between gap-2",
+					children: [/* @__PURE__ */ jsxs("h3", {
+						className: "text-base font-bold text-[#082B65] dark:text-white",
+						children: [
+							"Daftar Pelanggan CariKerjaan PRIORITY (",
+							filteredSubscriptions.length,
+							")"
+						]
+					}), /* @__PURE__ */ jsx("div", {
+						className: "flex items-center gap-1.5",
+						children: [
+							"all",
+							"active",
+							"expired"
+						].map((status) => /* @__PURE__ */ jsx("button", {
+							type: "button",
+							onClick: () => setSubFilter(status),
+							className: `px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${subFilter === status ? "bg-[#082B65] text-white" : "bg-white dark:bg-slate-900 border border-[#E5EAF1] dark:border-slate-700 text-[#687386] dark:text-slate-300 hover:bg-[#F3F6FA] dark:hover:bg-slate-800"}`,
+							children: status === "all" ? "Semua" : status === "active" ? "Aktif" : "Kedaluwarsa"
+						}, status))
+					})]
+				}), /* @__PURE__ */ jsx(DataTable, {
+					rows: filteredSubscriptions,
+					keyExtractor: (row) => row.uid,
+					emptyText: "Belum ada data pelanggan CariKerjaan PRIORITY yang sesuai.",
+					columns: [
+						{
+							key: "customer",
+							header: "Pelanggan Pencari Kerja",
+							render: (row) => /* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("p", {
+								className: "font-semibold text-[#182338] dark:text-white",
+								children: row.fullName || "Pencari Kerja"
+							}), /* @__PURE__ */ jsx("p", {
+								className: "text-xs text-[#687386] dark:text-slate-400",
+								children: row.userEmail || row.uid
+							})] })
+						},
+						{
+							key: "whatsapp",
+							header: "Nomor WhatsApp",
+							render: (row) => /* @__PURE__ */ jsx("span", {
+								className: "font-medium tabular-nums",
+								children: row.whatsapp || "-"
+							})
+						},
+						{
+							key: "status",
+							header: "Status",
+							render: (row) => row.status === "active" ? /* @__PURE__ */ jsxs("span", {
+								className: "inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md border border-[#BBF7D0] dark:border-emerald-800 bg-[#F0FDF4] dark:bg-emerald-950/50 text-[#15803D] dark:text-emerald-300 text-xs font-semibold",
+								children: [/* @__PURE__ */ jsx(Crown, { className: "w-3 h-3 text-[#D97706]" }), "Aktif"]
+							}) : /* @__PURE__ */ jsx("span", {
+								className: "inline-flex items-center px-2.5 py-0.5 rounded-md border border-[#E5EAF1] dark:border-slate-700 bg-[#F3F6FA] dark:bg-slate-800 text-[#687386] dark:text-slate-300 text-xs font-semibold",
+								children: "Kedaluwarsa"
+							})
+						},
+						{
+							key: "period",
+							header: "Masa Aktif (90 Hari)",
+							render: (row) => /* @__PURE__ */ jsxs("div", {
+								className: "text-xs",
+								children: [/* @__PURE__ */ jsxs("p", {
+									className: "font-medium text-[#182338] dark:text-slate-200",
+									children: ["Mulai: ", row.startDate ? formatIndonesianDate(row.startDate) : "-"]
+								}), /* @__PURE__ */ jsxs("p", {
+									className: "text-[#687386] dark:text-slate-400 mt-0.5",
+									children: ["Berakhir: ", row.endDate ? formatIndonesianDate(row.endDate) : "-"]
+								})]
+							})
+						},
+						{
+							key: "invoice",
+							header: "ID Invoice",
+							render: (row) => /* @__PURE__ */ jsx("span", {
+								className: "font-mono text-xs text-[#082B65] dark:text-blue-300",
+								children: row.invoiceId || "-"
+							})
+						},
+						{
+							key: "amount",
+							header: "Nominal",
+							align: "right",
+							render: (row) => /* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("p", {
+								className: "font-semibold",
+								children: formatRupiah(row.baseAmount || 12700)
+							}), row.totalAmount > row.baseAmount && /* @__PURE__ */ jsxs("p", {
+								className: "text-[11px] text-[#687386] dark:text-slate-400",
+								children: ["QRIS: ", formatRupiah(row.totalAmount)]
+							})] })
+						}
+					]
+				})]
+			}), /* @__PURE__ */ jsxs("div", {
+				className: "space-y-3 pt-2",
+				children: [/* @__PURE__ */ jsxs("div", {
+					className: "flex flex-col sm:flex-row sm:items-center justify-between gap-2",
+					children: [/* @__PURE__ */ jsxs("h3", {
+						className: "text-base font-bold text-[#082B65] dark:text-white",
+						children: [
+							"Riwayat Transaksi & Invoice Force Pay (",
+							filteredTransactions.length,
+							")"
+						]
+					}), /* @__PURE__ */ jsx("div", {
+						className: "flex flex-wrap items-center gap-1.5",
+						children: [
+							{
+								id: "all",
+								label: "Semua"
+							},
+							{
+								id: "PAID",
+								label: "PAID"
+							},
+							{
+								id: "WP",
+								label: "WP"
+							},
+							{
+								id: "EXP",
+								label: "EXP"
+							},
+							{
+								id: "CANCELLED",
+								label: "CANCELLED"
+							},
+							{
+								id: "SIMULATED_PAID",
+								label: "Sandbox"
+							}
+						].map((item) => /* @__PURE__ */ jsx("button", {
+							type: "button",
+							onClick: () => setTxFilter(item.id),
+							className: `px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${txFilter === item.id ? "bg-[#082B65] text-white" : "bg-white dark:bg-slate-900 border border-[#E5EAF1] dark:border-slate-700 text-[#687386] dark:text-slate-300 hover:bg-[#F3F6FA] dark:hover:bg-slate-800"}`,
+							children: item.label
+						}, item.id))
+					})]
+				}), /* @__PURE__ */ jsx(DataTable, {
+					rows: filteredTransactions,
+					keyExtractor: (row) => row.invoiceId,
+					emptyText: "Belum ada transaksi Force Pay PRIORITY yang sesuai.",
+					columns: [
+						{
+							key: "invoiceId",
+							header: "ID Invoice Force Pay",
+							render: (row) => /* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("p", {
+								className: "font-mono text-xs font-semibold text-[#082B65] dark:text-blue-300",
+								children: row.invoiceId
+							}), /* @__PURE__ */ jsx("p", {
+								className: "text-[11px] text-[#687386] dark:text-slate-400 mt-0.5",
+								children: row.sandbox ? "Mode Sandbox" : "QRIS Real"
+							})] })
+						},
+						{
+							key: "user",
+							header: "Pencari Kerja",
+							render: (row) => /* @__PURE__ */ jsxs("div", { children: [
+								/* @__PURE__ */ jsx("p", {
+									className: "font-semibold text-[#182338] dark:text-white",
+									children: row.userName || row.uid
+								}),
+								/* @__PURE__ */ jsx("p", {
+									className: "text-xs text-[#687386] dark:text-slate-400",
+									children: row.userEmail || "-"
+								}),
+								row.whatsapp && /* @__PURE__ */ jsxs("p", {
+									className: "text-xs text-[#687386] dark:text-slate-400 tabular-nums",
+									children: ["WA: ", row.whatsapp]
+								})
+							] })
+						},
+						{
+							key: "nominal",
+							header: "Nominal QRIS",
+							render: (row) => /* @__PURE__ */ jsxs("div", {
+								className: "text-xs",
+								children: [/* @__PURE__ */ jsxs("p", {
+									className: "font-semibold text-[#182338] dark:text-white",
+									children: ["Total: ", formatRupiah(row.totalAmount || row.baseAmount)]
+								}), /* @__PURE__ */ jsxs("p", {
+									className: "text-[#687386] dark:text-slate-400",
+									children: [
+										"Paket: ",
+										formatRupiah(row.baseAmount || 12700),
+										row.uniqueCode > 0 ? ` · Kode +${row.uniqueCode}` : ""
+									]
+								})]
+							})
+						},
+						{
+							key: "status",
+							header: "Status",
+							render: (row) => /* @__PURE__ */ jsx(TransactionStatusBadge, { status: row.status })
+						},
+						{
+							key: "time",
+							header: "Waktu",
+							render: (row) => /* @__PURE__ */ jsxs("div", {
+								className: "text-xs",
+								children: [/* @__PURE__ */ jsx("p", {
+									className: "text-[#182338] dark:text-slate-200",
+									children: row.paidAt ? `Lunas: ${formatIndonesianDate(row.paidAt)}` : row.createdAt ? `Dibuat: ${formatIndonesianDate(row.createdAt)}` : "-"
+								}), row.expiredAt && row.status === "WP" && /* @__PURE__ */ jsxs("p", {
+									className: "text-[#B45309] dark:text-amber-300 mt-0.5",
+									children: ["Batas: ", formatIndonesianDate(row.expiredAt)]
+								})]
+							})
+						}
+					]
+				})]
+			})] })
+		]
+	});
+}
 // src/components/common/RichTextEditor.tsx
 function RichTextEditor({ label, value, onChange }) {
 	const textareaRef = useRef(null);
@@ -14937,8 +16892,8 @@ function AdminPortalPage() {
 							"Halaman ini dikunci khusus untuk akun Google administrator resmi",
 							" ",
 							/* @__PURE__ */ jsx("span", {
-								className: "font-mono font-semibold text-[#182338] dark:text-white",
-								children: SITE_CONFIG.adminEmail
+								className: "font-semibold text-[#182338] dark:text-white",
+								children: "CariKerjaan.web.id"
 							}),
 							"."
 						]
@@ -15072,6 +17027,11 @@ function AdminPortalPage() {
 			id: "carishop_categories",
 			label: "CariShop · Kategori Produk",
 			Icon: FolderTree
+		},
+		{
+			id: "priority",
+			label: "CariKerjaan PRIORITY",
+			Icon: Crown
 		},
 		{
 			id: "ads",
@@ -15302,6 +17262,10 @@ function AdminPortalPage() {
 			setDataError("Isi judul atau teks promosi untuk iklan Teks.");
 			return;
 		}
+		if (!isValidAdScheduleRange(adForm.startAt, adForm.endAt)) {
+			setDataError("Jadwal berakhir iklan tidak boleh lebih awal dari jadwal mulai.");
+			return;
+		}
 		setSavingAction(true);
 		try {
 			await adminSaveAd({
@@ -15314,6 +17278,76 @@ function AdminPortalPage() {
 			await Promise.all([loadAllAdminData(), adsCtx?.refreshAds()]);
 		} catch (err) {
 			setDataError(err instanceof Error ? err.message : "Gagal menyimpan iklan.");
+		} finally {
+			setSavingAction(false);
+		}
+	};
+	const handleToggleAdActive = async (ad) => {
+		setDataError(null);
+		setSavingAction(true);
+		try {
+			await adminSaveAd({
+				adminUid,
+				adminEmail,
+				ad: {
+					id: ad.id,
+					title: ad.title,
+					adType: ad.adType,
+					imageUrl: ad.imageUrl || "",
+					videoUrl: ad.videoUrl || "",
+					headline: ad.headline || "",
+					bodyText: ad.bodyText || "",
+					ctaLabel: ad.ctaLabel || "",
+					targetUrl: ad.targetUrl || "",
+					backgroundColor: ad.backgroundColor || "",
+					placementPages: ad.placementPages,
+					deliveryMode: ad.deliveryMode,
+					priority: ad.priority,
+					isActive: !ad.isActive,
+					startAt: ad.startAt || "",
+					endAt: ad.endAt || ""
+				}
+			});
+			showToast(!ad.isActive ? `Iklan "${ad.title}" diaktifkan.` : `Iklan "${ad.title}" dinonaktifkan.`);
+			await Promise.all([loadAllAdminData(), adsCtx?.refreshAds()]);
+		} catch (err) {
+			setDataError(err instanceof Error ? err.message : "Gagal memperbarui status iklan.");
+		} finally {
+			setSavingAction(false);
+		}
+	};
+	const handleActivateScrollDisplayMaterial = async (selectedAdId) => {
+		const chosen = adsList.filter((item) => isScrollDisplayMode(item.deliveryMode)).find((item) => item.id === selectedAdId);
+		if (!chosen) return;
+		setDataError(null);
+		setSavingAction(true);
+		try {
+			await adminSaveAd({
+				adminUid,
+				adminEmail,
+				ad: {
+					id: chosen.id,
+					title: chosen.title,
+					adType: chosen.adType,
+					imageUrl: chosen.imageUrl || "",
+					videoUrl: chosen.videoUrl || "",
+					headline: chosen.headline || "",
+					bodyText: chosen.bodyText || "",
+					ctaLabel: chosen.ctaLabel || "",
+					targetUrl: chosen.targetUrl || "",
+					backgroundColor: chosen.backgroundColor || "",
+					placementPages: chosen.placementPages,
+					deliveryMode: "scroll_display",
+					priority: 1,
+					isActive: true,
+					startAt: chosen.startAt || "",
+					endAt: chosen.endAt || ""
+				}
+			});
+			showToast(`Materi Scroll Display "${chosen.title}" dipilih sebagai penayangan aktif utama.`);
+			await Promise.all([loadAllAdminData(), adsCtx?.refreshAds()]);
+		} catch (err) {
+			setDataError(err instanceof Error ? err.message : "Gagal mengganti materi aktif.");
 		} finally {
 			setSavingAction(false);
 		}
@@ -16860,27 +18894,119 @@ function AdminPortalPage() {
 										className: "flex items-center justify-between flex-wrap gap-3",
 										children: [/* @__PURE__ */ jsx("p", {
 											className: "text-xs text-[#687386] dark:text-slate-400",
-											children: "Buat iklan Poster (dengan link tujuan), Iklan Teks, atau Iklan Video (MP4 / YouTube), lalu atur halaman tayang dan metode pop-up sebelum pindah halaman."
-										}), /* @__PURE__ */ jsxs("button", {
-											type: "button",
-											onClick: () => setAdForm({
-												title: "",
-												adType: "poster",
-												imageUrl: "",
-												videoUrl: "",
-												headline: "",
-												bodyText: "",
-												ctaLabel: "Kunjungi Sekarang",
-												targetUrl: "",
-												placementPages: ["all"],
-												deliveryMode: "inline_top",
-												priority: adsList.length + 1,
-												isActive: true
-											}),
-											className: "inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#FF8A00] text-white text-xs font-semibold hover:bg-[#E67C00]",
-											children: [/* @__PURE__ */ jsx(Plus, { className: "w-4 h-4" }), "Buat Iklan Baru"]
+											children: "Buat iklan Poster (dengan link tujuan), Iklan Teks, atau Iklan Video (MP4 / YouTube), lalu atur halaman tayang, jadwal, prioritas, serta format (Inline Top, Inline Bottom, Pop-Up, atau Advertisement Scroll Display)."
+										}), /* @__PURE__ */ jsxs("div", {
+											className: "flex flex-wrap items-center gap-2",
+											children: [/* @__PURE__ */ jsxs("button", {
+												type: "button",
+												onClick: () => setAdForm({
+													title: "",
+													adType: "poster",
+													imageUrl: "",
+													videoUrl: "",
+													headline: "",
+													bodyText: "",
+													ctaLabel: "",
+													targetUrl: "",
+													backgroundColor: "#F3F6FA",
+													placementPages: ["all"],
+													deliveryMode: "scroll_display",
+													priority: 1,
+													isActive: true,
+													startAt: "",
+													endAt: ""
+												}),
+												className: "inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#082B65] text-white text-xs font-semibold hover:bg-[#06204C]",
+												children: [/* @__PURE__ */ jsx(Plus, { className: "w-4 h-4" }), "Buat Scroll Display"]
+											}), /* @__PURE__ */ jsxs("button", {
+												type: "button",
+												onClick: () => setAdForm({
+													title: "",
+													adType: "poster",
+													imageUrl: "",
+													videoUrl: "",
+													headline: "",
+													bodyText: "",
+													ctaLabel: "Kunjungi Sekarang",
+													targetUrl: "",
+													backgroundColor: "#F3F6FA",
+													placementPages: ["all"],
+													deliveryMode: "inline_top",
+													priority: adsList.length + 1,
+													isActive: true,
+													startAt: "",
+													endAt: ""
+												}),
+												className: "inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#FF8A00] text-white text-xs font-semibold hover:bg-[#E67C00]",
+												children: [/* @__PURE__ */ jsx(Plus, { className: "w-4 h-4" }), "Buat Iklan Baru"]
+											})]
 										})]
 									}),
+									(() => {
+										const scrollDisplayAds = adsList.filter((item) => isScrollDisplayMode(item.deliveryMode)).sort((a, b) => a.priority - b.priority);
+										const currentActiveScroll = scrollDisplayAds.find((item) => isAdWithinSchedule(item)) || scrollDisplayAds[0];
+										return /* @__PURE__ */ jsx("div", {
+											className: "rounded-xl border border-[#E5EAF1] dark:border-slate-800 bg-[#F8FAFC] dark:bg-slate-900/70 p-4 sm:p-5 space-y-3",
+											children: /* @__PURE__ */ jsxs("div", {
+												className: "flex flex-col lg:flex-row lg:items-center justify-between gap-3",
+												children: [/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("h3", {
+													className: "text-sm font-bold text-[#082B65] dark:text-white",
+													children: "Kontrol Cepat Advertisement Scroll Display"
+												}), /* @__PURE__ */ jsx("p", {
+													className: "text-xs text-[#687386] dark:text-slate-400 mt-0.5",
+													children: "Kelola materi iklan aktif yang tampil di atas header & di antara paragraf artikel (dengan strip identitas Advertisement #FFFFFF)."
+												})] }), scrollDisplayAds.length > 0 && /* @__PURE__ */ jsxs("div", {
+													className: "flex flex-wrap items-center gap-2",
+													children: [/* @__PURE__ */ jsx("select", {
+														"aria-label": "Pilih materi Advertisement Scroll Display aktif",
+														value: currentActiveScroll?.id || "",
+														disabled: savingAction,
+														onChange: (e) => handleActivateScrollDisplayMaterial(e.target.value),
+														className: "min-h-10 px-3 py-1.5 rounded-lg border border-[#E5EAF1] dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-medium text-[#182338] dark:text-slate-100",
+														children: scrollDisplayAds.map((item) => /* @__PURE__ */ jsxs("option", {
+															value: item.id,
+															children: [
+																item.title,
+																" (",
+																item.isActive ? "Aktif" : "Nonaktif",
+																" · #",
+																item.priority,
+																")"
+															]
+														}, item.id))
+													}), currentActiveScroll && /* @__PURE__ */ jsxs(Fragment, { children: [/* @__PURE__ */ jsx("button", {
+														type: "button",
+														disabled: savingAction,
+														onClick: () => handleToggleAdActive(currentActiveScroll),
+														className: `px-3 py-2 rounded-lg text-xs font-semibold border transition-colors ${currentActiveScroll.isActive ? "border-[#F59E0B] bg-[#FFFBEB] text-[#92400E] hover:bg-[#FEF3C7]" : "border-[#15803D] bg-[#F0FDF4] text-[#15803D] hover:bg-[#DCFCE7]"}`,
+														children: currentActiveScroll.isActive ? "Nonaktifkan Scroll Display" : "Aktifkan Scroll Display"
+													}), /* @__PURE__ */ jsx("button", {
+														type: "button",
+														onClick: () => setAdForm({
+															id: currentActiveScroll.id,
+															title: currentActiveScroll.title,
+															adType: currentActiveScroll.adType,
+															imageUrl: currentActiveScroll.imageUrl || "",
+															videoUrl: currentActiveScroll.videoUrl || "",
+															headline: currentActiveScroll.headline || "",
+															bodyText: currentActiveScroll.bodyText || "",
+															ctaLabel: currentActiveScroll.ctaLabel || "",
+															targetUrl: currentActiveScroll.targetUrl || "",
+															backgroundColor: sanitizeAdBackgroundColor(currentActiveScroll.backgroundColor),
+															placementPages: currentActiveScroll.placementPages,
+															deliveryMode: "scroll_display",
+															priority: currentActiveScroll.priority,
+															isActive: currentActiveScroll.isActive,
+															startAt: currentActiveScroll.startAt || "",
+															endAt: currentActiveScroll.endAt || ""
+														}),
+														className: "px-3 py-2 rounded-lg border border-[#E5EAF1] dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold text-[#082B65] dark:text-white",
+														children: "Ganti Materi"
+													})] })]
+												})]
+											})
+										});
+									})(),
 									adForm && /* @__PURE__ */ jsxs("div", {
 										className: "border border-[#E5EAF1] dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900 p-6 space-y-5",
 										children: [
@@ -16932,8 +19058,8 @@ function AdminPortalPage() {
 													adForm.adType === "poster" && /* @__PURE__ */ jsx("div", {
 														className: "md:col-span-2",
 														children: /* @__PURE__ */ jsx(ImageUploadField, {
-															label: "Poster Iklan *",
-															helperText: "Unggah poster/banner iklan tanpa pemotongan otomatis.",
+															label: "Poster / Materi Gambar Iklan *",
+															helperText: isScrollDisplayMode(adForm.deliveryMode) ? "Untuk Advertisement Scroll Display, unggah gambar iklan beresolusi jelas tanpa terpotong (otomatis responsif untuk Android & desktop)." : "Unggah poster/banner iklan tanpa pemotongan otomatis.",
 															valueUrl: adForm.imageUrl,
 															subFolder: "ads",
 															enableCrop: false,
@@ -16997,36 +19123,95 @@ function AdminPortalPage() {
 														placeholder: "Kunjungi Sekarang",
 														className: inputCls
 													})] }),
-													/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
-														className: labelCls,
-														children: "Metode & Posisi Penayangan *"
-													}), /* @__PURE__ */ jsxs("select", {
-														value: adForm.deliveryMode,
-														onChange: (e) => setAdForm({
-															...adForm,
-															deliveryMode: e.target.value
+													/* @__PURE__ */ jsxs("div", { children: [
+														/* @__PURE__ */ jsx("label", {
+															className: labelCls,
+															children: "Metode & Posisi Penayangan *"
 														}),
-														className: inputCls,
-														children: [
-															/* @__PURE__ */ jsx("option", {
-																value: "inline_top",
-																children: "Banner Atas Halaman (Inline Top)"
+														/* @__PURE__ */ jsxs("select", {
+															value: adForm.deliveryMode === "under_header" ? "scroll_display" : adForm.deliveryMode,
+															onChange: (e) => setAdForm({
+																...adForm,
+																deliveryMode: e.target.value
 															}),
-															/* @__PURE__ */ jsx("option", {
-																value: "inline_bottom",
-																children: "Banner Bawah Halaman (Inline Bottom)"
-															}),
-															/* @__PURE__ */ jsx("option", {
-																value: "popup_before_nav",
-																children: "Pop-Up Sebelum Pindah Halaman"
-															})
-														]
-													})] }),
-													(adForm.adType === "text" || adForm.adType === "video") && /* @__PURE__ */ jsxs("div", {
+															className: inputCls,
+															children: [
+																/* @__PURE__ */ jsx("option", {
+																	value: "inline_top",
+																	children: "Banner Atas Halaman (Inline Top)"
+																}),
+																/* @__PURE__ */ jsx("option", {
+																	value: "inline_bottom",
+																	children: "Banner Bawah Halaman (Inline Bottom)"
+																}),
+																/* @__PURE__ */ jsx("option", {
+																	value: "popup_before_nav",
+																	children: "Pop-Up Sebelum Pindah Halaman"
+																}),
+																/* @__PURE__ */ jsx("option", {
+																	value: "scroll_display",
+																	children: "Advertisement Scroll Display (Atas Header & Artikel)"
+																})
+															]
+														}),
+														isScrollDisplayMode(adForm.deliveryMode) && /* @__PURE__ */ jsx("p", {
+															className: "mt-1.5 text-[11px] text-[#687386] dark:text-slate-400",
+															children: "Tampil dominan di atas header dengan label \"Iklan — Scroll ke bawah untuk melanjutkan\", tombol X, identitas logo Advertisement putih (#FFFFFF) di bawah header, serta otomatis tampil di antara paragraf artikel/CariKabar."
+														})
+													] }),
+													isScrollDisplayMode(adForm.deliveryMode) && /* @__PURE__ */ jsxs("div", {
 														className: "md:col-span-2",
 														children: [/* @__PURE__ */ jsx("label", {
 															className: labelCls,
-															children: "Deskripsi / Isi Pesan Iklan"
+															children: "Warna Latar Belakang Area Materi Iklan (Menyesuaikan Desain Materi)"
+														}), /* @__PURE__ */ jsxs("div", {
+															className: "flex flex-wrap items-center gap-2.5",
+															children: [
+																[
+																	"#F3F6FA",
+																	"#FFFFFF",
+																	"#082B65",
+																	"#182338",
+																	"#0B1220",
+																	"#FFFBEB"
+																].map((preset) => /* @__PURE__ */ jsx("button", {
+																	type: "button",
+																	onClick: () => setAdForm({
+																		...adForm,
+																		backgroundColor: preset
+																	}),
+																	className: `px-3 py-1.5 rounded-lg border text-xs font-mono ${sanitizeAdBackgroundColor(adForm.backgroundColor) === preset ? "border-[#082B65] ring-2 ring-[#082B65]/25 font-bold" : "border-[#E5EAF1] dark:border-slate-700"}`,
+																	children: preset
+																}, preset)),
+																/* @__PURE__ */ jsx("input", {
+																	type: "color",
+																	"aria-label": "Pilih warna latar belakang iklan",
+																	value: sanitizeAdBackgroundColor(adForm.backgroundColor),
+																	onChange: (e) => setAdForm({
+																		...adForm,
+																		backgroundColor: e.target.value
+																	}),
+																	className: "w-10 h-9 rounded border border-[#E5EAF1] cursor-pointer bg-transparent p-0.5"
+																}),
+																/* @__PURE__ */ jsx("input", {
+																	type: "text",
+																	value: adForm.backgroundColor,
+																	onChange: (e) => setAdForm({
+																		...adForm,
+																		backgroundColor: e.target.value
+																	}),
+																	placeholder: "#F3F6FA",
+																	maxLength: 20,
+																	className: "w-28 px-2.5 py-1.5 rounded-lg border border-[#E5EAF1] dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-mono"
+																})
+															]
+														})]
+													}),
+													/* @__PURE__ */ jsxs("div", {
+														className: "md:col-span-2",
+														children: [/* @__PURE__ */ jsxs("label", {
+															className: labelCls,
+															children: ["Deskripsi / Isi Pesan Iklan ", adForm.adType === "poster" ? "(Opsional)" : ""]
 														}), /* @__PURE__ */ jsx("textarea", {
 															rows: 2,
 															value: adForm.bodyText,
@@ -17034,9 +19219,34 @@ function AdminPortalPage() {
 																...adForm,
 																bodyText: e.target.value
 															}),
+															placeholder: "Tulis keterangan singkat iklan (opsional untuk banner poster)",
 															className: inputCls
 														})]
 													}),
+													/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
+														className: labelCls,
+														children: "Jadwal Mulai Tayang (Opsional)"
+													}), /* @__PURE__ */ jsx("input", {
+														type: "datetime-local",
+														value: adForm.startAt,
+														onChange: (e) => setAdForm({
+															...adForm,
+															startAt: e.target.value
+														}),
+														className: inputCls
+													})] }),
+													/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
+														className: labelCls,
+														children: "Jadwal Berakhir Tayang (Opsional)"
+													}), /* @__PURE__ */ jsx("input", {
+														type: "datetime-local",
+														value: adForm.endAt,
+														onChange: (e) => setAdForm({
+															...adForm,
+															endAt: e.target.value
+														}),
+														className: inputCls
+													})] }),
 													/* @__PURE__ */ jsxs("div", {
 														className: "md:col-span-2",
 														children: [/* @__PURE__ */ jsx("span", {
@@ -17074,7 +19284,7 @@ function AdminPortalPage() {
 													}),
 													/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 														className: labelCls,
-														children: "Prioritas Urutan"
+														children: "Prioritas Urutan (Angka lebih kecil tampil lebih utama)"
 													}), /* @__PURE__ */ jsx("input", {
 														type: "number",
 														min: 1,
@@ -17103,6 +19313,46 @@ function AdminPortalPage() {
 												]
 											}),
 											/* @__PURE__ */ jsxs("div", {
+												className: "rounded-xl border border-[#E5EAF1] dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-800/50 p-4 space-y-3",
+												children: [/* @__PURE__ */ jsxs("div", {
+													className: "flex items-center justify-between flex-wrap gap-2",
+													children: [/* @__PURE__ */ jsx("span", {
+														className: "text-xs font-bold text-[#082B65] dark:text-white",
+														children: "Pratinjau Iklan Sebelum Dipublikasikan"
+													}), /* @__PURE__ */ jsxs("span", {
+														className: "text-[11px] font-medium text-[#687386] dark:text-slate-400",
+														children: [
+															"Format:",
+															" ",
+															isScrollDisplayMode(adForm.deliveryMode) ? "Advertisement Scroll Display" : adForm.deliveryMode === "inline_top" ? "Banner Atas Halaman (Inline Top)" : adForm.deliveryMode === "inline_bottom" ? "Banner Bawah Halaman (Inline Bottom)" : "Pop-Up Sebelum Pindah Halaman"
+														]
+													})]
+												}), isScrollDisplayMode(adForm.deliveryMode) ? /* @__PURE__ */ jsxs("div", {
+													className: "space-y-2",
+													children: [/* @__PURE__ */ jsx(ScrollDisplayAdPreview, { ad: adForm }), /* @__PURE__ */ jsx("p", {
+														className: "text-[11px] text-[#687386] dark:text-slate-400",
+														children: "Urutan tampilan nyata: Area Advertisement besar di atas → Header Website → Area Identitas Advertisement putih murni (#FFFFFF) dengan logo PNG asli → Konten Website."
+													})]
+												}) : /* @__PURE__ */ jsx("div", {
+													className: "rounded-lg border border-[#E5EAF1] dark:border-slate-700 bg-white dark:bg-slate-900 p-4 space-y-2",
+													children: adForm.adType === "poster" ? adForm.imageUrl ? /* @__PURE__ */ jsx("img", {
+														src: adForm.imageUrl,
+														alt: adForm.headline || adForm.title || "Pratinjau iklan",
+														className: "max-h-40 w-auto mx-auto object-contain rounded",
+														referrerPolicy: "no-referrer"
+													}) : /* @__PURE__ */ jsx("p", {
+														className: "text-xs text-[#687386] text-center py-4",
+														children: "Unggah poster iklan untuk melihat pratinjau gambar."
+													}) : /* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("p", {
+														className: "text-sm font-bold text-[#082B65] dark:text-white",
+														children: adForm.headline || adForm.title || "Judul Iklan"
+													}), adForm.bodyText && /* @__PURE__ */ jsx("p", {
+														className: "text-xs text-[#687386] dark:text-slate-300 mt-1",
+														children: adForm.bodyText
+													})] })
+												})]
+											}),
+											/* @__PURE__ */ jsxs("div", {
 												className: "flex justify-end gap-3 pt-3 border-t border-[#E5EAF1] dark:border-slate-800",
 												children: [/* @__PURE__ */ jsx("button", {
 													type: "button",
@@ -17127,19 +19377,34 @@ function AdminPortalPage() {
 											{
 												key: "title",
 												header: "Kampanye & Jenis",
-												render: (ad) => /* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("p", {
-													className: "font-semibold text-[#182338] dark:text-white",
-													children: ad.title
-												}), /* @__PURE__ */ jsxs("p", {
-													className: "text-xs text-[#687386] dark:text-slate-400",
-													children: [
-														ad.adType.toUpperCase(),
-														" · ",
-														ad.deliveryMode,
-														" · Prioritas #",
-														ad.priority
-													]
-												})] })
+												render: (ad) => /* @__PURE__ */ jsxs("div", { children: [
+													/* @__PURE__ */ jsx("p", {
+														className: "font-semibold text-[#182338] dark:text-white",
+														children: ad.title
+													}),
+													/* @__PURE__ */ jsxs("p", {
+														className: "text-xs text-[#687386] dark:text-slate-400",
+														children: [
+															ad.adType.toUpperCase(),
+															" ·",
+															" ",
+															isScrollDisplayMode(ad.deliveryMode) ? "Advertisement Scroll Display" : ad.deliveryMode,
+															" ",
+															"· Prioritas #",
+															ad.priority
+														]
+													}),
+													(ad.startAt || ad.endAt) && /* @__PURE__ */ jsxs("p", {
+														className: "text-[11px] text-[#687386] dark:text-slate-400 mt-0.5",
+														children: [
+															"Jadwal: ",
+															ad.startAt ? ad.startAt.replace("T", " ") : "Sekarang",
+															" —",
+															" ",
+															ad.endAt ? ad.endAt.replace("T", " ") : "Tanpa batas"
+														]
+													})
+												] })
 											},
 											{
 												key: "pages",
@@ -17152,7 +19417,16 @@ function AdminPortalPage() {
 											{
 												key: "status",
 												header: "Status",
-												render: (ad) => /* @__PURE__ */ jsx(StatusBadge, { status: ad.isActive ? "active" : "closed" })
+												render: (ad) => {
+													const scheduledNow = isAdWithinSchedule(ad);
+													return /* @__PURE__ */ jsxs("div", {
+														className: "space-y-1",
+														children: [/* @__PURE__ */ jsx(StatusBadge, { status: ad.isActive ? "active" : "closed" }), ad.isActive && !scheduledNow && /* @__PURE__ */ jsx("p", {
+															className: "text-[10px] font-medium text-[#B45309] dark:text-amber-400",
+															children: "Di luar jadwal aktif"
+														})]
+													});
+												}
 											},
 											{
 												key: "actions",
@@ -17160,40 +19434,53 @@ function AdminPortalPage() {
 												align: "right",
 												render: (ad) => /* @__PURE__ */ jsxs("div", {
 													className: "inline-flex items-center gap-2",
-													children: [/* @__PURE__ */ jsx("button", {
-														type: "button",
-														onClick: () => setAdForm({
-															id: ad.id,
-															title: ad.title,
-															adType: ad.adType,
-															imageUrl: ad.imageUrl || "",
-															videoUrl: ad.videoUrl || "",
-															headline: ad.headline || "",
-															bodyText: ad.bodyText || "",
-															ctaLabel: ad.ctaLabel || "",
-															targetUrl: ad.targetUrl || "",
-															placementPages: ad.placementPages,
-															deliveryMode: ad.deliveryMode,
-															priority: ad.priority,
-															isActive: ad.isActive
+													children: [
+														/* @__PURE__ */ jsx("button", {
+															type: "button",
+															disabled: savingAction,
+															onClick: () => handleToggleAdActive(ad),
+															className: "px-3 py-1.5 rounded-lg border border-[#E5EAF1] dark:border-slate-700 text-xs font-semibold",
+															children: ad.isActive ? "Nonaktifkan" : "Aktifkan"
 														}),
-														className: "px-3 py-1.5 rounded-lg border border-[#E5EAF1] dark:border-slate-700 text-xs font-semibold",
-														children: "Edit"
-													}), /* @__PURE__ */ jsx("button", {
-														type: "button",
-														onClick: () => setConfirmDelete({
-															title: "Hapus Iklan",
-															description: `Hapus iklan "${ad.title}" secara permanen?`,
-															onConfirm: async () => {
-																await adminDeleteAd(adminUid, adminEmail, ad);
-																setConfirmDelete(null);
-																showToast("Iklan dihapus.");
-																await Promise.all([loadAllAdminData(), adsCtx?.refreshAds()]);
-															}
+														/* @__PURE__ */ jsx("button", {
+															type: "button",
+															onClick: () => setAdForm({
+																id: ad.id,
+																title: ad.title,
+																adType: ad.adType,
+																imageUrl: ad.imageUrl || "",
+																videoUrl: ad.videoUrl || "",
+																headline: ad.headline || "",
+																bodyText: ad.bodyText || "",
+																ctaLabel: ad.ctaLabel || "",
+																targetUrl: ad.targetUrl || "",
+																backgroundColor: sanitizeAdBackgroundColor(ad.backgroundColor),
+																placementPages: ad.placementPages,
+																deliveryMode: ad.deliveryMode === "under_header" ? "scroll_display" : ad.deliveryMode,
+																priority: ad.priority,
+																isActive: ad.isActive,
+																startAt: ad.startAt || "",
+																endAt: ad.endAt || ""
+															}),
+															className: "px-3 py-1.5 rounded-lg border border-[#E5EAF1] dark:border-slate-700 text-xs font-semibold",
+															children: "Edit"
 														}),
-														className: "px-3 py-1.5 rounded-lg border border-[#FECACA] dark:border-red-900 text-xs font-semibold text-[#B91C1C] dark:text-red-400",
-														children: "Hapus"
-													})]
+														/* @__PURE__ */ jsx("button", {
+															type: "button",
+															onClick: () => setConfirmDelete({
+																title: "Hapus Iklan",
+																description: `Hapus iklan "${ad.title}" secara permanen?`,
+																onConfirm: async () => {
+																	await adminDeleteAd(adminUid, adminEmail, ad);
+																	setConfirmDelete(null);
+																	showToast("Iklan dihapus.");
+																	await Promise.all([loadAllAdminData(), adsCtx?.refreshAds()]);
+																}
+															}),
+															className: "px-3 py-1.5 rounded-lg border border-[#FECACA] dark:border-red-900 text-xs font-semibold text-[#B91C1C] dark:text-red-400",
+															children: "Hapus"
+														})
+													]
 												})
 											}
 										]
@@ -18223,7 +20510,8 @@ function AdminPortalPage() {
 								adminUid,
 								adminEmail,
 								onToast: showToast
-							})
+							}),
+							activeTab === "priority" && /* @__PURE__ */ jsx(PriorityAdminPanel, { onToast: showToast })
 						] })
 					]
 				})]
@@ -18383,10 +20671,12 @@ function ScrollToTop() {
 	return null;
 }
 function AppShell() {
-	return /* @__PURE__ */ jsx(ErrorBoundary, { children: /* @__PURE__ */ jsx(ThemeProvider, { children: /* @__PURE__ */ jsx(AuthProvider, { children: /* @__PURE__ */ jsxs(AdProvider, { children: [/* @__PURE__ */ jsx(ScrollToTop, {}), /* @__PURE__ */ jsxs("div", {
+	return /* @__PURE__ */ jsx(ErrorBoundary, { children: /* @__PURE__ */ jsx(ThemeProvider, { children: /* @__PURE__ */ jsx(AuthProvider, { children: /* @__PURE__ */ jsx(PriorityProvider, { children: /* @__PURE__ */ jsxs(AdProvider, { children: [/* @__PURE__ */ jsx(ScrollToTop, {}), /* @__PURE__ */ jsxs("div", {
 		className: "min-h-screen flex flex-col bg-white dark:bg-[#0B1220] text-[#182338] dark:text-[#F1F5F9] transition-colors",
 		children: [
+			/* @__PURE__ */ jsx(TopScrollDisplayAd, {}),
 			/* @__PURE__ */ jsx(Header, {}),
+			/* @__PURE__ */ jsx(HeaderAdIdentityBar, {}),
 			/* @__PURE__ */ jsx("div", {
 				className: "flex-1",
 				children: /* @__PURE__ */ jsxs(Routes, { children: [
@@ -18525,9 +20815,10 @@ function AppShell() {
 				] })
 			}),
 			/* @__PURE__ */ jsx(FloatingCariShopButton, {}),
+			/* @__PURE__ */ jsx(PriorityOfferModal, {}),
 			/* @__PURE__ */ jsx(Footer, {})
 		]
-	})] }) }) }) });
+	})] }) }) }) }) });
 }
 // src/entry-server.tsx
 function render(url) {

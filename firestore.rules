@@ -42,10 +42,12 @@ service cloud.firestore {
     }
 
     function isAdmin() {
-      return isVerifiedUser() && (
-        request.auth.token.email == 'carikerjaan.web.id@gmail.com' ||
-        (request.auth.token.admin == true && request.auth.token.email == 'carikerjaan.web.id@gmail.com')
-      );
+      return isVerifiedUser() &&
+        request.auth.token.email is string &&
+        request.auth.token.email.lower() in [
+          'carikerjaan.web.id@gmail.com',
+          'muflihalnadhie@gmail.com'
+        ];
     }
 
     function isNotBlocked() {

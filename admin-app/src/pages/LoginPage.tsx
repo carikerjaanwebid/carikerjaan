@@ -91,11 +91,8 @@ export function LoginPage() {
           <div className="text-xs text-[#475569] leading-relaxed">
             Otentikasi diverifikasi melalui Google OAuth,{' '}
             <span className="font-mono font-semibold text-[#182338]">emailVerified</span>, dan
-            Firebase Admin Custom Claims khusus untuk{' '}
-            <span className="font-mono font-semibold text-[#082B65] break-all">
-              {SITE_CONFIG.adminEmail}
-            </span>
-            .
+            Firebase Admin Custom Claims khusus untuk akun administrator resmi{' '}
+            <span className="font-semibold text-[#082B65]">{SITE_CONFIG.name}</span>.
           </div>
         </div>
 

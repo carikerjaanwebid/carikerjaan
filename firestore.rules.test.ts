@@ -9,9 +9,12 @@ test('firestore.rules enforces default deny catch-all at root', () => {
   assert.match(rulesContent, /match \/\{document=\*\*\} \{\s*allow read, write: if false;\s*\}/);
 });
 
-test('firestore.rules enforces verified email and official admin identity', () => {
+test('firestore.rules enforces verified email and official admin identities', () => {
   assert.match(rulesContent, /request\.auth\.token\.email_verified == true/);
-  assert.match(rulesContent, /request\.auth\.token\.email == 'carikerjaan\.web\.id@gmail\.com'/);
+  assert.match(
+    rulesContent,
+    /function isAdmin\(\)[\s\S]*carikerjaan\.web\.id@gmail\.com[\s\S]*muflihalnadhie@gmail\.com/
+  );
 });
 
 test('firestore.rules prevents self-assigned admin role and role mutation on users', () => {

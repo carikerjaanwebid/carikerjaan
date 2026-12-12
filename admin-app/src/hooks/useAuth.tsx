@@ -61,7 +61,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const attemptedEmail = user.email || '(tanpa alamat email)';
       const reason = !user.emailVerified
         ? 'Email Google Anda belum terverifikasi oleh Google Auth.'
-        : `Hanya akun resmi ${SITE_CONFIG.adminEmail} yang memiliki izin akses administrator.`;
+        : 'Hanya akun administrator resmi CariKerjaan.web.id yang memiliki izin akses.';
       await signOut(auth).catch(() => {});
       setFirebaseUser(null);
       setAdminIdentity(null);
@@ -96,7 +96,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setFirebaseUser(user);
       setAdminIdentity({
         uid: user.uid,
-        email: user.email || SITE_CONFIG.adminEmail,
+        email: (user.email || SITE_CONFIG.adminEmail).trim().toLowerCase(),
         displayName: user.displayName || 'Administrator Resmi',
         photoURL: user.photoURL || '',
         emailVerified: Boolean(user.emailVerified),

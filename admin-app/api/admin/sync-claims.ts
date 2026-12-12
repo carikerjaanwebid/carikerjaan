@@ -3,7 +3,10 @@ import path from 'node:path';
 import { applicationDefault, cert, getApps, initializeApp, type App } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 
-const ADMIN_OFFICIAL_EMAIL = 'carikerjaan.web.id@gmail.com';
+const ADMIN_OFFICIAL_EMAILS = [
+  'carikerjaan.web.id@gmail.com',
+  'muflihalnadhie@gmail.com',
+];
 
 function loadConfig(): { projectId: string } {
   const candidates = [
@@ -75,7 +78,7 @@ export default async function handler(req: ServerlessRequest, res: ServerlessRes
     const decoded = await auth.verifyIdToken(idToken);
     const isOfficial =
       Boolean(decoded.email_verified) &&
-      String(decoded.email || '').toLowerCase() === ADMIN_OFFICIAL_EMAIL;
+      ADMIN_OFFICIAL_EMAILS.includes(String(decoded.email || '').trim().toLowerCase());
 
     if (!isOfficial) {
       res.status(403).json({
