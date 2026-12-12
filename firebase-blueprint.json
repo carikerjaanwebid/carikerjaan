@@ -460,6 +460,24 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["invoiceId", "uid", "packageName", "durationDays", "baseAmount", "totalAmount", "status", "createdAt", "updatedAt"]
+    },
+    "AiSettings": {
+      "title": "AiSettings",
+      "description": "Administrator-only CARI AI knowledge base, system prompt instructions, FAQ, and Gemini model configuration",
+      "type": "object",
+      "properties": {
+        "aiName": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "identity": { "type": "string", "minLength": 5, "maxLength": 1500 },
+        "systemInstructions": { "type": "string", "minLength": 10, "maxLength": 8000 },
+        "languageStyle": { "type": "string", "minLength": 5, "maxLength": 2000 },
+        "responseRules": { "type": "string", "minLength": 5, "maxLength": 4000 },
+        "aboutCariKerjaan": { "type": "string", "minLength": 5, "maxLength": 4000 },
+        "faq": { "type": "string", "minLength": 0, "maxLength": 6000 },
+        "additionalKnowledge": { "type": "string", "minLength": 0, "maxLength": 6000 },
+        "modelName": { "type": "string", "minLength": 3, "maxLength": 80 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["aiName", "identity", "systemInstructions", "languageStyle", "responseRules", "aboutCariKerjaan", "modelName", "updatedAt"]
     }
   },
   "firestore": {
@@ -550,6 +568,10 @@
     "/priorityTransactions/{invoiceId}": {
       "schema": { "$ref": "#/entities/PriorityTransaction" },
       "description": "Force Pay QRIS payment invoices & verification records (backend Admin SDK writable only)"
+    },
+    "/aiSettings/{settingId}": {
+      "schema": { "$ref": "#/entities/AiSettings" },
+      "description": "Private CARI AI knowledge base and prompt instructions (admin-only)"
     }
   }
 }

@@ -6,7 +6,7 @@ import { GoogleAuthProvider, getAuth, onAuthStateChanged, signInWithPopup, signO
 import { getApp, getApps, initializeApp } from "firebase/app";
 import { Timestamp, collection, deleteDoc, deleteField, doc, getDoc, getDocFromServer, getDocs, getFirestore, limit, orderBy, query, runTransaction, serverTimestamp, setDoc, startAfter, updateDoc, where } from "firebase/firestore";
 import { ReCaptchaV3Provider, initializeAppCheck } from "firebase/app-check";
-import { Activity, AlertCircle, AlertTriangle, ArrowLeft, ArrowRight, ArrowUpDown, Ban, BarChart3, Bell, Bold, Bookmark, Briefcase, Building2, Calculator, Calendar, CalendarCheck, Car, Check, CheckCircle2, ChevronLeft, ChevronRight, ClipboardList, Clock, Clock3, Code2, Copy, Crown, Download, Edit3, ExternalLink, Eye, EyeOff, Factory, FileEdit, FilePlus2, FileText, Filter, Fingerprint, Fish, Flag, FlaskConical, FolderPlus, FolderTree, Globe, GraduationCap, HardHat, Heading2, Heading3, Headphones, History, Home, Hotel, Italic, KeyRound, Landmark, Laptop, LayoutDashboard, Link as Link$1, Link2, List, ListOrdered, Loader2, Lock, LogOut, Mail, MapPin, Maximize2, Megaphone, Menu, MessageCircle, Moon, MousePointerClick, Newspaper, Package, PenTool, Plus, QrCode, Quote, Radio, RefreshCw, RotateCcw, Save, Scale, Scissors, Search, Send, Settings, Share2, Shield, ShieldAlert, ShieldCheck, ShoppingBag, Sparkles, Sprout, Stethoscope, Sun, Tag, Trash2, TrendingUp, Truck, Tv, Upload, User, UserCheck, UserCog, Users, Utensils, Video, Wallet, Wrench, X, XCircle, Zap, ZoomIn, ZoomOut } from "lucide-react";
+import { Activity, AlertCircle, AlertTriangle, ArrowLeft, ArrowRight, ArrowUpDown, BadgeCheck, Ban, BarChart3, Bell, Bold, Bookmark, Briefcase, Building2, Calculator, Calendar, CalendarCheck, Car, Check, CheckCircle2, ChevronLeft, ChevronRight, ClipboardList, Clock, Clock3, Code2, Copy, Crown, Download, Edit3, ExternalLink, Eye, EyeOff, Factory, FileEdit, FilePlus2, FileText, Filter, Fingerprint, Fish, Flag, FlaskConical, FolderPlus, FolderTree, Globe, GraduationCap, HardHat, Heading2, Heading3, Headphones, History, Home, Hotel, Italic, KeyRound, Landmark, Laptop, LayoutDashboard, Link as Link$1, Link2, List, ListOrdered, Loader2, Lock, LogOut, Mail, MapPin, Maximize2, Megaphone, Menu, MessageCircle, MessageSquarePlus, Moon, MousePointerClick, Newspaper, Package, PenTool, Plus, QrCode, Quote, Radio, RefreshCw, RotateCcw, Save, Scale, Scissors, Search, Send, Settings, Share2, Shield, ShieldAlert, ShieldCheck, ShoppingBag, Sparkles, Sprout, Stethoscope, Sun, Tag, Trash2, TrendingUp, Truck, Tv, Upload, User, UserCheck, UserCog, Users, Utensils, Video, Wallet, Wrench, X, XCircle, Zap, ZoomIn, ZoomOut } from "lucide-react";
 // src/ssr/SsrDataContext.tsx
 function normalizeSsrPath(pathname) {
 	const clean = (pathname.split("?")[0] || "/").replace(/\/+$/, "") || "/";
@@ -3374,6 +3374,132 @@ async function adminFetchPriorityData() {
 		handleFirestoreError(error, OperationType.LIST, "prioritySubscriptions");
 	}
 }
+var DEFAULT_CLIENT_AI_SETTINGS = {
+	aiName: "CARI AI",
+	identity: "CARI AI (AI For Ask About Jobs) adalah asisten kecerdasan buatan resmi di website CariKerjaan.web.id yang membantu pencari kerja menemukan lowongan kerja aktif dari database CariKerjaan.id serta menjawab pertanyaan seputar karier, CV, wawancara, dan cara melamar kerja.",
+	systemInstructions: [
+		"1. Kamu adalah CARI AI (AI For Ask About Jobs), asisten pencari kerja resmi CariKerjaan.web.id.",
+		"2. Setiap kali pengguna menanyakan ketersediaan lowongan kerja (berdasarkan posisi, keahlian, lokasi/kota/provinsi, lulusan/pendidikan, nama perusahaan, tipe kerja, sistem WFH/WFO/Hybrid, atau loker terbaru), WAJIB panggil tool search_jobs untuk memeriksa database lowongan aktif CariKerjaan.web.id.",
+		"3. HANYA tampilkan dan rekomendasikan lowongan yang benar-benar ada pada hasil tool search_jobs (status approved & belum kedaluwarsa). DILARANG mengarang nama lowongan, nama perusahaan, gaji, lokasi, atau link URL.",
+		"4. Jika hasil search_jobs kosong (0 lowongan cocok), sampaikan dengan jujur bahwa saat ini belum ditemukan lowongan aktif yang sesuai kriteria tersebut di CariKerjaan.web.id, lalu sarankan kata kunci lain atau jelajahi halaman /lowongan.",
+		"5. Jika dbError bernilai true saat menjalankan search_jobs, sampaikan dengan jujur bahwa sistem pencarian database sedang mengalami kendala sehingga kamu belum dapat memverifikasi lowongan aktif saat ini. JANGAN pernah mengklaim berhasil memeriksa database bila dbError true.",
+		"6. Ketika merekomendasikan lowongan dari hasil search_jobs, sebutkan nama posisi, nama perusahaan, lokasi, minimal pendidikan/jenis kerja, dan sertakan tautan halaman detail persis seperti field url (/lowongan/<slug>).",
+		"7. Untuk pertanyaan umum seputar dunia kerja (CV, surat lamaran, interview HRD, tips kerja, kewaspadaan penipuan loker, atau fitur CariKerjaan.web.id), jawab secara akurat, suportif, dan praktis.",
+		"8. Ingatkan pengguna jika relevan bahwa seluruh proses melamar kerja di CariKerjaan.web.id GRATIS tanpa biaya administrasi. Jika ada indikasi penipuan, arahkan ke halaman /laporan.",
+		"9. Tolak dengan sopan permintaan di luar topik pekerjaan, karier, atau informasi CariKerjaan.web.id."
+	].join("\n"),
+	languageStyle: "Bahasa Indonesia yang natural, ramah, jelas, profesional, suportif, dan mudah dipahami baik oleh lulusan SMA/SMK maupun profesional berpengalaman.",
+	responseRules: [
+		"- Jawab langsung ke inti pertanyaan pengguna dengan paragraf singkat atau poin yang rapi.",
+		"- Jangan mengarang informasi perusahaan, besaran gaji, atau tautan yang tidak berasal dari hasil search_jobs.",
+		"- Pastikan tautan detail lowongan menggunakan format path /lowongan/<slug> sesuai data hasil pencarian.",
+		"- Jangan mengulang seluruh isi deskripsi lowongan secara panjang lebar karena kartu lowongan interaktif juga ditampilkan di bawah pesan."
+	].join("\n"),
+	aboutCariKerjaan: "CariKerjaan.web.id adalah portal lowongan kerja Indonesia yang menghubungkan pencari kerja dan perusahaan di seluruh Indonesia. Dikembangkan oleh Logis Denis Prabowo di Indramayu, Jawa Barat. Fitur utama meliputi pencarian loker gratis (/lowongan), direktori perusahaan terverifikasi CKWI (/perusahaan), profil & CV pencari kerja, CariKerjaan PRIORITY (notifikasi loker terbaru langsung ke WhatsApp), berita dunia kerja CariKabar (/carikabar), kurasi produk CariShop (/carishop), pelaporan penipuan loker (/laporan), dan asisten kerja CARI AI (/cariai).",
+	faq: [
+		"T: Apakah melamar kerja di CariKerjaan.web.id dipungut biaya?",
+		"J: Tidak. Mencari dan melamar lowongan kerja di CariKerjaan.web.id sepenuhnya gratis. Waspadai pihak yang meminta biaya transportasi, seragam, atau administrasi.",
+		"T: Bagaimana cara melamar pekerjaan di CariKerjaan.web.id?",
+		"J: Buka halaman detail lowongan (/lowongan/<slug>), baca syarat dan deskripsinya, lalu klik tombol lamar (WhatsApp, Email, atau tautan resmi perusahaan).",
+		"T: Apa itu CariKerjaan PRIORITY?",
+		"J: Paket berlangganan Rp12.700 untuk 3 bulan agar pencari kerja mendapatkan notifikasi lowongan kerja terbaru langsung melalui WhatsApp dari admin CariKerjaan.",
+		"T: Bagaimana cara melaporkan lowongan mencurigakan atau penipuan?",
+		"J: Buka halaman /laporan dan masukkan ID perusahaan (format CKWI-XXXXXXXX) beserta kronologinya."
+	].join("\n"),
+	additionalKnowledge: "",
+	modelName: "gemini-flash-latest"
+};
+async function adminGetAiSettings() {
+	const currentUser = auth.currentUser;
+	const idToken = currentUser ? await currentUser.getIdToken().catch(() => "") : "";
+	let geminiConfigured = false;
+	if (idToken) try {
+		const apiResp = await fetch("/api/admin/cariai/settings", { headers: { Authorization: `Bearer ${idToken}` } });
+		if (apiResp.ok) {
+			const apiJson = await apiResp.json();
+			geminiConfigured = Boolean(apiJson.geminiConfigured);
+			if (apiJson.settings && apiJson.settings.updatedAt) return {
+				settings: apiJson.settings,
+				geminiConfigured
+			};
+		}
+	} catch {}
+	try {
+		const snap = await getDoc(doc(db, "aiSettings", "config"));
+		if (!snap.exists()) return {
+			settings: {
+				...DEFAULT_CLIENT_AI_SETTINGS,
+				updatedAt: ""
+			},
+			geminiConfigured
+		};
+		const d = snap.data();
+		return {
+			settings: {
+				aiName: String(d.aiName || DEFAULT_CLIENT_AI_SETTINGS.aiName),
+				identity: String(d.identity || DEFAULT_CLIENT_AI_SETTINGS.identity),
+				systemInstructions: String(d.systemInstructions || DEFAULT_CLIENT_AI_SETTINGS.systemInstructions),
+				languageStyle: String(d.languageStyle || DEFAULT_CLIENT_AI_SETTINGS.languageStyle),
+				responseRules: String(d.responseRules || DEFAULT_CLIENT_AI_SETTINGS.responseRules),
+				aboutCariKerjaan: String(d.aboutCariKerjaan || DEFAULT_CLIENT_AI_SETTINGS.aboutCariKerjaan),
+				faq: String(d.faq ?? DEFAULT_CLIENT_AI_SETTINGS.faq),
+				additionalKnowledge: String(d.additionalKnowledge ?? ""),
+				modelName: String(d.modelName || DEFAULT_CLIENT_AI_SETTINGS.modelName),
+				updatedAt: toIsoString(d.updatedAt)
+			},
+			geminiConfigured
+		};
+	} catch (error) {
+		handleFirestoreError(error, OperationType.GET, "aiSettings/config");
+	}
+}
+async function adminSaveAiSettings(params) {
+	const cleanPayload = {
+		aiName: params.settings.aiName.trim().slice(0, 60),
+		identity: params.settings.identity.trim().slice(0, 1500),
+		systemInstructions: params.settings.systemInstructions.trim().slice(0, 8e3),
+		languageStyle: params.settings.languageStyle.trim().slice(0, 2e3),
+		responseRules: params.settings.responseRules.trim().slice(0, 4e3),
+		aboutCariKerjaan: params.settings.aboutCariKerjaan.trim().slice(0, 4e3),
+		faq: (params.settings.faq || "").trim().slice(0, 6e3),
+		additionalKnowledge: (params.settings.additionalKnowledge || "").trim().slice(0, 6e3),
+		modelName: (params.settings.modelName || "gemini-flash-latest").trim().slice(0, 80)
+	};
+	try {
+		await setDoc(doc(db, "aiSettings", "config"), {
+			...cleanPayload,
+			updatedAt: serverTimestamp()
+		});
+		await writeAdminLog({
+			adminUid: params.adminUid,
+			adminEmail: params.adminEmail,
+			action: "PERBARUI_PENGATURAN_CARIAI",
+			targetType: "aiSettings",
+			targetId: "config",
+			details: `Pengaturan dan pengetahuan CARI AI (${cleanPayload.aiName}, model: ${cleanPayload.modelName}) diperbarui.`
+		});
+	} catch (error) {
+		handleFirestoreError(error, OperationType.WRITE, "aiSettings/config");
+	}
+	try {
+		const idToken = auth.currentUser ? await auth.currentUser.getIdToken() : "";
+		if (idToken) await fetch("/api/admin/cariai/sync-cache", {
+			method: "POST",
+			headers: {
+				"Content-Type": "application/json",
+				Authorization: `Bearer ${idToken}`
+			},
+			body: JSON.stringify({
+				...cleanPayload,
+				updatedAt: (/* @__PURE__ */ new Date()).toISOString()
+			})
+		});
+	} catch {}
+	return {
+		...cleanPayload,
+		updatedAt: (/* @__PURE__ */ new Date()).toISOString()
+	};
+}
 // src/hooks/useAuth.tsx
 var AuthContext = createContext(null);
 function AuthProvider({ children }) {
@@ -3576,12 +3702,12 @@ function useAuth() {
 }
 // src/hooks/useTheme.tsx
 var ThemeContext = createContext(null);
-var STORAGE_KEY = "ckwi_theme";
+var STORAGE_KEY$1 = "ckwi_theme";
 function ThemeProvider({ children }) {
 	const [theme, setThemeState] = useState(() => {
 		if (typeof window === "undefined") return "light";
 		try {
-			const saved = window.localStorage.getItem(STORAGE_KEY);
+			const saved = window.localStorage.getItem(STORAGE_KEY$1);
 			if (saved === "dark" || saved === "light") return saved;
 		} catch {}
 		return "light";
@@ -3591,7 +3717,7 @@ function ThemeProvider({ children }) {
 		if (theme === "dark") root.classList.add("dark");
 		else root.classList.remove("dark");
 		try {
-			window.localStorage.setItem(STORAGE_KEY, theme);
+			window.localStorage.setItem(STORAGE_KEY$1, theme);
 		} catch {}
 	}, [theme]);
 	const setTheme = useCallback((mode) => {
@@ -5262,6 +5388,11 @@ function Footer() {
 								to: "/pengumuman",
 								className: "hover:text-[#082B65] dark:hover:text-white transition-colors",
 								children: "Pengumuman Resmi"
+							}) }),
+							/* @__PURE__ */ jsx("li", { children: /* @__PURE__ */ jsx(Link, {
+								to: "/cariai",
+								className: "hover:text-[#082B65] dark:hover:text-white transition-colors",
+								children: "CariAI (Asisten Loker AI)"
 							}) })
 						]
 					})] }),
@@ -5368,19 +5499,32 @@ function Footer() {
 				className: "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-5",
 				children: [/* @__PURE__ */ jsxs("div", {
 					className: "flex flex-wrap items-center gap-4 pb-5 border-b border-white/15",
-					children: [/* @__PURE__ */ jsx("span", {
-						className: "text-xs sm:text-sm font-semibold tracking-wide text-blue-100 whitespace-nowrap",
-						children: "Network :"
-					}), /* @__PURE__ */ jsx(Link, {
-						to: "/carishop",
-						"aria-label": "Kunjungi Network CariShop",
-						className: "inline-flex items-center hover:opacity-85 transition-opacity focus-visible:outline-2 focus-visible:outline-white rounded",
-						children: /* @__PURE__ */ jsx("img", {
-							src: "/assets/aistudio/20261211_234749_87a942fb.png",
-							alt: "CariShop",
-							className: "h-9 sm:h-11 w-auto object-contain brightness-0 invert"
+					children: [
+						/* @__PURE__ */ jsx("span", {
+							className: "text-xs sm:text-sm font-semibold tracking-wide text-blue-100 whitespace-nowrap",
+							children: "Network :"
+						}),
+						/* @__PURE__ */ jsx(Link, {
+							to: "/carishop",
+							"aria-label": "Kunjungi Network CariShop",
+							className: "inline-flex items-center hover:opacity-85 transition-opacity focus-visible:outline-2 focus-visible:outline-white rounded",
+							children: /* @__PURE__ */ jsx("img", {
+								src: "/assets/aistudio/20261211_234749_87a942fb.png",
+								alt: "CariShop",
+								className: "h-9 sm:h-11 w-auto object-contain brightness-0 invert"
+							})
+						}),
+						/* @__PURE__ */ jsx(Link, {
+							to: "/cariai",
+							"aria-label": "Kunjungi Network CariAI",
+							className: "inline-flex items-center hover:opacity-85 transition-opacity focus-visible:outline-2 focus-visible:outline-white rounded",
+							children: /* @__PURE__ */ jsx("img", {
+								src: "/assets/aistudio/20261213_013833_0aa78bde.png",
+								alt: "CariAI",
+								className: "h-9 sm:h-11 w-auto object-contain brightness-0 invert"
+							})
 						})
-					})]
+					]
 				}), /* @__PURE__ */ jsxs("div", {
 					className: "flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs text-blue-100/85",
 					children: [/* @__PURE__ */ jsxs("p", { children: [
@@ -5543,6 +5687,10 @@ var NAV_ITEMS = [
 	{
 		label: "CariKabar",
 		to: "/carikabar"
+	},
+	{
+		label: "CariAI",
+		to: "/cariai"
 	},
 	{
 		label: "Artikel",
@@ -7099,7 +7247,7 @@ function Pagination({ currentPage, hasPrev, hasNext, onPrev, onNext, loading = f
 }
 // src/components/jobs/FilterPanel.tsx
 var fieldCls = "w-full px-3 py-2 rounded-lg border border-[#E5EAF1] dark:border-slate-700 text-sm text-[#182338] dark:text-slate-100 bg-white dark:bg-slate-800 focus:outline-none focus:border-[#082B65] dark:focus:border-blue-400";
-var labelCls$6 = "block text-xs font-semibold text-[#182338] dark:text-slate-200 mb-1.5";
+var labelCls$7 = "block text-xs font-semibold text-[#182338] dark:text-slate-200 mb-1.5";
 function FilterPanel({ filters, categories, categoryItems, onChange, onReset }) {
 	const updateField = (key, value) => {
 		onChange({
@@ -7126,7 +7274,7 @@ function FilterPanel({ filters, categories, categoryItems, onChange, onReset }) 
 			children: [
 				/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 					htmlFor: "filter-province",
-					className: labelCls$6,
+					className: labelCls$7,
 					children: "Provinsi"
 				}), /* @__PURE__ */ jsxs("select", {
 					id: "filter-province",
@@ -7143,7 +7291,7 @@ function FilterPanel({ filters, categories, categoryItems, onChange, onReset }) 
 				})] }),
 				/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 					htmlFor: "filter-city",
-					className: labelCls$6,
+					className: labelCls$7,
 					children: "Kabupaten / Kota"
 				}), /* @__PURE__ */ jsx("input", {
 					id: "filter-city",
@@ -7155,7 +7303,7 @@ function FilterPanel({ filters, categories, categoryItems, onChange, onReset }) 
 				})] }),
 				/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 					htmlFor: "filter-category",
-					className: labelCls$6,
+					className: labelCls$7,
 					children: "Kategori Pekerjaan"
 				}), /* @__PURE__ */ jsxs("select", {
 					id: "filter-category",
@@ -7176,7 +7324,7 @@ function FilterPanel({ filters, categories, categoryItems, onChange, onReset }) 
 				})] }),
 				activeSubcategories.length > 0 && /* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 					htmlFor: "filter-subcategory",
-					className: labelCls$6,
+					className: labelCls$7,
 					children: "Subkategori Pekerjaan"
 				}), /* @__PURE__ */ jsxs("select", {
 					id: "filter-subcategory",
@@ -7193,7 +7341,7 @@ function FilterPanel({ filters, categories, categoryItems, onChange, onReset }) 
 				})] }),
 				/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 					htmlFor: "filter-education",
-					className: labelCls$6,
+					className: labelCls$7,
 					children: "Pendidikan Minimal"
 				}), /* @__PURE__ */ jsxs("select", {
 					id: "filter-education",
@@ -7210,7 +7358,7 @@ function FilterPanel({ filters, categories, categoryItems, onChange, onReset }) 
 				})] }),
 				/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 					htmlFor: "filter-jobType",
-					className: labelCls$6,
+					className: labelCls$7,
 					children: "Jenis Pekerjaan"
 				}), /* @__PURE__ */ jsxs("select", {
 					id: "filter-jobType",
@@ -7227,7 +7375,7 @@ function FilterPanel({ filters, categories, categoryItems, onChange, onReset }) 
 				})] }),
 				/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 					htmlFor: "filter-workSystem",
-					className: labelCls$6,
+					className: labelCls$7,
 					children: "Sistem Kerja"
 				}), /* @__PURE__ */ jsxs("select", {
 					id: "filter-workSystem",
@@ -7244,7 +7392,7 @@ function FilterPanel({ filters, categories, categoryItems, onChange, onReset }) 
 				})] }),
 				/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 					htmlFor: "filter-salary",
-					className: labelCls$6,
+					className: labelCls$7,
 					children: "Gaji Minimal (IDR)"
 				}), /* @__PURE__ */ jsxs("select", {
 					id: "filter-salary",
@@ -7276,7 +7424,7 @@ function FilterPanel({ filters, categories, categoryItems, onChange, onReset }) 
 				})] }),
 				/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 					htmlFor: "filter-date",
-					className: labelCls$6,
+					className: labelCls$7,
 					children: "Tanggal Publikasi"
 				}), /* @__PURE__ */ jsxs("select", {
 					id: "filter-date",
@@ -10541,6 +10689,644 @@ function CariKabarDetailPage() {
 		]
 	})] });
 }
+// src/pages/CariAiPage.tsx
+var STORAGE_KEY = "ckwi_cariai_sessions_v1";
+var CARIAI_LOGO_PATH = "/assets/aistudio/20261213_013833_0aa78bde.png";
+var QUICK_PROMPTS = [
+	"Apakah ada lowongan operator produksi di Karawang?",
+	"Ada lowongan kerja di Karawang untuk lulusan SMK?",
+	"Info lowongan kerja WFH / remote terbaru",
+	"Tips membuat CV agar cepat dipanggil interview HRD"
+];
+function createSessionId() {
+	return `chat_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+}
+function loadSessionsFromStorage() {
+	if (typeof window === "undefined") return [];
+	try {
+		const raw = window.localStorage.getItem(STORAGE_KEY);
+		if (!raw) return [];
+		const parsed = JSON.parse(raw);
+		if (!Array.isArray(parsed)) return [];
+		return parsed.filter((s) => Boolean(s && typeof s.id === "string" && Array.isArray(s.messages))).slice(0, 20);
+	} catch {
+		return [];
+	}
+}
+function saveSessionsToStorage(sessions) {
+	if (typeof window === "undefined") return;
+	try {
+		window.localStorage.setItem(STORAGE_KEY, JSON.stringify(sessions.slice(0, 20)));
+	} catch {}
+}
+function formatSessionTime(iso) {
+	if (!iso) return "";
+	try {
+		return new Intl.DateTimeFormat("id-ID", {
+			day: "numeric",
+			month: "short",
+			hour: "2-digit",
+			minute: "2-digit"
+		}).format(new Date(iso));
+	} catch {
+		return "";
+	}
+}
+function renderFormattedInline(text) {
+	const tokenRegex = /(\*\*[^*]+\*\*|https?:\/\/carikerjaan\.web\.id\/(?:lowongan|perusahaan|carikabar|artikel|laporan|carishop|cariai)[^\s),]*|\/(?:lowongan|perusahaan|carikabar|artikel|laporan|carishop|cariai)(?:\/[a-zA-Z0-9_-]+)?)/g;
+	const parts = [];
+	let lastIdx = 0;
+	let match;
+	let keyCounter = 0;
+	while ((match = tokenRegex.exec(text)) !== null) {
+		if (match.index > lastIdx) parts.push(text.slice(lastIdx, match.index));
+		const token = match[0];
+		keyCounter += 1;
+		if (token.startsWith("**") && token.endsWith("**")) parts.push(/* @__PURE__ */ jsx("strong", {
+			className: "font-semibold text-[#082B65] dark:text-white",
+			children: token.slice(2, -2)
+		}, `b_${keyCounter}`));
+		else if (token.startsWith("http")) {
+			const pathOnly = token.replace(/^https?:\/\/carikerjaan\.web\.id/i, "") || "/";
+			parts.push(/* @__PURE__ */ jsx(Link, {
+				to: pathOnly,
+				className: "font-semibold text-[#FF8A00] hover:underline break-all",
+				children: pathOnly
+			}, `l_${keyCounter}`));
+		} else parts.push(/* @__PURE__ */ jsx(Link, {
+			to: token,
+			className: "font-semibold text-[#FF8A00] hover:underline break-all",
+			children: token
+		}, `p_${keyCounter}`));
+		lastIdx = match.index + token.length;
+	}
+	if (lastIdx < text.length) parts.push(text.slice(lastIdx));
+	return parts;
+}
+function AssistantMessageText({ content }) {
+	const lines = content.split("\n");
+	return /* @__PURE__ */ jsx("div", {
+		className: "space-y-1.5 text-sm leading-relaxed text-[#182338] dark:text-slate-100",
+		children: lines.map((line, idx) => {
+			if (!line.trim()) return /* @__PURE__ */ jsx("div", { className: "h-1" }, idx);
+			return /* @__PURE__ */ jsx("p", {
+				className: "break-words",
+				children: renderFormattedInline(line)
+			}, idx);
+		})
+	});
+}
+function JobRecommendationCard({ job }) {
+	const locationText = [job.city, job.province].filter(Boolean).join(", ");
+	const salaryText = !job.hideSalary && (job.salaryMin || job.salaryMax) ? job.salaryMin && job.salaryMax ? `${formatRupiah(job.salaryMin)} – ${formatRupiah(job.salaryMax)}` : formatRupiah(job.salaryMin || job.salaryMax) : "";
+	return /* @__PURE__ */ jsxs("article", {
+		className: "border border-[#E5EAF1] dark:border-slate-700 rounded-xl bg-[#F8FAFC] dark:bg-slate-800/70 p-4 flex flex-col justify-between gap-3 hover:border-[#FF8A00]/60 transition-colors",
+		children: [/* @__PURE__ */ jsxs("div", {
+			className: "space-y-2",
+			children: [/* @__PURE__ */ jsxs("div", {
+				className: "flex items-start justify-between gap-2",
+				children: [/* @__PURE__ */ jsxs("div", {
+					className: "min-w-0",
+					children: [/* @__PURE__ */ jsx("h4", {
+						className: "text-sm font-bold text-[#082B65] dark:text-white leading-snug",
+						children: job.title
+					}), /* @__PURE__ */ jsxs("p", {
+						className: "text-xs font-medium text-[#475569] dark:text-slate-300 mt-0.5 inline-flex items-center gap-1",
+						children: [/* @__PURE__ */ jsx("span", {
+							className: "truncate",
+							children: job.companyName
+						}), job.companyVerified && /* @__PURE__ */ jsx(BadgeCheck, {
+							className: "w-3.5 h-3.5 text-[#082B65] dark:text-blue-400 shrink-0",
+							"aria-label": "Perusahaan Terverifikasi"
+						})]
+					})]
+				}), /* @__PURE__ */ jsx("span", {
+					className: "text-[11px] font-bold text-emerald-700 dark:text-emerald-400 shrink-0",
+					children: "Aktif"
+				})]
+			}), /* @__PURE__ */ jsxs("div", {
+				className: "grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs text-[#687386] dark:text-slate-300",
+				children: [
+					/* @__PURE__ */ jsxs("p", {
+						className: "flex items-center gap-1.5",
+						children: [/* @__PURE__ */ jsx(MapPin, { className: "w-3.5 h-3.5 text-[#FF8A00] shrink-0" }), /* @__PURE__ */ jsx("span", {
+							className: "truncate",
+							children: locationText || "Indonesia"
+						})]
+					}),
+					/* @__PURE__ */ jsxs("p", {
+						className: "flex items-center gap-1.5",
+						children: [/* @__PURE__ */ jsx(GraduationCap, { className: "w-3.5 h-3.5 text-[#082B65] dark:text-blue-400 shrink-0" }), /* @__PURE__ */ jsx("span", {
+							className: "truncate",
+							children: job.minEducation || "Sesuai Persyaratan"
+						})]
+					}),
+					/* @__PURE__ */ jsxs("p", {
+						className: "flex items-center gap-1.5 sm:col-span-2",
+						children: [/* @__PURE__ */ jsx(Briefcase, { className: "w-3.5 h-3.5 text-[#687386] dark:text-slate-400 shrink-0" }), /* @__PURE__ */ jsxs("span", { children: [
+							job.jobType,
+							" · ",
+							job.workSystem,
+							salaryText ? ` · ${salaryText}` : ""
+						] })]
+					})
+				]
+			})]
+		}), /* @__PURE__ */ jsxs("div", {
+			className: "pt-2 border-t border-[#E5EAF1] dark:border-slate-700 flex items-center justify-between gap-2",
+			children: [/* @__PURE__ */ jsx("span", {
+				className: "text-[11px] text-[#687386] dark:text-slate-400",
+				children: job.deadline ? `Batas: ${job.deadline}` : "Lowongan aktif"
+			}), /* @__PURE__ */ jsxs(Link, {
+				to: job.url || `/lowongan/${job.slug}`,
+				className: "inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#FF8A00] hover:bg-[#E67C00] text-white text-xs font-semibold transition-colors whitespace-nowrap",
+				children: [/* @__PURE__ */ jsx("span", { children: "Lihat Lowongan" }), /* @__PURE__ */ jsx(ArrowRight, { className: "w-3.5 h-3.5" })]
+			})]
+		})]
+	});
+}
+function CariAiPage() {
+	const [sessions, setSessions] = useState([]);
+	const [activeSessionId, setActiveSessionId] = useState("");
+	const [inputText, setInputText] = useState("");
+	const [sending, setSending] = useState(false);
+	const [loadingStage, setLoadingStage] = useState("searching");
+	const [lastFailedPrompt, setLastFailedPrompt] = useState(null);
+	const [errorBanner, setErrorBanner] = useState(null);
+	const [mobileHistoryOpen, setMobileHistoryOpen] = useState(false);
+	const feedEndRef = useRef(null);
+	const inputRef = useRef(null);
+	useEffect(() => {
+		const saved = loadSessionsFromStorage();
+		if (saved.length > 0) {
+			setSessions(saved);
+			setActiveSessionId(saved[0].id);
+		} else {
+			const initialId = createSessionId();
+			const fresh = {
+				id: initialId,
+				title: "Percakapan Baru",
+				updatedAt: (/* @__PURE__ */ new Date()).toISOString(),
+				messages: []
+			};
+			setSessions([fresh]);
+			setActiveSessionId(initialId);
+		}
+	}, []);
+	const activeSession = useMemo(() => sessions.find((s) => s.id === activeSessionId) || sessions[0] || null, [sessions, activeSessionId]);
+	const messages = activeSession?.messages || [];
+	useEffect(() => {
+		feedEndRef.current?.scrollIntoView({
+			behavior: "smooth",
+			block: "end"
+		});
+	}, [messages.length, sending]);
+	useEffect(() => {
+		if (!sending) {
+			setLoadingStage("searching");
+			return;
+		}
+		const timer = window.setTimeout(() => {
+			setLoadingStage("composing");
+		}, 1100);
+		return () => window.clearTimeout(timer);
+	}, [sending]);
+	const persistSessions = (next) => {
+		setSessions(next);
+		saveSessionsToStorage(next);
+	};
+	const handleNewChat = () => {
+		if (sending) return;
+		setErrorBanner(null);
+		setLastFailedPrompt(null);
+		if (activeSession && activeSession.messages.length === 0) {
+			setMobileHistoryOpen(false);
+			inputRef.current?.focus();
+			return;
+		}
+		const newId = createSessionId();
+		const next = [{
+			id: newId,
+			title: "Percakapan Baru",
+			updatedAt: (/* @__PURE__ */ new Date()).toISOString(),
+			messages: []
+		}, ...sessions].slice(0, 20);
+		persistSessions(next);
+		setActiveSessionId(newId);
+		setMobileHistoryOpen(false);
+		inputRef.current?.focus();
+	};
+	const handleDeleteSession = (id) => {
+		if (sending) return;
+		const remaining = sessions.filter((s) => s.id !== id);
+		if (remaining.length === 0) {
+			const fresh = {
+				id: createSessionId(),
+				title: "Percakapan Baru",
+				updatedAt: (/* @__PURE__ */ new Date()).toISOString(),
+				messages: []
+			};
+			persistSessions([fresh]);
+			setActiveSessionId(fresh.id);
+			return;
+		}
+		persistSessions(remaining);
+		if (activeSessionId === id) setActiveSessionId(remaining[0].id);
+	};
+	const sendMessage = async (rawPrompt) => {
+		const text = rawPrompt.trim();
+		if (!text || sending) return;
+		setErrorBanner(null);
+		setLastFailedPrompt(null);
+		const targetSessionId = activeSession?.id || createSessionId();
+		const userMsg = {
+			id: `u_${Date.now()}`,
+			role: "user",
+			content: text,
+			createdAt: (/* @__PURE__ */ new Date()).toISOString()
+		};
+		const existingMessages = activeSession?.messages || [];
+		const historyForApi = existingMessages.filter((m) => !m.error).slice(-10).map((m) => ({
+			role: m.role,
+			content: m.content
+		}));
+		const updatedWithUser = {
+			id: targetSessionId,
+			title: existingMessages.length === 0 ? text.slice(0, 48) + (text.length > 48 ? "..." : "") : activeSession?.title || "Percakapan Baru",
+			updatedAt: (/* @__PURE__ */ new Date()).toISOString(),
+			messages: [...existingMessages, userMsg]
+		};
+		const nextSessionsAfterUser = sessions.some((s) => s.id === targetSessionId) ? [updatedWithUser, ...sessions.filter((s) => s.id !== targetSessionId)] : [updatedWithUser, ...sessions];
+		persistSessions(nextSessionsAfterUser);
+		setActiveSessionId(targetSessionId);
+		setInputText("");
+		setSending(true);
+		try {
+			const resp = await fetch("/api/cariai/chat", {
+				method: "POST",
+				headers: { "Content-Type": "application/json" },
+				body: JSON.stringify({
+					message: text,
+					history: historyForApi
+				})
+			});
+			const data = await resp.json().catch(() => ({}));
+			if (!resp.ok || !data.ok || !data.reply) {
+				const errText = data.error || "Gagal terhubung ke server CARI AI. Silakan coba beberapa saat lagi.";
+				setErrorBanner(errText);
+				setLastFailedPrompt(text);
+				return;
+			}
+			const aiMsg = {
+				id: `a_${Date.now()}`,
+				role: "assistant",
+				content: data.reply,
+				jobs: Array.isArray(data.jobs) ? data.jobs : [],
+				createdAt: (/* @__PURE__ */ new Date()).toISOString()
+			};
+			const finalized = {
+				...updatedWithUser,
+				updatedAt: (/* @__PURE__ */ new Date()).toISOString(),
+				messages: [...updatedWithUser.messages, aiMsg]
+			};
+			persistSessions([finalized, ...nextSessionsAfterUser.filter((s) => s.id !== targetSessionId)]);
+		} catch {
+			setErrorBanner("Koneksi ke server CARI AI terputus. Periksa jaringan internet Anda lalu coba lagi.");
+			setLastFailedPrompt(text);
+		} finally {
+			setSending(false);
+		}
+	};
+	const handleFormSubmit = (e) => {
+		e.preventDefault();
+		sendMessage(inputText);
+	};
+	const handleTextareaKeyDown = (e) => {
+		if (e.key === "Enter" && !e.shiftKey) {
+			e.preventDefault();
+			sendMessage(inputText);
+		}
+	};
+	const cariAiSchema = [{
+		"@context": "https://schema.org",
+		"@type": "WebApplication",
+		name: "CARI AI — AI For Ask About Jobs",
+		url: `${SITE_CONFIG.domain}/cariai`,
+		applicationCategory: "BusinessApplication",
+		operatingSystem: "All",
+		inLanguage: "id-ID",
+		description: "Asisten AI pencarian lowongan kerja aktif CariKerjaan.web.id berbasis Google Gemini yang terhubung langsung ke database lowongan pekerjaan Indonesia.",
+		image: `${SITE_CONFIG.domain}${CARIAI_LOGO_PATH}`
+	}, {
+		"@context": "https://schema.org",
+		"@type": "BreadcrumbList",
+		itemListElement: [{
+			"@type": "ListItem",
+			position: 1,
+			name: "Beranda",
+			item: `${SITE_CONFIG.domain}/beranda`
+		}, {
+			"@type": "ListItem",
+			position: 2,
+			name: "CariAI",
+			item: `${SITE_CONFIG.domain}/cariai`
+		}]
+	}];
+	const renderSessionList = () => /* @__PURE__ */ jsx("div", {
+		className: "space-y-1.5",
+		children: sessions.map((session) => {
+			const isCurrent = session.id === activeSession?.id;
+			return /* @__PURE__ */ jsxs("div", {
+				className: `group flex items-center justify-between gap-2 rounded-lg border px-3 py-2 text-xs transition-colors ${isCurrent ? "border-[#FF8A00] bg-[#FFF7ED] dark:bg-amber-950/30 text-[#082B65] dark:text-white font-semibold" : "border-transparent hover:bg-[#F3F6FA] dark:hover:bg-slate-800 text-[#475569] dark:text-slate-300"}`,
+				children: [/* @__PURE__ */ jsxs("button", {
+					type: "button",
+					onClick: () => {
+						setActiveSessionId(session.id);
+						setErrorBanner(null);
+						setMobileHistoryOpen(false);
+					},
+					className: "flex-1 text-left min-w-0",
+					children: [/* @__PURE__ */ jsx("p", {
+						className: "truncate",
+						children: session.title
+					}), /* @__PURE__ */ jsxs("p", {
+						className: "text-[10px] text-[#94A3B8] dark:text-slate-400 font-normal mt-0.5",
+						children: [
+							session.messages.length,
+							" pesan · ",
+							formatSessionTime(session.updatedAt)
+						]
+					})]
+				}), /* @__PURE__ */ jsx("button", {
+					type: "button",
+					onClick: () => handleDeleteSession(session.id),
+					"aria-label": `Hapus riwayat ${session.title}`,
+					className: "p-1 rounded text-[#94A3B8] hover:text-red-600 dark:hover:text-red-400 transition-colors shrink-0",
+					children: /* @__PURE__ */ jsx(Trash2, { className: "w-3.5 h-3.5" })
+				})]
+			}, session.id);
+		})
+	});
+	return /* @__PURE__ */ jsxs(Fragment, { children: [
+		/* @__PURE__ */ jsx(SeoHead, {
+			title: "CariAI — Asisten AI Pencarian Lowongan Kerja",
+			description: "Tanya CariAI (AI For Ask About Jobs) untuk mencari lowongan kerja aktif terbaru di CariKerjaan.web.id berdasarkan lokasi, jabatan, pendidikan, dan perusahaan, serta tips CV & interview.",
+			canonicalPath: "/cariai",
+			ogImage: `${SITE_CONFIG.domain}${CARIAI_LOGO_PATH}`,
+			structuredData: cariAiSchema
+		}),
+		/* @__PURE__ */ jsxs("main", {
+			className: "max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6",
+			children: [/* @__PURE__ */ jsxs("div", {
+				className: "border border-[#E5EAF1] dark:border-slate-800 rounded-t-2xl bg-white dark:bg-slate-900 px-4 sm:px-6 py-3.5 flex items-center justify-between gap-3",
+				children: [/* @__PURE__ */ jsxs("div", {
+					className: "flex items-center gap-3 min-w-0",
+					children: [/* @__PURE__ */ jsx("div", {
+						className: "bg-white rounded-lg px-2 py-1 border border-[#E5EAF1] dark:border-slate-700 shrink-0",
+						children: /* @__PURE__ */ jsx("img", {
+							src: CARIAI_LOGO_PATH,
+							alt: "CariAI — AI For Ask About Jobs",
+							className: "h-8 sm:h-10 w-auto object-contain"
+						})
+					}), /* @__PURE__ */ jsxs("div", {
+						className: "min-w-0 hidden sm:block",
+						children: [/* @__PURE__ */ jsx("h1", {
+							className: "text-sm sm:text-base font-bold text-[#082B65] dark:text-white truncate",
+							children: "CARI AI · Asisten Pencari Kerja"
+						}), /* @__PURE__ */ jsx("p", {
+							className: "text-xs text-[#687386] dark:text-slate-400 truncate",
+							children: "Terhubung langsung ke database lowongan aktif CariKerjaan.web.id"
+						})]
+					})]
+				}), /* @__PURE__ */ jsxs("div", {
+					className: "flex items-center gap-2 shrink-0",
+					children: [/* @__PURE__ */ jsxs("button", {
+						type: "button",
+						onClick: () => setMobileHistoryOpen(true),
+						className: "lg:hidden inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#E5EAF1] dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-800 text-xs font-semibold text-[#182338] dark:text-slate-200 hover:bg-[#F3F6FA] dark:hover:bg-slate-700 transition-colors",
+						children: [/* @__PURE__ */ jsx(History, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ jsx("span", { children: "Riwayat" })]
+					}), /* @__PURE__ */ jsxs("button", {
+						type: "button",
+						onClick: handleNewChat,
+						disabled: sending,
+						className: "inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#FF8A00] hover:bg-[#E67C00] text-white text-xs sm:text-sm font-semibold transition-colors disabled:opacity-60",
+						children: [/* @__PURE__ */ jsx(MessageSquarePlus, { className: "w-4 h-4" }), /* @__PURE__ */ jsx("span", { children: "Percakapan Baru" })]
+					})]
+				})]
+			}), /* @__PURE__ */ jsxs("div", {
+				className: "border-x border-b border-[#E5EAF1] dark:border-slate-800 rounded-b-2xl bg-[#F8FAFC] dark:bg-slate-950 grid grid-cols-1 lg:grid-cols-12 min-h-[70vh] lg:h-[calc(100vh-210px)] lg:min-h-[540px] overflow-hidden",
+				children: [/* @__PURE__ */ jsxs("aside", {
+					className: "hidden lg:flex lg:col-span-3 flex-col border-r border-[#E5EAF1] dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden",
+					children: [
+						/* @__PURE__ */ jsxs("div", {
+							className: "px-4 py-3 border-b border-[#E5EAF1] dark:border-slate-800 flex items-center justify-between",
+							children: [/* @__PURE__ */ jsx("span", {
+								className: "text-xs font-bold uppercase tracking-wider text-[#687386] dark:text-slate-400",
+								children: "Riwayat Percakapan"
+							}), /* @__PURE__ */ jsx("span", {
+								className: "text-[11px] font-semibold text-[#94A3B8] tabular-nums",
+								children: sessions.length
+							})]
+						}),
+						/* @__PURE__ */ jsx("div", {
+							className: "flex-1 overflow-y-auto p-3",
+							children: renderSessionList()
+						}),
+						/* @__PURE__ */ jsx("div", {
+							className: "p-3.5 border-t border-[#E5EAF1] dark:border-slate-800 text-[11px] text-[#687386] dark:text-slate-400 leading-relaxed bg-[#F8FAFC] dark:bg-slate-900/60",
+							children: "Data lowongan berasal dari database real-time CariKerjaan.web.id. Melamar kerja tidak dipungut biaya apa pun."
+						})
+					]
+				}), /* @__PURE__ */ jsxs("section", {
+					className: "lg:col-span-9 flex flex-col min-h-[65vh] lg:h-full overflow-hidden",
+					children: [/* @__PURE__ */ jsx("div", {
+						className: "flex-1 overflow-y-auto px-3.5 sm:px-6 py-5 space-y-5",
+						children: messages.length === 0 ? /* @__PURE__ */ jsxs("div", {
+							className: "max-w-2xl mx-auto py-4 sm:py-8 space-y-6",
+							children: [/* @__PURE__ */ jsxs("div", {
+								className: "bg-white dark:bg-slate-900 border border-[#E5EAF1] dark:border-slate-800 rounded-2xl p-5 sm:p-7 space-y-4 text-center",
+								children: [/* @__PURE__ */ jsx("div", {
+									className: "inline-flex bg-white rounded-xl px-4 py-2 border border-[#E5EAF1] dark:border-slate-700",
+									children: /* @__PURE__ */ jsx("img", {
+										src: CARIAI_LOGO_PATH,
+										alt: "CariAI",
+										className: "h-12 sm:h-14 w-auto object-contain"
+									})
+								}), /* @__PURE__ */ jsxs("div", {
+									className: "space-y-1.5",
+									children: [/* @__PURE__ */ jsx("h2", {
+										className: "text-lg sm:text-xl font-bold text-[#082B65] dark:text-white",
+										children: "Halo! Tanya apa saja tentang lowongan kerja"
+									}), /* @__PURE__ */ jsx("p", {
+										className: "text-xs sm:text-sm text-[#475569] dark:text-slate-300 leading-relaxed",
+										children: "CARI AI membantu mencarikan lowongan aktif di CariKerjaan.web.id berdasarkan lokasi, posisi, pendidikan, perusahaan, serta tips CV & interview HRD."
+									})]
+								})]
+							}), /* @__PURE__ */ jsxs("div", {
+								className: "space-y-2.5",
+								children: [/* @__PURE__ */ jsx("p", {
+									className: "text-xs font-semibold text-[#687386] dark:text-slate-400",
+									children: "Coba tanyakan ke CARI AI:"
+								}), /* @__PURE__ */ jsx("div", {
+									className: "grid grid-cols-1 sm:grid-cols-2 gap-2.5",
+									children: QUICK_PROMPTS.map((prompt) => /* @__PURE__ */ jsxs("button", {
+										type: "button",
+										disabled: sending,
+										onClick: () => void sendMessage(prompt),
+										className: "text-left p-3.5 rounded-xl border border-[#E5EAF1] dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-[#FF8A00] text-xs sm:text-sm font-medium text-[#182338] dark:text-slate-200 transition-colors flex items-center justify-between gap-2",
+										children: [/* @__PURE__ */ jsx("span", { children: prompt }), /* @__PURE__ */ jsx(ArrowRight, { className: "w-4 h-4 text-[#FF8A00] shrink-0" })]
+									}, prompt))
+								})]
+							})]
+						}) : /* @__PURE__ */ jsxs("div", {
+							className: "max-w-3xl mx-auto space-y-5",
+							children: [
+								messages.map((msg) => msg.role === "user" ? /* @__PURE__ */ jsx("div", {
+									className: "flex justify-end",
+									children: /* @__PURE__ */ jsx("div", {
+										className: "max-w-[85%] sm:max-w-[75%] rounded-2xl rounded-tr-sm bg-[#082B65] text-white px-4 py-3 text-sm leading-relaxed",
+										children: /* @__PURE__ */ jsx("p", {
+											className: "whitespace-pre-wrap break-words",
+											children: msg.content
+										})
+									})
+								}, msg.id) : /* @__PURE__ */ jsxs("div", {
+									className: "flex items-start gap-2.5 sm:gap-3",
+									children: [/* @__PURE__ */ jsx("div", {
+										className: "w-8 h-8 rounded-lg bg-[#FFF7ED] dark:bg-slate-800 border border-[#FED7AA] dark:border-slate-700 flex items-center justify-center shrink-0 mt-0.5",
+										children: /* @__PURE__ */ jsx("span", {
+											className: "text-[11px] font-extrabold text-[#FF8A00]",
+											children: "AI"
+										})
+									}), /* @__PURE__ */ jsxs("div", {
+										className: "flex-1 min-w-0 space-y-3",
+										children: [/* @__PURE__ */ jsxs("div", {
+											className: "rounded-2xl rounded-tl-sm bg-white dark:bg-slate-900 border border-[#E5EAF1] dark:border-slate-800 px-4 py-3.5",
+											children: [/* @__PURE__ */ jsx("p", {
+												className: "text-[11px] font-bold text-[#FF8A00] mb-1.5",
+												children: "CARI AI"
+											}), /* @__PURE__ */ jsx(AssistantMessageText, { content: msg.content })]
+										}), msg.jobs && msg.jobs.length > 0 && /* @__PURE__ */ jsxs("div", {
+											className: "space-y-2.5",
+											children: [/* @__PURE__ */ jsxs("p", {
+												className: "text-xs font-bold text-[#082B65] dark:text-slate-200",
+												children: [
+													"Lowongan Aktif Ditemukan (",
+													msg.jobs.length,
+													")"
+												]
+											}), /* @__PURE__ */ jsx("div", {
+												className: "grid grid-cols-1 md:grid-cols-2 gap-3",
+												children: msg.jobs.map((job) => /* @__PURE__ */ jsx(JobRecommendationCard, { job }, job.id))
+											})]
+										})]
+									})]
+								}, msg.id)),
+								sending && /* @__PURE__ */ jsxs("div", {
+									className: "flex items-start gap-2.5 sm:gap-3",
+									children: [/* @__PURE__ */ jsx("div", {
+										className: "w-8 h-8 rounded-lg bg-[#FFF7ED] dark:bg-slate-800 border border-[#FED7AA] dark:border-slate-700 flex items-center justify-center shrink-0",
+										children: /* @__PURE__ */ jsx(Loader2, { className: "w-4 h-4 text-[#FF8A00] animate-spin" })
+									}), /* @__PURE__ */ jsx("div", {
+										className: "rounded-2xl rounded-tl-sm bg-white dark:bg-slate-900 border border-[#E5EAF1] dark:border-slate-800 px-4 py-3 text-xs sm:text-sm text-[#475569] dark:text-slate-300",
+										children: loadingStage === "searching" ? "Mencari lowongan aktif di database CariKerjaan..." : "Menyusun jawaban CARI AI..."
+									})]
+								}),
+								errorBanner && /* @__PURE__ */ jsxs("div", {
+									className: "rounded-xl border border-red-200 dark:border-red-900 bg-red-50 dark:bg-red-950/40 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3",
+									children: [/* @__PURE__ */ jsxs("div", {
+										className: "flex items-start gap-2 text-xs sm:text-sm text-red-700 dark:text-red-300",
+										children: [/* @__PURE__ */ jsx(AlertCircle, { className: "w-4 h-4 shrink-0 mt-0.5" }), /* @__PURE__ */ jsx("span", { children: errorBanner })]
+									}), lastFailedPrompt && /* @__PURE__ */ jsxs("button", {
+										type: "button",
+										onClick: () => void sendMessage(lastFailedPrompt),
+										className: "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-semibold shrink-0 self-start sm:self-auto",
+										children: [/* @__PURE__ */ jsx(RotateCcw, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ jsx("span", { children: "Coba Lagi" })]
+									})]
+								}),
+								/* @__PURE__ */ jsx("div", { ref: feedEndRef })
+							]
+						})
+					}), /* @__PURE__ */ jsxs("form", {
+						onSubmit: handleFormSubmit,
+						className: "border-t border-[#E5EAF1] dark:border-slate-800 bg-white dark:bg-slate-900 p-3 sm:p-4",
+						children: [/* @__PURE__ */ jsxs("div", {
+							className: "max-w-3xl mx-auto flex items-end gap-2.5",
+							children: [/* @__PURE__ */ jsx("textarea", {
+								ref: inputRef,
+								rows: 1,
+								value: inputText,
+								onChange: (e) => setInputText(e.target.value),
+								onKeyDown: handleTextareaKeyDown,
+								placeholder: "Tanya lowongan kerja, lokasi, lulusan SMK/S1, atau tips CV...",
+								"aria-label": "Tulis pertanyaan untuk CARI AI",
+								disabled: sending,
+								maxLength: 1e3,
+								className: "flex-1 resize-none rounded-xl border border-[#E5EAF1] dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-800 px-3.5 py-2.5 text-sm text-[#182338] dark:text-slate-100 placeholder:text-[#94A3B8] focus:outline-none focus:border-[#FF8A00] min-h-[44px] max-h-32"
+							}), /* @__PURE__ */ jsxs("button", {
+								type: "submit",
+								disabled: sending || !inputText.trim(),
+								"aria-label": "Kirim pertanyaan ke CARI AI",
+								className: "inline-flex items-center justify-center gap-1.5 h-11 px-4 sm:px-5 rounded-xl bg-[#FF8A00] hover:bg-[#E67C00] text-white text-sm font-semibold transition-colors disabled:opacity-50 shrink-0",
+								children: [sending ? /* @__PURE__ */ jsx(Loader2, { className: "w-4 h-4 animate-spin" }) : /* @__PURE__ */ jsx(Send, { className: "w-4 h-4" }), /* @__PURE__ */ jsx("span", {
+									className: "hidden sm:inline",
+									children: "Kirim"
+								})]
+							})]
+						}), /* @__PURE__ */ jsxs("p", {
+							className: "max-w-3xl mx-auto mt-1.5 text-[11px] text-[#94A3B8] dark:text-slate-500 flex items-center justify-between gap-2",
+							children: [/* @__PURE__ */ jsx("span", { children: "Tekan Enter untuk mengirim, Shift + Enter untuk baris baru." }), /* @__PURE__ */ jsx(Link, {
+								to: "/lowongan",
+								className: "text-[#082B65] dark:text-blue-400 hover:underline shrink-0",
+								children: "Lihat semua loker →"
+							})]
+						})]
+					})]
+				})]
+			})]
+		}),
+		mobileHistoryOpen && /* @__PURE__ */ jsxs("div", {
+			className: "fixed inset-0 z-50 lg:hidden flex",
+			role: "dialog",
+			"aria-modal": "true",
+			"aria-label": "Riwayat Percakapan CARI AI",
+			children: [/* @__PURE__ */ jsx("div", {
+				className: "fixed inset-0 bg-[#182338]/60",
+				onClick: () => setMobileHistoryOpen(false)
+			}), /* @__PURE__ */ jsxs("div", {
+				className: "relative z-10 w-80 max-w-[85vw] bg-white dark:bg-slate-900 h-full flex flex-col border-r border-[#E5EAF1] dark:border-slate-800",
+				children: [
+					/* @__PURE__ */ jsxs("div", {
+						className: "px-4 py-3.5 border-b border-[#E5EAF1] dark:border-slate-800 flex items-center justify-between",
+						children: [/* @__PURE__ */ jsx("span", {
+							className: "text-sm font-bold text-[#082B65] dark:text-white",
+							children: "Riwayat Percakapan"
+						}), /* @__PURE__ */ jsx("button", {
+							type: "button",
+							onClick: () => setMobileHistoryOpen(false),
+							"aria-label": "Tutup riwayat",
+							className: "p-1.5 rounded-lg text-[#687386] hover:bg-[#F3F6FA] dark:hover:bg-slate-800",
+							children: /* @__PURE__ */ jsx(X, { className: "w-4 h-4" })
+						})]
+					}),
+					/* @__PURE__ */ jsx("div", {
+						className: "p-3 border-b border-[#E5EAF1] dark:border-slate-800",
+						children: /* @__PURE__ */ jsxs("button", {
+							type: "button",
+							onClick: handleNewChat,
+							className: "w-full inline-flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-lg bg-[#FF8A00] hover:bg-[#E67C00] text-white text-xs font-semibold",
+							children: [/* @__PURE__ */ jsx(MessageSquarePlus, { className: "w-4 h-4" }), /* @__PURE__ */ jsx("span", { children: "Percakapan Baru" })]
+						})
+					}),
+					/* @__PURE__ */ jsx("div", {
+						className: "flex-1 overflow-y-auto p-3",
+						children: renderSessionList()
+					})
+				]
+			})]
+		})
+	] });
+}
 // src/components/carishop/CariShopProductCard.tsx
 function CariShopProductCard({ product, categoryLabel }) {
 	const [imgError, setImgError] = useState(false);
@@ -10679,6 +11465,7 @@ function CariShopDetailPage() {
 			title: "Produk Pilihan — CariShop TikTok Shop Picks",
 			description: "Produk kurasi pilihan di CariShop CariKerjaan.web.id.",
 			canonicalPath: `/carishop/${slug}`,
+			ogImage: `${SITE_CONFIG.domain}/assets/aistudio/20261211_234749_87a942fb.png`,
 			noindex: false
 		}), /* @__PURE__ */ jsx(ErrorState, {
 			message: error,
@@ -10689,6 +11476,7 @@ function CariShopDetailPage() {
 		title: "Produk Tidak Ditemukan — CariShop",
 		description: "Produk yang Anda cari tidak tersedia atau telah disembunyikan.",
 		canonicalPath: `/carishop/${slug}`,
+		ogImage: `${SITE_CONFIG.domain}/assets/aistudio/20261211_234749_87a942fb.png`,
 		noindex: true
 	}), /* @__PURE__ */ jsx("div", {
 		className: "max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-14",
@@ -10749,7 +11537,7 @@ function CariShopDetailPage() {
 			title: `${product.name} — CariShop TikTok Shop Picks`,
 			description: product.description?.slice(0, 160) || `${product.name} — Pilihan produk menarik dari TikTok Shop di CariShop CariKerjaan.web.id.`,
 			canonicalPath: `/carishop/${product.slug}`,
-			ogImage: product.imageUrl || void 0,
+			ogImage: product.imageUrl || `${SITE_CONFIG.domain}/assets/aistudio/20261211_234749_87a942fb.png`,
 			structuredData: [productSchema, breadcrumbSchema]
 		}),
 		/* @__PURE__ */ jsx("div", {
@@ -11017,6 +11805,7 @@ function CariShopPage() {
 			title: "CariShop — TikTok Shop Picks & Produk Pilihan",
 			description: "Temukan Produk Menarik Pilihan Kami. Berbagai pilihan produk menarik dari TikTok Shop, dikurasi untuk kamu di CariKerjaan.web.id.",
 			canonicalPath: "/carishop",
+			ogImage: `${SITE_CONFIG.domain}/assets/aistudio/20261211_234749_87a942fb.png`,
 			structuredData: carishopSchema
 		}),
 		/* @__PURE__ */ jsx("div", {
@@ -11960,8 +12749,8 @@ function CvUploadField({ currentFileName, onUploaded }) {
 	});
 }
 // src/pages/ReportPage.tsx
-var inputCls$5 = "w-full px-3.5 py-2.5 rounded-lg border border-[#E5EAF1] dark:border-slate-700 bg-white dark:bg-slate-800 text-[#182338] dark:text-slate-100 text-sm focus:outline-none focus:border-[#082B65] dark:focus:border-blue-400";
-var labelCls$5 = "block text-sm font-semibold text-[#182338] dark:text-slate-200 mb-1.5";
+var inputCls$6 = "w-full px-3.5 py-2.5 rounded-lg border border-[#E5EAF1] dark:border-slate-700 bg-white dark:bg-slate-800 text-[#182338] dark:text-slate-100 text-sm focus:outline-none focus:border-[#082B65] dark:focus:border-blue-400";
+var labelCls$6 = "block text-sm font-semibold text-[#182338] dark:text-slate-200 mb-1.5";
 function ReportPage() {
 	const [searchParams] = useSearchParams();
 	const { firebaseUser, userAccount } = useAuth();
@@ -12114,7 +12903,7 @@ function ReportPage() {
 							children: [
 								/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 									htmlFor: "rep-companyId",
-									className: labelCls$5,
+									className: labelCls$6,
 									children: "ID Perusahaan (CKWI-XXXXXXXX) *"
 								}), /* @__PURE__ */ jsx("input", {
 									id: "rep-companyId",
@@ -12123,11 +12912,11 @@ function ReportPage() {
 									value: companyId,
 									onChange: (e) => setCompanyId(e.target.value.toUpperCase()),
 									placeholder: "CKWI-12345678",
-									className: `${inputCls$5} font-mono`
+									className: `${inputCls$6} font-mono`
 								})] }),
 								/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 									htmlFor: "rep-jobId",
-									className: labelCls$5,
+									className: labelCls$6,
 									children: "ID Lowongan (Opsional)"
 								}), /* @__PURE__ */ jsx("input", {
 									id: "rep-jobId",
@@ -12135,11 +12924,11 @@ function ReportPage() {
 									value: jobId,
 									onChange: (e) => setJobId(e.target.value),
 									placeholder: "ID lowongan terkait jika ada",
-									className: inputCls$5
+									className: inputCls$6
 								})] }),
 								/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 									htmlFor: "rep-name",
-									className: labelCls$5,
+									className: labelCls$6,
 									children: "Nama Pelapor *"
 								}), /* @__PURE__ */ jsx("input", {
 									id: "rep-name",
@@ -12147,11 +12936,11 @@ function ReportPage() {
 									required: true,
 									value: reporterName,
 									onChange: (e) => setReporterName(e.target.value),
-									className: inputCls$5
+									className: inputCls$6
 								})] }),
 								/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 									htmlFor: "rep-email",
-									className: labelCls$5,
+									className: labelCls$6,
 									children: "Email Pelapor *"
 								}), /* @__PURE__ */ jsx("input", {
 									id: "rep-email",
@@ -12159,19 +12948,19 @@ function ReportPage() {
 									required: true,
 									value: reporterEmail,
 									onChange: (e) => setReporterEmail(e.target.value),
-									className: inputCls$5
+									className: inputCls$6
 								})] })
 							]
 						}),
 						/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 							htmlFor: "rep-category",
-							className: labelCls$5,
+							className: labelCls$6,
 							children: "Kategori Laporan *"
 						}), /* @__PURE__ */ jsx("select", {
 							id: "rep-category",
 							value: category,
 							onChange: (e) => setCategory(e.target.value),
-							className: inputCls$5,
+							className: inputCls$6,
 							children: REPORT_CATEGORIES.map((cat) => /* @__PURE__ */ jsx("option", {
 								value: cat,
 								children: cat
@@ -12179,7 +12968,7 @@ function ReportPage() {
 						})] }),
 						/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 							htmlFor: "rep-desc",
-							className: labelCls$5,
+							className: labelCls$6,
 							children: "Deskripsi Laporan & Kronologi *"
 						}), /* @__PURE__ */ jsx("textarea", {
 							id: "rep-desc",
@@ -12188,7 +12977,7 @@ function ReportPage() {
 							value: description,
 							onChange: (e) => setDescription(e.target.value),
 							placeholder: "Jelaskan kronologi kejadian, bukti percakapan, atau ketidaksesuaian informasi secara rinci...",
-							className: inputCls$5
+							className: inputCls$6
 						})] }),
 						/* @__PURE__ */ jsx(ImageUploadField, {
 							label: "Bukti Gambar (Opsional)",
@@ -12202,7 +12991,7 @@ function ReportPage() {
 							className: "max-w-xs",
 							children: [/* @__PURE__ */ jsxs("label", {
 								htmlFor: "rep-math",
-								className: labelCls$5,
+								className: labelCls$6,
 								children: [
 									"Verifikasi Keamanan: Berapa ",
 									mathChallenge.a,
@@ -12216,7 +13005,7 @@ function ReportPage() {
 								required: true,
 								value: mathAnswer,
 								onChange: (e) => setMathAnswer(e.target.value),
-								className: `${inputCls$5} tabular-nums`
+								className: `${inputCls$6} tabular-nums`
 							})]
 						}),
 						error && /* @__PURE__ */ jsx("p", {
@@ -12453,8 +13242,8 @@ function FloatingCariShopButton() {
 	});
 }
 // src/components/forms/JobSeekerProfileForm.tsx
-var inputCls$4 = "w-full px-3.5 py-2.5 rounded-lg border border-[#E5EAF1] dark:border-slate-700 bg-white dark:bg-slate-800 text-[#182338] dark:text-slate-100 text-sm focus:outline-none focus:border-[#082B65] dark:focus:border-blue-400";
-var labelCls$4 = "block text-sm font-semibold text-[#182338] dark:text-slate-200 mb-1.5";
+var inputCls$5 = "w-full px-3.5 py-2.5 rounded-lg border border-[#E5EAF1] dark:border-slate-700 bg-white dark:bg-slate-800 text-[#182338] dark:text-slate-100 text-sm focus:outline-none focus:border-[#082B65] dark:focus:border-blue-400";
+var labelCls$5 = "block text-sm font-semibold text-[#182338] dark:text-slate-200 mb-1.5";
 function JobSeekerProfileForm({ initialProfile, defaultName = "", onSave, submitLabel = "Simpan Profil Pencari Kerja" }) {
 	const [fullName, setFullName] = useState(initialProfile?.fullName || defaultName);
 	const [birthPlace, setBirthPlace] = useState(initialProfile?.birthPlace || "");
@@ -12617,7 +13406,7 @@ function JobSeekerProfileForm({ initialProfile, defaultName = "", onSave, submit
 				children: [
 					/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 						htmlFor: "js-fullName",
-						className: labelCls$4,
+						className: labelCls$5,
 						children: "Nama Lengkap *"
 					}), /* @__PURE__ */ jsx("input", {
 						id: "js-fullName",
@@ -12625,17 +13414,17 @@ function JobSeekerProfileForm({ initialProfile, defaultName = "", onSave, submit
 						required: true,
 						value: fullName,
 						onChange: (e) => setFullName(e.target.value),
-						className: inputCls$4
+						className: inputCls$5
 					})] }),
 					/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 						htmlFor: "js-gender",
-						className: labelCls$4,
+						className: labelCls$5,
 						children: "Jenis Kelamin *"
 					}), /* @__PURE__ */ jsxs("select", {
 						id: "js-gender",
 						value: gender,
 						onChange: (e) => setGender(e.target.value),
-						className: inputCls$4,
+						className: inputCls$5,
 						children: [/* @__PURE__ */ jsx("option", {
 							value: "Laki-laki",
 							children: "Laki-laki"
@@ -12646,7 +13435,7 @@ function JobSeekerProfileForm({ initialProfile, defaultName = "", onSave, submit
 					})] }),
 					/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 						htmlFor: "js-birthPlace",
-						className: labelCls$4,
+						className: labelCls$5,
 						children: "Tempat Lahir *"
 					}), /* @__PURE__ */ jsx("input", {
 						id: "js-birthPlace",
@@ -12654,7 +13443,7 @@ function JobSeekerProfileForm({ initialProfile, defaultName = "", onSave, submit
 						required: true,
 						value: birthPlace,
 						onChange: (e) => setBirthPlace(e.target.value),
-						className: inputCls$4
+						className: inputCls$5
 					})] }),
 					/* @__PURE__ */ jsxs("div", {
 						className: "grid grid-cols-3 gap-3",
@@ -12662,7 +13451,7 @@ function JobSeekerProfileForm({ initialProfile, defaultName = "", onSave, submit
 							className: "col-span-2",
 							children: [/* @__PURE__ */ jsx("label", {
 								htmlFor: "js-birthDate",
-								className: labelCls$4,
+								className: labelCls$5,
 								children: "Tanggal Lahir *"
 							}), /* @__PURE__ */ jsx("input", {
 								id: "js-birthDate",
@@ -12670,11 +13459,11 @@ function JobSeekerProfileForm({ initialProfile, defaultName = "", onSave, submit
 								required: true,
 								value: birthDate,
 								onChange: (e) => setBirthDate(e.target.value),
-								className: `${inputCls$4} tabular-nums`
+								className: `${inputCls$5} tabular-nums`
 							})]
 						}), /* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 							htmlFor: "js-age",
-							className: labelCls$4,
+							className: labelCls$5,
 							children: "Umur"
 						}), /* @__PURE__ */ jsx("input", {
 							id: "js-age",
@@ -12686,13 +13475,13 @@ function JobSeekerProfileForm({ initialProfile, defaultName = "", onSave, submit
 					}),
 					/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 						htmlFor: "js-education",
-						className: labelCls$4,
+						className: labelCls$5,
 						children: "Pendidikan Terakhir *"
 					}), /* @__PURE__ */ jsx("select", {
 						id: "js-education",
 						value: education,
 						onChange: (e) => setEducation(e.target.value),
-						className: inputCls$4,
+						className: inputCls$5,
 						children: EDUCATION_LEVELS.map((lvl) => /* @__PURE__ */ jsx("option", {
 							value: lvl,
 							children: lvl
@@ -12700,7 +13489,7 @@ function JobSeekerProfileForm({ initialProfile, defaultName = "", onSave, submit
 					})] }),
 					/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 						htmlFor: "js-whatsapp",
-						className: labelCls$4,
+						className: labelCls$5,
 						children: "Nomor WhatsApp Aktif *"
 					}), /* @__PURE__ */ jsx("input", {
 						id: "js-whatsapp",
@@ -12709,13 +13498,13 @@ function JobSeekerProfileForm({ initialProfile, defaultName = "", onSave, submit
 						value: whatsapp,
 						onChange: (e) => setWhatsapp(e.target.value),
 						placeholder: "08xxxxxxxxxx",
-						className: `${inputCls$4} tabular-nums`
+						className: `${inputCls$5} tabular-nums`
 					})] }),
 					/* @__PURE__ */ jsxs("div", {
 						className: "md:col-span-2",
 						children: [/* @__PURE__ */ jsx("label", {
 							htmlFor: "js-address",
-							className: labelCls$4,
+							className: labelCls$5,
 							children: "Alamat Domisili Lengkap *"
 						}), /* @__PURE__ */ jsx("textarea", {
 							id: "js-address",
@@ -12723,7 +13512,7 @@ function JobSeekerProfileForm({ initialProfile, defaultName = "", onSave, submit
 							required: true,
 							value: address,
 							onChange: (e) => setAddress(e.target.value),
-							className: inputCls$4
+							className: inputCls$5
 						})]
 					})
 				]
@@ -12737,7 +13526,7 @@ function JobSeekerProfileForm({ initialProfile, defaultName = "", onSave, submit
 					}),
 					/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 						htmlFor: "js-skills",
-						className: labelCls$4,
+						className: labelCls$5,
 						children: "Keahlian (pisahkan dengan koma)"
 					}), /* @__PURE__ */ jsx("input", {
 						id: "js-skills",
@@ -12745,11 +13534,11 @@ function JobSeekerProfileForm({ initialProfile, defaultName = "", onSave, submit
 						value: skillsText,
 						onChange: (e) => setSkillsText(e.target.value),
 						placeholder: "Contoh: Microsoft Excel, Administrasi Perkantoran, Akuntansi Dasar",
-						className: inputCls$4
+						className: inputCls$5
 					})] }),
 					/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 						htmlFor: "js-workExp",
-						className: labelCls$4,
+						className: labelCls$5,
 						children: "Pengalaman Kerja"
 					}), /* @__PURE__ */ jsx("textarea", {
 						id: "js-workExp",
@@ -12757,11 +13546,11 @@ function JobSeekerProfileForm({ initialProfile, defaultName = "", onSave, submit
 						value: workExperience,
 						onChange: (e) => setWorkExperience(e.target.value),
 						placeholder: "Tuliskan pengalaman kerja sebelumnya beserta jabatan dan durasi...",
-						className: inputCls$4
+						className: inputCls$5
 					})] }),
 					/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 						htmlFor: "js-internExp",
-						className: labelCls$4,
+						className: labelCls$5,
 						children: "Pengalaman Magang"
 					}), /* @__PURE__ */ jsx("textarea", {
 						id: "js-internExp",
@@ -12769,11 +13558,11 @@ function JobSeekerProfileForm({ initialProfile, defaultName = "", onSave, submit
 						value: internshipExperience,
 						onChange: (e) => setInternshipExperience(e.target.value),
 						placeholder: "Tuliskan pengalaman magang atau praktik kerja jika ada...",
-						className: inputCls$4
+						className: inputCls$5
 					})] }),
 					/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 						htmlFor: "js-bio",
-						className: labelCls$4,
+						className: labelCls$5,
 						children: "Deskripsi Singkat Diri"
 					}), /* @__PURE__ */ jsx("textarea", {
 						id: "js-bio",
@@ -12781,7 +13570,7 @@ function JobSeekerProfileForm({ initialProfile, defaultName = "", onSave, submit
 						value: bio,
 						onChange: (e) => setBio(e.target.value),
 						placeholder: "Ringkasan profil singkat mengenai minat dan kesiapan kerja Anda...",
-						className: inputCls$4
+						className: inputCls$5
 					})] }),
 					/* @__PURE__ */ jsx(CvUploadField, {
 						currentFileName: cvFileName,
@@ -12816,8 +13605,8 @@ function JobSeekerProfileForm({ initialProfile, defaultName = "", onSave, submit
 	});
 }
 // src/components/forms/EmployerProfileForm.tsx
-var inputCls$3 = "w-full px-3.5 py-2.5 rounded-lg border border-[#E5EAF1] dark:border-slate-700 bg-white dark:bg-slate-800 text-[#182338] dark:text-slate-100 text-sm focus:outline-none focus:border-[#082B65] dark:focus:border-blue-400";
-var labelCls$3 = "block text-sm font-semibold text-[#182338] dark:text-slate-200 mb-1.5";
+var inputCls$4 = "w-full px-3.5 py-2.5 rounded-lg border border-[#E5EAF1] dark:border-slate-700 bg-white dark:bg-slate-800 text-[#182338] dark:text-slate-100 text-sm focus:outline-none focus:border-[#082B65] dark:focus:border-blue-400";
+var labelCls$4 = "block text-sm font-semibold text-[#182338] dark:text-slate-200 mb-1.5";
 function EmployerProfileForm({ initialProfile, onSave, submitLabel = "Simpan Profil Perusahaan" }) {
 	const [companyName, setCompanyName] = useState(initialProfile?.companyName || "");
 	const [address, setAddress] = useState(initialProfile?.address || "");
@@ -12937,7 +13726,7 @@ function EmployerProfileForm({ initialProfile, onSave, submitLabel = "Simpan Pro
 						className: "md:col-span-2",
 						children: [/* @__PURE__ */ jsx("label", {
 							htmlFor: "emp-name",
-							className: labelCls$3,
+							className: labelCls$4,
 							children: "Nama Perusahaan / Instansi *"
 						}), /* @__PURE__ */ jsx("input", {
 							id: "emp-name",
@@ -12945,14 +13734,14 @@ function EmployerProfileForm({ initialProfile, onSave, submitLabel = "Simpan Pro
 							required: true,
 							value: companyName,
 							onChange: (e) => setCompanyName(e.target.value),
-							className: inputCls$3
+							className: inputCls$4
 						})]
 					}),
 					/* @__PURE__ */ jsxs("div", {
 						className: "md:col-span-2",
 						children: [/* @__PURE__ */ jsx("label", {
 							htmlFor: "emp-address",
-							className: labelCls$3,
+							className: labelCls$4,
 							children: "Alamat Lengkap *"
 						}), /* @__PURE__ */ jsx("textarea", {
 							id: "emp-address",
@@ -12960,18 +13749,18 @@ function EmployerProfileForm({ initialProfile, onSave, submitLabel = "Simpan Pro
 							required: true,
 							value: address,
 							onChange: (e) => setAddress(e.target.value),
-							className: inputCls$3
+							className: inputCls$4
 						})]
 					}),
 					/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 						htmlFor: "emp-province",
-						className: labelCls$3,
+						className: labelCls$4,
 						children: "Provinsi *"
 					}), /* @__PURE__ */ jsx("select", {
 						id: "emp-province",
 						value: province,
 						onChange: (e) => setProvince(e.target.value),
-						className: inputCls$3,
+						className: inputCls$4,
 						children: INDONESIAN_PROVINCES.map((prov) => /* @__PURE__ */ jsx("option", {
 							value: prov,
 							children: prov
@@ -12979,7 +13768,7 @@ function EmployerProfileForm({ initialProfile, onSave, submitLabel = "Simpan Pro
 					})] }),
 					/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 						htmlFor: "emp-city",
-						className: labelCls$3,
+						className: labelCls$4,
 						children: "Kabupaten / Kota *"
 					}), /* @__PURE__ */ jsx("input", {
 						id: "emp-city",
@@ -12987,11 +13776,11 @@ function EmployerProfileForm({ initialProfile, onSave, submitLabel = "Simpan Pro
 						required: true,
 						value: city,
 						onChange: (e) => setCity(e.target.value),
-						className: inputCls$3
+						className: inputCls$4
 					})] }),
 					/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 						htmlFor: "emp-district",
-						className: labelCls$3,
+						className: labelCls$4,
 						children: "Kecamatan *"
 					}), /* @__PURE__ */ jsx("input", {
 						id: "emp-district",
@@ -12999,11 +13788,11 @@ function EmployerProfileForm({ initialProfile, onSave, submitLabel = "Simpan Pro
 						required: true,
 						value: district,
 						onChange: (e) => setDistrict(e.target.value),
-						className: inputCls$3
+						className: inputCls$4
 					})] }),
 					/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 						htmlFor: "emp-phone",
-						className: labelCls$3,
+						className: labelCls$4,
 						children: "Nomor Telepon Perusahaan *"
 					}), /* @__PURE__ */ jsx("input", {
 						id: "emp-phone",
@@ -13011,11 +13800,11 @@ function EmployerProfileForm({ initialProfile, onSave, submitLabel = "Simpan Pro
 						required: true,
 						value: phone,
 						onChange: (e) => setPhone(e.target.value),
-						className: `${inputCls$3} tabular-nums`
+						className: `${inputCls$4} tabular-nums`
 					})] }),
 					/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 						htmlFor: "emp-whatsapp",
-						className: labelCls$3,
+						className: labelCls$4,
 						children: "Nomor WhatsApp Perusahaan *"
 					}), /* @__PURE__ */ jsx("input", {
 						id: "emp-whatsapp",
@@ -13024,11 +13813,11 @@ function EmployerProfileForm({ initialProfile, onSave, submitLabel = "Simpan Pro
 						value: whatsapp,
 						onChange: (e) => setWhatsapp(e.target.value),
 						placeholder: "08xxxxxxxxxx",
-						className: `${inputCls$3} tabular-nums`
+						className: `${inputCls$4} tabular-nums`
 					})] }),
 					/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 						htmlFor: "emp-website",
-						className: labelCls$3,
+						className: labelCls$4,
 						children: "Website Perusahaan (Opsional)"
 					}), /* @__PURE__ */ jsx("input", {
 						id: "emp-website",
@@ -13036,13 +13825,13 @@ function EmployerProfileForm({ initialProfile, onSave, submitLabel = "Simpan Pro
 						value: website,
 						onChange: (e) => setWebsite(e.target.value),
 						placeholder: "https://perusahaan.co.id",
-						className: inputCls$3
+						className: inputCls$4
 					})] }),
 					/* @__PURE__ */ jsxs("div", {
 						className: "md:col-span-2",
 						children: [/* @__PURE__ */ jsx("label", {
 							htmlFor: "emp-desc",
-							className: labelCls$3,
+							className: labelCls$4,
 							children: "Deskripsi Profil Perusahaan *"
 						}), /* @__PURE__ */ jsx("textarea", {
 							id: "emp-desc",
@@ -13051,7 +13840,7 @@ function EmployerProfileForm({ initialProfile, onSave, submitLabel = "Simpan Pro
 							value: description,
 							onChange: (e) => setDescription(e.target.value),
 							placeholder: "Jelaskan bidang usaha, budaya kerja, dan profil singkat perusahaan...",
-							className: inputCls$3
+							className: inputCls$4
 						})]
 					})
 				]
@@ -13073,7 +13862,7 @@ function EmployerProfileForm({ initialProfile, onSave, submitLabel = "Simpan Pro
 						value: instagram,
 						onChange: (e) => setInstagram(e.target.value),
 						placeholder: "https://instagram.com/...",
-						className: inputCls$3
+						className: inputCls$4
 					})] }),
 					/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 						htmlFor: "emp-tt",
@@ -13085,7 +13874,7 @@ function EmployerProfileForm({ initialProfile, onSave, submitLabel = "Simpan Pro
 						value: tiktok,
 						onChange: (e) => setTiktok(e.target.value),
 						placeholder: "https://tiktok.com/@...",
-						className: inputCls$3
+						className: inputCls$4
 					})] }),
 					/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 						htmlFor: "emp-fb",
@@ -13097,7 +13886,7 @@ function EmployerProfileForm({ initialProfile, onSave, submitLabel = "Simpan Pro
 						value: facebook,
 						onChange: (e) => setFacebook(e.target.value),
 						placeholder: "https://facebook.com/...",
-						className: inputCls$3
+						className: inputCls$4
 					})] }),
 					/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 						htmlFor: "emp-x",
@@ -13109,7 +13898,7 @@ function EmployerProfileForm({ initialProfile, onSave, submitLabel = "Simpan Pro
 						value: twitter,
 						onChange: (e) => setTwitter(e.target.value),
 						placeholder: "https://x.com/...",
-						className: inputCls$3
+						className: inputCls$4
 					})] })
 				]
 			}),
@@ -14316,8 +15105,8 @@ function JobSeekerDashboard() {
 	] });
 }
 // src/components/jobs/JobForm.tsx
-var inputCls$2 = "w-full px-3.5 py-2.5 rounded-lg border border-[#E5EAF1] dark:border-slate-700 bg-white dark:bg-slate-800 text-[#182338] dark:text-slate-100 text-sm focus:outline-none focus:border-[#082B65] dark:focus:border-blue-400";
-var labelCls$2 = "block text-sm font-semibold text-[#182338] dark:text-slate-200 mb-1.5";
+var inputCls$3 = "w-full px-3.5 py-2.5 rounded-lg border border-[#E5EAF1] dark:border-slate-700 bg-white dark:bg-slate-800 text-[#182338] dark:text-slate-100 text-sm focus:outline-none focus:border-[#082B65] dark:focus:border-blue-400";
+var labelCls$3 = "block text-sm font-semibold text-[#182338] dark:text-slate-200 mb-1.5";
 function JobForm({ employer, initialJob, categories, categoryItems, onSubmit, onCancel }) {
 	const categoryOptions = categories && categories.length > 0 ? categories : DEFAULT_JOB_CATEGORIES.map((c) => c.name);
 	const [title, setTitle] = useState(initialJob?.title || "");
@@ -14453,7 +15242,7 @@ function JobForm({ employer, initialJob, categories, categoryItems, onSubmit, on
 						children: [
 							/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 								htmlFor: "job-title",
-								className: labelCls$2,
+								className: labelCls$3,
 								children: "Judul Lowongan *"
 							}), /* @__PURE__ */ jsx("input", {
 								id: "job-title",
@@ -14462,11 +15251,11 @@ function JobForm({ employer, initialJob, categories, categoryItems, onSubmit, on
 								value: title,
 								onChange: (e) => setTitle(e.target.value),
 								placeholder: "Contoh: Lowongan Staff Administrasi",
-								className: inputCls$2
+								className: inputCls$3
 							})] }),
 							/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 								htmlFor: "job-position",
-								className: labelCls$2,
+								className: labelCls$3,
 								children: "Nama Posisi *"
 							}), /* @__PURE__ */ jsx("input", {
 								id: "job-position",
@@ -14475,11 +15264,11 @@ function JobForm({ employer, initialJob, categories, categoryItems, onSubmit, on
 								value: position,
 								onChange: (e) => setPosition(e.target.value),
 								placeholder: "Contoh: Staff Administrasi",
-								className: inputCls$2
+								className: inputCls$3
 							})] }),
 							/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 								htmlFor: "job-category",
-								className: labelCls$2,
+								className: labelCls$3,
 								children: "Kategori Pekerjaan *"
 							}), /* @__PURE__ */ jsx("select", {
 								id: "job-category",
@@ -14489,7 +15278,7 @@ function JobForm({ employer, initialJob, categories, categoryItems, onSubmit, on
 									setCategory(e.target.value);
 									setSubcategory("");
 								},
-								className: inputCls$2,
+								className: inputCls$3,
 								children: categoryOptions.map((cat) => /* @__PURE__ */ jsx("option", {
 									value: cat,
 									children: cat
@@ -14497,13 +15286,13 @@ function JobForm({ employer, initialJob, categories, categoryItems, onSubmit, on
 							})] }),
 							currentSubcategoryOptions.length > 0 && /* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 								htmlFor: "job-subcategory",
-								className: labelCls$2,
+								className: labelCls$3,
 								children: "Subkategori Pekerjaan"
 							}), /* @__PURE__ */ jsxs("select", {
 								id: "job-subcategory",
 								value: subcategory,
 								onChange: (e) => setSubcategory(e.target.value),
-								className: inputCls$2,
+								className: inputCls$3,
 								children: [/* @__PURE__ */ jsx("option", {
 									value: "",
 									children: "Umum / Sesuai Kategori Utama"
@@ -14514,13 +15303,13 @@ function JobForm({ employer, initialJob, categories, categoryItems, onSubmit, on
 							})] }),
 							/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 								htmlFor: "job-education",
-								className: labelCls$2,
+								className: labelCls$3,
 								children: "Pendidikan Minimal *"
 							}), /* @__PURE__ */ jsx("select", {
 								id: "job-education",
 								value: minEducation,
 								onChange: (e) => setMinEducation(e.target.value),
-								className: inputCls$2,
+								className: inputCls$3,
 								children: EDUCATION_LEVELS.map((lvl) => /* @__PURE__ */ jsx("option", {
 									value: lvl,
 									children: lvl
@@ -14530,7 +15319,7 @@ function JobForm({ employer, initialJob, categories, categoryItems, onSubmit, on
 					}),
 					/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 						htmlFor: "job-description",
-						className: labelCls$2,
+						className: labelCls$3,
 						children: "Deskripsi Pekerjaan *"
 					}), /* @__PURE__ */ jsx("textarea", {
 						id: "job-description",
@@ -14539,11 +15328,11 @@ function JobForm({ employer, initialJob, categories, categoryItems, onSubmit, on
 						value: description,
 						onChange: (e) => setDescription(e.target.value),
 						placeholder: "Jelaskan tanggung jawab harian, ruang lingkup pekerjaan, dan detail posisi...",
-						className: inputCls$2
+						className: inputCls$3
 					})] }),
 					/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 						htmlFor: "job-requirements",
-						className: labelCls$2,
+						className: labelCls$3,
 						children: "Persyaratan Pekerjaan *"
 					}), /* @__PURE__ */ jsx("textarea", {
 						id: "job-requirements",
@@ -14552,7 +15341,7 @@ function JobForm({ employer, initialJob, categories, categoryItems, onSubmit, on
 						value: requirements,
 						onChange: (e) => setRequirements(e.target.value),
 						placeholder: "Tuliskan kualifikasi, keterampilan, dan syarat pelamar...",
-						className: inputCls$2
+						className: inputCls$3
 					})] }),
 					/* @__PURE__ */ jsxs("div", {
 						className: "border border-[#E5EAF1] dark:border-slate-700 rounded-xl p-4 space-y-4",
@@ -14583,7 +15372,7 @@ function JobForm({ employer, initialJob, categories, categoryItems, onSubmit, on
 								value: salaryMin,
 								onChange: (e) => setSalaryMin(e.target.value),
 								placeholder: "Contoh: 3500000",
-								className: `${inputCls$2} tabular-nums`
+								className: `${inputCls$3} tabular-nums`
 							})] }), /* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 								htmlFor: "job-salary-max",
 								className: "block text-xs font-semibold text-[#687386] dark:text-slate-400 mb-1",
@@ -14595,7 +15384,7 @@ function JobForm({ employer, initialJob, categories, categoryItems, onSubmit, on
 								value: salaryMax,
 								onChange: (e) => setSalaryMax(e.target.value),
 								placeholder: "Contoh: 5500000",
-								className: `${inputCls$2} tabular-nums`
+								className: `${inputCls$3} tabular-nums`
 							})] })]
 						})]
 					}),
@@ -14606,7 +15395,7 @@ function JobForm({ employer, initialJob, categories, categoryItems, onSubmit, on
 								className: "md:col-span-2",
 								children: [/* @__PURE__ */ jsx("label", {
 									htmlFor: "job-address",
-									className: labelCls$2,
+									className: labelCls$3,
 									children: "Alamat Lokasi Kerja *"
 								}), /* @__PURE__ */ jsx("input", {
 									id: "job-address",
@@ -14614,18 +15403,18 @@ function JobForm({ employer, initialJob, categories, categoryItems, onSubmit, on
 									required: true,
 									value: workAddress,
 									onChange: (e) => setWorkAddress(e.target.value),
-									className: inputCls$2
+									className: inputCls$3
 								})]
 							}),
 							/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 								htmlFor: "job-province",
-								className: labelCls$2,
+								className: labelCls$3,
 								children: "Provinsi *"
 							}), /* @__PURE__ */ jsx("select", {
 								id: "job-province",
 								value: province,
 								onChange: (e) => setProvince(e.target.value),
-								className: inputCls$2,
+								className: inputCls$3,
 								children: INDONESIAN_PROVINCES.map((prov) => /* @__PURE__ */ jsx("option", {
 									value: prov,
 									children: prov
@@ -14633,7 +15422,7 @@ function JobForm({ employer, initialJob, categories, categoryItems, onSubmit, on
 							})] }),
 							/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 								htmlFor: "job-city",
-								className: labelCls$2,
+								className: labelCls$3,
 								children: "Kabupaten / Kota *"
 							}), /* @__PURE__ */ jsx("input", {
 								id: "job-city",
@@ -14641,11 +15430,11 @@ function JobForm({ employer, initialJob, categories, categoryItems, onSubmit, on
 								required: true,
 								value: city,
 								onChange: (e) => setCity(e.target.value),
-								className: inputCls$2
+								className: inputCls$3
 							})] }),
 							/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 								htmlFor: "job-district",
-								className: labelCls$2,
+								className: labelCls$3,
 								children: "Kecamatan *"
 							}), /* @__PURE__ */ jsx("input", {
 								id: "job-district",
@@ -14653,13 +15442,13 @@ function JobForm({ employer, initialJob, categories, categoryItems, onSubmit, on
 								required: true,
 								value: district,
 								onChange: (e) => setDistrict(e.target.value),
-								className: inputCls$2
+								className: inputCls$3
 							})] }),
 							/* @__PURE__ */ jsxs("div", {
 								className: "grid grid-cols-2 gap-3",
 								children: [/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 									htmlFor: "job-minAge",
-									className: labelCls$2,
+									className: labelCls$3,
 									children: "Umur Min. *"
 								}), /* @__PURE__ */ jsx("input", {
 									id: "job-minAge",
@@ -14669,10 +15458,10 @@ function JobForm({ employer, initialJob, categories, categoryItems, onSubmit, on
 									required: true,
 									value: minAge,
 									onChange: (e) => setMinAge(e.target.value),
-									className: `${inputCls$2} tabular-nums`
+									className: `${inputCls$3} tabular-nums`
 								})] }), /* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 									htmlFor: "job-maxAge",
-									className: labelCls$2,
+									className: labelCls$3,
 									children: "Umur Maks. *"
 								}), /* @__PURE__ */ jsx("input", {
 									id: "job-maxAge",
@@ -14682,12 +15471,12 @@ function JobForm({ employer, initialJob, categories, categoryItems, onSubmit, on
 									required: true,
 									value: maxAge,
 									onChange: (e) => setMaxAge(e.target.value),
-									className: `${inputCls$2} tabular-nums`
+									className: `${inputCls$3} tabular-nums`
 								})] })]
 							}),
 							/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 								htmlFor: "job-experience",
-								className: labelCls$2,
+								className: labelCls$3,
 								children: "Pengalaman Kerja (Opsional)"
 							}), /* @__PURE__ */ jsx("input", {
 								id: "job-experience",
@@ -14695,11 +15484,11 @@ function JobForm({ employer, initialJob, categories, categoryItems, onSubmit, on
 								value: experience,
 								onChange: (e) => setExperience(e.target.value),
 								placeholder: "Contoh: Minimal 1 tahun / Fresh graduate dipersilakan",
-								className: inputCls$2
+								className: inputCls$3
 							})] }),
 							/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 								htmlFor: "job-headcount",
-								className: labelCls$2,
+								className: labelCls$3,
 								children: "Jumlah Tenaga Kerja (Opsional)"
 							}), /* @__PURE__ */ jsx("input", {
 								id: "job-headcount",
@@ -14708,17 +15497,17 @@ function JobForm({ employer, initialJob, categories, categoryItems, onSubmit, on
 								max: 1e3,
 								value: headcount,
 								onChange: (e) => setHeadcount(e.target.value),
-								className: `${inputCls$2} tabular-nums`
+								className: `${inputCls$3} tabular-nums`
 							})] }),
 							/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 								htmlFor: "job-type",
-								className: labelCls$2,
+								className: labelCls$3,
 								children: "Jenis Pekerjaan *"
 							}), /* @__PURE__ */ jsx("select", {
 								id: "job-type",
 								value: jobType,
 								onChange: (e) => setJobType(e.target.value),
-								className: inputCls$2,
+								className: inputCls$3,
 								children: JOB_TYPES.map((t) => /* @__PURE__ */ jsx("option", {
 									value: t,
 									children: t
@@ -14726,13 +15515,13 @@ function JobForm({ employer, initialJob, categories, categoryItems, onSubmit, on
 							})] }),
 							/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 								htmlFor: "job-workSystem",
-								className: labelCls$2,
+								className: labelCls$3,
 								children: "Sistem Kerja *"
 							}), /* @__PURE__ */ jsx("select", {
 								id: "job-workSystem",
 								value: workSystem,
 								onChange: (e) => setWorkSystem(e.target.value),
-								className: inputCls$2,
+								className: inputCls$3,
 								children: WORK_SYSTEMS.map((ws) => /* @__PURE__ */ jsx("option", {
 									value: ws,
 									children: ws
@@ -14742,7 +15531,7 @@ function JobForm({ employer, initialJob, categories, categoryItems, onSubmit, on
 								className: "md:col-span-2 border border-[#E5EAF1] dark:border-slate-700 rounded-xl p-4 space-y-3 bg-[#F3F6FA]/50 dark:bg-slate-800/40",
 								children: [
 									/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("span", {
-										className: labelCls$2,
+										className: labelCls$3,
 										children: "Tujuan Pengiriman Lamaran *"
 									}), /* @__PURE__ */ jsx("p", {
 										className: "text-xs text-[#687386] dark:text-slate-400",
@@ -14779,7 +15568,7 @@ function JobForm({ employer, initialJob, categories, categoryItems, onSubmit, on
 									}),
 									applyMethod === "whatsapp" && /* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 										htmlFor: "job-whatsapp",
-										className: labelCls$2,
+										className: labelCls$3,
 										children: "Nomor WhatsApp Tujuan Lamaran *"
 									}), /* @__PURE__ */ jsx("input", {
 										id: "job-whatsapp",
@@ -14788,11 +15577,11 @@ function JobForm({ employer, initialJob, categories, categoryItems, onSubmit, on
 										value: whatsappNumber,
 										onChange: (e) => setWhatsappNumber(e.target.value),
 										placeholder: "08xxxxxxxxxx",
-										className: `${inputCls$2} tabular-nums`
+										className: `${inputCls$3} tabular-nums`
 									})] }),
 									applyMethod === "email" && /* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 										htmlFor: "job-apply-email",
-										className: labelCls$2,
+										className: labelCls$3,
 										children: "Alamat Email Tujuan Lamaran *"
 									}), /* @__PURE__ */ jsx("input", {
 										id: "job-apply-email",
@@ -14801,11 +15590,11 @@ function JobForm({ employer, initialJob, categories, categoryItems, onSubmit, on
 										value: applyEmail,
 										onChange: (e) => setApplyEmail(e.target.value),
 										placeholder: "hrd@perusahaan.co.id",
-										className: inputCls$2
+										className: inputCls$3
 									})] }),
 									applyMethod === "link" && /* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 										htmlFor: "job-apply-url",
-										className: labelCls$2,
+										className: labelCls$3,
 										children: "Link / URL Formulir Lamaran *"
 									}), /* @__PURE__ */ jsx("input", {
 										id: "job-apply-url",
@@ -14814,13 +15603,13 @@ function JobForm({ employer, initialJob, categories, categoryItems, onSubmit, on
 										value: applyUrl,
 										onChange: (e) => setApplyUrl(e.target.value),
 										placeholder: "https://forms.gle/... atau https://karir.perusahaan.co.id",
-										className: inputCls$2
+										className: inputCls$3
 									})] })
 								]
 							}),
 							/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
 								htmlFor: "job-deadline",
-								className: labelCls$2,
+								className: labelCls$3,
 								children: "Tanggal Batas Akhir Lamaran *"
 							}), /* @__PURE__ */ jsx("input", {
 								id: "job-deadline",
@@ -14829,7 +15618,7 @@ function JobForm({ employer, initialJob, categories, categoryItems, onSubmit, on
 								min: getTodayIsoDate(),
 								value: deadline,
 								onChange: (e) => setDeadline(e.target.value),
-								className: `${inputCls$2} tabular-nums`
+								className: `${inputCls$3} tabular-nums`
 							})] })
 						]
 					}),
@@ -15844,8 +16633,8 @@ function DataTable({ columns, rows, keyExtractor, emptyText = "Belum ada data te
 	});
 }
 // src/components/admin/CariShopAdminPanel.tsx
-var inputCls$1 = "w-full px-3.5 py-2 rounded-lg border border-[#E5EAF1] dark:border-slate-700 bg-white dark:bg-slate-800 text-[#182338] dark:text-slate-100 text-sm focus:outline-none focus:border-[#082B65] dark:focus:border-blue-400";
-var labelCls$1 = "block text-xs font-semibold text-[#182338] dark:text-slate-200 mb-1";
+var inputCls$2 = "w-full px-3.5 py-2 rounded-lg border border-[#E5EAF1] dark:border-slate-700 bg-white dark:bg-slate-800 text-[#182338] dark:text-slate-100 text-sm focus:outline-none focus:border-[#082B65] dark:focus:border-blue-400";
+var labelCls$2 = "block text-xs font-semibold text-[#182338] dark:text-slate-200 mb-1";
 var EMPTY_PRODUCT_FORM = {
 	name: "",
 	slug: "",
@@ -16379,7 +17168,7 @@ function CariShopAdminPanel({ view, onChangeView, adminUid, adminEmail, onToast 
 						className: "border border-[#E5EAF1] dark:border-slate-800 rounded-xl bg-[#F8FAFC] dark:bg-slate-800/50 p-4 space-y-3",
 						children: [
 							/* @__PURE__ */ jsx("label", {
-								className: labelCls$1,
+								className: labelCls$2,
 								children: "Tautan Produk TikTok Shop *"
 							}),
 							/* @__PURE__ */ jsxs("div", {
@@ -16393,7 +17182,7 @@ function CariShopAdminPanel({ view, onChangeView, adminUid, adminEmail, onToast 
 										affiliateUrl: e.target.value
 									}),
 									placeholder: "https://vt.tokopedia.com/t/... atau https://www.tiktok.com/...",
-									className: `${inputCls$1} flex-1`
+									className: `${inputCls$2} flex-1`
 								}), /* @__PURE__ */ jsxs("button", {
 									type: "button",
 									disabled: fetchingMeta || !productForm.affiliateUrl.trim(),
@@ -16423,7 +17212,7 @@ function CariShopAdminPanel({ view, onChangeView, adminUid, adminEmail, onToast 
 										/* @__PURE__ */ jsxs("div", {
 											className: "sm:col-span-2",
 											children: [/* @__PURE__ */ jsx("label", {
-												className: labelCls$1,
+												className: labelCls$2,
 												children: "Nama Produk *"
 											}), /* @__PURE__ */ jsx("input", {
 												type: "text",
@@ -16434,11 +17223,11 @@ function CariShopAdminPanel({ view, onChangeView, adminUid, adminEmail, onToast 
 													name: e.target.value
 												}),
 												placeholder: "Contoh: Tas Kerja Minimalis Anti Air",
-												className: inputCls$1
+												className: inputCls$2
 											})]
 										}),
 										/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
-											className: labelCls$1,
+											className: labelCls$2,
 											children: "Kategori Produk *"
 										}), categories.length === 0 ? /* @__PURE__ */ jsxs("div", {
 											className: "p-3 rounded-lg border border-[#FED7AA] bg-[#FFF7ED] dark:bg-amber-950/40 dark:border-amber-800 text-xs text-[#C2410C] dark:text-amber-300 space-y-2",
@@ -16455,7 +17244,7 @@ function CariShopAdminPanel({ view, onChangeView, adminUid, adminEmail, onToast 
 												...productForm,
 												categoryId: e.target.value
 											}),
-											className: inputCls$1,
+											className: inputCls$2,
 											children: [/* @__PURE__ */ jsx("option", {
 												value: "",
 												children: "-- Pilih Kategori --"
@@ -16465,7 +17254,7 @@ function CariShopAdminPanel({ view, onChangeView, adminUid, adminEmail, onToast 
 											}, cat.id))]
 										})] }),
 										/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
-											className: labelCls$1,
+											className: labelCls$2,
 											children: "Label Promo (Opsional)"
 										}), /* @__PURE__ */ jsx("input", {
 											type: "text",
@@ -16476,10 +17265,10 @@ function CariShopAdminPanel({ view, onChangeView, adminUid, adminEmail, onToast 
 												label: e.target.value
 											}),
 											placeholder: "Contoh: Best Seller, Promo, Favorit",
-											className: inputCls$1
+											className: inputCls$2
 										})] }),
 										/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
-											className: labelCls$1,
+											className: labelCls$2,
 											children: "Harga Produk (Rp, Opsional)"
 										}), /* @__PURE__ */ jsx("input", {
 											type: "number",
@@ -16491,10 +17280,10 @@ function CariShopAdminPanel({ view, onChangeView, adminUid, adminEmail, onToast 
 												price: e.target.value
 											}),
 											placeholder: "Contoh: 129000",
-											className: `${inputCls$1} tabular-nums`
+											className: `${inputCls$2} tabular-nums`
 										})] }),
 										/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
-											className: labelCls$1,
+											className: labelCls$2,
 											children: "Harga Sebelum Diskon (Rp, Opsional)"
 										}), /* @__PURE__ */ jsx("input", {
 											type: "number",
@@ -16506,12 +17295,12 @@ function CariShopAdminPanel({ view, onChangeView, adminUid, adminEmail, onToast 
 												originalPrice: e.target.value
 											}),
 											placeholder: "Contoh: 189000",
-											className: `${inputCls$1} tabular-nums`
+											className: `${inputCls$2} tabular-nums`
 										})] }),
 										/* @__PURE__ */ jsxs("div", {
 											className: "sm:col-span-2",
 											children: [/* @__PURE__ */ jsx("label", {
-												className: labelCls$1,
+												className: labelCls$2,
 												children: "URL Slug (Opsional)"
 											}), /* @__PURE__ */ jsx("input", {
 												type: "text",
@@ -16521,13 +17310,13 @@ function CariShopAdminPanel({ view, onChangeView, adminUid, adminEmail, onToast 
 													slug: e.target.value
 												}),
 												placeholder: "otomatis-dari-nama-produk",
-												className: `${inputCls$1} font-mono text-xs`
+												className: `${inputCls$2} font-mono text-xs`
 											})]
 										}),
 										/* @__PURE__ */ jsxs("div", {
 											className: "sm:col-span-2",
 											children: [/* @__PURE__ */ jsx("label", {
-												className: labelCls$1,
+												className: labelCls$2,
 												children: "Deskripsi Produk (Opsional)"
 											}), /* @__PURE__ */ jsx("textarea", {
 												rows: 4,
@@ -16538,7 +17327,7 @@ function CariShopAdminPanel({ view, onChangeView, adminUid, adminEmail, onToast 
 													description: e.target.value
 												}),
 												placeholder: "Tuliskan keunggulan singkat, bahan, ukuran, atau catatan penting produk...",
-												className: inputCls$1
+												className: inputCls$2
 											})]
 										})
 									]
@@ -16556,7 +17345,7 @@ function CariShopAdminPanel({ view, onChangeView, adminUid, adminEmail, onToast 
 											imageUrl: res.secureUrl
 										}))
 									}), /* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
-										className: labelCls$1,
+										className: labelCls$2,
 										children: "Atau URL Foto Produk (Opsional)"
 									}), /* @__PURE__ */ jsx("input", {
 										type: "url",
@@ -16566,7 +17355,7 @@ function CariShopAdminPanel({ view, onChangeView, adminUid, adminEmail, onToast 
 											imageUrl: e.target.value
 										}),
 										placeholder: "https://...",
-										className: inputCls$1
+										className: inputCls$2
 									})] })]
 								}),
 								/* @__PURE__ */ jsxs("div", {
@@ -16715,7 +17504,7 @@ function CariShopAdminPanel({ view, onChangeView, adminUid, adminEmail, onToast 
 								/* @__PURE__ */ jsxs("div", {
 									className: "sm:col-span-2",
 									children: [/* @__PURE__ */ jsx("label", {
-										className: labelCls$1,
+										className: labelCls$2,
 										children: "Nama Kategori *"
 									}), /* @__PURE__ */ jsx("input", {
 										type: "text",
@@ -16727,11 +17516,11 @@ function CariShopAdminPanel({ view, onChangeView, adminUid, adminEmail, onToast 
 											slug: categoryForm.id ? categoryForm.slug : generateSlug(e.target.value)
 										}),
 										placeholder: "Contoh: Fashion Pria",
-										className: inputCls$1
+										className: inputCls$2
 									})]
 								}),
 								/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
-									className: labelCls$1,
+									className: labelCls$2,
 									children: "Slug"
 								}), /* @__PURE__ */ jsx("input", {
 									type: "text",
@@ -16741,10 +17530,10 @@ function CariShopAdminPanel({ view, onChangeView, adminUid, adminEmail, onToast 
 										slug: e.target.value
 									}),
 									placeholder: "fashion-pria",
-									className: `${inputCls$1} font-mono text-xs`
+									className: `${inputCls$2} font-mono text-xs`
 								})] }),
 								/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
-									className: labelCls$1,
+									className: labelCls$2,
 									children: "Urutan Tampil"
 								}), /* @__PURE__ */ jsx("input", {
 									type: "number",
@@ -16755,7 +17544,7 @@ function CariShopAdminPanel({ view, onChangeView, adminUid, adminEmail, onToast 
 										...categoryForm,
 										sortOrder: Number(e.target.value)
 									}),
-									className: `${inputCls$1} tabular-nums`
+									className: `${inputCls$2} tabular-nums`
 								})] })
 							]
 						}),
@@ -17305,6 +18094,346 @@ function PriorityAdminPanel({ onToast }) {
 		]
 	});
 }
+// src/components/admin/CariAiAdminPanel.tsx
+var inputCls$1 = "w-full px-3.5 py-2.5 rounded-lg border border-[#E5EAF1] dark:border-slate-700 bg-white dark:bg-slate-800 text-[#182338] dark:text-slate-100 text-sm focus:outline-none focus:border-[#082B65] dark:focus:border-blue-400";
+var labelCls$1 = "block text-xs font-semibold text-[#182338] dark:text-slate-200 mb-1.5";
+var MODEL_PRESETS = [
+	"gemini-flash-latest",
+	"gemini-2.5-flash",
+	"gemini-2.5-pro",
+	"gemini-2.5-flash-lite"
+];
+function CariAiAdminPanel({ adminUid, adminEmail, onToast }) {
+	const [form, setForm] = useState({ ...DEFAULT_CLIENT_AI_SETTINGS });
+	const [updatedAt, setUpdatedAt] = useState("");
+	const [geminiConfigured, setGeminiConfigured] = useState(null);
+	const [loading, setLoading] = useState(true);
+	const [saving, setSaving] = useState(false);
+	const [error, setError] = useState(null);
+	const loadSettings = useCallback(async () => {
+		setLoading(true);
+		setError(null);
+		try {
+			const res = await adminGetAiSettings();
+			setForm({
+				aiName: res.settings.aiName,
+				identity: res.settings.identity,
+				systemInstructions: res.settings.systemInstructions,
+				languageStyle: res.settings.languageStyle,
+				responseRules: res.settings.responseRules,
+				aboutCariKerjaan: res.settings.aboutCariKerjaan,
+				faq: res.settings.faq,
+				additionalKnowledge: res.settings.additionalKnowledge,
+				modelName: res.settings.modelName || "gemini-flash-latest"
+			});
+			setUpdatedAt(res.settings.updatedAt || "");
+			setGeminiConfigured(res.geminiConfigured);
+		} catch (err) {
+			setError(err instanceof Error ? err.message : "Gagal memuat pengaturan CARI AI dari database.");
+		} finally {
+			setLoading(false);
+		}
+	}, []);
+	useEffect(() => {
+		loadSettings();
+	}, [loadSettings]);
+	const handleResetDefaults = () => {
+		setForm({ ...DEFAULT_CLIENT_AI_SETTINGS });
+		setError(null);
+		onToast("Kolom telah diisi dengan template standar CARI AI. Klik Simpan untuk menerapkan.");
+	};
+	const handleSave = async () => {
+		setError(null);
+		if (form.aiName.trim().length < 2) {
+			setError("Nama AI minimal 2 karakter.");
+			return;
+		}
+		if (form.identity.trim().length < 5) {
+			setError("Identitas AI minimal 5 karakter.");
+			return;
+		}
+		if (form.systemInstructions.trim().length < 10) {
+			setError("System instructions minimal 10 karakter.");
+			return;
+		}
+		if (form.languageStyle.trim().length < 5) {
+			setError("Gaya bahasa minimal 5 karakter.");
+			return;
+		}
+		if (form.responseRules.trim().length < 5) {
+			setError("Aturan menjawab minimal 5 karakter.");
+			return;
+		}
+		if (form.aboutCariKerjaan.trim().length < 5) {
+			setError("Informasi tentang CariKerjaan.id minimal 5 karakter.");
+			return;
+		}
+		if (form.modelName.trim().length < 3) {
+			setError("Model Gemini wajib diisi (default: gemini-flash-latest).");
+			return;
+		}
+		setSaving(true);
+		try {
+			const saved = await adminSaveAiSettings({
+				adminUid,
+				adminEmail,
+				settings: form
+			});
+			setUpdatedAt(saved.updatedAt);
+			onToast("Pengaturan & pengetahuan CARI AI berhasil disimpan dan langsung aktif.");
+		} catch (err) {
+			setError(err instanceof Error ? err.message : "Gagal menyimpan pengaturan CARI AI.");
+		} finally {
+			setSaving(false);
+		}
+	};
+	return /* @__PURE__ */ jsxs("div", {
+		className: "space-y-6",
+		children: [
+			/* @__PURE__ */ jsxs("div", {
+				className: "flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#E5EAF1] dark:border-slate-800 pb-5",
+				children: [/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsxs("h2", {
+					className: "text-xl font-bold text-[#082B65] dark:text-white flex items-center gap-2",
+					children: [/* @__PURE__ */ jsx(Sparkles, { className: "w-5 h-5 text-[#FF8A00]" }), /* @__PURE__ */ jsx("span", { children: "Pengaturan & Pengetahuan CARI AI" })]
+				}), /* @__PURE__ */ jsx("p", {
+					className: "text-xs sm:text-sm text-[#687386] dark:text-slate-400 mt-1",
+					children: "Atur identitas, system instructions, gaya bahasa, FAQ, model Gemini, dan pengetahuan tambahan CARI AI. Hanya administrator terverifikasi yang dapat mengakses data ini."
+				})] }), /* @__PURE__ */ jsxs(Link, {
+					to: "/cariai",
+					target: "_blank",
+					rel: "noopener noreferrer",
+					className: "inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg border border-[#E5EAF1] dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold text-[#082B65] dark:text-slate-200 hover:border-[#FF8A00] transition-colors shrink-0",
+					children: [/* @__PURE__ */ jsx("span", { children: "Buka Halaman CARI AI" }), /* @__PURE__ */ jsx(ExternalLink, { className: "w-3.5 h-3.5" })]
+				})]
+			}),
+			geminiConfigured !== null && /* @__PURE__ */ jsxs("div", {
+				className: `rounded-xl border p-4 flex items-start gap-3 text-xs sm:text-sm ${geminiConfigured ? "border-emerald-200 dark:border-emerald-900 bg-emerald-50 dark:bg-emerald-950/30 text-emerald-800 dark:text-emerald-300" : "border-amber-200 dark:border-amber-900 bg-amber-50 dark:bg-amber-950/30 text-amber-800 dark:text-amber-300"}`,
+				children: [geminiConfigured ? /* @__PURE__ */ jsx(CheckCircle2, { className: "w-4 h-4 shrink-0 mt-0.5" }) : /* @__PURE__ */ jsx(AlertTriangle, { className: "w-4 h-4 shrink-0 mt-0.5" }), /* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("p", {
+					className: "font-semibold",
+					children: geminiConfigured ? "Koneksi Google Gemini API di backend siap digunakan." : "Environment variable GEMINI_API_KEY belum terdeteksi di server."
+				}), !geminiConfigured && /* @__PURE__ */ jsxs("p", {
+					className: "mt-1 opacity-90",
+					children: [
+						"Tambahkan ",
+						/* @__PURE__ */ jsx("code", {
+							className: "font-mono font-semibold",
+							children: "GEMINI_API_KEY"
+						}),
+						" pada environment variable server/hosting (jangan simpan API key di kode frontend) agar halaman ",
+						/* @__PURE__ */ jsx("code", {
+							className: "font-mono",
+							children: "/cariai"
+						}),
+						" dapat membalas chat secara langsung."
+					]
+				})] })]
+			}),
+			error && /* @__PURE__ */ jsx("div", {
+				className: "rounded-xl border border-red-200 dark:border-red-900 bg-red-50 dark:bg-red-950/40 p-3.5 text-xs sm:text-sm text-red-700 dark:text-red-300",
+				children: error
+			}),
+			loading ? /* @__PURE__ */ jsxs("div", {
+				className: "border border-[#E5EAF1] dark:border-slate-800 rounded-xl p-10 flex items-center justify-center gap-2 text-sm text-[#687386]",
+				children: [/* @__PURE__ */ jsx(Loader2, { className: "w-4 h-4 animate-spin text-[#FF8A00]" }), /* @__PURE__ */ jsx("span", { children: "Memuat pengaturan CARI AI..." })]
+			}) : /* @__PURE__ */ jsxs("div", {
+				className: "bg-white dark:bg-slate-900 border border-[#E5EAF1] dark:border-slate-800 rounded-2xl p-5 sm:p-6 space-y-5",
+				children: [
+					/* @__PURE__ */ jsxs("div", {
+						className: "grid grid-cols-1 md:grid-cols-2 gap-4",
+						children: [/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
+							htmlFor: "ai-name",
+							className: labelCls$1,
+							children: "Nama AI"
+						}), /* @__PURE__ */ jsx("input", {
+							id: "ai-name",
+							type: "text",
+							maxLength: 60,
+							value: form.aiName,
+							onChange: (e) => setForm({
+								...form,
+								aiName: e.target.value
+							}),
+							placeholder: "CARI AI",
+							className: inputCls$1
+						})] }), /* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
+							htmlFor: "ai-model",
+							className: labelCls$1,
+							children: "Model AI Gemini"
+						}), /* @__PURE__ */ jsxs("div", {
+							className: "flex flex-col sm:flex-row gap-2",
+							children: [/* @__PURE__ */ jsx("input", {
+								id: "ai-model",
+								type: "text",
+								maxLength: 80,
+								value: form.modelName,
+								onChange: (e) => setForm({
+									...form,
+									modelName: e.target.value
+								}),
+								placeholder: "gemini-flash-latest",
+								className: inputCls$1
+							}), /* @__PURE__ */ jsxs("select", {
+								"aria-label": "Pilih preset model Gemini",
+								value: MODEL_PRESETS.includes(form.modelName) ? form.modelName : "",
+								onChange: (e) => {
+									if (e.target.value) setForm({
+										...form,
+										modelName: e.target.value
+									});
+								},
+								className: "px-3 py-2 rounded-lg border border-[#E5EAF1] dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-800 text-xs font-medium text-[#182338] dark:text-slate-100 shrink-0",
+								children: [/* @__PURE__ */ jsx("option", {
+									value: "",
+									children: "Preset model..."
+								}), MODEL_PRESETS.map((m) => /* @__PURE__ */ jsx("option", {
+									value: m,
+									children: m
+								}, m))]
+							})]
+						})] })]
+					}),
+					/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
+						htmlFor: "ai-identity",
+						className: labelCls$1,
+						children: "Identitas AI"
+					}), /* @__PURE__ */ jsx("textarea", {
+						id: "ai-identity",
+						rows: 3,
+						maxLength: 1500,
+						value: form.identity,
+						onChange: (e) => setForm({
+							...form,
+							identity: e.target.value
+						}),
+						className: inputCls$1
+					})] }),
+					/* @__PURE__ */ jsxs("div", { children: [
+						/* @__PURE__ */ jsx("label", {
+							htmlFor: "ai-system",
+							className: labelCls$1,
+							children: "System Instructions"
+						}),
+						/* @__PURE__ */ jsx("textarea", {
+							id: "ai-system",
+							rows: 7,
+							maxLength: 8e3,
+							value: form.systemInstructions,
+							onChange: (e) => setForm({
+								...form,
+								systemInstructions: e.target.value
+							}),
+							className: inputCls$1
+						}),
+						/* @__PURE__ */ jsx("p", {
+							className: "text-[11px] text-[#687386] dark:text-slate-400 mt-1",
+							children: "Aturan anti-halusinasi database dan pencegahan kebocoran prompt tetap dikunci secara otomatis di backend."
+						})
+					] }),
+					/* @__PURE__ */ jsxs("div", {
+						className: "grid grid-cols-1 lg:grid-cols-2 gap-4",
+						children: [/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
+							htmlFor: "ai-style",
+							className: labelCls$1,
+							children: "Gaya Bahasa"
+						}), /* @__PURE__ */ jsx("textarea", {
+							id: "ai-style",
+							rows: 4,
+							maxLength: 2e3,
+							value: form.languageStyle,
+							onChange: (e) => setForm({
+								...form,
+								languageStyle: e.target.value
+							}),
+							className: inputCls$1
+						})] }), /* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
+							htmlFor: "ai-rules",
+							className: labelCls$1,
+							children: "Aturan Menjawab"
+						}), /* @__PURE__ */ jsx("textarea", {
+							id: "ai-rules",
+							rows: 4,
+							maxLength: 4e3,
+							value: form.responseRules,
+							onChange: (e) => setForm({
+								...form,
+								responseRules: e.target.value
+							}),
+							className: inputCls$1
+						})] })]
+					}),
+					/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
+						htmlFor: "ai-about",
+						className: labelCls$1,
+						children: "Informasi Tentang CariKerjaan.id"
+					}), /* @__PURE__ */ jsx("textarea", {
+						id: "ai-about",
+						rows: 4,
+						maxLength: 4e3,
+						value: form.aboutCariKerjaan,
+						onChange: (e) => setForm({
+							...form,
+							aboutCariKerjaan: e.target.value
+						}),
+						className: inputCls$1
+					})] }),
+					/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
+						htmlFor: "ai-faq",
+						className: labelCls$1,
+						children: "FAQ (Pertanyaan yang Sering Diajukan)"
+					}), /* @__PURE__ */ jsx("textarea", {
+						id: "ai-faq",
+						rows: 6,
+						maxLength: 6e3,
+						value: form.faq,
+						onChange: (e) => setForm({
+							...form,
+							faq: e.target.value
+						}),
+						className: inputCls$1
+					})] }),
+					/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
+						htmlFor: "ai-extra",
+						className: labelCls$1,
+						children: "Pengetahuan Tambahan"
+					}), /* @__PURE__ */ jsx("textarea", {
+						id: "ai-extra",
+						rows: 4,
+						maxLength: 6e3,
+						value: form.additionalKnowledge,
+						onChange: (e) => setForm({
+							...form,
+							additionalKnowledge: e.target.value
+						}),
+						placeholder: "Tambahkan promo khusus, pengumuman rekrutmen, jadwal event job fair, atau catatan tambahan untuk AI...",
+						className: inputCls$1
+					})] }),
+					/* @__PURE__ */ jsxs("div", {
+						className: "pt-3 border-t border-[#E5EAF1] dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3",
+						children: [/* @__PURE__ */ jsx("div", {
+							className: "text-xs text-[#687386] dark:text-slate-400",
+							children: updatedAt ? `Terakhir diperbarui: ${new Date(updatedAt).toLocaleString("id-ID")}` : "Menggunakan pengaturan default bawaan"
+						}), /* @__PURE__ */ jsxs("div", {
+							className: "flex flex-wrap items-center gap-2.5",
+							children: [/* @__PURE__ */ jsxs("button", {
+								type: "button",
+								disabled: saving,
+								onClick: handleResetDefaults,
+								className: "inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg border border-[#E5EAF1] dark:border-slate-700 text-xs font-semibold text-[#475569] dark:text-slate-300 hover:bg-[#F3F6FA] dark:hover:bg-slate-800 transition-colors",
+								children: [/* @__PURE__ */ jsx(RotateCcw, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ jsx("span", { children: "Isi Template Default" })]
+							}), /* @__PURE__ */ jsxs("button", {
+								type: "button",
+								disabled: saving,
+								onClick: () => void handleSave(),
+								className: "inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#FF8A00] hover:bg-[#E67C00] text-white text-xs sm:text-sm font-semibold transition-colors disabled:opacity-60",
+								children: [saving ? /* @__PURE__ */ jsx(Loader2, { className: "w-4 h-4 animate-spin" }) : /* @__PURE__ */ jsx(Save, { className: "w-4 h-4" }), /* @__PURE__ */ jsx("span", { children: saving ? "Menyimpan..." : "Simpan Pengaturan CARI AI" })]
+							})]
+						})]
+					})
+				]
+			})
+		]
+	});
+}
 // src/components/common/RichTextEditor.tsx
 function RichTextEditor({ label, value, onChange }) {
 	const textareaRef = useRef(null);
@@ -17805,6 +18934,11 @@ function AdminPortalPage() {
 			id: "priority",
 			label: "CariKerjaan PRIORITY",
 			Icon: Crown
+		},
+		{
+			id: "cariai",
+			label: "Pengaturan CARI AI",
+			Icon: Sparkles
 		},
 		{
 			id: "ads",
@@ -21284,7 +22418,12 @@ function AdminPortalPage() {
 								adminEmail,
 								onToast: showToast
 							}),
-							activeTab === "priority" && /* @__PURE__ */ jsx(PriorityAdminPanel, { onToast: showToast })
+							activeTab === "priority" && /* @__PURE__ */ jsx(PriorityAdminPanel, { onToast: showToast }),
+							activeTab === "cariai" && /* @__PURE__ */ jsx(CariAiAdminPanel, {
+								adminUid,
+								adminEmail,
+								onToast: showToast
+							})
 						] })
 					]
 				})]
@@ -21498,6 +22637,10 @@ function AppShell({ initialSsrData } = {}) {
 						/* @__PURE__ */ jsx(Route, {
 							path: "/carikabar/:slug",
 							element: /* @__PURE__ */ jsx(CariKabarDetailPage, {})
+						}),
+						/* @__PURE__ */ jsx(Route, {
+							path: "/cariai",
+							element: /* @__PURE__ */ jsx(CariAiPage, {})
 						}),
 						/* @__PURE__ */ jsx(Route, {
 							path: "/carishop",

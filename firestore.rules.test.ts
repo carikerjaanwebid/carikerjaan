@@ -71,7 +71,8 @@ test('firestore.rules checks all required collections from blueprint', () => {
     'carishop_products',
     'carishop_clicks',
     'prioritySubscriptions',
-    'priorityTransactions'
+    'priorityTransactions',
+    'aiSettings'
   ];
   for (const col of collections) {
     assert.ok(rulesContent.includes(`match /${col}/`), `Missing collection rule for ${col}`);
@@ -92,6 +93,14 @@ test('firestore.rules supports scroll_display ad deliveryMode, backgroundColor, 
   assert.match(rulesContent, /function isValidAd\(data\)[\s\S]*'scroll_display'/);
   assert.match(rulesContent, /function isValidAd\(data\)[\s\S]*'backgroundColor'/);
   assert.match(rulesContent, /function isValidAd\(data\)[\s\S]*'startAt'[\s\S]*'endAt'/);
+});
+
+test('firestore.rules restricts aiSettings exclusively to verified admins', () => {
+  assert.match(
+    rulesContent,
+    /match \/aiSettings\/\{settingId\}[\s\S]*allow get: if isValidId\(settingId\) && isAdmin\(\);[\s\S]*allow list: if isAdmin\(\);[\s\S]*allow create: if isAdmin\(\)/
+  );
+  assert.match(rulesContent, /function isValidAiSetting\(data\)/);
 });
 
 

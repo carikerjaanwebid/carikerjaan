@@ -7,6 +7,7 @@ import {
   slugifyServer,
 } from './categoriesCatalog.ts';
 import {
+  CARISHOP_OG_IMAGE,
   DEFAULT_OG_IMAGE,
   buildArticleJsonLd,
   buildBreadcrumbJsonLd,
@@ -1463,6 +1464,7 @@ export async function resolveSsrRouteContext(rawUrl: string): Promise<SsrRouteRe
             description:
               'Produk kurasi pilihan di CariShop CariKerjaan.web.id. Muat ulang halaman jika koneksi terganggu.',
             canonicalPath: cleanPath,
+            ogImage: CARISHOP_OG_IMAGE,
             noindex: false,
             googleVerification,
             matchedRoute: true,
@@ -1480,6 +1482,7 @@ export async function resolveSsrRouteContext(rawUrl: string): Promise<SsrRouteRe
             title: 'Produk Tidak Ditemukan — CariShop',
             description: 'Produk yang Anda cari tidak tersedia atau telah disembunyikan.',
             canonicalPath: cleanPath,
+            ogImage: CARISHOP_OG_IMAGE,
             noindex: true,
             googleVerification,
             matchedRoute: true,
@@ -1519,7 +1522,7 @@ export async function resolveSsrRouteContext(rawUrl: string): Promise<SsrRouteRe
             .join(', '),
           canonicalPath: cleanPath,
           ogType: 'website',
-          ogImage: prod.imageUrl ? String(prod.imageUrl) : DEFAULT_OG_IMAGE,
+          ogImage: prod.imageUrl ? String(prod.imageUrl) : CARISHOP_OG_IMAGE,
           noindex: false,
           googleVerification,
           matchedRoute: true,
@@ -1731,6 +1734,7 @@ export async function generateDynamicSitemapEntries(): Promise<SitemapEntry[]> {
     { loc: '/perusahaan', changefreq: 'daily', priority: '0.8' },
     { loc: '/artikel', changefreq: 'weekly', priority: '0.8' },
     { loc: '/carikabar', changefreq: 'daily', priority: '0.9' },
+    { loc: '/cariai', changefreq: 'weekly', priority: '0.9' },
     { loc: '/carishop', changefreq: 'daily', priority: '0.8' },
     { loc: '/pengumuman', changefreq: 'weekly', priority: '0.7' },
     { loc: '/laporan', changefreq: 'monthly', priority: '0.6' },

@@ -472,5 +472,58 @@ export interface PriorityStatusResponse {
   recentTransactions: PriorityTransaction[];
 }
 
+export interface AiSettingsConfig {
+  aiName: string;
+  identity: string;
+  systemInstructions: string;
+  languageStyle: string;
+  responseRules: string;
+  aboutCariKerjaan: string;
+  faq: string;
+  additionalKnowledge: string;
+  modelName: string;
+  updatedAt: string;
+}
+
+export interface CariAiJobCard {
+  id: string;
+  slug: string;
+  title: string;
+  position: string;
+  companyName: string;
+  companyVerified: boolean;
+  city: string;
+  district?: string;
+  province: string;
+  minEducation: string;
+  jobType: string;
+  workSystem: string;
+  deadline?: string;
+  salaryMin?: number;
+  salaryMax?: number;
+  hideSalary: boolean;
+  isActive: boolean;
+  url: string;
+}
+
+export interface CariAiChatMessage {
+  id: string;
+  role: 'user' | 'assistant';
+  content: string;
+  jobs?: CariAiJobCard[];
+  createdAt: string;
+  error?: boolean;
+}
+
+export interface CariAiChatResponse {
+  ok: boolean;
+  reply: string;
+  jobs: CariAiJobCard[];
+  searchExecuted: boolean;
+  dbError: boolean;
+  aiName: string;
+  error?: string;
+}
+
 
 

@@ -20,6 +20,7 @@ import { CategoriesPage, CategoryDetailPage } from './pages/CategoriesPage';
 import { CompaniesPage, CompanyDetailPage } from './pages/CompaniesPage';
 import { ArticleDetailPage, ArticlesPage } from './pages/ArticlesPage';
 import { CariKabarDetailPage, CariKabarPage } from './pages/CariKabarPage';
+import { CariAiPage } from './pages/CariAiPage';
 import { CariShopDetailPage } from './pages/CariShopDetailPage';
 import { CariShopPage } from './pages/CariShopPage';
 import { AnnouncementDetailPage, AnnouncementsPage } from './pages/AnnouncementsPage';
@@ -83,6 +84,7 @@ export function AppShell({ initialSsrData }: { initialSsrData?: SsrRouteData | n
                   <Route path="/perusahaan/:slug" element={<CompanyDetailPage />} />
                   <Route path="/carikabar" element={<CariKabarPage />} />
                   <Route path="/carikabar/:slug" element={<CariKabarDetailPage />} />
+                  <Route path="/cariai" element={<CariAiPage />} />
                   <Route path="/carishop" element={<CariShopPage />} />
                   <Route path="/carishop/:slug" element={<CariShopDetailPage />} />
                   <Route path="/artikel" element={<ArticlesPage />} />

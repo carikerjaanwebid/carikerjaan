@@ -406,6 +406,21 @@ service cloud.firestore {
         data.createdAt is timestamp;
     }
 
+    function isValidAiSetting(data) {
+      return data.keys().hasAll(['aiName', 'identity', 'systemInstructions', 'languageStyle', 'responseRules', 'aboutCariKerjaan', 'modelName', 'updatedAt']) &&
+        data.keys().hasOnly(['aiName', 'identity', 'systemInstructions', 'languageStyle', 'responseRules', 'aboutCariKerjaan', 'faq', 'additionalKnowledge', 'modelName', 'updatedAt']) &&
+        data.aiName is string && data.aiName.size() >= 2 && data.aiName.size() <= 60 &&
+        data.identity is string && data.identity.size() >= 5 && data.identity.size() <= 1500 &&
+        data.systemInstructions is string && data.systemInstructions.size() >= 10 && data.systemInstructions.size() <= 8000 &&
+        data.languageStyle is string && data.languageStyle.size() >= 5 && data.languageStyle.size() <= 2000 &&
+        data.responseRules is string && data.responseRules.size() >= 5 && data.responseRules.size() <= 4000 &&
+        data.aboutCariKerjaan is string && data.aboutCariKerjaan.size() >= 5 && data.aboutCariKerjaan.size() <= 4000 &&
+        (!('faq' in data) || (data.faq is string && data.faq.size() <= 6000)) &&
+        (!('additionalKnowledge' in data) || (data.additionalKnowledge is string && data.additionalKnowledge.size() <= 6000)) &&
+        data.modelName is string && data.modelName.size() >= 3 && data.modelName.size() <= 80 &&
+        data.updatedAt is timestamp;
+    }
+
     match /users/{userId} {
       allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
       allow list: if isAdmin();
@@ -788,6 +803,20 @@ service cloud.firestore {
       allow get: if isValidId(invoiceId) && isSignedIn() && (resource.data.uid == request.auth.uid || isAdmin());
       allow list: if isSignedIn() && (resource.data.uid == request.auth.uid || isAdmin());
       allow create, update, delete: if false;
+    }
+
+    match /aiSettings/{settingId} {
+      allow get: if isValidId(settingId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isAdmin() &&
+        isValidId(settingId) &&
+        isValidAiSetting(incoming()) &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() &&
+        isValidId(settingId) &&
+        isValidAiSetting(incoming()) &&
+        incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(settingId);
     }
   }
 }

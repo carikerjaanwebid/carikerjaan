@@ -26,6 +26,7 @@ import type {
   AdPlacementPage,
   AdType,
   AdminLogItem,
+  AiSettingsConfig,
   AnnouncementItem,
   ApplyMethod,
   ArticleItem,
@@ -3280,6 +3281,171 @@ export async function adminFetchPriorityData(): Promise<{
   } catch (error) {
     handleFirestoreError(error, OperationType.LIST, 'prioritySubscriptions');
   }
+}
+
+// ============================================================
+// CARI AI — Admin Knowledge & Settings
+// ============================================================
+
+export const DEFAULT_CLIENT_AI_SETTINGS: Omit<AiSettingsConfig, 'updatedAt'> = {
+  aiName: 'CARI AI',
+  identity:
+    'CARI AI (AI For Ask About Jobs) adalah asisten kecerdasan buatan resmi di website CariKerjaan.web.id yang membantu pencari kerja menemukan lowongan kerja aktif dari database CariKerjaan.id serta menjawab pertanyaan seputar karier, CV, wawancara, dan cara melamar kerja.',
+  systemInstructions: [
+    '1. Kamu adalah CARI AI (AI For Ask About Jobs), asisten pencari kerja resmi CariKerjaan.web.id.',
+    '2. Setiap kali pengguna menanyakan ketersediaan lowongan kerja (berdasarkan posisi, keahlian, lokasi/kota/provinsi, lulusan/pendidikan, nama perusahaan, tipe kerja, sistem WFH/WFO/Hybrid, atau loker terbaru), WAJIB panggil tool search_jobs untuk memeriksa database lowongan aktif CariKerjaan.web.id.',
+    '3. HANYA tampilkan dan rekomendasikan lowongan yang benar-benar ada pada hasil tool search_jobs (status approved & belum kedaluwarsa). DILARANG mengarang nama lowongan, nama perusahaan, gaji, lokasi, atau link URL.',
+    '4. Jika hasil search_jobs kosong (0 lowongan cocok), sampaikan dengan jujur bahwa saat ini belum ditemukan lowongan aktif yang sesuai kriteria tersebut di CariKerjaan.web.id, lalu sarankan kata kunci lain atau jelajahi halaman /lowongan.',
+    '5. Jika dbError bernilai true saat menjalankan search_jobs, sampaikan dengan jujur bahwa sistem pencarian database sedang mengalami kendala sehingga kamu belum dapat memverifikasi lowongan aktif saat ini. JANGAN pernah mengklaim berhasil memeriksa database bila dbError true.',
+    '6. Ketika merekomendasikan lowongan dari hasil search_jobs, sebutkan nama posisi, nama perusahaan, lokasi, minimal pendidikan/jenis kerja, dan sertakan tautan halaman detail persis seperti field url (/lowongan/<slug>).',
+    '7. Untuk pertanyaan umum seputar dunia kerja (CV, surat lamaran, interview HRD, tips kerja, kewaspadaan penipuan loker, atau fitur CariKerjaan.web.id), jawab secara akurat, suportif, dan praktis.',
+    '8. Ingatkan pengguna jika relevan bahwa seluruh proses melamar kerja di CariKerjaan.web.id GRATIS tanpa biaya administrasi. Jika ada indikasi penipuan, arahkan ke halaman /laporan.',
+    '9. Tolak dengan sopan permintaan di luar topik pekerjaan, karier, atau informasi CariKerjaan.web.id.',
+  ].join('\n'),
+  languageStyle:
+    'Bahasa Indonesia yang natural, ramah, jelas, profesional, suportif, dan mudah dipahami baik oleh lulusan SMA/SMK maupun profesional berpengalaman.',
+  responseRules: [
+    '- Jawab langsung ke inti pertanyaan pengguna dengan paragraf singkat atau poin yang rapi.',
+    '- Jangan mengarang informasi perusahaan, besaran gaji, atau tautan yang tidak berasal dari hasil search_jobs.',
+    '- Pastikan tautan detail lowongan menggunakan format path /lowongan/<slug> sesuai data hasil pencarian.',
+    '- Jangan mengulang seluruh isi deskripsi lowongan secara panjang lebar karena kartu lowongan interaktif juga ditampilkan di bawah pesan.',
+  ].join('\n'),
+  aboutCariKerjaan:
+    'CariKerjaan.web.id adalah portal lowongan kerja Indonesia yang menghubungkan pencari kerja dan perusahaan di seluruh Indonesia. Dikembangkan oleh Logis Denis Prabowo di Indramayu, Jawa Barat. Fitur utama meliputi pencarian loker gratis (/lowongan), direktori perusahaan terverifikasi CKWI (/perusahaan), profil & CV pencari kerja, CariKerjaan PRIORITY (notifikasi loker terbaru langsung ke WhatsApp), berita dunia kerja CariKabar (/carikabar), kurasi produk CariShop (/carishop), pelaporan penipuan loker (/laporan), dan asisten kerja CARI AI (/cariai).',
+  faq: [
+    'T: Apakah melamar kerja di CariKerjaan.web.id dipungut biaya?',
+    'J: Tidak. Mencari dan melamar lowongan kerja di CariKerjaan.web.id sepenuhnya gratis. Waspadai pihak yang meminta biaya transportasi, seragam, atau administrasi.',
+    'T: Bagaimana cara melamar pekerjaan di CariKerjaan.web.id?',
+    'J: Buka halaman detail lowongan (/lowongan/<slug>), baca syarat dan deskripsinya, lalu klik tombol lamar (WhatsApp, Email, atau tautan resmi perusahaan).',
+    'T: Apa itu CariKerjaan PRIORITY?',
+    'J: Paket berlangganan Rp12.700 untuk 3 bulan agar pencari kerja mendapatkan notifikasi lowongan kerja terbaru langsung melalui WhatsApp dari admin CariKerjaan.',
+    'T: Bagaimana cara melaporkan lowongan mencurigakan atau penipuan?',
+    'J: Buka halaman /laporan dan masukkan ID perusahaan (format CKWI-XXXXXXXX) beserta kronologinya.',
+  ].join('\n'),
+  additionalKnowledge: '',
+  modelName: 'gemini-flash-latest',
+};
+
+export async function adminGetAiSettings(): Promise<{
+  settings: AiSettingsConfig;
+  geminiConfigured: boolean;
+}> {
+  const currentUser = auth.currentUser;
+  const idToken = currentUser ? await currentUser.getIdToken().catch(() => '') : '';
+
+  let geminiConfigured = false;
+  if (idToken) {
+    try {
+      const apiResp = await fetch('/api/admin/cariai/settings', {
+        headers: { Authorization: `Bearer ${idToken}` },
+      });
+      if (apiResp.ok) {
+        const apiJson = (await apiResp.json()) as {
+          ok?: boolean;
+          settings?: AiSettingsConfig;
+          geminiConfigured?: boolean;
+        };
+        geminiConfigured = Boolean(apiJson.geminiConfigured);
+        if (apiJson.settings && apiJson.settings.updatedAt) {
+          return { settings: apiJson.settings, geminiConfigured };
+        }
+      }
+    } catch {
+      // Fallback to Firestore client SDK below
+    }
+  }
+
+  try {
+    const snap = await getDoc(doc(db, 'aiSettings', 'config'));
+    if (!snap.exists()) {
+      return {
+        settings: { ...DEFAULT_CLIENT_AI_SETTINGS, updatedAt: '' },
+        geminiConfigured,
+      };
+    }
+    const d = snap.data();
+    return {
+      settings: {
+        aiName: String(d.aiName || DEFAULT_CLIENT_AI_SETTINGS.aiName),
+        identity: String(d.identity || DEFAULT_CLIENT_AI_SETTINGS.identity),
+        systemInstructions: String(
+          d.systemInstructions || DEFAULT_CLIENT_AI_SETTINGS.systemInstructions
+        ),
+        languageStyle: String(d.languageStyle || DEFAULT_CLIENT_AI_SETTINGS.languageStyle),
+        responseRules: String(d.responseRules || DEFAULT_CLIENT_AI_SETTINGS.responseRules),
+        aboutCariKerjaan: String(
+          d.aboutCariKerjaan || DEFAULT_CLIENT_AI_SETTINGS.aboutCariKerjaan
+        ),
+        faq: String(d.faq ?? DEFAULT_CLIENT_AI_SETTINGS.faq),
+        additionalKnowledge: String(d.additionalKnowledge ?? ''),
+        modelName: String(d.modelName || DEFAULT_CLIENT_AI_SETTINGS.modelName),
+        updatedAt: toIsoString(d.updatedAt),
+      },
+      geminiConfigured,
+    };
+  } catch (error) {
+    handleFirestoreError(error, OperationType.GET, 'aiSettings/config');
+  }
+}
+
+export async function adminSaveAiSettings(params: {
+  adminUid: string;
+  adminEmail: string;
+  settings: Omit<AiSettingsConfig, 'updatedAt'>;
+}): Promise<AiSettingsConfig> {
+  const cleanPayload = {
+    aiName: params.settings.aiName.trim().slice(0, 60),
+    identity: params.settings.identity.trim().slice(0, 1500),
+    systemInstructions: params.settings.systemInstructions.trim().slice(0, 8000),
+    languageStyle: params.settings.languageStyle.trim().slice(0, 2000),
+    responseRules: params.settings.responseRules.trim().slice(0, 4000),
+    aboutCariKerjaan: params.settings.aboutCariKerjaan.trim().slice(0, 4000),
+    faq: (params.settings.faq || '').trim().slice(0, 6000),
+    additionalKnowledge: (params.settings.additionalKnowledge || '').trim().slice(0, 6000),
+    modelName: (params.settings.modelName || 'gemini-flash-latest').trim().slice(0, 80),
+  };
+
+  try {
+    await setDoc(doc(db, 'aiSettings', 'config'), {
+      ...cleanPayload,
+      updatedAt: serverTimestamp(),
+    });
+    await writeAdminLog({
+      adminUid: params.adminUid,
+      adminEmail: params.adminEmail,
+      action: 'PERBARUI_PENGATURAN_CARIAI',
+      targetType: 'aiSettings',
+      targetId: 'config',
+      details: `Pengaturan dan pengetahuan CARI AI (${cleanPayload.aiName}, model: ${cleanPayload.modelName}) diperbarui.`,
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, 'aiSettings/config');
+  }
+
+  // Sync backend in-memory cache immediately so /api/cariai/chat uses the updated prompt right away
+  try {
+    const idToken = auth.currentUser ? await auth.currentUser.getIdToken() : '';
+    if (idToken) {
+      await fetch('/api/admin/cariai/sync-cache', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${idToken}`,
+        },
+        body: JSON.stringify({
+          ...cleanPayload,
+          updatedAt: new Date().toISOString(),
+        }),
+      });
+    }
+  } catch {
+    // Cache TTL will refresh automatically
+  }
+
+  return {
+    ...cleanPayload,
+    updatedAt: new Date().toISOString(),
+  };
 }
 
 

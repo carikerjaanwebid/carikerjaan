@@ -12,6 +12,7 @@
 9. Verified administrators may publish approved jobs directly in `jobs` (using `employerUid == request.auth.uid` or linking an existing employer UID) and create/update/verify/delete `employers` and their `companyIds/{companyId}` registry entries.
 10. `carishop_categories` is publicly readable and writable only by verified administrators. `carishop_products` is publicly readable only when `isPublished == true` (while administrators may read all drafts/hidden products) and writable only by verified administrators with valid `https?://` `affiliateUrl`. `carishop_clicks` accepts validated append-only clicks referencing a published product ID without PII, and is readable only by verified administrators.
 11. `prioritySubscriptions/{uid}` and `priorityTransactions/{invoiceId}` are strictly server-managed via Firebase Admin SDK (`allow create, update, delete: if false;` on all client SDK rules). Owners may only `get` their own subscription/transactions (`uid == request.auth.uid`), while administrators may `list` for monitoring.
+12. `aiSettings/{settingId}` contains private CARI AI system prompts and knowledge base configuration, strictly readable (`get`, `list`) and writable (`create`, `update`, `delete`) only by verified administrators (`isAdmin()`).
 
 ## 2. The "Dirty Dozen" Attack Payloads (Must Return PERMISSION_DENIED)
 1. **Admin Role Escalation on Create**: Authenticated user creates `/users/{uid}` with `{ role: "admin", status: "active" }`.
@@ -28,5 +29,6 @@
 12. **Audit Log Deletion**: Authenticated user or admin attempts `delete` on `/adminLogs/{logId}`.
 13. **CariShop Unauthorized Write / Hidden Draft Read**: Non-admin user attempts to create/update/delete `/carishop_products/{productId}` or `/carishop_categories/{categoryId}`, or reads a product with `isPublished == false`.
 14. **Priority Client Self-Activation / Transaction Forgery**: Any client (even authenticated owner) attempts `create`, `update`, or `delete` on `/prioritySubscriptions/{uid}` or `/priorityTransactions/{invoiceId}`, or attempts cross-user `get` on `/prioritySubscriptions/{otherUid}`.
+15. **AI System Prompt Exfiltration / Tampering**: Any unauthenticated visitor or non-admin authenticated user attempts `get`, `list`, `create`, or `update` on `/aiSettings/config`.
 
 

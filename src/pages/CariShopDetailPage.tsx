@@ -117,6 +117,7 @@ export function CariShopDetailPage() {
           title="Produk Pilihan — CariShop TikTok Shop Picks"
           description="Produk kurasi pilihan di CariShop CariKerjaan.web.id."
           canonicalPath={`/carishop/${slug}`}
+          ogImage={`${SITE_CONFIG.domain}/assets/aistudio/20261211_234749_87a942fb.png`}
           noindex={false}
         />
         <ErrorState message={error} onRetry={() => loadDetail(false)} />
@@ -131,6 +132,7 @@ export function CariShopDetailPage() {
           title="Produk Tidak Ditemukan — CariShop"
           description="Produk yang Anda cari tidak tersedia atau telah disembunyikan."
           canonicalPath={`/carishop/${slug}`}
+          ogImage={`${SITE_CONFIG.domain}/assets/aistudio/20261211_234749_87a942fb.png`}
           noindex
         />
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
@@ -203,7 +205,10 @@ export function CariShopDetailPage() {
           `${product.name} — Pilihan produk menarik dari TikTok Shop di CariShop CariKerjaan.web.id.`
         }
         canonicalPath={`/carishop/${product.slug}`}
-        ogImage={product.imageUrl || undefined}
+        ogImage={
+          product.imageUrl ||
+          `${SITE_CONFIG.domain}/assets/aistudio/20261211_234749_87a942fb.png`
+        }
         structuredData={[productSchema, breadcrumbSchema]}
       />
 

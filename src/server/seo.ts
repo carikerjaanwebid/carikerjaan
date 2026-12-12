@@ -25,6 +25,10 @@ const SITE_NAME = 'CariKerjaan.web.id';
 const SITE_ICON_IMAGE = 'https://carikerjaan.web.id/favicon-192x192.png';
 export const DEFAULT_OG_IMAGE =
   'https://carikerjaan.web.id/assets/aistudio/file_00000000f5148211b6616dd5919ff6bb_f745941b.png';
+export const CARISHOP_OG_IMAGE =
+  'https://carikerjaan.web.id/assets/aistudio/20261211_234749_87a942fb.png';
+export const CARIAI_OG_IMAGE =
+  'https://carikerjaan.web.id/assets/aistudio/20261213_013833_0aa78bde.png';
 export const DEFAULT_SEO_KEYWORDS =
   'loker, info loker, kerja, cari kerja, kerjaan online, kerja online, loker 2026, loker 2027, loker terbaru, loker lulusan smk, loker lulusan sma, loker 18 tahun, loker fresh graduate, loker wfh, lowongan kerja indonesia, carikerjaan, carikabar';
 
@@ -534,6 +538,7 @@ export function resolveStaticRouteSeo(rawUrl: string): SeoMetadataPayload {
       title: string;
       description: string;
       keywords?: string;
+      ogImage?: string;
       noindex?: boolean;
       collectionName?: string;
       breadcrumbLabel?: string;
@@ -602,8 +607,18 @@ export function resolveStaticRouteSeo(rawUrl: string): SeoMetadataPayload {
         'Temukan Produk Menarik Pilihan Kami. Berbagai pilihan produk menarik dari TikTok Shop, dikurasi oleh CariKerjaan.web.id.',
       keywords:
         'carishop, tiktok shop picks, rekomendasi produk pilihan, belanja pilihan, produk populer, carikerjaan',
+      ogImage: CARISHOP_OG_IMAGE,
       collectionName: 'CariShop — TikTok Shop Picks',
       breadcrumbLabel: 'CariShop',
+    },
+    '/cariai': {
+      title: 'CariAI — Asisten AI Pencarian Lowongan Kerja | CariKerjaan.web.id',
+      description:
+        'Tanya CariAI (AI For Ask About Jobs) untuk mencari lowongan kerja aktif terbaru di CariKerjaan.web.id berdasarkan lokasi, jabatan, pendidikan, dan perusahaan, serta tips CV & interview.',
+      keywords:
+        'cariai, ai loker, chatbot lowongan kerja, asisten pencari kerja ai, tanya loker, info loker terbaru, carikerjaan',
+      ogImage: CARIAI_OG_IMAGE,
+      breadcrumbLabel: 'CariAI',
     },
     '/pengumuman': {
       title: 'Pengumuman Resmi — CariKerjaan.web.id',
@@ -759,6 +774,25 @@ export function resolveStaticRouteSeo(rawUrl: string): SeoMetadataPayload {
       );
     }
 
+    if (cleanPath === '/cariai') {
+      structuredData.push({
+        '@context': 'https://schema.org',
+        '@type': 'WebApplication',
+        name: 'CARI AI — AI For Ask About Jobs',
+        url: `${SITE_DOMAIN}/cariai`,
+        applicationCategory: 'BusinessApplication',
+        operatingSystem: 'All',
+        inLanguage: 'id-ID',
+        description: matched.description,
+        image: CARIAI_OG_IMAGE,
+        provider: {
+          '@type': 'Organization',
+          name: SITE_NAME,
+          url: SITE_DOMAIN,
+        },
+      });
+    }
+
     const isFilterableDirectory =
       cleanPath === '/lowongan' ||
       cleanPath === '/perusahaan' ||
@@ -771,7 +805,7 @@ export function resolveStaticRouteSeo(rawUrl: string): SeoMetadataPayload {
       keywords: matched.keywords || DEFAULT_SEO_KEYWORDS,
       canonicalPath,
       ogType: 'website',
-      ogImage: DEFAULT_OG_IMAGE,
+      ogImage: matched.ogImage || DEFAULT_OG_IMAGE,
       noindex: Boolean(matched.noindex) || (isFilterableDirectory && hasFilterParams),
       matchedRoute: true,
       structuredData,

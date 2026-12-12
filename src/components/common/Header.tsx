@@ -13,6 +13,7 @@ const NAV_ITEMS = [
   { label: 'Lowongan', to: '/lowongan' },
   { label: 'Perusahaan', to: '/perusahaan' },
   { label: 'CariKabar', to: '/carikabar' },
+  { label: 'CariAI', to: '/cariai' },
   { label: 'Artikel', to: '/artikel' },
   { label: 'Laporkan', to: '/laporan' },
 ];

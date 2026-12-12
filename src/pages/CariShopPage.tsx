@@ -148,6 +148,7 @@ export function CariShopPage() {
         title="CariShop — TikTok Shop Picks & Produk Pilihan"
         description="Temukan Produk Menarik Pilihan Kami. Berbagai pilihan produk menarik dari TikTok Shop, dikurasi untuk kamu di CariKerjaan.web.id."
         canonicalPath="/carishop"
+        ogImage={`${SITE_CONFIG.domain}/assets/aistudio/20261211_234749_87a942fb.png`}
         structuredData={carishopSchema}
       />
 
