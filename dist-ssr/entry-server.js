@@ -1,12 +1,47 @@
 import { renderToString } from "react-dom/server";
 import { Link, Route, Routes, StaticRouter, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, jsx, jsxs } from "react/jsx-runtime";
 import { GoogleAuthProvider, getAuth, onAuthStateChanged, signInWithPopup, signOut } from "firebase/auth";
 import { getApp, getApps, initializeApp } from "firebase/app";
 import { Timestamp, collection, deleteDoc, deleteField, doc, getDoc, getDocFromServer, getDocs, getFirestore, limit, orderBy, query, runTransaction, serverTimestamp, setDoc, startAfter, updateDoc, where } from "firebase/firestore";
 import { ReCaptchaV3Provider, initializeAppCheck } from "firebase/app-check";
-import { Fragment, jsx, jsxs } from "react/jsx-runtime";
 import { Activity, AlertCircle, AlertTriangle, ArrowLeft, ArrowRight, ArrowUpDown, Ban, BarChart3, Bell, Bold, Bookmark, Briefcase, Building2, Calculator, Calendar, CalendarCheck, Car, Check, CheckCircle2, ChevronLeft, ChevronRight, ClipboardList, Clock, Clock3, Code2, Copy, Crown, Download, Edit3, ExternalLink, Eye, EyeOff, Factory, FileEdit, FilePlus2, FileText, Filter, Fingerprint, Fish, Flag, FlaskConical, FolderPlus, FolderTree, Globe, GraduationCap, HardHat, Heading2, Heading3, Headphones, History, Home, Hotel, Italic, KeyRound, Landmark, Laptop, LayoutDashboard, Link as Link$1, Link2, List, ListOrdered, Loader2, Lock, LogOut, Mail, MapPin, Maximize2, Megaphone, Menu, MessageCircle, Moon, MousePointerClick, Newspaper, Package, PenTool, Plus, QrCode, Quote, Radio, RefreshCw, RotateCcw, Save, Scale, Scissors, Search, Send, Settings, Share2, Shield, ShieldAlert, ShieldCheck, ShoppingBag, Sparkles, Sprout, Stethoscope, Sun, Tag, Trash2, TrendingUp, Truck, Tv, Upload, User, UserCheck, UserCog, Users, Utensils, Video, Wallet, Wrench, X, XCircle, Zap, ZoomIn, ZoomOut } from "lucide-react";
+// src/ssr/SsrDataContext.tsx
+function normalizeSsrPath(pathname) {
+	const clean = (pathname.split("?")[0] || "/").replace(/\/+$/, "") || "/";
+	return clean === "/" ? "/beranda" : clean;
+}
+function readInitialWindowSsrData() {
+	if (typeof window === "undefined") return null;
+	return window.__CKWI_SSR_DATA__ || null;
+}
+var SsrDataContext = createContext({ data: null });
+function SsrDataProvider({ initialData, children }) {
+	const { pathname } = useLocation();
+	const [activeData, setActiveData] = useState(() => {
+		if (initialData !== void 0) return initialData;
+		return readInitialWindowSsrData();
+	});
+	useEffect(() => {
+		if (!activeData) return;
+		if (normalizeSsrPath(pathname) !== normalizeSsrPath(activeData.path)) {
+			setActiveData(null);
+			if (typeof window !== "undefined") window.__CKWI_SSR_DATA__ = null;
+		}
+	}, [pathname, activeData]);
+	return /* @__PURE__ */ jsx(SsrDataContext.Provider, {
+		value: { data: activeData },
+		children
+	});
+}
+function useSsrData() {
+	const { pathname } = useLocation();
+	const { data } = useContext(SsrDataContext);
+	if (!data) return null;
+	if (normalizeSsrPath(pathname) !== normalizeSsrPath(data.path)) return null;
+	return data;
+}
 var firebase_applet_config_default = {
 	projectId: "carikerjaanwebid-e84fc",
 	appId: "1:118916681071:web:398c54e1a5cbb342edac9a",
@@ -770,11 +805,31 @@ function formatSalaryRange(min, max, hideSalary) {
 	return "Kompetitif (negosiasi)";
 }
 function getTodayIsoDate(date = /* @__PURE__ */ new Date()) {
-	return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+	try {
+		const formatted = new Intl.DateTimeFormat("en-CA", {
+			timeZone: "Asia/Jakarta",
+			year: "numeric",
+			month: "2-digit",
+			day: "2-digit"
+		}).format(date);
+		if (/^\d{4}-\d{2}-\d{2}$/.test(formatted)) return formatted;
+	} catch {}
+	const jakartaDate = new Date(date.getTime() + 252e5);
+	return `${jakartaDate.getUTCFullYear()}-${String(jakartaDate.getUTCMonth() + 1).padStart(2, "0")}-${String(jakartaDate.getUTCDate()).padStart(2, "0")}`;
 }
 function isJobExpired(deadline, referenceDate = /* @__PURE__ */ new Date()) {
 	if (!/^\d{4}-\d{2}-\d{2}$/.test(deadline)) return false;
 	return deadline < getTodayIsoDate(referenceDate);
+}
+function mapSchemaJobType(jobType) {
+	switch (String(jobType || "").trim()) {
+		case "Full Time": return "FULL_TIME";
+		case "Part Time": return "PART_TIME";
+		case "Freelance":
+		case "Kontrak": return "CONTRACTOR";
+		case "Magang": return "INTERN";
+		default: return "OTHER";
+	}
 }
 function formatIndonesianDate(value) {
 	if (!value) return "-";
@@ -5915,6 +5970,8 @@ function SeoHead({ title, description, keywords = DEFAULT_CLIENT_KEYWORDS, canon
 		upsertMeta("meta[name=\"twitter:title\"]", "name", "twitter:title", fullTitle);
 		upsertMeta("meta[name=\"twitter:description\"]", "name", "twitter:description", description);
 		upsertMeta("meta[name=\"twitter:image\"]", "name", "twitter:image", resolvedOgImage);
+		const existingSsrJsonLd = document.getElementById("ckwi-ssr-jsonld");
+		if (existingSsrJsonLd) existingSsrJsonLd.remove();
 		const existingJsonLd = document.getElementById("ckwi-dynamic-jsonld");
 		if (existingJsonLd) existingJsonLd.remove();
 		if (structuredData) {
@@ -6332,17 +6389,19 @@ var FALLBACK_CATEGORIES$1 = DEFAULT_JOB_CATEGORIES.map((c, idx) => ({
 }));
 function HomePage() {
 	const navigate = useNavigate();
-	const [loading, setLoading] = useState(true);
-	const [jobs, setJobs] = useState([]);
-	const [companies, setCompanies] = useState([]);
-	const [categories, setCategories] = useState(FALLBACK_CATEGORIES$1);
-	const [categoryCounts, setCategoryCounts] = useState({});
+	const ssrData = useSsrData();
+	const hasSsrHome = Boolean(ssrData && Array.isArray(ssrData.jobs));
+	const [loading, setLoading] = useState(!hasSsrHome);
+	const [jobs, setJobs] = useState(() => ssrData?.jobs || []);
+	const [companies, setCompanies] = useState(() => ssrData?.companies || []);
+	const [categories, setCategories] = useState(() => ssrData?.categories && ssrData.categories.length > 0 ? ssrData.categories : FALLBACK_CATEGORIES$1);
+	const [categoryCounts, setCategoryCounts] = useState(() => ssrData?.categoryCounts || {});
 	const [categorySearch, setCategorySearch] = useState("");
 	const [showAllCategories, setShowAllCategories] = useState(false);
-	const [articles, setArticles] = useState([]);
-	const [newsList, setNewsList] = useState([]);
-	const [announcements, setAnnouncements] = useState([]);
-	const [settings, setSettings] = useState(null);
+	const [articles, setArticles] = useState(() => ssrData?.articles || []);
+	const [newsList, setNewsList] = useState(() => ssrData?.newsList || []);
+	const [announcements, setAnnouncements] = useState(() => ssrData?.announcements || []);
+	const [settings, setSettings] = useState(() => ssrData?.siteSettings ?? null);
 	useEffect(() => {
 		let active = true;
 		async function loadHomeData() {
@@ -6439,12 +6498,24 @@ function HomePage() {
 			addressCountry: "ID"
 		}
 	};
+	const webSiteLd = {
+		"@context": "https://schema.org",
+		"@type": "WebSite",
+		name: SITE_CONFIG.name,
+		url: SITE_CONFIG.domain,
+		inLanguage: "id-ID",
+		potentialAction: {
+			"@type": "SearchAction",
+			target: `${SITE_CONFIG.domain}/lowongan?q={search_term_string}`,
+			"query-input": "required name=search_term_string"
+		}
+	};
 	return /* @__PURE__ */ jsxs(Fragment, { children: [
 		/* @__PURE__ */ jsx(SeoHead, {
 			title: "CariKerjaan.web.id — Info Loker Terbaru & Lowongan Kerja Indonesia",
 			description: "Cari loker terbaru 2026–2027 di seluruh Indonesia: kerjaan online WFH, loker lulusan SMA/SMK, fresh graduate, dan profesional. Lamar langsung tanpa perantara.",
 			canonicalPath: "/beranda",
-			structuredData: organizationLd
+			structuredData: [organizationLd, webSiteLd]
 		}),
 		settings?.announcementBanner && /* @__PURE__ */ jsx("div", {
 			className: "bg-[#082B65] text-white text-xs sm:text-sm py-2.5 px-4 text-center",
@@ -7235,31 +7306,518 @@ function FilterPanel({ filters, categories, categoryItems, onChange, onReset }) 
 		})]
 	});
 }
+// src/pages/StaticAndLegalPages.tsx
+function AboutPage() {
+	return /* @__PURE__ */ jsxs(Fragment, { children: [
+		/* @__PURE__ */ jsx(SeoHead, {
+			title: "Tentang Kami — CariKerjaan.web.id",
+			description: "Mengenal CariKerjaan.web.id, platform portal lowongan kerja Indonesia yang dibangun oleh Denis di Indramayu, Jawa Barat untuk menghubungkan pencari kerja dan perusahaan terpercaya.",
+			canonicalPath: "/tentang-kami"
+		}),
+		/* @__PURE__ */ jsx("section", {
+			className: "bg-[#F3F6FA] dark:bg-slate-900 border-b border-[#E5EAF1] dark:border-slate-800 py-10",
+			children: /* @__PURE__ */ jsxs("div", {
+				className: "max-w-5xl mx-auto px-4 sm:px-6 lg:px-8",
+				children: [
+					/* @__PURE__ */ jsx(Breadcrumb, { items: [{
+						label: "Beranda",
+						to: "/beranda"
+					}, { label: "Tentang Kami" }] }),
+					/* @__PURE__ */ jsx("h1", {
+						className: "text-3xl sm:text-4xl font-bold text-[#082B65] dark:text-white",
+						children: "Tentang CariKerjaan.web.id"
+					}),
+					/* @__PURE__ */ jsxs("p", {
+						className: "text-base text-[#687386] dark:text-slate-300 mt-2 max-w-2xl leading-relaxed",
+						children: [SITE_CONFIG.slogan, " Platform rekrutmen digital yang transparan, tertib moderasi, dan mudah diakses di seluruh Indonesia."]
+					})
+				]
+			})
+		}),
+		/* @__PURE__ */ jsxs("section", {
+			className: "max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-12",
+			children: [/* @__PURE__ */ jsxs("div", {
+				className: "grid grid-cols-1 md:grid-cols-2 gap-8 items-start",
+				children: [/* @__PURE__ */ jsxs("div", {
+					className: "space-y-4",
+					children: [
+						/* @__PURE__ */ jsx("h2", {
+							className: "text-xl font-bold text-[#082B65] dark:text-white",
+							children: "Visi & Latar Belakang Platform"
+						}),
+						/* @__PURE__ */ jsxs("p", {
+							className: "text-sm text-[#182338] dark:text-slate-200 leading-relaxed",
+							children: [
+								"CariKerjaan.web.id didirikan dan dikembangkan oleh",
+								" ",
+								/* @__PURE__ */ jsx(Link, {
+									to: "/founder",
+									className: "font-bold text-[#082B65] dark:text-blue-400 hover:underline",
+									children: "Logis Denis Prabowo"
+								}),
+								" ",
+								"yang berbasis di ",
+								/* @__PURE__ */ jsx("strong", { children: SITE_CONFIG.location }),
+								". Platform ini hadir untuk menjawab kebutuhan masyarakat Indonesia akan portal informasi lowongan kerja yang bersih dari iklan penipuan, jelas identitas perusahaannya, serta mudah menghubungkan pelamar langsung kepada pihak rekrutmen resmi."
+							]
+						}),
+						/* @__PURE__ */ jsxs("p", {
+							className: "text-sm text-[#687386] dark:text-slate-400 leading-relaxed",
+							children: [
+								"Setiap perusahaan yang bergabung memperoleh ID perusahaan unik berformat ",
+								/* @__PURE__ */ jsx("span", {
+									className: "font-mono font-semibold text-[#082B65] dark:text-blue-400",
+									children: "CKWI-XXXXXXXX"
+								}),
+								" yang memudahkan pelacakan akuntabilitas, verifikasi profil instansi, dan perlindungan pelamar dari praktik rekrutmen ilegal."
+							]
+						})
+					]
+				}), /* @__PURE__ */ jsxs("div", {
+					className: "border border-[#E5EAF1] dark:border-slate-800 rounded-xl bg-[#F3F6FA] dark:bg-slate-900 p-6 space-y-4",
+					children: [/* @__PURE__ */ jsx("h3", {
+						className: "text-base font-bold text-[#082B65] dark:text-white",
+						children: "Standar Keamanan & Moderasi"
+					}), /* @__PURE__ */ jsxs("ul", {
+						className: "space-y-3 text-sm text-[#182338] dark:text-slate-200",
+						children: [
+							/* @__PURE__ */ jsxs("li", {
+								className: "flex items-start gap-2.5",
+								children: [/* @__PURE__ */ jsx(ShieldCheck, { className: "w-4 h-4 text-[#FF8A00] shrink-0 mt-0.5" }), /* @__PURE__ */ jsx("span", { children: "Setiap lowongan melewati peninjauan administrator sebelum tayang ke publik." })]
+							}),
+							/* @__PURE__ */ jsxs("li", {
+								className: "flex items-start gap-2.5",
+								children: [/* @__PURE__ */ jsx(CheckCircle2, { className: "w-4 h-4 text-[#082B65] dark:text-blue-400 shrink-0 mt-0.5" }), /* @__PURE__ */ jsx("span", { children: "Data pribadi pelamar dan berkas CV tersimpan terpisah dan tidak dibuka untuk publik." })]
+							}),
+							/* @__PURE__ */ jsxs("li", {
+								className: "flex items-start gap-2.5",
+								children: [/* @__PURE__ */ jsx(UserCheck, { className: "w-4 h-4 text-[#082B65] dark:text-blue-400 shrink-0 mt-0.5" }), /* @__PURE__ */ jsx("span", { children: "Pemisahan peran akun antara Pencari Kerja dan Penerbit Lowongan secara permanen." })]
+							})
+						]
+					})]
+				})]
+			}), /* @__PURE__ */ jsxs("div", {
+				className: "border-t border-[#E5EAF1] dark:border-slate-800 pt-10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4",
+				children: [/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("h3", {
+					className: "text-lg font-bold text-[#082B65] dark:text-white",
+					children: "Mulai Langkah Karir atau Rekrutmen Anda"
+				}), /* @__PURE__ */ jsx("p", {
+					className: "text-sm text-[#687386] dark:text-slate-400 mt-1",
+					children: "Jelajahi lowongan aktif atau daftarkan profil perusahaan Anda secara resmi."
+				})] }), /* @__PURE__ */ jsxs("div", {
+					className: "flex items-center flex-wrap gap-3",
+					children: [/* @__PURE__ */ jsxs(Link, {
+						to: "/lowongan",
+						className: "inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#082B65] text-white text-sm font-semibold hover:bg-[#06204C] transition-colors",
+						children: [/* @__PURE__ */ jsx(Search, { className: "w-4 h-4" }), "Cari Lowongan"]
+					}), /* @__PURE__ */ jsxs(Link, {
+						to: "/daftar",
+						className: "inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#FF8A00] text-white text-sm font-semibold hover:bg-[#E67C00] transition-colors",
+						children: [/* @__PURE__ */ jsx("span", {
+							className: "w-5 h-5 rounded-full bg-white flex items-center justify-center shrink-0",
+							children: /* @__PURE__ */ jsx(GoogleLogo, { className: "w-3.5 h-3.5" })
+						}), "Daftar Sekarang"]
+					})]
+				})]
+			})]
+		})
+	] });
+}
+function ContactPage() {
+	return /* @__PURE__ */ jsxs(Fragment, { children: [
+		/* @__PURE__ */ jsx(SeoHead, {
+			title: "Hubungi Kami — CariKerjaan.web.id",
+			description: "Kontak resmi administrator CariKerjaan.web.id di Indramayu, Jawa Barat melalui email carikerjaan.web.id@gmail.com atau WhatsApp resmi.",
+			canonicalPath: "/kontak"
+		}),
+		/* @__PURE__ */ jsx("section", {
+			className: "bg-[#F3F6FA] dark:bg-slate-900 border-b border-[#E5EAF1] dark:border-slate-800 py-10",
+			children: /* @__PURE__ */ jsxs("div", {
+				className: "max-w-5xl mx-auto px-4 sm:px-6 lg:px-8",
+				children: [
+					/* @__PURE__ */ jsx(Breadcrumb, { items: [{
+						label: "Beranda",
+						to: "/beranda"
+					}, { label: "Kontak" }] }),
+					/* @__PURE__ */ jsx("h1", {
+						className: "text-3xl font-bold text-[#082B65] dark:text-white",
+						children: "Hubungi Kami"
+					}),
+					/* @__PURE__ */ jsx("p", {
+						className: "text-sm text-[#687386] dark:text-slate-300 mt-2 max-w-2xl",
+						children: "Tim layanan CariKerjaan.web.id siap membantu pertanyaan mengenai akun, verifikasi perusahaan, moderasi lowongan, maupun pelaporan pelanggaran."
+					})
+				]
+			})
+		}),
+		/* @__PURE__ */ jsx("section", {
+			className: "max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12",
+			children: /* @__PURE__ */ jsxs("div", {
+				className: "grid grid-cols-1 md:grid-cols-3 gap-6",
+				children: [
+					/* @__PURE__ */ jsxs("div", {
+						className: "border border-[#E5EAF1] dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900 p-6 space-y-3",
+						children: [
+							/* @__PURE__ */ jsx("div", {
+								className: "w-10 h-10 rounded-lg bg-[#F3F6FA] dark:bg-slate-800 text-[#082B65] dark:text-blue-400 flex items-center justify-center",
+								children: /* @__PURE__ */ jsx(MessageCircle, { className: "w-5 h-5" })
+							}),
+							/* @__PURE__ */ jsx("h2", {
+								className: "text-base font-bold text-[#182338] dark:text-white",
+								children: "WhatsApp Resmi Admin"
+							}),
+							/* @__PURE__ */ jsx("p", {
+								className: "text-sm text-[#687386] dark:text-slate-400 tabular-nums",
+								children: SITE_CONFIG.whatsappLocal
+							}),
+							/* @__PURE__ */ jsxs("a", {
+								href: buildContactAdminWhatsappUrl(),
+								target: "_blank",
+								rel: "noopener noreferrer",
+								className: "inline-flex items-center gap-1.5 text-sm font-semibold text-[#FF8A00] hover:underline",
+								children: [/* @__PURE__ */ jsx("span", { children: "Kirim Pesan WhatsApp" }), /* @__PURE__ */ jsx(ArrowRight, { className: "w-4 h-4" })]
+							})
+						]
+					}),
+					/* @__PURE__ */ jsxs("div", {
+						className: "border border-[#E5EAF1] dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900 p-6 space-y-3",
+						children: [
+							/* @__PURE__ */ jsx("div", {
+								className: "w-10 h-10 rounded-lg bg-[#F3F6FA] dark:bg-slate-800 text-[#082B65] dark:text-blue-400 flex items-center justify-center",
+								children: /* @__PURE__ */ jsx(Mail, { className: "w-5 h-5" })
+							}),
+							/* @__PURE__ */ jsx("h2", {
+								className: "text-base font-bold text-[#182338] dark:text-white",
+								children: "Email Resmi"
+							}),
+							/* @__PURE__ */ jsx("p", {
+								className: "text-sm text-[#687386] dark:text-slate-400 break-all",
+								children: SITE_CONFIG.email
+							}),
+							/* @__PURE__ */ jsxs("a", {
+								href: `mailto:${SITE_CONFIG.email}`,
+								className: "inline-flex items-center gap-1.5 text-sm font-semibold text-[#082B65] dark:text-blue-400 hover:underline",
+								children: [/* @__PURE__ */ jsx("span", { children: "Kirim Email" }), /* @__PURE__ */ jsx(ArrowRight, { className: "w-4 h-4" })]
+							})
+						]
+					}),
+					/* @__PURE__ */ jsxs("div", {
+						className: "border border-[#E5EAF1] dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900 p-6 space-y-3",
+						children: [
+							/* @__PURE__ */ jsx("div", {
+								className: "w-10 h-10 rounded-lg bg-[#F3F6FA] dark:bg-slate-800 text-[#082B65] dark:text-blue-400 flex items-center justify-center",
+								children: /* @__PURE__ */ jsx(MapPin, { className: "w-5 h-5" })
+							}),
+							/* @__PURE__ */ jsx("h2", {
+								className: "text-base font-bold text-[#182338] dark:text-white",
+								children: "Lokasi Operasional"
+							}),
+							/* @__PURE__ */ jsx("p", {
+								className: "text-sm text-[#687386] dark:text-slate-400",
+								children: SITE_CONFIG.location
+							}),
+							/* @__PURE__ */ jsxs("p", {
+								className: "text-xs text-[#687386] dark:text-slate-400",
+								children: ["Pengelola: ", SITE_CONFIG.creator]
+							})
+						]
+					})
+				]
+			})
+		})
+	] });
+}
+function PrivacyPolicyPage() {
+	return /* @__PURE__ */ jsxs(Fragment, { children: [
+		/* @__PURE__ */ jsx(SeoHead, {
+			title: "Kebijakan Privasi — CariKerjaan.web.id",
+			description: "Kebijakan privasi pengelolaan data pencari kerja, perusahaan penerbit lowongan, dan keamanan berkas CV di CariKerjaan.web.id.",
+			canonicalPath: "/privacy-policy"
+		}),
+		/* @__PURE__ */ jsx("section", {
+			className: "bg-[#F3F6FA] dark:bg-slate-900 border-b border-[#E5EAF1] dark:border-slate-800 py-8",
+			children: /* @__PURE__ */ jsxs("div", {
+				className: "max-w-4xl mx-auto px-4 sm:px-6 lg:px-8",
+				children: [
+					/* @__PURE__ */ jsx(Breadcrumb, { items: [{
+						label: "Beranda",
+						to: "/beranda"
+					}, { label: "Kebijakan Privasi" }] }),
+					/* @__PURE__ */ jsx("h1", {
+						className: "text-3xl font-bold text-[#082B65] dark:text-white",
+						children: "Kebijakan Privasi"
+					}),
+					/* @__PURE__ */ jsx("p", {
+						className: "text-sm text-[#687386] dark:text-slate-400 mt-1",
+						children: "Berlaku untuk seluruh pengguna CariKerjaan.web.id"
+					})
+				]
+			})
+		}),
+		/* @__PURE__ */ jsxs("article", {
+			className: "max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10 prose-editorial",
+			children: [
+				/* @__PURE__ */ jsx("h2", { children: "1. Informasi yang Kami Kumpulkan" }),
+				/* @__PURE__ */ jsx("p", { children: "CariKerjaan.web.id mengumpulkan data yang Anda berikan secara sadar saat masuk menggunakan Google Sign-In serta saat melengkapi profil Pencari Kerja atau Penerbit Lowongan, meliputi nama lengkap, alamat email, nomor WhatsApp, riwayat pendidikan, keahlian, dokumen CV, maupun identitas perusahaan." }),
+				/* @__PURE__ */ jsx("h2", { children: "2. Perlindungan Data Pribadi & Berkas CV" }),
+				/* @__PURE__ */ jsx("p", { children: "Data sensitif Pencari Kerja seperti tanggal lahir, alamat domisili lengkap, nomor WhatsApp pribadi, dan dokumen CV disimpan dengan kontrol akses ketat dan tidak dipublikasikan ke halaman publik. Berkas CV disimpan sebagai aset terautentikasi dan hanya dapat diakses oleh pemilik akun atau administrator resmi untuk keperluan layanan." }),
+				/* @__PURE__ */ jsx("h2", { children: "3. Informasi Publik Perusahaan & Lowongan" }),
+				/* @__PURE__ */ jsx("p", { children: "Profil perusahaan (nama perusahaan, logo, ID CKWI, lokasi, kontak rekrutmen, serta deskripsi) dan lowongan pekerjaan yang telah lolos moderasi akan ditampilkan kepada publik agar pelamar dapat memverifikasi keabsahan rekrutmen dan mengirim lamaran langsung." }),
+				/* @__PURE__ */ jsx("h2", { children: "4. Penghapusan Akun" }),
+				/* @__PURE__ */ jsxs("p", { children: [
+					"Pengguna dapat menghapus akun dan data profilnya kapan saja melalui menu Pengaturan Akun di dashboard masing-masing, atau menghubungi administrator melalui ",
+					SITE_CONFIG.email,
+					"."
+				] })
+			]
+		})
+	] });
+}
+function TermsPage() {
+	return /* @__PURE__ */ jsxs(Fragment, { children: [
+		/* @__PURE__ */ jsx(SeoHead, {
+			title: "Syarat & Ketentuan — CariKerjaan.web.id",
+			description: "Syarat dan ketentuan penggunaan platform pencarian kerja dan penerbitan lowongan CariKerjaan.web.id.",
+			canonicalPath: "/terms-and-conditions"
+		}),
+		/* @__PURE__ */ jsx("section", {
+			className: "bg-[#F3F6FA] dark:bg-slate-900 border-b border-[#E5EAF1] dark:border-slate-800 py-8",
+			children: /* @__PURE__ */ jsxs("div", {
+				className: "max-w-4xl mx-auto px-4 sm:px-6 lg:px-8",
+				children: [
+					/* @__PURE__ */ jsx(Breadcrumb, { items: [{
+						label: "Beranda",
+						to: "/beranda"
+					}, { label: "Syarat & Ketentuan" }] }),
+					/* @__PURE__ */ jsx("h1", {
+						className: "text-3xl font-bold text-[#082B65] dark:text-white",
+						children: "Syarat & Ketentuan"
+					}),
+					/* @__PURE__ */ jsx("p", {
+						className: "text-sm text-[#687386] dark:text-slate-400 mt-1",
+						children: "Aturan penggunaan layanan CariKerjaan.web.id"
+					})
+				]
+			})
+		}),
+		/* @__PURE__ */ jsxs("article", {
+			className: "max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10 prose-editorial",
+			children: [
+				/* @__PURE__ */ jsx("h2", { children: "1. Ketentuan Akun & Peran" }),
+				/* @__PURE__ */ jsx("p", { children: "Setiap pengguna wajib memilih satu jenis peran sebelum menyelesaikan pendaftaran: Pencari Kerja atau Penerbit Lowongan. Satu akun Google hanya berlaku untuk satu peran secara permanen dan tidak dapat ditukar secara mandiri." }),
+				/* @__PURE__ */ jsx("h2", { children: "2. Kewajiban Penerbit Lowongan" }),
+				/* @__PURE__ */ jsxs("ul", { children: [
+					/* @__PURE__ */ jsx("li", { children: "Menyampaikan informasi perusahaan, lokasi kerja, dan deskripsi posisi secara jujur dan akurat." }),
+					/* @__PURE__ */ jsx("li", { children: "Dilarang keras memungut biaya administrasi, uang jaminan, atau pembayaran dalam bentuk apa pun kepada pelamar." }),
+					/* @__PURE__ */ jsx("li", { children: "Mematuhi proses moderasi administrator sebelum lowongan tayang ke publik." })
+				] }),
+				/* @__PURE__ */ jsx("h2", { children: "3. Sanksi Pelanggaran" }),
+				/* @__PURE__ */ jsx("p", { children: "Administrator CariKerjaan.web.id berhak menolak, menangguhkan lowongan, mencabut status verifikasi perusahaan, atau memblokir akun apabila ditemukan indikasi penipuan atau pelanggaran hukum yang berlaku di Indonesia." })
+			]
+		})
+	] });
+}
+function DisclaimerPage() {
+	return /* @__PURE__ */ jsxs(Fragment, { children: [
+		/* @__PURE__ */ jsx(SeoHead, {
+			title: "Disclaimer — CariKerjaan.web.id",
+			description: "Penyangkalan tanggung jawab dan panduan kehati-hatian melamar kerja di CariKerjaan.web.id.",
+			canonicalPath: "/disclaimer"
+		}),
+		/* @__PURE__ */ jsx("section", {
+			className: "bg-[#F3F6FA] dark:bg-slate-900 border-b border-[#E5EAF1] dark:border-slate-800 py-8",
+			children: /* @__PURE__ */ jsxs("div", {
+				className: "max-w-4xl mx-auto px-4 sm:px-6 lg:px-8",
+				children: [
+					/* @__PURE__ */ jsx(Breadcrumb, { items: [{
+						label: "Beranda",
+						to: "/beranda"
+					}, { label: "Disclaimer" }] }),
+					/* @__PURE__ */ jsx("h1", {
+						className: "text-3xl font-bold text-[#082B65] dark:text-white",
+						children: "Disclaimer"
+					}),
+					/* @__PURE__ */ jsx("p", {
+						className: "text-sm text-[#687386] dark:text-slate-400 mt-1",
+						children: "Informasi batas tanggung jawab platform"
+					})
+				]
+			})
+		}),
+		/* @__PURE__ */ jsxs("article", {
+			className: "max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10 prose-editorial",
+			children: [
+				/* @__PURE__ */ jsx("h2", { children: "1. Peran Platform" }),
+				/* @__PURE__ */ jsx("p", { children: "CariKerjaan.web.id berfungsi sebagai portal penghubung informasi lowongan kerja antara perusahaan penerbit lowongan dan pencari kerja. Keputusan seleksi, wawancara, kontrak kerja, serta hubungan industrial sepenuhnya berada di antara pelamar dan perusahaan terkait." }),
+				/* @__PURE__ */ jsx("h2", { children: "2. Kewaspadaan Terhadap Penipuan" }),
+				/* @__PURE__ */ jsx("p", { children: "Meskipun tim kami memoderasi setiap lowongan dan menyediakan verifikasi profil perusahaan, pelamar tetap wajib berhati-hati. Proses rekrutmen yang sah tidak pernah meminta biaya pendaftaran, biaya seragam, biaya tes, maupun transfer dana akomodasi terlebih dahulu." })
+			]
+		})
+	] });
+}
+function ReportingPolicyPage() {
+	return /* @__PURE__ */ jsxs(Fragment, { children: [
+		/* @__PURE__ */ jsx(SeoHead, {
+			title: "Kebijakan Pelaporan — CariKerjaan.web.id",
+			description: "Prosedur resmi melaporkan lowongan palsu, indikasi penipuan, atau penyalahgunaan data menggunakan ID CKWI di CariKerjaan.web.id.",
+			canonicalPath: "/kebijakan-pelaporan"
+		}),
+		/* @__PURE__ */ jsx("section", {
+			className: "bg-[#F3F6FA] dark:bg-slate-900 border-b border-[#E5EAF1] dark:border-slate-800 py-8",
+			children: /* @__PURE__ */ jsxs("div", {
+				className: "max-w-4xl mx-auto px-4 sm:px-6 lg:px-8",
+				children: [
+					/* @__PURE__ */ jsx(Breadcrumb, { items: [{
+						label: "Beranda",
+						to: "/beranda"
+					}, { label: "Kebijakan Pelaporan" }] }),
+					/* @__PURE__ */ jsx("h1", {
+						className: "text-3xl font-bold text-[#082B65] dark:text-white",
+						children: "Kebijakan Pelaporan"
+					}),
+					/* @__PURE__ */ jsx("p", {
+						className: "text-sm text-[#687386] dark:text-slate-400 mt-1",
+						children: "Mekanisme penanganan aduan pelanggaran dan penipuan"
+					})
+				]
+			})
+		}),
+		/* @__PURE__ */ jsxs("article", {
+			className: "max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10 prose-editorial",
+			children: [
+				/* @__PURE__ */ jsx("h2", { children: "1. Syarat Pengajuan Laporan" }),
+				/* @__PURE__ */ jsxs("p", { children: [
+					"Pelapor wajib mencantumkan ID Perusahaan (",
+					/* @__PURE__ */ jsx("span", {
+						className: "font-mono",
+						children: "CKWI-XXXXXXXX"
+					}),
+					") yang tertera pada halaman detail lowongan atau profil perusahaan, memilih kategori pelanggaran, menjelaskan kronologi secara faktual, serta dapat melampirkan bukti tangkapan layar."
+				] }),
+				/* @__PURE__ */ jsx("h2", { children: "2. Alur Penanganan Administrator" }),
+				/* @__PURE__ */ jsxs("ol", { children: [
+					/* @__PURE__ */ jsx("li", { children: "Laporan masuk ke Inbox Laporan administrator dengan status Baru." }),
+					/* @__PURE__ */ jsx("li", { children: "Tim memeriksa keabsahan laporan dan bukti pendukung." }),
+					/* @__PURE__ */ jsx("li", { children: "Jika terbukti melanggar, lowongan ditangguhkan, verifikasi perusahaan dicabut, atau akun diblokir." })
+				] }),
+				/* @__PURE__ */ jsx("p", {
+					className: "mt-6",
+					children: /* @__PURE__ */ jsx(Link, {
+						to: "/laporan",
+						className: "text-[#FF8A00] font-semibold",
+						children: "Buka Halaman Formulir Pelaporan"
+					})
+				})
+			]
+		})
+	] });
+}
+function NotFoundPage() {
+	return /* @__PURE__ */ jsxs(Fragment, { children: [/* @__PURE__ */ jsx(SeoHead, {
+		title: "Halaman Tidak Ditemukan (404)",
+		description: "Halaman yang Anda cari tidak tersedia atau telah dipindahkan di CariKerjaan.web.id.",
+		canonicalPath: "/404",
+		noindex: true
+	}), /* @__PURE__ */ jsxs("section", {
+		className: "max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-20 text-center space-y-5",
+		children: [
+			/* @__PURE__ */ jsx("p", {
+				className: "text-sm font-mono font-bold text-[#FF8A00]",
+				children: "404"
+			}),
+			/* @__PURE__ */ jsx("h1", {
+				className: "text-3xl font-bold text-[#082B65] dark:text-white",
+				children: "Halaman Tidak Ditemukan"
+			}),
+			/* @__PURE__ */ jsx("p", {
+				className: "text-sm text-[#687386] dark:text-slate-400 max-w-md mx-auto leading-relaxed",
+				children: "Maaf, tautan yang Anda tuju tidak tersedia atau lowongan tersebut telah ditutup. Silakan kembali ke beranda atau telusuri lowongan aktif."
+			}),
+			/* @__PURE__ */ jsxs("div", {
+				className: "flex items-center justify-center gap-3 pt-2",
+				children: [/* @__PURE__ */ jsx(Link, {
+					to: "/beranda",
+					className: "px-5 py-2.5 rounded-lg bg-[#082B65] text-white text-sm font-semibold hover:bg-[#06204C] transition-colors",
+					children: "Kembali ke Beranda"
+				}), /* @__PURE__ */ jsx(Link, {
+					to: "/lowongan",
+					className: "px-5 py-2.5 rounded-lg border border-[#E5EAF1] dark:border-slate-700 text-[#182338] dark:text-white text-sm font-semibold hover:bg-[#F3F6FA] dark:hover:bg-slate-800 transition-colors",
+					children: "Cari Lowongan"
+				})]
+			})
+		]
+	})] });
+}
 // src/pages/JobsPage.tsx
+var FILTER_QUERY_KEYS = [
+	"q",
+	"provinsi",
+	"kategori",
+	"sub",
+	"kota",
+	"pendidikan",
+	"tipe",
+	"sistem",
+	"gaji",
+	"hari",
+	"page"
+];
 function JobsPage() {
+	const { slug: locationSlug } = useParams();
 	const [searchParams, setSearchParams] = useSearchParams();
+	const ssrData = useSsrData();
+	const matchedLocationProvince = useMemo(() => {
+		if (!locationSlug) return null;
+		const normalized = decodeURIComponent(locationSlug).toLowerCase();
+		return INDONESIAN_PROVINCES.find((p) => generateSlug(p) === normalized) || null;
+	}, [locationSlug]);
+	const isInvalidLocationSlug = Boolean(locationSlug && !matchedLocationProvince);
+	const hasFilterParams = useMemo(() => {
+		return FILTER_QUERY_KEYS.some((key) => Boolean(searchParams.get(key)?.trim()));
+	}, [searchParams]);
+	const canUseSsrJobs = Boolean(!isInvalidLocationSlug && !hasFilterParams && ssrData && Array.isArray(ssrData.jobs));
 	const [filters, setFilters] = useState(() => ({
 		query: searchParams.get("q") || "",
-		province: searchParams.get("provinsi") || "",
+		province: matchedLocationProvince || searchParams.get("provinsi") || "",
 		category: searchParams.get("kategori") || "",
 		subcategory: searchParams.get("sub") || ""
 	}));
-	const [categories, setCategories] = useState([]);
-	const [categoryItems, setCategoryItems] = useState([]);
-	const [jobs, setJobs] = useState([]);
-	const [loading, setLoading] = useState(true);
+	const [categoryItems, setCategoryItems] = useState(() => ssrData?.categories || []);
+	const [categories, setCategories] = useState(() => ssrData?.categories ? ssrData.categories.map((c) => c.name) : []);
+	const [jobs, setJobs] = useState(() => canUseSsrJobs ? ssrData?.jobs || [] : []);
+	const [loading, setLoading] = useState(!canUseSsrJobs);
 	const [error, setError] = useState(null);
 	const [cursorStack, setCursorStack] = useState([null]);
 	const [currentPage, setCurrentPage] = useState(1);
 	const [hasMore, setHasMore] = useState(false);
+	const prevLocationSlugRef = useRef(locationSlug);
+	const skipInitialSkeletonRef = useRef(canUseSsrJobs);
+	useEffect(() => {
+		if (prevLocationSlugRef.current === locationSlug) return;
+		prevLocationSlugRef.current = locationSlug;
+		if (isInvalidLocationSlug) return;
+		setCurrentPage(1);
+		setCursorStack([null]);
+		setFilters({
+			query: searchParams.get("q") || "",
+			province: matchedLocationProvince || searchParams.get("provinsi") || "",
+			category: searchParams.get("kategori") || "",
+			subcategory: searchParams.get("sub") || ""
+		});
+	}, [
+		locationSlug,
+		matchedLocationProvince,
+		isInvalidLocationSlug,
+		searchParams
+	]);
 	useEffect(() => {
 		getActiveCategories().then((list) => {
 			setCategoryItems(list);
 			setCategories(list.map((c) => c.name));
 		}).catch(() => {});
 	}, []);
-	const loadJobs = useCallback(async (pageIdx, cursor, activeFilters) => {
-		setLoading(true);
+	const loadJobs = useCallback(async (pageIdx, cursor, activeFilters, silent = false) => {
+		if (!silent) setLoading(true);
 		setError(null);
 		try {
 			const res = await getPublicJobs({
@@ -7274,21 +7832,28 @@ function JobsPage() {
 				setCursorStack((prev) => prev.length === pageIdx ? [...prev, nextCursor] : prev);
 			}
 		} catch (err) {
-			setError(err instanceof Error ? err.message : "Gagal memuat daftar lowongan.");
+			if (!silent) setError(err instanceof Error ? err.message : "Gagal memuat daftar lowongan.");
 		} finally {
 			setLoading(false);
 		}
 	}, []);
 	useEffect(() => {
-		loadJobs(1, null, filters);
-	}, [filters, loadJobs]);
+		if (isInvalidLocationSlug) return;
+		const isSilent = skipInitialSkeletonRef.current;
+		skipInitialSkeletonRef.current = false;
+		loadJobs(1, null, filters, isSilent);
+	}, [
+		filters,
+		isInvalidLocationSlug,
+		loadJobs
+	]);
 	const handleFilterChange = (next) => {
 		setCurrentPage(1);
 		setCursorStack([null]);
 		setFilters(next);
 		const params = new URLSearchParams();
 		if (next.query) params.set("q", next.query);
-		if (next.province) params.set("provinsi", next.province);
+		if (next.province && next.province !== matchedLocationProvince) params.set("provinsi", next.province);
 		if (next.category) params.set("kategori", next.category);
 		if (next.subcategory) params.set("sub", next.subcategory);
 		setSearchParams(params);
@@ -7296,7 +7861,7 @@ function JobsPage() {
 	const handleReset = () => {
 		setCurrentPage(1);
 		setCursorStack([null]);
-		setFilters({});
+		setFilters(matchedLocationProvince ? { province: matchedLocationProvince } : {});
 		setSearchParams({});
 	};
 	const handleNext = () => {
@@ -7346,28 +7911,86 @@ function JobsPage() {
 		});
 		return rows;
 	}, [jobs, filters.category]);
+	if (isInvalidLocationSlug) return /* @__PURE__ */ jsx(NotFoundPage, {});
+	const canonicalPath = matchedLocationProvince ? `/lowongan/lokasi/${generateSlug(matchedLocationProvince)}` : "/lowongan";
+	const seoTitle = matchedLocationProvince ? `Info Loker ${matchedLocationProvince} Terbaru — CariKerjaan.web.id` : "Info Loker Terbaru 2026–2027 SMA/SMK, S1 & Kerja Online — CariKerjaan.web.id";
+	const seoDescription = matchedLocationProvince ? `Daftar lowongan kerja terbaru di ${matchedLocationProvince} untuk lulusan SMA/SMK, D3/S1, part time, hingga kerja online WFH di CariKerjaan.web.id.` : "Daftar lowongan kerja terbaru di Indonesia untuk lulusan SMA/SMK, D3/S1, usia minimal 18 tahun, part time, hingga kerja online WFH dari perusahaan terkurasi.";
+	const structuredData = [{
+		"@context": "https://schema.org",
+		"@type": "CollectionPage",
+		name: matchedLocationProvince ? `Lowongan Kerja di ${matchedLocationProvince}` : "Daftar Lowongan Kerja Terbaru Indonesia",
+		url: `${SITE_CONFIG.domain}${canonicalPath}`,
+		description: seoDescription,
+		inLanguage: "id-ID"
+	}, {
+		"@context": "https://schema.org",
+		"@type": "BreadcrumbList",
+		itemListElement: matchedLocationProvince ? [
+			{
+				"@type": "ListItem",
+				position: 1,
+				name: "Beranda",
+				item: `${SITE_CONFIG.domain}/beranda`
+			},
+			{
+				"@type": "ListItem",
+				position: 2,
+				name: "Lowongan Kerja",
+				item: `${SITE_CONFIG.domain}/lowongan`
+			},
+			{
+				"@type": "ListItem",
+				position: 3,
+				name: matchedLocationProvince,
+				item: `${SITE_CONFIG.domain}${canonicalPath}`
+			}
+		] : [{
+			"@type": "ListItem",
+			position: 1,
+			name: "Beranda",
+			item: `${SITE_CONFIG.domain}/beranda`
+		}, {
+			"@type": "ListItem",
+			position: 2,
+			name: "Lowongan Kerja",
+			item: `${SITE_CONFIG.domain}/lowongan`
+		}]
+	}];
 	return /* @__PURE__ */ jsxs(Fragment, { children: [
 		/* @__PURE__ */ jsx(SeoHead, {
-			title: "Cari Lowongan Kerja Terbaru di Indonesia",
-			description: "Temukan ribuan lowongan pekerjaan terbaru di seluruh Indonesia berdasarkan lokasi, pendidikan, gaji, sistem kerja, dan kategori.",
-			canonicalPath: "/lowongan"
+			title: seoTitle,
+			description: seoDescription,
+			keywords: matchedLocationProvince ? `loker ${matchedLocationProvince}, lowongan kerja ${matchedLocationProvince}, loker terbaru ${matchedLocationProvince}, kerja di ${matchedLocationProvince}, carikerjaan` : void 0,
+			canonicalPath,
+			noindex: hasFilterParams,
+			structuredData
 		}),
 		/* @__PURE__ */ jsx("section", {
 			className: "bg-[#F3F6FA] dark:bg-slate-900 border-b border-[#E5EAF1] dark:border-slate-800 py-8",
 			children: /* @__PURE__ */ jsxs("div", {
 				className: "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8",
 				children: [
-					/* @__PURE__ */ jsx(Breadcrumb, { items: [{
+					/* @__PURE__ */ jsx(Breadcrumb, { items: matchedLocationProvince ? [
+						{
+							label: "Beranda",
+							to: "/beranda"
+						},
+						{
+							label: "Lowongan Kerja",
+							to: "/lowongan"
+						},
+						{ label: matchedLocationProvince }
+					] : [{
 						label: "Beranda",
 						to: "/beranda"
 					}, { label: "Lowongan Kerja" }] }),
 					/* @__PURE__ */ jsx("h1", {
 						className: "text-2xl sm:text-3xl font-bold text-[#082B65] dark:text-white",
-						children: "Cari Lowongan Pekerjaan"
+						children: matchedLocationProvince ? `Lowongan Kerja di ${matchedLocationProvince}` : "Cari Lowongan Pekerjaan"
 					}),
 					/* @__PURE__ */ jsx("p", {
 						className: "text-sm text-[#687386] dark:text-slate-300 mt-1 mb-6",
-						children: "Gunakan kata kunci dan filter di bawah untuk menyaring peluang kerja yang paling sesuai."
+						children: matchedLocationProvince ? `Temukan peluang karir aktif di ${matchedLocationProvince} dari perusahaan resmi dan terkurasi.` : "Gunakan kata kunci dan filter di bawah untuk menyaring peluang kerja yang paling sesuai."
 					}),
 					/* @__PURE__ */ jsx(SearchBar, {
 						initialQuery: filters.query || "",
@@ -7386,9 +8009,9 @@ function JobsPage() {
 			placement: "inline_top",
 			pageKey: "jobs"
 		}),
-		/* @__PURE__ */ jsx("section", {
+		/* @__PURE__ */ jsxs("section", {
 			className: "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10",
-			children: /* @__PURE__ */ jsxs("div", {
+			children: [/* @__PURE__ */ jsxs("div", {
 				className: "grid grid-cols-1 lg:grid-cols-12 gap-8 items-start",
 				children: [/* @__PURE__ */ jsx("div", {
 					className: "lg:col-span-3",
@@ -7443,7 +8066,24 @@ function JobsPage() {
 						loading
 					})] })]
 				})]
-			})
+			}), /* @__PURE__ */ jsxs("div", {
+				className: "mt-12 pt-8 border-t border-[#E5EAF1] dark:border-slate-800",
+				children: [/* @__PURE__ */ jsx("h2", {
+					className: "text-base font-bold text-[#082B65] dark:text-white mb-3",
+					children: "Jelajahi Lowongan Berdasarkan Provinsi"
+				}), /* @__PURE__ */ jsx("div", {
+					className: "flex flex-wrap gap-2",
+					children: INDONESIAN_PROVINCES.map((prov) => {
+						const provSlug = generateSlug(prov);
+						const isCurrent = matchedLocationProvince === prov;
+						return /* @__PURE__ */ jsx(Link, {
+							to: `/lowongan/lokasi/${provSlug}`,
+							className: `px-3 py-1.5 rounded-lg border text-xs font-medium transition-colors ${isCurrent ? "bg-[#082B65] text-white border-[#082B65]" : "border-[#E5EAF1] dark:border-slate-800 bg-[#F8FAFC] dark:bg-slate-900 text-[#182338] dark:text-slate-300 hover:border-[#082B65] hover:text-[#082B65] dark:hover:text-blue-300"}`,
+							children: prov
+						}, prov);
+					})
+				})]
+			})]
 		}),
 		/* @__PURE__ */ jsx(InlineAdSlot, {
 			placement: "inline_bottom",
@@ -7456,31 +8096,44 @@ function JobDetailPage() {
 	const { slug } = useParams();
 	const navigate = useNavigate();
 	const { firebaseUser, userAccount, jobSeekerProfile } = useAuth();
-	const [job, setJob] = useState(null);
-	const [related, setRelated] = useState([]);
+	const ssrData = useSsrData();
+	const hasSsrResolution = Boolean(ssrData && (ssrData.job || ssrData.notFound || ssrData.fetchFailed));
+	const [job, setJob] = useState(() => ssrData?.job ?? null);
+	const [related, setRelated] = useState(() => ssrData?.relatedJobs || []);
 	const [saved, setSaved] = useState(false);
-	const [loading, setLoading] = useState(true);
+	const [loading, setLoading] = useState(!hasSsrResolution);
+	const [notFound, setNotFound] = useState(() => Boolean(ssrData?.notFound));
+	const [fetchError, setFetchError] = useState(() => ssrData?.fetchFailed ? "Gagal memuat detail lowongan. Silakan muat ulang halaman." : null);
 	const [savingJob, setSavingJob] = useState(false);
 	const [feedback, setFeedback] = useState(null);
+	const [reloadTick, setReloadTick] = useState(0);
 	useEffect(() => {
 		let active = true;
 		async function loadDetail() {
 			if (!slug) {
 				setLoading(false);
+				setNotFound(true);
 				return;
 			}
-			setLoading(true);
+			if (!ssrData?.job && !ssrData?.notFound) setLoading(true);
+			setFetchError(null);
 			try {
 				const found = await getJobBySlug(slug);
 				if (!active) return;
-				setJob(found);
-				if (found) {
-					fetch(`/api/jobs/${found.id}/view`, { method: "POST" }).catch(() => {});
-					const rel = await getRelatedJobs(found.category, found.id);
-					if (active) setRelated(rel);
+				if (!found) {
+					setJob(null);
+					setRelated([]);
+					setNotFound(true);
+					return;
 				}
-			} catch {
-				if (active) setJob(null);
+				setNotFound(false);
+				setJob(found);
+				fetch(`/api/jobs/${found.id}/view`, { method: "POST" }).catch(() => {});
+				const rel = await getRelatedJobs(found.category, found.id);
+				if (active) setRelated(rel);
+			} catch (err) {
+				if (!active) return;
+				if (!ssrData?.job) setFetchError(err instanceof Error ? err.message : "Gagal memuat detail lowongan. Silakan coba lagi.");
 			} finally {
 				if (active) setLoading(false);
 			}
@@ -7489,7 +8142,11 @@ function JobDetailPage() {
 		return () => {
 			active = false;
 		};
-	}, [slug]);
+	}, [
+		slug,
+		reloadTick,
+		ssrData
+	]);
 	useEffect(() => {
 		if (!job || !firebaseUser) {
 			setSaved(false);
@@ -7604,11 +8261,23 @@ function JobDetailPage() {
 		await navigator.clipboard?.writeText(email).catch(() => {});
 		setFeedback(`Alamat email ${email} disalin ke papan klip.`);
 	};
-	if (loading) return /* @__PURE__ */ jsx("div", {
+	if (loading && !job && !notFound) return /* @__PURE__ */ jsx("div", {
 		className: "max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10",
 		children: /* @__PURE__ */ jsx(LoadingSkeleton, { variant: "detail" })
 	});
-	if (!job) return /* @__PURE__ */ jsxs("div", {
+	if (fetchError && !job) return /* @__PURE__ */ jsxs("div", {
+		className: "max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-16",
+		children: [/* @__PURE__ */ jsx(SeoHead, {
+			title: "Info Lowongan Kerja — CariKerjaan.web.id",
+			description: "Informasi lowongan kerja terbaru di CariKerjaan.web.id.",
+			canonicalPath: `/lowongan/${slug || ""}`,
+			noindex: false
+		}), /* @__PURE__ */ jsx(ErrorState, {
+			message: fetchError,
+			onRetry: () => setReloadTick((prev) => prev + 1)
+		})]
+	});
+	if (notFound || !job) return /* @__PURE__ */ jsxs("div", {
 		className: "max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-16",
 		children: [/* @__PURE__ */ jsx(SeoHead, {
 			title: "Lowongan Tidak Ditemukan",
@@ -7627,20 +8296,22 @@ function JobDetailPage() {
 		height: 160,
 		crop: "fit"
 	});
+	const cleanDeadline = (job.deadline || "").trim().slice(0, 10);
+	const hiringOrg = {
+		"@type": "Organization",
+		name: job.companyName
+	};
+	if (job.companyLogoUrl) hiringOrg.logo = job.companyLogoUrl;
+	if (job.companySlug) hiringOrg.sameAs = `${SITE_CONFIG.domain}/perusahaan/${job.companySlug}`;
 	const jobPostingSchema = {
 		"@context": "https://schema.org",
 		"@type": "JobPosting",
 		title: job.title,
 		description: `${job.description}\n\nPersyaratan:\n${job.requirements}`,
 		datePosted: (job.publishedAt || job.createdAt).slice(0, 10),
-		validThrough: `${job.deadline}T23:59:59+07:00`,
-		employmentType: job.jobType.toUpperCase().replace(/\s+/g, "_"),
-		hiringOrganization: {
-			"@type": "Organization",
-			name: job.companyName,
-			logo: job.companyLogoUrl || void 0,
-			sameAs: `${SITE_CONFIG.domain}/perusahaan/${job.companySlug}`
-		},
+		...cleanDeadline ? { validThrough: `${cleanDeadline}T23:59:59+07:00` } : {},
+		employmentType: mapSchemaJobType(job.jobType),
+		hiringOrganization: hiringOrg,
 		jobLocation: {
 			"@type": "Place",
 			address: {
@@ -7663,13 +8334,38 @@ function JobDetailPage() {
 			}
 		} } : {}
 	};
+	const breadcrumbSchema = {
+		"@context": "https://schema.org",
+		"@type": "BreadcrumbList",
+		itemListElement: [
+			{
+				"@type": "ListItem",
+				position: 1,
+				name: "Beranda",
+				item: `${SITE_CONFIG.domain}/beranda`
+			},
+			{
+				"@type": "ListItem",
+				position: 2,
+				name: "Lowongan Kerja",
+				item: `${SITE_CONFIG.domain}/lowongan`
+			},
+			{
+				"@type": "ListItem",
+				position: 3,
+				name: job.title,
+				item: `${SITE_CONFIG.domain}/lowongan/${job.slug}`
+			}
+		]
+	};
 	return /* @__PURE__ */ jsxs(Fragment, { children: [
 		/* @__PURE__ */ jsx(SeoHead, {
 			title: `${job.title} di ${job.companyName}`,
-			description: `Lowongan ${job.position} di ${job.companyName}, ${job.city}, ${job.province}. Pendidikan minimal ${job.minEducation}. Batas lamaran ${formatIndonesianDate(job.deadline)}.`,
+			description: `Lowongan ${job.position} di ${job.companyName}, ${job.city}, ${job.province}. Pendidikan minimal ${job.minEducation}.${cleanDeadline ? ` Batas lamaran ${formatIndonesianDate(cleanDeadline)}.` : ""}`,
 			canonicalPath: `/lowongan/${job.slug}`,
+			ogType: "article",
 			image: job.companyLogoUrl || void 0,
-			structuredData: jobPostingSchema
+			structuredData: [jobPostingSchema, breadcrumbSchema]
 		}),
 		/* @__PURE__ */ jsx(InlineAdSlot, {
 			placement: "inline_top",
@@ -8032,11 +8728,13 @@ function lookupCategoryCount(counts, cat) {
 	return counts[normalizeCategoryKey(cat.name)] ?? counts[cat.slug.toLowerCase()] ?? counts[cat.name.toLowerCase()] ?? 0;
 }
 function CategoriesPage() {
-	const [categories, setCategories] = useState(FALLBACK_CATEGORIES);
-	const [jobCounts, setJobCounts] = useState({});
-	const [totalActiveJobs, setTotalActiveJobs] = useState(0);
+	const ssrData = useSsrData();
+	const hasSsrCategories = Boolean(ssrData && Array.isArray(ssrData.categories));
+	const [categories, setCategories] = useState(() => ssrData?.categories && ssrData.categories.length > 0 ? ssrData.categories : FALLBACK_CATEGORIES);
+	const [jobCounts, setJobCounts] = useState(() => ssrData?.categoryCounts || {});
+	const [totalActiveJobs, setTotalActiveJobs] = useState(() => ssrData?.totalActiveJobs || 0);
 	const [searchTerm, setSearchTerm] = useState("");
-	const [loading, setLoading] = useState(true);
+	const [loading, setLoading] = useState(!hasSsrCategories);
 	useEffect(() => {
 		let active = true;
 		Promise.all([getActiveCategories(), getCategoryJobCounts()]).then(([cats, countResult]) => {
@@ -8201,44 +8899,86 @@ function CategoriesPage() {
 function CategoryDetailPage() {
 	const { slug = "" } = useParams();
 	const [searchParams, setSearchParams] = useSearchParams();
-	const [category, setCategory] = useState(() => {
+	const ssrData = useSsrData();
+	const hasFilterParams = useMemo(() => {
+		return [
+			"q",
+			"provinsi",
+			"sub",
+			"kota",
+			"pendidikan",
+			"tipe",
+			"sistem",
+			"gaji",
+			"hari",
+			"page"
+		].some((k) => Boolean(searchParams.get(k)?.trim()));
+	}, [searchParams]);
+	const initialCategory = useMemo(() => {
+		if (ssrData?.category) return ssrData.category;
+		if (ssrData?.notFound) return null;
 		return FALLBACK_CATEGORIES.find((c) => c.slug === slug) || null;
-	});
-	const [allCategories, setAllCategories] = useState(FALLBACK_CATEGORIES);
-	const [catLoading, setCatLoading] = useState(true);
+	}, [ssrData, slug]);
+	const [category, setCategory] = useState(initialCategory);
+	const [allCategories, setAllCategories] = useState(() => ssrData?.categories && ssrData.categories.length > 0 ? ssrData.categories : FALLBACK_CATEGORIES);
+	const [catLoading, setCatLoading] = useState(() => !ssrData?.category && !ssrData?.notFound);
+	const [catFetchError, setCatFetchError] = useState(null);
+	const [catNotFound, setCatNotFound] = useState(() => Boolean(ssrData?.notFound));
 	const [filters, setFilters] = useState(() => ({
 		query: searchParams.get("q") || "",
 		province: searchParams.get("provinsi") || "",
-		category: category?.name || "",
+		category: initialCategory?.name || "",
 		subcategory: searchParams.get("sub") || ""
 	}));
-	const [jobs, setJobs] = useState([]);
-	const [loadingJobs, setLoadingJobs] = useState(true);
+	const hasSsrCatJobs = Boolean(!hasFilterParams && ssrData && Array.isArray(ssrData.jobs));
+	const [jobs, setJobs] = useState(() => hasSsrCatJobs ? ssrData?.jobs || [] : []);
+	const [loadingJobs, setLoadingJobs] = useState(!hasSsrCatJobs);
 	const [error, setError] = useState(null);
 	const [cursorStack, setCursorStack] = useState([null]);
 	const [currentPage, setCurrentPage] = useState(1);
 	const [hasMore, setHasMore] = useState(false);
 	useEffect(() => {
 		let active = true;
-		setCatLoading(true);
+		if (!ssrData?.category && !ssrData?.notFound) setCatLoading(true);
+		setCatFetchError(null);
 		Promise.all([getCategoryBySlug(slug), getActiveCategories()]).then(([found, cats]) => {
 			if (!active) return;
 			if (cats.length > 0) setAllCategories(cats);
-			setCategory(found);
-			setFilters((prev) => ({
-				...prev,
-				category: found?.name || "",
-				subcategory: searchParams.get("sub") || ""
-			}));
-		}).catch(() => {
-			if (active) setCategory(null);
+			if (!found) {
+				setCategory(null);
+				setCatNotFound(true);
+			} else {
+				setCatNotFound(false);
+				setCategory(found);
+				setFilters((prev) => ({
+					...prev,
+					category: found.name
+				}));
+			}
+		}).catch((err) => {
+			if (!active) return;
+			if (!ssrData?.category) setCatFetchError(err instanceof Error ? err.message : "Gagal memuat informasi kategori.");
 		}).finally(() => {
 			if (active) setCatLoading(false);
 		});
 		return () => {
 			active = false;
 		};
-	}, [slug, searchParams]);
+	}, [slug, ssrData]);
+	useEffect(() => {
+		const urlSub = searchParams.get("sub") || "";
+		const urlQ = searchParams.get("q") || "";
+		const urlProv = searchParams.get("provinsi") || "";
+		setFilters((prev) => {
+			if (prev.subcategory === urlSub && prev.query === urlQ && prev.province === urlProv) return prev;
+			return {
+				...prev,
+				query: urlQ,
+				province: urlProv,
+				subcategory: urlSub
+			};
+		});
+	}, [searchParams]);
 	const loadJobs = useCallback(async (pageIdx, cursor, activeFilters) => {
 		if (!activeFilters.category) {
 			setJobs([]);
@@ -8306,14 +9046,31 @@ function CategoryDetailPage() {
 		});
 		setSearchParams({});
 	};
-	if (!catLoading && !category) return /* @__PURE__ */ jsx("div", {
+	if (catFetchError && !category) return /* @__PURE__ */ jsxs("div", {
 		className: "max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-16",
-		children: /* @__PURE__ */ jsx(EmptyState, {
+		children: [/* @__PURE__ */ jsx(SeoHead, {
+			title: "Kategori Pekerjaan — CariKerjaan.web.id",
+			description: "Informasi lowongan berdasarkan kategori pekerjaan di CariKerjaan.web.id.",
+			canonicalPath: `/kategori/${slug}`,
+			noindex: false
+		}), /* @__PURE__ */ jsx(ErrorState, {
+			message: catFetchError,
+			onRetry: () => window.location.reload()
+		})]
+	});
+	if (!catLoading && !category || catNotFound) return /* @__PURE__ */ jsxs("div", {
+		className: "max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-16",
+		children: [/* @__PURE__ */ jsx(SeoHead, {
+			title: "Kategori Pekerjaan Tidak Ditemukan",
+			description: "Kategori pekerjaan yang Anda cari tidak tersedia atau sudah dinonaktifkan.",
+			canonicalPath: `/kategori/${slug}`,
+			noindex: true
+		}), /* @__PURE__ */ jsx(EmptyState, {
 			title: "Kategori Pekerjaan Tidak Ditemukan",
 			description: "Kategori yang Anda tuju tidak tersedia atau sudah dinonaktifkan.",
 			actionLabel: "Lihat Semua Kategori",
 			actionTo: "/kategori"
-		})
+		})]
 	});
 	const activeCategoryName = category?.name || "Kategori Pekerjaan";
 	const activeSubcategories = category?.subcategories || [];
@@ -8352,6 +9109,7 @@ function CategoryDetailPage() {
 			title: `Lowongan Kerja ${activeCategoryName} Terbaru`,
 			description: `Temukan lowongan kerja bidang ${activeCategoryName}${activeSubcategories.length > 0 ? ` (${activeSubcategories.slice(0, 3).join(", ")})` : ""} terbaru di seluruh Indonesia melalui CariKerjaan.web.id.`,
 			canonicalPath: `/kategori/${category?.slug || generateSlug(activeCategoryName)}`,
+			noindex: hasFilterParams,
 			structuredData
 		}),
 		/* @__PURE__ */ jsx("section", {
@@ -8627,13 +9385,16 @@ function StatusBadge({ status }) {
 }
 // src/pages/CompaniesPage.tsx
 function CompaniesPage() {
-	const [companies, setCompanies] = useState([]);
-	const [loading, setLoading] = useState(true);
+	const ssrData = useSsrData();
+	const hasSsrCompanies = Boolean(ssrData && Array.isArray(ssrData.companies));
+	const [companies, setCompanies] = useState(() => ssrData?.companies || []);
+	const [loading, setLoading] = useState(!hasSsrCompanies);
 	const [queryText, setQueryText] = useState("");
 	const [province, setProvince] = useState("");
 	useEffect(() => {
 		let active = true;
-		setLoading(true);
+		const isFiltering = Boolean(queryText.trim() || province);
+		if (!hasSsrCompanies || isFiltering) setLoading(true);
 		getPublicCompanies({
 			queryText,
 			province,
@@ -8641,19 +9402,45 @@ function CompaniesPage() {
 		}).then((res) => {
 			if (active) setCompanies(res);
 		}).catch(() => {
-			if (active) setCompanies([]);
+			if (active && isFiltering) setCompanies([]);
 		}).finally(() => {
 			if (active) setLoading(false);
 		});
 		return () => {
 			active = false;
 		};
-	}, [queryText, province]);
+	}, [
+		queryText,
+		province,
+		hasSsrCompanies
+	]);
+	const companiesSchema = [{
+		"@context": "https://schema.org",
+		"@type": "CollectionPage",
+		name: "Daftar Perusahaan & Penerbit Lowongan Indonesia",
+		url: `${SITE_CONFIG.domain}/perusahaan`,
+		description: "Telusuri profil perusahaan dan penerbit lowongan kerja resmi di seluruh Indonesia beserta ID CKWI dan status verifikasinya."
+	}, {
+		"@context": "https://schema.org",
+		"@type": "BreadcrumbList",
+		itemListElement: [{
+			"@type": "ListItem",
+			position: 1,
+			name: "Beranda",
+			item: `${SITE_CONFIG.domain}/beranda`
+		}, {
+			"@type": "ListItem",
+			position: 2,
+			name: "Perusahaan",
+			item: `${SITE_CONFIG.domain}/perusahaan`
+		}]
+	}];
 	return /* @__PURE__ */ jsxs(Fragment, { children: [
 		/* @__PURE__ */ jsx(SeoHead, {
 			title: "Daftar Perusahaan & Penerbit Lowongan",
 			description: "Telusuri profil perusahaan dan penerbit lowongan kerja resmi di seluruh Indonesia beserta ID CKWI dan status verifikasinya.",
-			canonicalPath: "/perusahaan"
+			canonicalPath: "/perusahaan",
+			structuredData: companiesSchema
 		}),
 		/* @__PURE__ */ jsx("section", {
 			className: "bg-[#F3F6FA] dark:bg-slate-900 border-b border-[#E5EAF1] dark:border-slate-800 py-8",
@@ -8727,34 +9514,65 @@ function CompaniesPage() {
 }
 function CompanyDetailPage() {
 	const { slug } = useParams();
-	const [company, setCompany] = useState(null);
-	const [jobs, setJobs] = useState([]);
-	const [loading, setLoading] = useState(true);
+	const ssrData = useSsrData();
+	const hasSsrResolution = Boolean(ssrData && (ssrData.company || ssrData.notFound || ssrData.fetchFailed));
+	const [company, setCompany] = useState(() => ssrData?.company ?? null);
+	const [jobs, setJobs] = useState(() => ssrData?.jobs || []);
+	const [loading, setLoading] = useState(!hasSsrResolution);
+	const [notFound, setNotFound] = useState(() => Boolean(ssrData?.notFound));
+	const [fetchError, setFetchError] = useState(() => ssrData?.fetchFailed ? "Gagal memuat profil perusahaan. Silakan coba lagi." : null);
+	const [reloadTick, setReloadTick] = useState(0);
 	useEffect(() => {
 		let active = true;
 		if (!slug) {
 			setLoading(false);
+			setNotFound(true);
 			return;
 		}
-		setLoading(true);
+		if (!ssrData?.company && !ssrData?.notFound) setLoading(true);
+		setFetchError(null);
 		getCompanyBySlug(slug).then((res) => {
 			if (!active) return;
-			setCompany(res?.company || null);
-			setJobs(res?.jobs || []);
-		}).catch(() => {
-			if (active) setCompany(null);
+			if (!res?.company) {
+				setCompany(null);
+				setJobs([]);
+				setNotFound(true);
+			} else {
+				setNotFound(false);
+				setCompany(res.company);
+				setJobs(res.jobs || []);
+			}
+		}).catch((err) => {
+			if (!active) return;
+			if (!ssrData?.company) setFetchError(err instanceof Error ? err.message : "Gagal memuat profil perusahaan. Silakan coba lagi.");
 		}).finally(() => {
 			if (active) setLoading(false);
 		});
 		return () => {
 			active = false;
 		};
-	}, [slug]);
-	if (loading) return /* @__PURE__ */ jsx("div", {
+	}, [
+		slug,
+		reloadTick,
+		ssrData
+	]);
+	if (loading && !company && !notFound) return /* @__PURE__ */ jsx("div", {
 		className: "max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10",
 		children: /* @__PURE__ */ jsx(LoadingSkeleton, { variant: "detail" })
 	});
-	if (!company) return /* @__PURE__ */ jsxs("div", {
+	if (fetchError && !company) return /* @__PURE__ */ jsxs("div", {
+		className: "max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-16",
+		children: [/* @__PURE__ */ jsx(SeoHead, {
+			title: "Profil Perusahaan — CariKerjaan.web.id",
+			description: "Profil resmi perusahaan dan daftar lowongan aktif di CariKerjaan.web.id.",
+			canonicalPath: `/perusahaan/${slug || ""}`,
+			noindex: false
+		}), /* @__PURE__ */ jsx(ErrorState, {
+			message: fetchError,
+			onRetry: () => setReloadTick((prev) => prev + 1)
+		})]
+	});
+	if (notFound || !company) return /* @__PURE__ */ jsxs("div", {
 		className: "max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-16",
 		children: [/* @__PURE__ */ jsx(SeoHead, {
 			title: "Perusahaan Tidak Ditemukan",
@@ -8791,27 +9609,52 @@ function CompanyDetailPage() {
 			url: company.twitter
 		}
 	].filter((item) => isSafeHttpUrl(item.url));
+	const companyOrgSchema = {
+		"@context": "https://schema.org",
+		"@type": "Organization",
+		name: company.companyName,
+		identifier: company.companyId,
+		url: `${SITE_CONFIG.domain}/perusahaan/${company.slug}`,
+		...company.logoUrl ? { logo: company.logoUrl } : {},
+		address: {
+			"@type": "PostalAddress",
+			streetAddress: company.address,
+			addressLocality: company.city,
+			addressRegion: company.province,
+			addressCountry: "ID"
+		}
+	};
+	const breadcrumbSchema = {
+		"@context": "https://schema.org",
+		"@type": "BreadcrumbList",
+		itemListElement: [
+			{
+				"@type": "ListItem",
+				position: 1,
+				name: "Beranda",
+				item: `${SITE_CONFIG.domain}/beranda`
+			},
+			{
+				"@type": "ListItem",
+				position: 2,
+				name: "Perusahaan",
+				item: `${SITE_CONFIG.domain}/perusahaan`
+			},
+			{
+				"@type": "ListItem",
+				position: 3,
+				name: company.companyName,
+				item: `${SITE_CONFIG.domain}/perusahaan/${company.slug}`
+			}
+		]
+	};
 	return /* @__PURE__ */ jsxs(Fragment, { children: [
 		/* @__PURE__ */ jsx(SeoHead, {
 			title: `${company.companyName} (${company.companyId})`,
 			description: `Profil resmi ${company.companyName} di ${company.city}, ${company.province}. Cek status verifikasi dan daftar lowongan kerja aktif.`,
 			canonicalPath: `/perusahaan/${company.slug}`,
 			image: company.logoUrl || void 0,
-			structuredData: {
-				"@context": "https://schema.org",
-				"@type": "Organization",
-				name: company.companyName,
-				identifier: company.companyId,
-				url: `${SITE_CONFIG.domain}/perusahaan/${company.slug}`,
-				logo: company.logoUrl,
-				address: {
-					"@type": "PostalAddress",
-					streetAddress: company.address,
-					addressLocality: company.city,
-					addressRegion: company.province,
-					addressCountry: "ID"
-				}
-			}
+			structuredData: [companyOrgSchema, breadcrumbSchema]
 		}),
 		/* @__PURE__ */ jsx(InlineAdSlot, {
 			placement: "inline_top",
@@ -8974,16 +9817,48 @@ function CompanyDetailPage() {
 }
 // src/pages/ArticlesPage.tsx
 function ArticlesPage() {
-	const [articles, setArticles] = useState([]);
-	const [loading, setLoading] = useState(true);
+	const ssrData = useSsrData();
+	const hasSsrArticles = Boolean(ssrData && Array.isArray(ssrData.articles));
+	const [articles, setArticles] = useState(() => ssrData?.articles || []);
+	const [loading, setLoading] = useState(!hasSsrArticles);
 	useEffect(() => {
-		getPublishedArticles(30).then(setArticles).catch(() => setArticles([])).finally(() => setLoading(false));
+		let active = true;
+		getPublishedArticles(30).then((res) => {
+			if (active) setArticles(res);
+		}).catch(() => {}).finally(() => {
+			if (active) setLoading(false);
+		});
+		return () => {
+			active = false;
+		};
 	}, []);
+	const articlesSchema = [{
+		"@context": "https://schema.org",
+		"@type": "CollectionPage",
+		name: "Artikel & Panduan Karir CariKerjaan.web.id",
+		url: `${SITE_CONFIG.domain}/artikel`,
+		description: "Kumpulan artikel karir, panduan melamar kerja, persiapan wawancara, dan tips profesional dari CariKerjaan.web.id."
+	}, {
+		"@context": "https://schema.org",
+		"@type": "BreadcrumbList",
+		itemListElement: [{
+			"@type": "ListItem",
+			position: 1,
+			name: "Beranda",
+			item: `${SITE_CONFIG.domain}/beranda`
+		}, {
+			"@type": "ListItem",
+			position: 2,
+			name: "Artikel",
+			item: `${SITE_CONFIG.domain}/artikel`
+		}]
+	}];
 	return /* @__PURE__ */ jsxs(Fragment, { children: [
 		/* @__PURE__ */ jsx(SeoHead, {
 			title: "Artikel & Panduan Karir",
 			description: "Kumpulan artikel karir, panduan melamar kerja, persiapan wawancara, dan tips profesional dari CariKerjaan.web.id.",
-			canonicalPath: "/artikel"
+			canonicalPath: "/artikel",
+			structuredData: articlesSchema
 		}),
 		/* @__PURE__ */ jsx("section", {
 			className: "bg-[#F3F6FA] dark:bg-slate-900 border-b border-[#E5EAF1] dark:border-slate-800 py-8",
@@ -9071,23 +9946,65 @@ function ArticlesPage() {
 }
 function ArticleDetailPage() {
 	const { slug } = useParams();
-	const [article, setArticle] = useState(null);
-	const [loading, setLoading] = useState(true);
+	const ssrData = useSsrData();
+	const hasSsrResolution = Boolean(ssrData && (ssrData.article || ssrData.notFound || ssrData.fetchFailed));
+	const [article, setArticle] = useState(() => ssrData?.article ?? null);
+	const [loading, setLoading] = useState(!hasSsrResolution);
+	const [notFound, setNotFound] = useState(() => Boolean(ssrData?.notFound));
+	const [fetchError, setFetchError] = useState(() => ssrData?.fetchFailed ? "Gagal memuat artikel. Silakan coba lagi." : null);
+	const [reloadTick, setReloadTick] = useState(0);
 	useEffect(() => {
+		let active = true;
 		if (!slug) {
 			setLoading(false);
+			setNotFound(true);
 			return;
 		}
-		getArticleBySlug(slug).then(setArticle).catch(() => setArticle(null)).finally(() => setLoading(false));
-	}, [slug]);
-	if (loading) return /* @__PURE__ */ jsx("div", {
+		if (!ssrData?.article && !ssrData?.notFound) setLoading(true);
+		setFetchError(null);
+		getArticleBySlug(slug).then((found) => {
+			if (!active) return;
+			if (!found) {
+				setArticle(null);
+				setNotFound(true);
+			} else {
+				setNotFound(false);
+				setArticle(found);
+			}
+		}).catch((err) => {
+			if (!active) return;
+			if (!ssrData?.article) setFetchError(err instanceof Error ? err.message : "Gagal memuat artikel. Silakan coba lagi.");
+		}).finally(() => {
+			if (active) setLoading(false);
+		});
+		return () => {
+			active = false;
+		};
+	}, [
+		slug,
+		reloadTick,
+		ssrData
+	]);
+	if (loading && !article && !notFound) return /* @__PURE__ */ jsx("div", {
 		className: "max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10",
 		children: /* @__PURE__ */ jsx(LoadingSkeleton, {
 			variant: "detail",
 			label: "Memuat artikel..."
 		})
 	});
-	if (!article) return /* @__PURE__ */ jsxs("div", {
+	if (fetchError && !article) return /* @__PURE__ */ jsxs("div", {
+		className: "max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-16",
+		children: [/* @__PURE__ */ jsx(SeoHead, {
+			title: "Artikel Karir — CariKerjaan.web.id",
+			description: "Artikel karir dan panduan melamar kerja di CariKerjaan.web.id.",
+			canonicalPath: `/artikel/${slug || ""}`,
+			noindex: false
+		}), /* @__PURE__ */ jsx(ErrorState, {
+			message: fetchError,
+			onRetry: () => setReloadTick((prev) => prev + 1)
+		})]
+	});
+	if (notFound || !article) return /* @__PURE__ */ jsxs("div", {
 		className: "max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-16",
 		children: [/* @__PURE__ */ jsx(SeoHead, {
 			title: "Artikel Tidak Ditemukan",
@@ -9106,9 +10023,9 @@ function ArticleDetailPage() {
 		"@type": "Article",
 		headline: article.metaTitle || article.title,
 		description: article.metaDescription || article.summary,
-		image: article.thumbnailUrl || void 0,
+		...article.thumbnailUrl ? { image: article.thumbnailUrl } : {},
 		datePublished: article.publishedAt || article.createdAt,
-		dateModified: article.updatedAt,
+		dateModified: article.updatedAt || article.publishedAt || article.createdAt,
 		author: {
 			"@type": "Person",
 			name: article.author
@@ -9120,7 +10037,32 @@ function ArticleDetailPage() {
 				"@type": "ImageObject",
 				url: `${SITE_CONFIG.domain}/favicon-192x192.png`
 			}
-		}
+		},
+		mainEntityOfPage: `${SITE_CONFIG.domain}/artikel/${article.slug}`
+	};
+	const breadcrumbSchema = {
+		"@context": "https://schema.org",
+		"@type": "BreadcrumbList",
+		itemListElement: [
+			{
+				"@type": "ListItem",
+				position: 1,
+				name: "Beranda",
+				item: `${SITE_CONFIG.domain}/beranda`
+			},
+			{
+				"@type": "ListItem",
+				position: 2,
+				name: "Artikel",
+				item: `${SITE_CONFIG.domain}/artikel`
+			},
+			{
+				"@type": "ListItem",
+				position: 3,
+				name: article.title,
+				item: `${SITE_CONFIG.domain}/artikel/${article.slug}`
+			}
+		]
 	};
 	return /* @__PURE__ */ jsxs(Fragment, { children: [/* @__PURE__ */ jsx(SeoHead, {
 		title: article.metaTitle || article.title,
@@ -9129,7 +10071,7 @@ function ArticleDetailPage() {
 		canonicalPath: `/artikel/${article.slug}`,
 		ogType: "article",
 		ogImage: article.thumbnailUrl || `${SITE_CONFIG.domain}${SITE_CONFIG.logoHorizontal}`,
-		structuredData: articleSchema
+		structuredData: [articleSchema, breadcrumbSchema]
 	}), /* @__PURE__ */ jsxs("article", {
 		className: "max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 lg:py-12",
 		children: [
@@ -9198,17 +10140,19 @@ function ArticleDetailPage() {
 }
 // src/pages/CariKabarPage.tsx
 function CariKabarPage() {
-	const [newsList, setNewsList] = useState([]);
-	const [categories, setCategories] = useState([]);
+	const ssrData = useSsrData();
+	const hasSsrNews = Boolean(ssrData && Array.isArray(ssrData.newsList));
+	const [newsList, setNewsList] = useState(() => ssrData?.newsList || []);
+	const [categories, setCategories] = useState(() => ssrData?.newsCategories || []);
 	const [selectedCategory, setSelectedCategory] = useState("all");
 	const [searchQuery, setSearchQuery] = useState("");
-	const [loading, setLoading] = useState(true);
+	const [loading, setLoading] = useState(!hasSsrNews);
 	useEffect(() => {
 		let active = true;
-		Promise.all([getPublishedNews(50).catch(() => []), getActiveNewsCategories().catch(() => [])]).then(([newsData, catData]) => {
+		Promise.all([getPublishedNews(50).catch(() => null), getActiveNewsCategories().catch(() => null)]).then(([newsData, catData]) => {
 			if (!active) return;
-			setNewsList(newsData);
-			setCategories(catData);
+			if (newsData) setNewsList(newsData);
+			if (catData) setCategories(catData);
 		}).finally(() => {
 			if (active) setLoading(false);
 		});
@@ -9230,12 +10174,34 @@ function CariKabarPage() {
 		selectedCategory,
 		searchQuery
 	]);
+	const cariKabarSchema = [{
+		"@context": "https://schema.org",
+		"@type": "CollectionPage",
+		name: "CariKabar — Portal Berita Indonesia",
+		url: `${SITE_CONFIG.domain}/carikabar`,
+		description: "Baca berita terbaru, kabar ketenagakerjaan, ekonomi, dan informasi pilihan di portal berita CariKabar CariKerjaan.web.id."
+	}, {
+		"@context": "https://schema.org",
+		"@type": "BreadcrumbList",
+		itemListElement: [{
+			"@type": "ListItem",
+			position: 1,
+			name: "Beranda",
+			item: `${SITE_CONFIG.domain}/beranda`
+		}, {
+			"@type": "ListItem",
+			position: 2,
+			name: "CariKabar",
+			item: `${SITE_CONFIG.domain}/carikabar`
+		}]
+	}];
 	return /* @__PURE__ */ jsxs(Fragment, { children: [
 		/* @__PURE__ */ jsx(SeoHead, {
 			title: "CariKabar — Berita Terkini, Dunia Kerja & Informasi Indonesia",
 			description: "Baca berita terbaru, kabar ketenagakerjaan, ekonomi, dan informasi pilihan di portal berita CariKabar CariKerjaan.web.id.",
 			keywords: "carikabar, berita terbaru, berita indonesia, kabar kerja, informasi terkini, carikerjaan",
-			canonicalPath: "/carikabar"
+			canonicalPath: "/carikabar",
+			structuredData: cariKabarSchema
 		}),
 		/* @__PURE__ */ jsx("section", {
 			className: "bg-[#F3F6FA] dark:bg-slate-900 border-b border-[#E5EAF1] dark:border-slate-800 py-8",
@@ -9352,24 +10318,66 @@ function CariKabarPage() {
 }
 function CariKabarDetailPage() {
 	const { slug } = useParams();
-	const [newsItem, setNewsItem] = useState(null);
-	const [loading, setLoading] = useState(true);
+	const ssrData = useSsrData();
+	const hasSsrResolution = Boolean(ssrData && (ssrData.newsItem || ssrData.notFound || ssrData.fetchFailed));
+	const [newsItem, setNewsItem] = useState(() => ssrData?.newsItem ?? null);
+	const [loading, setLoading] = useState(!hasSsrResolution);
+	const [notFound, setNotFound] = useState(() => Boolean(ssrData?.notFound));
+	const [fetchError, setFetchError] = useState(() => ssrData?.fetchFailed ? "Gagal memuat berita CariKabar. Silakan coba lagi." : null);
+	const [reloadTick, setReloadTick] = useState(0);
 	const [copied, setCopied] = useState(false);
 	useEffect(() => {
+		let active = true;
 		if (!slug) {
 			setLoading(false);
+			setNotFound(true);
 			return;
 		}
-		getNewsBySlug(slug).then(setNewsItem).catch(() => setNewsItem(null)).finally(() => setLoading(false));
-	}, [slug]);
-	if (loading) return /* @__PURE__ */ jsx("div", {
+		if (!ssrData?.newsItem && !ssrData?.notFound) setLoading(true);
+		setFetchError(null);
+		getNewsBySlug(slug).then((found) => {
+			if (!active) return;
+			if (!found) {
+				setNewsItem(null);
+				setNotFound(true);
+			} else {
+				setNotFound(false);
+				setNewsItem(found);
+			}
+		}).catch((err) => {
+			if (!active) return;
+			if (!ssrData?.newsItem) setFetchError(err instanceof Error ? err.message : "Gagal memuat berita CariKabar. Silakan coba lagi.");
+		}).finally(() => {
+			if (active) setLoading(false);
+		});
+		return () => {
+			active = false;
+		};
+	}, [
+		slug,
+		reloadTick,
+		ssrData
+	]);
+	if (loading && !newsItem && !notFound) return /* @__PURE__ */ jsx("div", {
 		className: "max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10",
 		children: /* @__PURE__ */ jsx(LoadingSkeleton, {
 			variant: "detail",
 			label: "Memuat berita CariKabar..."
 		})
 	});
-	if (!newsItem) return /* @__PURE__ */ jsxs("div", {
+	if (fetchError && !newsItem) return /* @__PURE__ */ jsxs("div", {
+		className: "max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-16",
+		children: [/* @__PURE__ */ jsx(SeoHead, {
+			title: "Berita CariKabar — CariKerjaan.web.id",
+			description: "Berita terbaru dan informasi dunia kerja di CariKabar CariKerjaan.web.id.",
+			canonicalPath: `/carikabar/${slug || ""}`,
+			noindex: false
+		}), /* @__PURE__ */ jsx(ErrorState, {
+			message: fetchError,
+			onRetry: () => setReloadTick((prev) => prev + 1)
+		})]
+	});
+	if (notFound || !newsItem) return /* @__PURE__ */ jsxs("div", {
 		className: "max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-16",
 		children: [/* @__PURE__ */ jsx(SeoHead, {
 			title: "Berita Tidak Ditemukan",
@@ -9391,7 +10399,7 @@ function CariKabarDetailPage() {
 		headline: newsItem.metaTitle || newsItem.title,
 		description: newsItem.metaDescription || newsItem.summary,
 		articleSection: newsItem.categoryName,
-		image: newsItem.imageUrl ? [newsItem.imageUrl] : void 0,
+		...newsItem.imageUrl ? { image: [newsItem.imageUrl] } : {},
 		datePublished: newsItem.publishedAt || newsItem.createdAt,
 		dateModified: newsItem.updatedAt || newsItem.publishedAt || newsItem.createdAt,
 		author: {
@@ -9408,6 +10416,30 @@ function CariKabarDetailPage() {
 		},
 		mainEntityOfPage: shareUrl
 	};
+	const breadcrumbSchema = {
+		"@context": "https://schema.org",
+		"@type": "BreadcrumbList",
+		itemListElement: [
+			{
+				"@type": "ListItem",
+				position: 1,
+				name: "Beranda",
+				item: `${SITE_CONFIG.domain}/beranda`
+			},
+			{
+				"@type": "ListItem",
+				position: 2,
+				name: "CariKabar",
+				item: `${SITE_CONFIG.domain}/carikabar`
+			},
+			{
+				"@type": "ListItem",
+				position: 3,
+				name: newsItem.title,
+				item: shareUrl
+			}
+		]
+	};
 	const handleCopy = () => {
 		if (navigator.clipboard) navigator.clipboard.writeText(shareUrl).then(() => {
 			setCopied(true);
@@ -9421,7 +10453,7 @@ function CariKabarDetailPage() {
 		canonicalPath: `/carikabar/${newsItem.slug}`,
 		ogType: "article",
 		ogImage: newsItem.imageUrl || `${SITE_CONFIG.domain}${SITE_CONFIG.logoHorizontal}`,
-		structuredData: newsSchema
+		structuredData: [newsSchema, breadcrumbSchema]
 	}), /* @__PURE__ */ jsxs("article", {
 		className: "max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 lg:py-12",
 		children: [
@@ -9587,14 +10619,22 @@ function CariShopProductCard({ product, categoryLabel }) {
 // src/pages/CariShopDetailPage.tsx
 function CariShopDetailPage() {
 	const { slug = "" } = useParams();
-	const [product, setProduct] = useState(null);
-	const [categories, setCategories] = useState([]);
-	const [relatedProducts, setRelatedProducts] = useState([]);
-	const [loading, setLoading] = useState(true);
-	const [error, setError] = useState(null);
+	const ssrData = useSsrData();
+	const hasSsrResolution = Boolean(ssrData && (ssrData.carishopProduct || ssrData.notFound || ssrData.fetchFailed));
+	const [product, setProduct] = useState(() => ssrData?.carishopProduct ?? null);
+	const [categories, setCategories] = useState(() => ssrData?.carishopCategories || []);
+	const [relatedProducts, setRelatedProducts] = useState(() => ssrData?.carishopRelated || []);
+	const [loading, setLoading] = useState(!hasSsrResolution);
+	const [notFound, setNotFound] = useState(() => Boolean(ssrData?.notFound));
+	const [error, setError] = useState(() => ssrData?.fetchFailed ? "Gagal memuat detail produk CariShop." : null);
 	const [imgError, setImgError] = useState(false);
-	const loadDetail = useCallback(async () => {
-		setLoading(true);
+	const loadDetail = useCallback(async (silent = false) => {
+		if (!slug) {
+			setLoading(false);
+			setNotFound(true);
+			return;
+		}
+		if (!silent) setLoading(true);
 		setError(null);
 		setImgError(false);
 		try {
@@ -9603,39 +10643,49 @@ function CariShopDetailPage() {
 				getPublicCarishopCategories(),
 				getPublicCarishopProducts(24)
 			]);
-			setProduct(found);
 			setCategories(cats);
-			if (found) {
+			if (!found) {
+				setProduct(null);
+				setRelatedProducts([]);
+				setNotFound(true);
+			} else {
+				setNotFound(false);
+				setProduct(found);
 				const sameCategory = allPublished.filter((p) => p.id !== found.id && p.categoryId === found.categoryId);
 				const others = allPublished.filter((p) => p.id !== found.id && p.categoryId !== found.categoryId);
 				setRelatedProducts([...sameCategory, ...others].slice(0, 5));
-			} else setRelatedProducts([]);
+			}
 		} catch (err) {
-			setError(err instanceof Error ? err.message : "Gagal memuat detail produk CariShop.");
+			if (!silent) setError(err instanceof Error ? err.message : "Gagal memuat detail produk CariShop.");
 		} finally {
 			setLoading(false);
 		}
 	}, [slug]);
 	useEffect(() => {
-		loadDetail();
-	}, [loadDetail]);
+		loadDetail(Boolean(ssrData?.carishopProduct));
+	}, [loadDetail, ssrData]);
 	const categoryNameMap = useMemo(() => {
 		const map = /* @__PURE__ */ new Map();
 		for (const c of categories) map.set(c.id, c.name);
 		return map;
 	}, [categories]);
-	if (loading) return /* @__PURE__ */ jsx("div", {
+	if (loading && !product && !notFound) return /* @__PURE__ */ jsx("div", {
 		className: "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10",
 		children: /* @__PURE__ */ jsx(LoadingSkeleton, { rows: 4 })
 	});
-	if (error) return /* @__PURE__ */ jsx("div", {
+	if (error && !product) return /* @__PURE__ */ jsxs("div", {
 		className: "max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12",
-		children: /* @__PURE__ */ jsx(ErrorState, {
+		children: [/* @__PURE__ */ jsx(SeoHead, {
+			title: "Produk Pilihan — CariShop TikTok Shop Picks",
+			description: "Produk kurasi pilihan di CariShop CariKerjaan.web.id.",
+			canonicalPath: `/carishop/${slug}`,
+			noindex: false
+		}), /* @__PURE__ */ jsx(ErrorState, {
 			message: error,
-			onRetry: loadDetail
-		})
+			onRetry: () => loadDetail(false)
+		})]
 	});
-	if (!product) return /* @__PURE__ */ jsxs(Fragment, { children: [/* @__PURE__ */ jsx(SeoHead, {
+	if (notFound || !product) return /* @__PURE__ */ jsxs(Fragment, { children: [/* @__PURE__ */ jsx(SeoHead, {
 		title: "Produk Tidak Ditemukan — CariShop",
 		description: "Produk yang Anda cari tidak tersedia atau telah disembunyikan.",
 		canonicalPath: `/carishop/${slug}`,
@@ -9654,12 +10704,53 @@ function CariShopDetailPage() {
 	const hasDiscount = hasValidPrice && typeof product.originalPrice === "number" && product.originalPrice > (product.price || 0);
 	const safeTargetUrl = isSafeHttpUrl(product.affiliateUrl) ? product.affiliateUrl : "#";
 	const safeImageUrl = !imgError && isSafeHttpUrl(product.imageUrl) ? product.imageUrl : "";
+	const productSchema = {
+		"@context": "https://schema.org",
+		"@type": "Product",
+		name: product.name,
+		description: product.description || `${product.name} — Rekomendasi produk pilihan CariShop di CariKerjaan.web.id.`,
+		url: `${SITE_CONFIG.domain}/carishop/${product.slug}`,
+		...product.imageUrl ? { image: [product.imageUrl] } : {},
+		...categoryLabel ? { category: categoryLabel } : {},
+		...hasValidPrice ? { offers: {
+			"@type": "Offer",
+			priceCurrency: "IDR",
+			price: product.price,
+			availability: "https://schema.org/InStock",
+			url: `${SITE_CONFIG.domain}/carishop/${product.slug}`
+		} } : {}
+	};
+	const breadcrumbSchema = {
+		"@context": "https://schema.org",
+		"@type": "BreadcrumbList",
+		itemListElement: [
+			{
+				"@type": "ListItem",
+				position: 1,
+				name: "Beranda",
+				item: `${SITE_CONFIG.domain}/beranda`
+			},
+			{
+				"@type": "ListItem",
+				position: 2,
+				name: "CariShop",
+				item: `${SITE_CONFIG.domain}/carishop`
+			},
+			{
+				"@type": "ListItem",
+				position: 3,
+				name: product.name,
+				item: `${SITE_CONFIG.domain}/carishop/${product.slug}`
+			}
+		]
+	};
 	return /* @__PURE__ */ jsxs(Fragment, { children: [
 		/* @__PURE__ */ jsx(SeoHead, {
 			title: `${product.name} — CariShop TikTok Shop Picks`,
 			description: product.description?.slice(0, 160) || `${product.name} — Pilihan produk menarik dari TikTok Shop di CariShop CariKerjaan.web.id.`,
 			canonicalPath: `/carishop/${product.slug}`,
-			ogImage: product.imageUrl || void 0
+			ogImage: product.imageUrl || void 0,
+			structuredData: [productSchema, breadcrumbSchema]
 		}),
 		/* @__PURE__ */ jsx("div", {
 			className: "bg-white dark:bg-slate-950 border-b border-[#E5EAF1] dark:border-slate-800",
@@ -9834,30 +10925,32 @@ function CariShopDetailPage() {
 }
 // src/pages/CariShopPage.tsx
 function CariShopPage() {
-	const [categories, setCategories] = useState([]);
-	const [products, setProducts] = useState([]);
-	const [loading, setLoading] = useState(true);
+	const ssrData = useSsrData();
+	const hasSsrCarishop = Boolean(ssrData && Array.isArray(ssrData.carishopProducts));
+	const [categories, setCategories] = useState(() => ssrData?.carishopCategories || []);
+	const [products, setProducts] = useState(() => ssrData?.carishopProducts || []);
+	const [loading, setLoading] = useState(!hasSsrCarishop);
 	const [error, setError] = useState(null);
 	const [searchQuery, setSearchQuery] = useState("");
 	const [selectedCategoryId, setSelectedCategoryId] = useState("all");
 	const [sortBy, setSortBy] = useState("terbaru");
 	const [onlyFeatured, setOnlyFeatured] = useState(false);
-	const loadStorefrontData = useCallback(async () => {
-		setLoading(true);
+	const loadStorefrontData = useCallback(async (silent = false) => {
+		if (!silent) setLoading(true);
 		setError(null);
 		try {
 			const [cats, prods] = await Promise.all([getPublicCarishopCategories(), getPublicCarishopProducts(200)]);
 			setCategories(cats);
 			setProducts(prods);
 		} catch (err) {
-			setError(err instanceof Error ? err.message : "Gagal memuat daftar produk CariShop. Silakan coba lagi.");
+			if (!silent) setError(err instanceof Error ? err.message : "Gagal memuat daftar produk CariShop. Silakan coba lagi.");
 		} finally {
 			setLoading(false);
 		}
 	}, []);
 	useEffect(() => {
-		loadStorefrontData();
-	}, [loadStorefrontData]);
+		loadStorefrontData(hasSsrCarishop);
+	}, [loadStorefrontData, hasSsrCarishop]);
 	const categoryNameMap = useMemo(() => {
 		const map = /* @__PURE__ */ new Map();
 		for (const c of categories) map.set(c.id, c.name);
@@ -9898,11 +10991,33 @@ function CariShopPage() {
 		setOnlyFeatured(false);
 		setSortBy("terbaru");
 	};
+	const carishopSchema = [{
+		"@context": "https://schema.org",
+		"@type": "CollectionPage",
+		name: "CariShop — TikTok Shop Picks",
+		url: `${SITE_CONFIG.domain}/carishop`,
+		description: "Temukan Produk Menarik Pilihan Kami. Berbagai pilihan produk menarik dari TikTok Shop, dikurasi oleh CariKerjaan.web.id."
+	}, {
+		"@context": "https://schema.org",
+		"@type": "BreadcrumbList",
+		itemListElement: [{
+			"@type": "ListItem",
+			position: 1,
+			name: "Beranda",
+			item: `${SITE_CONFIG.domain}/beranda`
+		}, {
+			"@type": "ListItem",
+			position: 2,
+			name: "CariShop",
+			item: `${SITE_CONFIG.domain}/carishop`
+		}]
+	}];
 	return /* @__PURE__ */ jsxs(Fragment, { children: [
 		/* @__PURE__ */ jsx(SeoHead, {
 			title: "CariShop — TikTok Shop Picks & Produk Pilihan",
 			description: "Temukan Produk Menarik Pilihan Kami. Berbagai pilihan produk menarik dari TikTok Shop, dikurasi untuk kamu di CariKerjaan.web.id.",
-			canonicalPath: "/carishop"
+			canonicalPath: "/carishop",
+			structuredData: carishopSchema
 		}),
 		/* @__PURE__ */ jsx("div", {
 			className: "bg-white dark:bg-slate-950 border-b border-[#E5EAF1] dark:border-slate-800",
@@ -10091,16 +11206,48 @@ function CariShopPage() {
 }
 // src/pages/AnnouncementsPage.tsx
 function AnnouncementsPage() {
-	const [items, setItems] = useState([]);
-	const [loading, setLoading] = useState(true);
+	const ssrData = useSsrData();
+	const hasSsrAnnouncements = Boolean(ssrData && Array.isArray(ssrData.announcements));
+	const [items, setItems] = useState(() => ssrData?.announcements || []);
+	const [loading, setLoading] = useState(!hasSsrAnnouncements);
 	useEffect(() => {
-		getPublishedAnnouncements(30).then(setItems).catch(() => setItems([])).finally(() => setLoading(false));
+		let active = true;
+		getPublishedAnnouncements(30).then((res) => {
+			if (active) setItems(res);
+		}).catch(() => {}).finally(() => {
+			if (active) setLoading(false);
+		});
+		return () => {
+			active = false;
+		};
 	}, []);
+	const announcementsSchema = [{
+		"@context": "https://schema.org",
+		"@type": "CollectionPage",
+		name: "Pengumuman Resmi CariKerjaan.web.id",
+		url: `${SITE_CONFIG.domain}/pengumuman`,
+		description: "Informasi dan pengumuman resmi terbaru dari pengelola CariKerjaan.web.id."
+	}, {
+		"@context": "https://schema.org",
+		"@type": "BreadcrumbList",
+		itemListElement: [{
+			"@type": "ListItem",
+			position: 1,
+			name: "Beranda",
+			item: `${SITE_CONFIG.domain}/beranda`
+		}, {
+			"@type": "ListItem",
+			position: 2,
+			name: "Pengumuman",
+			item: `${SITE_CONFIG.domain}/pengumuman`
+		}]
+	}];
 	return /* @__PURE__ */ jsxs(Fragment, { children: [
 		/* @__PURE__ */ jsx(SeoHead, {
 			title: "Pengumuman Resmi",
 			description: "Informasi dan pengumuman resmi terbaru dari pengelola CariKerjaan.web.id.",
-			canonicalPath: "/pengumuman"
+			canonicalPath: "/pengumuman",
+			structuredData: announcementsSchema
 		}),
 		/* @__PURE__ */ jsx("section", {
 			className: "bg-[#F3F6FA] dark:bg-slate-900 border-b border-[#E5EAF1] dark:border-slate-800 py-8",
@@ -10185,23 +11332,65 @@ function AnnouncementsPage() {
 }
 function AnnouncementDetailPage() {
 	const { slug } = useParams();
-	const [item, setItem] = useState(null);
-	const [loading, setLoading] = useState(true);
+	const ssrData = useSsrData();
+	const hasSsrResolution = Boolean(ssrData && (ssrData.announcement || ssrData.notFound || ssrData.fetchFailed));
+	const [item, setItem] = useState(() => ssrData?.announcement ?? null);
+	const [loading, setLoading] = useState(!hasSsrResolution);
+	const [notFound, setNotFound] = useState(() => Boolean(ssrData?.notFound));
+	const [fetchError, setFetchError] = useState(() => ssrData?.fetchFailed ? "Gagal memuat pengumuman. Silakan coba lagi." : null);
+	const [reloadTick, setReloadTick] = useState(0);
 	useEffect(() => {
+		let active = true;
 		if (!slug) {
 			setLoading(false);
+			setNotFound(true);
 			return;
 		}
-		getAnnouncementBySlug(slug).then(setItem).catch(() => setItem(null)).finally(() => setLoading(false));
-	}, [slug]);
-	if (loading) return /* @__PURE__ */ jsx("div", {
+		if (!ssrData?.announcement && !ssrData?.notFound) setLoading(true);
+		setFetchError(null);
+		getAnnouncementBySlug(slug).then((found) => {
+			if (!active) return;
+			if (!found) {
+				setItem(null);
+				setNotFound(true);
+			} else {
+				setNotFound(false);
+				setItem(found);
+			}
+		}).catch((err) => {
+			if (!active) return;
+			if (!ssrData?.announcement) setFetchError(err instanceof Error ? err.message : "Gagal memuat pengumuman. Silakan coba lagi.");
+		}).finally(() => {
+			if (active) setLoading(false);
+		});
+		return () => {
+			active = false;
+		};
+	}, [
+		slug,
+		reloadTick,
+		ssrData
+	]);
+	if (loading && !item && !notFound) return /* @__PURE__ */ jsx("div", {
 		className: "max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10",
 		children: /* @__PURE__ */ jsx(LoadingSkeleton, {
 			variant: "detail",
 			label: "Memuat pengumuman..."
 		})
 	});
-	if (!item) return /* @__PURE__ */ jsxs("div", {
+	if (fetchError && !item) return /* @__PURE__ */ jsxs("div", {
+		className: "max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-16",
+		children: [/* @__PURE__ */ jsx(SeoHead, {
+			title: "Pengumuman Resmi — CariKerjaan.web.id",
+			description: "Pengumuman resmi CariKerjaan.web.id.",
+			canonicalPath: `/pengumuman/${slug || ""}`,
+			noindex: false
+		}), /* @__PURE__ */ jsx(ErrorState, {
+			message: fetchError,
+			onRetry: () => setReloadTick((prev) => prev + 1)
+		})]
+	});
+	if (notFound || !item) return /* @__PURE__ */ jsxs("div", {
 		className: "max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-16",
 		children: [/* @__PURE__ */ jsx(SeoHead, {
 			title: "Pengumuman Tidak Ditemukan",
@@ -10215,11 +11404,37 @@ function AnnouncementDetailPage() {
 			actionTo: "/pengumuman"
 		})]
 	});
+	const breadcrumbSchema = {
+		"@context": "https://schema.org",
+		"@type": "BreadcrumbList",
+		itemListElement: [
+			{
+				"@type": "ListItem",
+				position: 1,
+				name: "Beranda",
+				item: `${SITE_CONFIG.domain}/beranda`
+			},
+			{
+				"@type": "ListItem",
+				position: 2,
+				name: "Pengumuman",
+				item: `${SITE_CONFIG.domain}/pengumuman`
+			},
+			{
+				"@type": "ListItem",
+				position: 3,
+				name: item.title,
+				item: `${SITE_CONFIG.domain}/pengumuman/${item.slug}`
+			}
+		]
+	};
 	return /* @__PURE__ */ jsxs(Fragment, { children: [/* @__PURE__ */ jsx(SeoHead, {
 		title: item.title,
 		description: `Pengumuman resmi CariKerjaan.web.id: ${item.title}`,
 		canonicalPath: `/pengumuman/${item.slug}`,
-		ogImage: item.imageUrl || void 0
+		ogType: "article",
+		ogImage: item.imageUrl || void 0,
+		structuredData: breadcrumbSchema
 	}), /* @__PURE__ */ jsxs("article", {
 		className: "max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 lg:py-12",
 		children: [
@@ -11236,448 +12451,6 @@ function FloatingCariShopButton() {
 			]
 		})
 	});
-}
-// src/pages/StaticAndLegalPages.tsx
-function AboutPage() {
-	return /* @__PURE__ */ jsxs(Fragment, { children: [
-		/* @__PURE__ */ jsx(SeoHead, {
-			title: "Tentang Kami — CariKerjaan.web.id",
-			description: "Mengenal CariKerjaan.web.id, platform portal lowongan kerja Indonesia yang dibangun oleh Denis di Indramayu, Jawa Barat untuk menghubungkan pencari kerja dan perusahaan terpercaya.",
-			canonicalPath: "/tentang-kami"
-		}),
-		/* @__PURE__ */ jsx("section", {
-			className: "bg-[#F3F6FA] dark:bg-slate-900 border-b border-[#E5EAF1] dark:border-slate-800 py-10",
-			children: /* @__PURE__ */ jsxs("div", {
-				className: "max-w-5xl mx-auto px-4 sm:px-6 lg:px-8",
-				children: [
-					/* @__PURE__ */ jsx(Breadcrumb, { items: [{
-						label: "Beranda",
-						to: "/beranda"
-					}, { label: "Tentang Kami" }] }),
-					/* @__PURE__ */ jsx("h1", {
-						className: "text-3xl sm:text-4xl font-bold text-[#082B65] dark:text-white",
-						children: "Tentang CariKerjaan.web.id"
-					}),
-					/* @__PURE__ */ jsxs("p", {
-						className: "text-base text-[#687386] dark:text-slate-300 mt-2 max-w-2xl leading-relaxed",
-						children: [SITE_CONFIG.slogan, " Platform rekrutmen digital yang transparan, tertib moderasi, dan mudah diakses di seluruh Indonesia."]
-					})
-				]
-			})
-		}),
-		/* @__PURE__ */ jsxs("section", {
-			className: "max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-12",
-			children: [/* @__PURE__ */ jsxs("div", {
-				className: "grid grid-cols-1 md:grid-cols-2 gap-8 items-start",
-				children: [/* @__PURE__ */ jsxs("div", {
-					className: "space-y-4",
-					children: [
-						/* @__PURE__ */ jsx("h2", {
-							className: "text-xl font-bold text-[#082B65] dark:text-white",
-							children: "Visi & Latar Belakang Platform"
-						}),
-						/* @__PURE__ */ jsxs("p", {
-							className: "text-sm text-[#182338] dark:text-slate-200 leading-relaxed",
-							children: [
-								"CariKerjaan.web.id didirikan dan dikembangkan oleh",
-								" ",
-								/* @__PURE__ */ jsx(Link, {
-									to: "/founder",
-									className: "font-bold text-[#082B65] dark:text-blue-400 hover:underline",
-									children: "Logis Denis Prabowo"
-								}),
-								" ",
-								"yang berbasis di ",
-								/* @__PURE__ */ jsx("strong", { children: SITE_CONFIG.location }),
-								". Platform ini hadir untuk menjawab kebutuhan masyarakat Indonesia akan portal informasi lowongan kerja yang bersih dari iklan penipuan, jelas identitas perusahaannya, serta mudah menghubungkan pelamar langsung kepada pihak rekrutmen resmi."
-							]
-						}),
-						/* @__PURE__ */ jsxs("p", {
-							className: "text-sm text-[#687386] dark:text-slate-400 leading-relaxed",
-							children: [
-								"Setiap perusahaan yang bergabung memperoleh ID perusahaan unik berformat ",
-								/* @__PURE__ */ jsx("span", {
-									className: "font-mono font-semibold text-[#082B65] dark:text-blue-400",
-									children: "CKWI-XXXXXXXX"
-								}),
-								" yang memudahkan pelacakan akuntabilitas, verifikasi profil instansi, dan perlindungan pelamar dari praktik rekrutmen ilegal."
-							]
-						})
-					]
-				}), /* @__PURE__ */ jsxs("div", {
-					className: "border border-[#E5EAF1] dark:border-slate-800 rounded-xl bg-[#F3F6FA] dark:bg-slate-900 p-6 space-y-4",
-					children: [/* @__PURE__ */ jsx("h3", {
-						className: "text-base font-bold text-[#082B65] dark:text-white",
-						children: "Standar Keamanan & Moderasi"
-					}), /* @__PURE__ */ jsxs("ul", {
-						className: "space-y-3 text-sm text-[#182338] dark:text-slate-200",
-						children: [
-							/* @__PURE__ */ jsxs("li", {
-								className: "flex items-start gap-2.5",
-								children: [/* @__PURE__ */ jsx(ShieldCheck, { className: "w-4 h-4 text-[#FF8A00] shrink-0 mt-0.5" }), /* @__PURE__ */ jsx("span", { children: "Setiap lowongan melewati peninjauan administrator sebelum tayang ke publik." })]
-							}),
-							/* @__PURE__ */ jsxs("li", {
-								className: "flex items-start gap-2.5",
-								children: [/* @__PURE__ */ jsx(CheckCircle2, { className: "w-4 h-4 text-[#082B65] dark:text-blue-400 shrink-0 mt-0.5" }), /* @__PURE__ */ jsx("span", { children: "Data pribadi pelamar dan berkas CV tersimpan terpisah dan tidak dibuka untuk publik." })]
-							}),
-							/* @__PURE__ */ jsxs("li", {
-								className: "flex items-start gap-2.5",
-								children: [/* @__PURE__ */ jsx(UserCheck, { className: "w-4 h-4 text-[#082B65] dark:text-blue-400 shrink-0 mt-0.5" }), /* @__PURE__ */ jsx("span", { children: "Pemisahan peran akun antara Pencari Kerja dan Penerbit Lowongan secara permanen." })]
-							})
-						]
-					})]
-				})]
-			}), /* @__PURE__ */ jsxs("div", {
-				className: "border-t border-[#E5EAF1] dark:border-slate-800 pt-10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4",
-				children: [/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("h3", {
-					className: "text-lg font-bold text-[#082B65] dark:text-white",
-					children: "Mulai Langkah Karir atau Rekrutmen Anda"
-				}), /* @__PURE__ */ jsx("p", {
-					className: "text-sm text-[#687386] dark:text-slate-400 mt-1",
-					children: "Jelajahi lowongan aktif atau daftarkan profil perusahaan Anda secara resmi."
-				})] }), /* @__PURE__ */ jsxs("div", {
-					className: "flex items-center flex-wrap gap-3",
-					children: [/* @__PURE__ */ jsxs(Link, {
-						to: "/lowongan",
-						className: "inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#082B65] text-white text-sm font-semibold hover:bg-[#06204C] transition-colors",
-						children: [/* @__PURE__ */ jsx(Search, { className: "w-4 h-4" }), "Cari Lowongan"]
-					}), /* @__PURE__ */ jsxs(Link, {
-						to: "/daftar",
-						className: "inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#FF8A00] text-white text-sm font-semibold hover:bg-[#E67C00] transition-colors",
-						children: [/* @__PURE__ */ jsx("span", {
-							className: "w-5 h-5 rounded-full bg-white flex items-center justify-center shrink-0",
-							children: /* @__PURE__ */ jsx(GoogleLogo, { className: "w-3.5 h-3.5" })
-						}), "Daftar Sekarang"]
-					})]
-				})]
-			})]
-		})
-	] });
-}
-function ContactPage() {
-	return /* @__PURE__ */ jsxs(Fragment, { children: [
-		/* @__PURE__ */ jsx(SeoHead, {
-			title: "Hubungi Kami — CariKerjaan.web.id",
-			description: "Kontak resmi administrator CariKerjaan.web.id di Indramayu, Jawa Barat melalui email carikerjaan.web.id@gmail.com atau WhatsApp resmi.",
-			canonicalPath: "/kontak"
-		}),
-		/* @__PURE__ */ jsx("section", {
-			className: "bg-[#F3F6FA] dark:bg-slate-900 border-b border-[#E5EAF1] dark:border-slate-800 py-10",
-			children: /* @__PURE__ */ jsxs("div", {
-				className: "max-w-5xl mx-auto px-4 sm:px-6 lg:px-8",
-				children: [
-					/* @__PURE__ */ jsx(Breadcrumb, { items: [{
-						label: "Beranda",
-						to: "/beranda"
-					}, { label: "Kontak" }] }),
-					/* @__PURE__ */ jsx("h1", {
-						className: "text-3xl font-bold text-[#082B65] dark:text-white",
-						children: "Hubungi Kami"
-					}),
-					/* @__PURE__ */ jsx("p", {
-						className: "text-sm text-[#687386] dark:text-slate-300 mt-2 max-w-2xl",
-						children: "Tim layanan CariKerjaan.web.id siap membantu pertanyaan mengenai akun, verifikasi perusahaan, moderasi lowongan, maupun pelaporan pelanggaran."
-					})
-				]
-			})
-		}),
-		/* @__PURE__ */ jsx("section", {
-			className: "max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12",
-			children: /* @__PURE__ */ jsxs("div", {
-				className: "grid grid-cols-1 md:grid-cols-3 gap-6",
-				children: [
-					/* @__PURE__ */ jsxs("div", {
-						className: "border border-[#E5EAF1] dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900 p-6 space-y-3",
-						children: [
-							/* @__PURE__ */ jsx("div", {
-								className: "w-10 h-10 rounded-lg bg-[#F3F6FA] dark:bg-slate-800 text-[#082B65] dark:text-blue-400 flex items-center justify-center",
-								children: /* @__PURE__ */ jsx(MessageCircle, { className: "w-5 h-5" })
-							}),
-							/* @__PURE__ */ jsx("h2", {
-								className: "text-base font-bold text-[#182338] dark:text-white",
-								children: "WhatsApp Resmi Admin"
-							}),
-							/* @__PURE__ */ jsx("p", {
-								className: "text-sm text-[#687386] dark:text-slate-400 tabular-nums",
-								children: SITE_CONFIG.whatsappLocal
-							}),
-							/* @__PURE__ */ jsxs("a", {
-								href: buildContactAdminWhatsappUrl(),
-								target: "_blank",
-								rel: "noopener noreferrer",
-								className: "inline-flex items-center gap-1.5 text-sm font-semibold text-[#FF8A00] hover:underline",
-								children: [/* @__PURE__ */ jsx("span", { children: "Kirim Pesan WhatsApp" }), /* @__PURE__ */ jsx(ArrowRight, { className: "w-4 h-4" })]
-							})
-						]
-					}),
-					/* @__PURE__ */ jsxs("div", {
-						className: "border border-[#E5EAF1] dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900 p-6 space-y-3",
-						children: [
-							/* @__PURE__ */ jsx("div", {
-								className: "w-10 h-10 rounded-lg bg-[#F3F6FA] dark:bg-slate-800 text-[#082B65] dark:text-blue-400 flex items-center justify-center",
-								children: /* @__PURE__ */ jsx(Mail, { className: "w-5 h-5" })
-							}),
-							/* @__PURE__ */ jsx("h2", {
-								className: "text-base font-bold text-[#182338] dark:text-white",
-								children: "Email Resmi"
-							}),
-							/* @__PURE__ */ jsx("p", {
-								className: "text-sm text-[#687386] dark:text-slate-400 break-all",
-								children: SITE_CONFIG.email
-							}),
-							/* @__PURE__ */ jsxs("a", {
-								href: `mailto:${SITE_CONFIG.email}`,
-								className: "inline-flex items-center gap-1.5 text-sm font-semibold text-[#082B65] dark:text-blue-400 hover:underline",
-								children: [/* @__PURE__ */ jsx("span", { children: "Kirim Email" }), /* @__PURE__ */ jsx(ArrowRight, { className: "w-4 h-4" })]
-							})
-						]
-					}),
-					/* @__PURE__ */ jsxs("div", {
-						className: "border border-[#E5EAF1] dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900 p-6 space-y-3",
-						children: [
-							/* @__PURE__ */ jsx("div", {
-								className: "w-10 h-10 rounded-lg bg-[#F3F6FA] dark:bg-slate-800 text-[#082B65] dark:text-blue-400 flex items-center justify-center",
-								children: /* @__PURE__ */ jsx(MapPin, { className: "w-5 h-5" })
-							}),
-							/* @__PURE__ */ jsx("h2", {
-								className: "text-base font-bold text-[#182338] dark:text-white",
-								children: "Lokasi Operasional"
-							}),
-							/* @__PURE__ */ jsx("p", {
-								className: "text-sm text-[#687386] dark:text-slate-400",
-								children: SITE_CONFIG.location
-							}),
-							/* @__PURE__ */ jsxs("p", {
-								className: "text-xs text-[#687386] dark:text-slate-400",
-								children: ["Pengelola: ", SITE_CONFIG.creator]
-							})
-						]
-					})
-				]
-			})
-		})
-	] });
-}
-function PrivacyPolicyPage() {
-	return /* @__PURE__ */ jsxs(Fragment, { children: [
-		/* @__PURE__ */ jsx(SeoHead, {
-			title: "Kebijakan Privasi — CariKerjaan.web.id",
-			description: "Kebijakan privasi pengelolaan data pencari kerja, perusahaan penerbit lowongan, dan keamanan berkas CV di CariKerjaan.web.id.",
-			canonicalPath: "/privacy-policy"
-		}),
-		/* @__PURE__ */ jsx("section", {
-			className: "bg-[#F3F6FA] dark:bg-slate-900 border-b border-[#E5EAF1] dark:border-slate-800 py-8",
-			children: /* @__PURE__ */ jsxs("div", {
-				className: "max-w-4xl mx-auto px-4 sm:px-6 lg:px-8",
-				children: [
-					/* @__PURE__ */ jsx(Breadcrumb, { items: [{
-						label: "Beranda",
-						to: "/beranda"
-					}, { label: "Kebijakan Privasi" }] }),
-					/* @__PURE__ */ jsx("h1", {
-						className: "text-3xl font-bold text-[#082B65] dark:text-white",
-						children: "Kebijakan Privasi"
-					}),
-					/* @__PURE__ */ jsx("p", {
-						className: "text-sm text-[#687386] dark:text-slate-400 mt-1",
-						children: "Berlaku untuk seluruh pengguna CariKerjaan.web.id"
-					})
-				]
-			})
-		}),
-		/* @__PURE__ */ jsxs("article", {
-			className: "max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10 prose-editorial",
-			children: [
-				/* @__PURE__ */ jsx("h2", { children: "1. Informasi yang Kami Kumpulkan" }),
-				/* @__PURE__ */ jsx("p", { children: "CariKerjaan.web.id mengumpulkan data yang Anda berikan secara sadar saat masuk menggunakan Google Sign-In serta saat melengkapi profil Pencari Kerja atau Penerbit Lowongan, meliputi nama lengkap, alamat email, nomor WhatsApp, riwayat pendidikan, keahlian, dokumen CV, maupun identitas perusahaan." }),
-				/* @__PURE__ */ jsx("h2", { children: "2. Perlindungan Data Pribadi & Berkas CV" }),
-				/* @__PURE__ */ jsx("p", { children: "Data sensitif Pencari Kerja seperti tanggal lahir, alamat domisili lengkap, nomor WhatsApp pribadi, dan dokumen CV disimpan dengan kontrol akses ketat dan tidak dipublikasikan ke halaman publik. Berkas CV disimpan sebagai aset terautentikasi dan hanya dapat diakses oleh pemilik akun atau administrator resmi untuk keperluan layanan." }),
-				/* @__PURE__ */ jsx("h2", { children: "3. Informasi Publik Perusahaan & Lowongan" }),
-				/* @__PURE__ */ jsx("p", { children: "Profil perusahaan (nama perusahaan, logo, ID CKWI, lokasi, kontak rekrutmen, serta deskripsi) dan lowongan pekerjaan yang telah lolos moderasi akan ditampilkan kepada publik agar pelamar dapat memverifikasi keabsahan rekrutmen dan mengirim lamaran langsung." }),
-				/* @__PURE__ */ jsx("h2", { children: "4. Penghapusan Akun" }),
-				/* @__PURE__ */ jsxs("p", { children: [
-					"Pengguna dapat menghapus akun dan data profilnya kapan saja melalui menu Pengaturan Akun di dashboard masing-masing, atau menghubungi administrator melalui ",
-					SITE_CONFIG.email,
-					"."
-				] })
-			]
-		})
-	] });
-}
-function TermsPage() {
-	return /* @__PURE__ */ jsxs(Fragment, { children: [
-		/* @__PURE__ */ jsx(SeoHead, {
-			title: "Syarat & Ketentuan — CariKerjaan.web.id",
-			description: "Syarat dan ketentuan penggunaan platform pencarian kerja dan penerbitan lowongan CariKerjaan.web.id.",
-			canonicalPath: "/terms-and-conditions"
-		}),
-		/* @__PURE__ */ jsx("section", {
-			className: "bg-[#F3F6FA] dark:bg-slate-900 border-b border-[#E5EAF1] dark:border-slate-800 py-8",
-			children: /* @__PURE__ */ jsxs("div", {
-				className: "max-w-4xl mx-auto px-4 sm:px-6 lg:px-8",
-				children: [
-					/* @__PURE__ */ jsx(Breadcrumb, { items: [{
-						label: "Beranda",
-						to: "/beranda"
-					}, { label: "Syarat & Ketentuan" }] }),
-					/* @__PURE__ */ jsx("h1", {
-						className: "text-3xl font-bold text-[#082B65] dark:text-white",
-						children: "Syarat & Ketentuan"
-					}),
-					/* @__PURE__ */ jsx("p", {
-						className: "text-sm text-[#687386] dark:text-slate-400 mt-1",
-						children: "Aturan penggunaan layanan CariKerjaan.web.id"
-					})
-				]
-			})
-		}),
-		/* @__PURE__ */ jsxs("article", {
-			className: "max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10 prose-editorial",
-			children: [
-				/* @__PURE__ */ jsx("h2", { children: "1. Ketentuan Akun & Peran" }),
-				/* @__PURE__ */ jsx("p", { children: "Setiap pengguna wajib memilih satu jenis peran sebelum menyelesaikan pendaftaran: Pencari Kerja atau Penerbit Lowongan. Satu akun Google hanya berlaku untuk satu peran secara permanen dan tidak dapat ditukar secara mandiri." }),
-				/* @__PURE__ */ jsx("h2", { children: "2. Kewajiban Penerbit Lowongan" }),
-				/* @__PURE__ */ jsxs("ul", { children: [
-					/* @__PURE__ */ jsx("li", { children: "Menyampaikan informasi perusahaan, lokasi kerja, dan deskripsi posisi secara jujur dan akurat." }),
-					/* @__PURE__ */ jsx("li", { children: "Dilarang keras memungut biaya administrasi, uang jaminan, atau pembayaran dalam bentuk apa pun kepada pelamar." }),
-					/* @__PURE__ */ jsx("li", { children: "Mematuhi proses moderasi administrator sebelum lowongan tayang ke publik." })
-				] }),
-				/* @__PURE__ */ jsx("h2", { children: "3. Sanksi Pelanggaran" }),
-				/* @__PURE__ */ jsx("p", { children: "Administrator CariKerjaan.web.id berhak menolak, menangguhkan lowongan, mencabut status verifikasi perusahaan, atau memblokir akun apabila ditemukan indikasi penipuan atau pelanggaran hukum yang berlaku di Indonesia." })
-			]
-		})
-	] });
-}
-function DisclaimerPage() {
-	return /* @__PURE__ */ jsxs(Fragment, { children: [
-		/* @__PURE__ */ jsx(SeoHead, {
-			title: "Disclaimer — CariKerjaan.web.id",
-			description: "Penyangkalan tanggung jawab dan panduan kehati-hatian melamar kerja di CariKerjaan.web.id.",
-			canonicalPath: "/disclaimer"
-		}),
-		/* @__PURE__ */ jsx("section", {
-			className: "bg-[#F3F6FA] dark:bg-slate-900 border-b border-[#E5EAF1] dark:border-slate-800 py-8",
-			children: /* @__PURE__ */ jsxs("div", {
-				className: "max-w-4xl mx-auto px-4 sm:px-6 lg:px-8",
-				children: [
-					/* @__PURE__ */ jsx(Breadcrumb, { items: [{
-						label: "Beranda",
-						to: "/beranda"
-					}, { label: "Disclaimer" }] }),
-					/* @__PURE__ */ jsx("h1", {
-						className: "text-3xl font-bold text-[#082B65] dark:text-white",
-						children: "Disclaimer"
-					}),
-					/* @__PURE__ */ jsx("p", {
-						className: "text-sm text-[#687386] dark:text-slate-400 mt-1",
-						children: "Informasi batas tanggung jawab platform"
-					})
-				]
-			})
-		}),
-		/* @__PURE__ */ jsxs("article", {
-			className: "max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10 prose-editorial",
-			children: [
-				/* @__PURE__ */ jsx("h2", { children: "1. Peran Platform" }),
-				/* @__PURE__ */ jsx("p", { children: "CariKerjaan.web.id berfungsi sebagai portal penghubung informasi lowongan kerja antara perusahaan penerbit lowongan dan pencari kerja. Keputusan seleksi, wawancara, kontrak kerja, serta hubungan industrial sepenuhnya berada di antara pelamar dan perusahaan terkait." }),
-				/* @__PURE__ */ jsx("h2", { children: "2. Kewaspadaan Terhadap Penipuan" }),
-				/* @__PURE__ */ jsx("p", { children: "Meskipun tim kami memoderasi setiap lowongan dan menyediakan verifikasi profil perusahaan, pelamar tetap wajib berhati-hati. Proses rekrutmen yang sah tidak pernah meminta biaya pendaftaran, biaya seragam, biaya tes, maupun transfer dana akomodasi terlebih dahulu." })
-			]
-		})
-	] });
-}
-function ReportingPolicyPage() {
-	return /* @__PURE__ */ jsxs(Fragment, { children: [
-		/* @__PURE__ */ jsx(SeoHead, {
-			title: "Kebijakan Pelaporan — CariKerjaan.web.id",
-			description: "Prosedur resmi melaporkan lowongan palsu, indikasi penipuan, atau penyalahgunaan data menggunakan ID CKWI di CariKerjaan.web.id.",
-			canonicalPath: "/kebijakan-pelaporan"
-		}),
-		/* @__PURE__ */ jsx("section", {
-			className: "bg-[#F3F6FA] dark:bg-slate-900 border-b border-[#E5EAF1] dark:border-slate-800 py-8",
-			children: /* @__PURE__ */ jsxs("div", {
-				className: "max-w-4xl mx-auto px-4 sm:px-6 lg:px-8",
-				children: [
-					/* @__PURE__ */ jsx(Breadcrumb, { items: [{
-						label: "Beranda",
-						to: "/beranda"
-					}, { label: "Kebijakan Pelaporan" }] }),
-					/* @__PURE__ */ jsx("h1", {
-						className: "text-3xl font-bold text-[#082B65] dark:text-white",
-						children: "Kebijakan Pelaporan"
-					}),
-					/* @__PURE__ */ jsx("p", {
-						className: "text-sm text-[#687386] dark:text-slate-400 mt-1",
-						children: "Mekanisme penanganan aduan pelanggaran dan penipuan"
-					})
-				]
-			})
-		}),
-		/* @__PURE__ */ jsxs("article", {
-			className: "max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10 prose-editorial",
-			children: [
-				/* @__PURE__ */ jsx("h2", { children: "1. Syarat Pengajuan Laporan" }),
-				/* @__PURE__ */ jsxs("p", { children: [
-					"Pelapor wajib mencantumkan ID Perusahaan (",
-					/* @__PURE__ */ jsx("span", {
-						className: "font-mono",
-						children: "CKWI-XXXXXXXX"
-					}),
-					") yang tertera pada halaman detail lowongan atau profil perusahaan, memilih kategori pelanggaran, menjelaskan kronologi secara faktual, serta dapat melampirkan bukti tangkapan layar."
-				] }),
-				/* @__PURE__ */ jsx("h2", { children: "2. Alur Penanganan Administrator" }),
-				/* @__PURE__ */ jsxs("ol", { children: [
-					/* @__PURE__ */ jsx("li", { children: "Laporan masuk ke Inbox Laporan administrator dengan status Baru." }),
-					/* @__PURE__ */ jsx("li", { children: "Tim memeriksa keabsahan laporan dan bukti pendukung." }),
-					/* @__PURE__ */ jsx("li", { children: "Jika terbukti melanggar, lowongan ditangguhkan, verifikasi perusahaan dicabut, atau akun diblokir." })
-				] }),
-				/* @__PURE__ */ jsx("p", {
-					className: "mt-6",
-					children: /* @__PURE__ */ jsx(Link, {
-						to: "/laporan",
-						className: "text-[#FF8A00] font-semibold",
-						children: "Buka Halaman Formulir Pelaporan"
-					})
-				})
-			]
-		})
-	] });
-}
-function NotFoundPage() {
-	return /* @__PURE__ */ jsxs(Fragment, { children: [/* @__PURE__ */ jsx(SeoHead, {
-		title: "Halaman Tidak Ditemukan (404)",
-		description: "Halaman yang Anda cari tidak tersedia atau telah dipindahkan di CariKerjaan.web.id.",
-		canonicalPath: "/404",
-		noindex: true
-	}), /* @__PURE__ */ jsxs("section", {
-		className: "max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-20 text-center space-y-5",
-		children: [
-			/* @__PURE__ */ jsx("p", {
-				className: "text-sm font-mono font-bold text-[#FF8A00]",
-				children: "404"
-			}),
-			/* @__PURE__ */ jsx("h1", {
-				className: "text-3xl font-bold text-[#082B65] dark:text-white",
-				children: "Halaman Tidak Ditemukan"
-			}),
-			/* @__PURE__ */ jsx("p", {
-				className: "text-sm text-[#687386] dark:text-slate-400 max-w-md mx-auto leading-relaxed",
-				children: "Maaf, tautan yang Anda tuju tidak tersedia atau lowongan tersebut telah ditutup. Silakan kembali ke beranda atau telusuri lowongan aktif."
-			}),
-			/* @__PURE__ */ jsxs("div", {
-				className: "flex items-center justify-center gap-3 pt-2",
-				children: [/* @__PURE__ */ jsx(Link, {
-					to: "/beranda",
-					className: "px-5 py-2.5 rounded-lg bg-[#082B65] text-white text-sm font-semibold hover:bg-[#06204C] transition-colors",
-					children: "Kembali ke Beranda"
-				}), /* @__PURE__ */ jsx(Link, {
-					to: "/lowongan",
-					className: "px-5 py-2.5 rounded-lg border border-[#E5EAF1] dark:border-slate-700 text-[#182338] dark:text-white text-sm font-semibold hover:bg-[#F3F6FA] dark:hover:bg-slate-800 transition-colors",
-					children: "Cari Lowongan"
-				})]
-			})
-		]
-	})] });
 }
 // src/components/forms/JobSeekerProfileForm.tsx
 var inputCls$4 = "w-full px-3.5 py-2.5 rounded-lg border border-[#E5EAF1] dark:border-slate-700 bg-white dark:bg-slate-800 text-[#182338] dark:text-slate-100 text-sm focus:outline-none focus:border-[#082B65] dark:focus:border-blue-400";
@@ -20670,161 +21443,168 @@ function ScrollToTop() {
 	}, [pathname]);
 	return null;
 }
-function AppShell() {
-	return /* @__PURE__ */ jsx(ErrorBoundary, { children: /* @__PURE__ */ jsx(ThemeProvider, { children: /* @__PURE__ */ jsx(AuthProvider, { children: /* @__PURE__ */ jsx(PriorityProvider, { children: /* @__PURE__ */ jsxs(AdProvider, { children: [/* @__PURE__ */ jsx(ScrollToTop, {}), /* @__PURE__ */ jsxs("div", {
-		className: "min-h-screen flex flex-col bg-white dark:bg-[#0B1220] text-[#182338] dark:text-[#F1F5F9] transition-colors",
-		children: [
-			/* @__PURE__ */ jsx(TopScrollDisplayAd, {}),
-			/* @__PURE__ */ jsx(Header, {}),
-			/* @__PURE__ */ jsx(HeaderAdIdentityBar, {}),
-			/* @__PURE__ */ jsx("div", {
-				className: "flex-1",
-				children: /* @__PURE__ */ jsxs(Routes, { children: [
-					/* @__PURE__ */ jsx(Route, {
-						path: "/",
-						element: /* @__PURE__ */ jsx(HomePage, {})
-					}),
-					/* @__PURE__ */ jsx(Route, {
-						path: "/beranda",
-						element: /* @__PURE__ */ jsx(HomePage, {})
-					}),
-					/* @__PURE__ */ jsx(Route, {
-						path: "/lowongan",
-						element: /* @__PURE__ */ jsx(JobsPage, {})
-					}),
-					/* @__PURE__ */ jsx(Route, {
-						path: "/lowongan/:slug",
-						element: /* @__PURE__ */ jsx(JobDetailPage, {})
-					}),
-					/* @__PURE__ */ jsx(Route, {
-						path: "/kategori",
-						element: /* @__PURE__ */ jsx(CategoriesPage, {})
-					}),
-					/* @__PURE__ */ jsx(Route, {
-						path: "/kategori/:slug",
-						element: /* @__PURE__ */ jsx(CategoryDetailPage, {})
-					}),
-					/* @__PURE__ */ jsx(Route, {
-						path: "/perusahaan",
-						element: /* @__PURE__ */ jsx(CompaniesPage, {})
-					}),
-					/* @__PURE__ */ jsx(Route, {
-						path: "/perusahaan/:slug",
-						element: /* @__PURE__ */ jsx(CompanyDetailPage, {})
-					}),
-					/* @__PURE__ */ jsx(Route, {
-						path: "/carikabar",
-						element: /* @__PURE__ */ jsx(CariKabarPage, {})
-					}),
-					/* @__PURE__ */ jsx(Route, {
-						path: "/carikabar/:slug",
-						element: /* @__PURE__ */ jsx(CariKabarDetailPage, {})
-					}),
-					/* @__PURE__ */ jsx(Route, {
-						path: "/carishop",
-						element: /* @__PURE__ */ jsx(CariShopPage, {})
-					}),
-					/* @__PURE__ */ jsx(Route, {
-						path: "/carishop/:slug",
-						element: /* @__PURE__ */ jsx(CariShopDetailPage, {})
-					}),
-					/* @__PURE__ */ jsx(Route, {
-						path: "/artikel",
-						element: /* @__PURE__ */ jsx(ArticlesPage, {})
-					}),
-					/* @__PURE__ */ jsx(Route, {
-						path: "/artikel/:slug",
-						element: /* @__PURE__ */ jsx(ArticleDetailPage, {})
-					}),
-					/* @__PURE__ */ jsx(Route, {
-						path: "/pengumuman",
-						element: /* @__PURE__ */ jsx(AnnouncementsPage, {})
-					}),
-					/* @__PURE__ */ jsx(Route, {
-						path: "/pengumuman/:slug",
-						element: /* @__PURE__ */ jsx(AnnouncementDetailPage, {})
-					}),
-					/* @__PURE__ */ jsx(Route, {
-						path: "/laporan",
-						element: /* @__PURE__ */ jsx(ReportPage, {})
-					}),
-					/* @__PURE__ */ jsx(Route, {
-						path: "/tentang-kami",
-						element: /* @__PURE__ */ jsx(AboutPage, {})
-					}),
-					/* @__PURE__ */ jsx(Route, {
-						path: "/founder",
-						element: /* @__PURE__ */ jsx(FounderPage, {})
-					}),
-					/* @__PURE__ */ jsx(Route, {
-						path: "/kontak",
-						element: /* @__PURE__ */ jsx(ContactPage, {})
-					}),
-					/* @__PURE__ */ jsx(Route, {
-						path: "/privacy-policy",
-						element: /* @__PURE__ */ jsx(PrivacyPolicyPage, {})
-					}),
-					/* @__PURE__ */ jsx(Route, {
-						path: "/terms-and-conditions",
-						element: /* @__PURE__ */ jsx(TermsPage, {})
-					}),
-					/* @__PURE__ */ jsx(Route, {
-						path: "/disclaimer",
-						element: /* @__PURE__ */ jsx(DisclaimerPage, {})
-					}),
-					/* @__PURE__ */ jsx(Route, {
-						path: "/kebijakan-pelaporan",
-						element: /* @__PURE__ */ jsx(ReportingPolicyPage, {})
-					}),
-					/* @__PURE__ */ jsx(Route, {
-						path: "/login",
-						element: /* @__PURE__ */ jsx(LoginPage, {})
-					}),
-					/* @__PURE__ */ jsx(Route, {
-						path: "/daftar",
-						element: /* @__PURE__ */ jsx(RegisterPage, {})
-					}),
-					/* @__PURE__ */ jsx(Route, {
-						path: "/onboarding/pencari-kerja",
-						element: /* @__PURE__ */ jsx(JobSeekerOnboardingPage, {})
-					}),
-					/* @__PURE__ */ jsx(Route, {
-						path: "/onboarding/penerbit",
-						element: /* @__PURE__ */ jsx(EmployerOnboardingPage, {})
-					}),
-					/* @__PURE__ */ jsx(Route, {
-						path: "/dashboard/pencari-kerja",
-						element: /* @__PURE__ */ jsx(JobSeekerDashboard, {})
-					}),
-					/* @__PURE__ */ jsx(Route, {
-						path: "/dashboard/penerbit",
-						element: /* @__PURE__ */ jsx(EmployerDashboard, {})
-					}),
-					/* @__PURE__ */ jsx(Route, {
-						path: "/admin",
-						element: /* @__PURE__ */ jsx(AdminPortalPage, {})
-					}),
-					/* @__PURE__ */ jsx(Route, {
-						path: "/404",
-						element: /* @__PURE__ */ jsx(NotFoundPage, {})
-					}),
-					/* @__PURE__ */ jsx(Route, {
-						path: "*",
-						element: /* @__PURE__ */ jsx(NotFoundPage, {})
-					})
-				] })
-			}),
-			/* @__PURE__ */ jsx(FloatingCariShopButton, {}),
-			/* @__PURE__ */ jsx(PriorityOfferModal, {}),
-			/* @__PURE__ */ jsx(Footer, {})
-		]
-	})] }) }) }) }) });
+function AppShell({ initialSsrData } = {}) {
+	return /* @__PURE__ */ jsx(ErrorBoundary, { children: /* @__PURE__ */ jsx(ThemeProvider, { children: /* @__PURE__ */ jsx(AuthProvider, { children: /* @__PURE__ */ jsx(SsrDataProvider, {
+		initialData: initialSsrData,
+		children: /* @__PURE__ */ jsx(PriorityProvider, { children: /* @__PURE__ */ jsxs(AdProvider, { children: [/* @__PURE__ */ jsx(ScrollToTop, {}), /* @__PURE__ */ jsxs("div", {
+			className: "min-h-screen flex flex-col bg-white dark:bg-[#0B1220] text-[#182338] dark:text-[#F1F5F9] transition-colors",
+			children: [
+				/* @__PURE__ */ jsx(TopScrollDisplayAd, {}),
+				/* @__PURE__ */ jsx(Header, {}),
+				/* @__PURE__ */ jsx(HeaderAdIdentityBar, {}),
+				/* @__PURE__ */ jsx("div", {
+					className: "flex-1",
+					children: /* @__PURE__ */ jsxs(Routes, { children: [
+						/* @__PURE__ */ jsx(Route, {
+							path: "/",
+							element: /* @__PURE__ */ jsx(HomePage, {})
+						}),
+						/* @__PURE__ */ jsx(Route, {
+							path: "/beranda",
+							element: /* @__PURE__ */ jsx(HomePage, {})
+						}),
+						/* @__PURE__ */ jsx(Route, {
+							path: "/lowongan",
+							element: /* @__PURE__ */ jsx(JobsPage, {})
+						}),
+						/* @__PURE__ */ jsx(Route, {
+							path: "/lowongan/lokasi/:slug",
+							element: /* @__PURE__ */ jsx(JobsPage, {})
+						}),
+						/* @__PURE__ */ jsx(Route, {
+							path: "/lowongan/:slug",
+							element: /* @__PURE__ */ jsx(JobDetailPage, {})
+						}),
+						/* @__PURE__ */ jsx(Route, {
+							path: "/kategori",
+							element: /* @__PURE__ */ jsx(CategoriesPage, {})
+						}),
+						/* @__PURE__ */ jsx(Route, {
+							path: "/kategori/:slug",
+							element: /* @__PURE__ */ jsx(CategoryDetailPage, {})
+						}),
+						/* @__PURE__ */ jsx(Route, {
+							path: "/perusahaan",
+							element: /* @__PURE__ */ jsx(CompaniesPage, {})
+						}),
+						/* @__PURE__ */ jsx(Route, {
+							path: "/perusahaan/:slug",
+							element: /* @__PURE__ */ jsx(CompanyDetailPage, {})
+						}),
+						/* @__PURE__ */ jsx(Route, {
+							path: "/carikabar",
+							element: /* @__PURE__ */ jsx(CariKabarPage, {})
+						}),
+						/* @__PURE__ */ jsx(Route, {
+							path: "/carikabar/:slug",
+							element: /* @__PURE__ */ jsx(CariKabarDetailPage, {})
+						}),
+						/* @__PURE__ */ jsx(Route, {
+							path: "/carishop",
+							element: /* @__PURE__ */ jsx(CariShopPage, {})
+						}),
+						/* @__PURE__ */ jsx(Route, {
+							path: "/carishop/:slug",
+							element: /* @__PURE__ */ jsx(CariShopDetailPage, {})
+						}),
+						/* @__PURE__ */ jsx(Route, {
+							path: "/artikel",
+							element: /* @__PURE__ */ jsx(ArticlesPage, {})
+						}),
+						/* @__PURE__ */ jsx(Route, {
+							path: "/artikel/:slug",
+							element: /* @__PURE__ */ jsx(ArticleDetailPage, {})
+						}),
+						/* @__PURE__ */ jsx(Route, {
+							path: "/pengumuman",
+							element: /* @__PURE__ */ jsx(AnnouncementsPage, {})
+						}),
+						/* @__PURE__ */ jsx(Route, {
+							path: "/pengumuman/:slug",
+							element: /* @__PURE__ */ jsx(AnnouncementDetailPage, {})
+						}),
+						/* @__PURE__ */ jsx(Route, {
+							path: "/laporan",
+							element: /* @__PURE__ */ jsx(ReportPage, {})
+						}),
+						/* @__PURE__ */ jsx(Route, {
+							path: "/tentang-kami",
+							element: /* @__PURE__ */ jsx(AboutPage, {})
+						}),
+						/* @__PURE__ */ jsx(Route, {
+							path: "/founder",
+							element: /* @__PURE__ */ jsx(FounderPage, {})
+						}),
+						/* @__PURE__ */ jsx(Route, {
+							path: "/kontak",
+							element: /* @__PURE__ */ jsx(ContactPage, {})
+						}),
+						/* @__PURE__ */ jsx(Route, {
+							path: "/privacy-policy",
+							element: /* @__PURE__ */ jsx(PrivacyPolicyPage, {})
+						}),
+						/* @__PURE__ */ jsx(Route, {
+							path: "/terms-and-conditions",
+							element: /* @__PURE__ */ jsx(TermsPage, {})
+						}),
+						/* @__PURE__ */ jsx(Route, {
+							path: "/disclaimer",
+							element: /* @__PURE__ */ jsx(DisclaimerPage, {})
+						}),
+						/* @__PURE__ */ jsx(Route, {
+							path: "/kebijakan-pelaporan",
+							element: /* @__PURE__ */ jsx(ReportingPolicyPage, {})
+						}),
+						/* @__PURE__ */ jsx(Route, {
+							path: "/login",
+							element: /* @__PURE__ */ jsx(LoginPage, {})
+						}),
+						/* @__PURE__ */ jsx(Route, {
+							path: "/daftar",
+							element: /* @__PURE__ */ jsx(RegisterPage, {})
+						}),
+						/* @__PURE__ */ jsx(Route, {
+							path: "/onboarding/pencari-kerja",
+							element: /* @__PURE__ */ jsx(JobSeekerOnboardingPage, {})
+						}),
+						/* @__PURE__ */ jsx(Route, {
+							path: "/onboarding/penerbit",
+							element: /* @__PURE__ */ jsx(EmployerOnboardingPage, {})
+						}),
+						/* @__PURE__ */ jsx(Route, {
+							path: "/dashboard/pencari-kerja",
+							element: /* @__PURE__ */ jsx(JobSeekerDashboard, {})
+						}),
+						/* @__PURE__ */ jsx(Route, {
+							path: "/dashboard/penerbit",
+							element: /* @__PURE__ */ jsx(EmployerDashboard, {})
+						}),
+						/* @__PURE__ */ jsx(Route, {
+							path: "/admin",
+							element: /* @__PURE__ */ jsx(AdminPortalPage, {})
+						}),
+						/* @__PURE__ */ jsx(Route, {
+							path: "/404",
+							element: /* @__PURE__ */ jsx(NotFoundPage, {})
+						}),
+						/* @__PURE__ */ jsx(Route, {
+							path: "*",
+							element: /* @__PURE__ */ jsx(NotFoundPage, {})
+						})
+					] })
+				}),
+				/* @__PURE__ */ jsx(FloatingCariShopButton, {}),
+				/* @__PURE__ */ jsx(PriorityOfferModal, {}),
+				/* @__PURE__ */ jsx(Footer, {})
+			]
+		})] }) })
+	}) }) }) });
 }
 // src/entry-server.tsx
-function render(url) {
+function render(url, ssrData) {
 	return renderToString(/* @__PURE__ */ jsx(StaticRouter, {
 		location: url,
-		children: /* @__PURE__ */ jsx(AppShell, {})
+		children: /* @__PURE__ */ jsx(AppShell, { initialSsrData: ssrData })
 	}));
 }
 export { render };

@@ -8,19 +8,51 @@ import { splitHtmlAtParagraph } from '../utils/adSchedule';
 import { InArticleScrollAd, InlineAdSlot } from '../components/common/AdManager';
 import { Breadcrumb } from '../components/common/Breadcrumb';
 import { EmptyState } from '../components/common/EmptyState';
+import { ErrorState } from '../components/common/ErrorState';
 import { LoadingSkeleton } from '../components/common/LoadingSkeleton';
 import { SeoHead } from '../components/common/SeoHead';
+import { useSsrData } from '../ssr/SsrDataContext';
 
 export function ArticlesPage() {
-  const [articles, setArticles] = useState<ArticleItem[]>([]);
-  const [loading, setLoading] = useState(true);
+  const ssrData = useSsrData();
+  const hasSsrArticles = Boolean(ssrData && Array.isArray(ssrData.articles));
+
+  const [articles, setArticles] = useState<ArticleItem[]>(() => ssrData?.articles || []);
+  const [loading, setLoading] = useState(!hasSsrArticles);
 
   useEffect(() => {
+    let active = true;
     getPublishedArticles(30)
-      .then(setArticles)
-      .catch(() => setArticles([]))
-      .finally(() => setLoading(false));
+      .then((res) => {
+        if (active) setArticles(res);
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
+
+  const articlesSchema = [
+    {
+      '@context': 'https://schema.org',
+      '@type': 'CollectionPage',
+      name: 'Artikel & Panduan Karir CariKerjaan.web.id',
+      url: `${SITE_CONFIG.domain}/artikel`,
+      description:
+        'Kumpulan artikel karir, panduan melamar kerja, persiapan wawancara, dan tips profesional dari CariKerjaan.web.id.',
+    },
+    {
+      '@context': 'https://schema.org',
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Beranda', item: `${SITE_CONFIG.domain}/beranda` },
+        { '@type': 'ListItem', position: 2, name: 'Artikel', item: `${SITE_CONFIG.domain}/artikel` },
+      ],
+    },
+  ];
 
   return (
     <>
@@ -28,6 +60,7 @@ export function ArticlesPage() {
         title="Artikel & Panduan Karir"
         description="Kumpulan artikel karir, panduan melamar kerja, persiapan wawancara, dan tips profesional dari CariKerjaan.web.id."
         canonicalPath="/artikel"
+        structuredData={articlesSchema}
       />
 
       <section className="bg-[#F3F6FA] dark:bg-slate-900 border-b border-[#E5EAF1] dark:border-slate-800 py-8">
@@ -111,21 +144,58 @@ export function ArticlesPage() {
 
 export function ArticleDetailPage() {
   const { slug } = useParams<{ slug: string }>();
-  const [article, setArticle] = useState<ArticleItem | null>(null);
-  const [loading, setLoading] = useState(true);
+  const ssrData = useSsrData();
+  const hasSsrResolution = Boolean(
+    ssrData && (ssrData.article || ssrData.notFound || ssrData.fetchFailed)
+  );
+
+  const [article, setArticle] = useState<ArticleItem | null>(() => ssrData?.article ?? null);
+  const [loading, setLoading] = useState(!hasSsrResolution);
+  const [notFound, setNotFound] = useState(() => Boolean(ssrData?.notFound));
+  const [fetchError, setFetchError] = useState<string | null>(() =>
+    ssrData?.fetchFailed ? 'Gagal memuat artikel. Silakan coba lagi.' : null
+  );
+  const [reloadTick, setReloadTick] = useState(0);
 
   useEffect(() => {
+    let active = true;
     if (!slug) {
       setLoading(false);
+      setNotFound(true);
       return;
     }
+    if (!ssrData?.article && !ssrData?.notFound) {
+      setLoading(true);
+    }
+    setFetchError(null);
     getArticleBySlug(slug)
-      .then(setArticle)
-      .catch(() => setArticle(null))
-      .finally(() => setLoading(false));
-  }, [slug]);
+      .then((found) => {
+        if (!active) return;
+        if (!found) {
+          setArticle(null);
+          setNotFound(true);
+        } else {
+          setNotFound(false);
+          setArticle(found);
+        }
+      })
+      .catch((err) => {
+        if (!active) return;
+        if (!ssrData?.article) {
+          setFetchError(
+            err instanceof Error ? err.message : 'Gagal memuat artikel. Silakan coba lagi.'
+          );
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [slug, reloadTick, ssrData]);
 
-  if (loading) {
+  if (loading && !article && !notFound) {
     return (
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
         <LoadingSkeleton variant="detail" label="Memuat artikel..." />
@@ -133,7 +203,24 @@ export function ArticleDetailPage() {
     );
   }
 
-  if (!article) {
+  if (fetchError && !article) {
+    return (
+      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+        <SeoHead
+          title="Artikel Karir — CariKerjaan.web.id"
+          description="Artikel karir dan panduan melamar kerja di CariKerjaan.web.id."
+          canonicalPath={`/artikel/${slug || ''}`}
+          noindex={false}
+        />
+        <ErrorState
+          message={fetchError}
+          onRetry={() => setReloadTick((prev) => prev + 1)}
+        />
+      </div>
+    );
+  }
+
+  if (notFound || !article) {
     return (
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
         <SeoHead
@@ -157,9 +244,9 @@ export function ArticleDetailPage() {
     '@type': 'Article',
     headline: article.metaTitle || article.title,
     description: article.metaDescription || article.summary,
-    image: article.thumbnailUrl || undefined,
+    ...(article.thumbnailUrl ? { image: article.thumbnailUrl } : {}),
     datePublished: article.publishedAt || article.createdAt,
-    dateModified: article.updatedAt,
+    dateModified: article.updatedAt || article.publishedAt || article.createdAt,
     author: {
       '@type': 'Person',
       name: article.author,
@@ -172,6 +259,22 @@ export function ArticleDetailPage() {
         url: `${SITE_CONFIG.domain}/favicon-192x192.png`,
       },
     },
+    mainEntityOfPage: `${SITE_CONFIG.domain}/artikel/${article.slug}`,
+  };
+
+  const breadcrumbSchema = {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Beranda', item: `${SITE_CONFIG.domain}/beranda` },
+      { '@type': 'ListItem', position: 2, name: 'Artikel', item: `${SITE_CONFIG.domain}/artikel` },
+      {
+        '@type': 'ListItem',
+        position: 3,
+        name: article.title,
+        item: `${SITE_CONFIG.domain}/artikel/${article.slug}`,
+      },
+    ],
   };
 
   return (
@@ -183,7 +286,7 @@ export function ArticleDetailPage() {
         canonicalPath={`/artikel/${article.slug}`}
         ogType="article"
         ogImage={article.thumbnailUrl || `${SITE_CONFIG.domain}${SITE_CONFIG.logoHorizontal}`}
-        structuredData={articleSchema}
+        structuredData={[articleSchema, breadcrumbSchema]}
       />
 
       <article className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 lg:py-12">

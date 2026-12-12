@@ -74,6 +74,10 @@ export function SeoHead({
     upsertMeta('meta[name="twitter:description"]', 'name', 'twitter:description', description);
     upsertMeta('meta[name="twitter:image"]', 'name', 'twitter:image', resolvedOgImage);
 
+    const existingSsrJsonLd = document.getElementById('ckwi-ssr-jsonld');
+    if (existingSsrJsonLd) {
+      existingSsrJsonLd.remove();
+    }
     const existingJsonLd = document.getElementById('ckwi-dynamic-jsonld');
     if (existingJsonLd) {
       existingJsonLd.remove();

@@ -11,18 +11,27 @@ import { CariShopProductCard } from '../components/carishop/CariShopProductCard'
 import { EmptyState } from '../components/common/EmptyState';
 import { ErrorState } from '../components/common/ErrorState';
 import { SeoHead } from '../components/common/SeoHead';
+import { SITE_CONFIG } from '../config/site';
 import {
   getPublicCarishopCategories,
   getPublicCarishopProducts,
 } from '../services/firestoreService';
+import { useSsrData } from '../ssr/SsrDataContext';
 import type { CarishopCategory, CarishopProduct } from '../types/models';
 
 type SortOption = 'terbaru' | 'harga_terendah' | 'unggulan';
 
 export function CariShopPage() {
-  const [categories, setCategories] = useState<CarishopCategory[]>([]);
-  const [products, setProducts] = useState<CarishopProduct[]>([]);
-  const [loading, setLoading] = useState(true);
+  const ssrData = useSsrData();
+  const hasSsrCarishop = Boolean(ssrData && Array.isArray(ssrData.carishopProducts));
+
+  const [categories, setCategories] = useState<CarishopCategory[]>(
+    () => ssrData?.carishopCategories || []
+  );
+  const [products, setProducts] = useState<CarishopProduct[]>(
+    () => ssrData?.carishopProducts || []
+  );
+  const [loading, setLoading] = useState(!hasSsrCarishop);
   const [error, setError] = useState<string | null>(null);
 
   const [searchQuery, setSearchQuery] = useState('');
@@ -30,8 +39,10 @@ export function CariShopPage() {
   const [sortBy, setSortBy] = useState<SortOption>('terbaru');
   const [onlyFeatured, setOnlyFeatured] = useState(false);
 
-  const loadStorefrontData = useCallback(async () => {
-    setLoading(true);
+  const loadStorefrontData = useCallback(async (silent = false) => {
+    if (!silent) {
+      setLoading(true);
+    }
     setError(null);
     try {
       const [cats, prods] = await Promise.all([
@@ -41,19 +52,21 @@ export function CariShopPage() {
       setCategories(cats);
       setProducts(prods);
     } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : 'Gagal memuat daftar produk CariShop. Silakan coba lagi.'
-      );
+      if (!silent) {
+        setError(
+          err instanceof Error
+            ? err.message
+            : 'Gagal memuat daftar produk CariShop. Silakan coba lagi.'
+        );
+      }
     } finally {
       setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    loadStorefrontData();
-  }, [loadStorefrontData]);
+    loadStorefrontData(hasSsrCarishop);
+  }, [loadStorefrontData, hasSsrCarishop]);
 
   const categoryNameMap = useMemo(() => {
     const map = new Map<string, string>();
@@ -110,12 +123,32 @@ export function CariShopPage() {
     setSortBy('terbaru');
   };
 
+  const carishopSchema = [
+    {
+      '@context': 'https://schema.org',
+      '@type': 'CollectionPage',
+      name: 'CariShop — TikTok Shop Picks',
+      url: `${SITE_CONFIG.domain}/carishop`,
+      description:
+        'Temukan Produk Menarik Pilihan Kami. Berbagai pilihan produk menarik dari TikTok Shop, dikurasi oleh CariKerjaan.web.id.',
+    },
+    {
+      '@context': 'https://schema.org',
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Beranda', item: `${SITE_CONFIG.domain}/beranda` },
+        { '@type': 'ListItem', position: 2, name: 'CariShop', item: `${SITE_CONFIG.domain}/carishop` },
+      ],
+    },
+  ];
+
   return (
     <>
       <SeoHead
         title="CariShop — TikTok Shop Picks & Produk Pilihan"
         description="Temukan Produk Menarik Pilihan Kami. Berbagai pilihan produk menarik dari TikTok Shop, dikurasi untuk kamu di CariKerjaan.web.id."
         canonicalPath="/carishop"
+        structuredData={carishopSchema}
       />
 
       {/* Dedicated CariShop Top Storefront Header */}

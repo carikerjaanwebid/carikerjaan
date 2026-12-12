@@ -1,13 +1,25 @@
+import { FieldPath } from 'firebase-admin/firestore';
 import { getAdminFirestore, loadFirebaseAppletConfig } from './firebaseAdmin.ts';
-import { SERVER_JOB_CATEGORIES } from './categoriesCatalog.ts';
 import {
+  SERVER_JOB_CATEGORIES,
+  SERVER_PROVINCE_ENTRIES,
+  normalizeCategoryKey,
+  slugifyServer,
+} from './categoriesCatalog.ts';
+import {
+  DEFAULT_OG_IMAGE,
   buildArticleJsonLd,
   buildBreadcrumbJsonLd,
   buildCarishopProductJsonLd,
+  buildCollectionPageJsonLd,
+  buildEmployerOrganizationJsonLd,
   buildJobPostingJsonLd,
   buildNewsArticleJsonLd,
   buildOrganizationJsonLd,
+  hasSearchFilterQuery,
+  isActiveJobDeadline,
   normalizeIsoDateString,
+  parseUrlPathAndSearch,
   resolveStaticRouteSeo,
   type SeoMetadataPayload,
   type SitemapEntry,
@@ -26,6 +38,35 @@ interface FirestoreRestDoc {
   name: string;
   fields?: Record<string, FirestoreRestValue>;
   updateTime?: string;
+}
+
+export interface SsrRouteResolution {
+  seo: SeoMetadataPayload;
+  ssrData: Record<string, unknown>;
+  httpStatus: number;
+  fetchFailed: boolean;
+}
+
+interface CacheEntry<T> {
+  value: T;
+  expiresAt: number;
+}
+
+const memoryCache = new Map<string, CacheEntry<unknown>>();
+
+function getCachedValue<T>(key: string): T | undefined {
+  const entry = memoryCache.get(key);
+  if (!entry) return undefined;
+  if (entry.expiresAt <= Date.now()) {
+    memoryCache.delete(key);
+    return undefined;
+  }
+  return entry.value as T;
+}
+
+function setCachedValue<T>(key: string, value: T, ttlMs: number): T {
+  memoryCache.set(key, { value, expiresAt: Date.now() + ttlMs });
+  return value;
 }
 
 function readRestField(fields: Record<string, FirestoreRestValue> | undefined, key: string): unknown {
@@ -47,6 +88,7 @@ function readRestField(fields: Record<string, FirestoreRestValue> | undefined, k
 function restDocToRecord(doc: FirestoreRestDoc): Record<string, unknown> {
   const result: Record<string, unknown> = {
     id: doc.name.split('/').pop() || '',
+    _docName: doc.name,
   };
   if (!doc.fields) return result;
   for (const key of Object.keys(doc.fields)) {
@@ -64,48 +106,85 @@ const PUBLIC_COLLECTION_FILTERS: Record<string, PublicFilterSpec> = {
   employers: { field: 'isActive', booleanValue: true },
   articles: { field: 'status', stringValue: 'published' },
   news: { field: 'status', stringValue: 'published' },
+  newsCategories: { field: 'isActive', booleanValue: true },
   announcements: { field: 'status', stringValue: 'published' },
   categories: { field: 'isActive', booleanValue: true },
   carishop_products: { field: 'isPublished', booleanValue: true },
 };
 
-async function fetchCollectionPublicRest(collectionName: string): Promise<Array<Record<string, unknown>>> {
+function toRestFieldFilter(field: string, value: string | boolean) {
+  return {
+    fieldFilter: {
+      field: { fieldPath: field },
+      op: 'EQUAL',
+      value: typeof value === 'string' ? { stringValue: value } : { booleanValue: value },
+    },
+  };
+}
+
+async function fetchPublicRestQuery(
+  collectionName: string,
+  extraFilters: Array<{ field: string; value: string | boolean }> = [],
+  limitCount = 1000,
+  startAfterDocName?: string
+): Promise<Array<Record<string, unknown>>> {
   const cfg = loadFirebaseAppletConfig();
   const dbId = cfg.firestoreDatabaseId || '(default)';
 
   if (collectionName === 'siteSettings') {
     const docUrl = `https://firestore.googleapis.com/v1/projects/${cfg.projectId}/databases/${dbId}/documents/siteSettings/general`;
     const resp = await fetch(docUrl);
-    if (!resp.ok) return [];
+    if (resp.status === 404) return [];
+    if (!resp.ok) throw new Error(`REST status ${resp.status}`);
     const doc = (await resp.json()) as FirestoreRestDoc;
     return doc?.name ? [restDocToRecord(doc)] : [];
   }
 
-  const filter = PUBLIC_COLLECTION_FILTERS[collectionName];
-  if (!filter) return [];
+  const baseFilter = PUBLIC_COLLECTION_FILTERS[collectionName];
+  const allFilters: Array<{ field: string; value: string | boolean }> = [];
+  if (baseFilter) {
+    allFilters.push({
+      field: baseFilter.field,
+      value: 'stringValue' in baseFilter ? baseFilter.stringValue : baseFilter.booleanValue,
+    });
+  }
+  for (const extra of extraFilters) {
+    allFilters.push(extra);
+  }
+
+  const structuredQuery: Record<string, unknown> = {
+    from: [{ collectionId: collectionName }],
+    limit: limitCount,
+  };
+
+  if (allFilters.length === 1) {
+    structuredQuery.where = toRestFieldFilter(allFilters[0].field, allFilters[0].value);
+  } else if (allFilters.length > 1) {
+    structuredQuery.where = {
+      compositeFilter: {
+        op: 'AND',
+        filters: allFilters.map((f) => toRestFieldFilter(f.field, f.value)),
+      },
+    };
+  }
+
+  if (startAfterDocName) {
+    structuredQuery.orderBy = [{ field: { fieldPath: '__name__' }, direction: 'ASCENDING' }];
+    structuredQuery.startAt = {
+      values: [{ referenceValue: startAfterDocName }],
+      before: false,
+    };
+  }
 
   const queryUrl = `https://firestore.googleapis.com/v1/projects/${cfg.projectId}/databases/${dbId}/documents:runQuery`;
   const resp = await fetch(queryUrl, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      structuredQuery: {
-        from: [{ collectionId: collectionName }],
-        where: {
-          fieldFilter: {
-            field: { fieldPath: filter.field },
-            op: 'EQUAL',
-            value:
-              'stringValue' in filter
-                ? { stringValue: filter.stringValue }
-                : { booleanValue: filter.booleanValue },
-          },
-        },
-        limit: 1000,
-      },
-    }),
+    body: JSON.stringify({ structuredQuery }),
   });
-  if (!resp.ok) return [];
+  if (!resp.ok) {
+    throw new Error(`REST runQuery ${collectionName} failed: ${resp.status}`);
+  }
   const rows = (await resp.json()) as Array<{ document?: FirestoreRestDoc }>;
   return rows
     .map((row) => row.document)
@@ -113,35 +192,430 @@ async function fetchCollectionPublicRest(collectionName: string): Promise<Array<
     .map(restDocToRecord);
 }
 
-async function fetchPublicCollection(collectionName: string): Promise<Array<Record<string, unknown>>> {
+async function fetchPublicCollectionBatch(
+  collectionName: string,
+  extraFilters: Array<{ field: string; value: string | boolean }> = [],
+  limitCount = 1000
+): Promise<{ items: Array<Record<string, unknown>>; ok: boolean }> {
+  try {
+    const db = getAdminFirestore();
+    if (collectionName === 'siteSettings') {
+      const snap = await db.collection('siteSettings').doc('general').get();
+      return { items: snap.exists ? [{ id: snap.id, ...snap.data() }] : [], ok: true };
+    }
+    let ref: FirebaseFirestore.Query = db.collection(collectionName);
+    const baseFilter = PUBLIC_COLLECTION_FILTERS[collectionName];
+    if (baseFilter) {
+      const val = 'stringValue' in baseFilter ? baseFilter.stringValue : baseFilter.booleanValue;
+      ref = ref.where(baseFilter.field, '==', val);
+    }
+    for (const extra of extraFilters) {
+      ref = ref.where(extra.field, '==', extra.value);
+    }
+    const snap = await ref.limit(limitCount).get();
+    return {
+      items: snap.docs.map((d) => ({ id: d.id, ...d.data() })),
+      ok: true,
+    };
+  } catch {
+    try {
+      const items = await fetchPublicRestQuery(collectionName, extraFilters, limitCount);
+      return { items, ok: true };
+    } catch {
+      return { items: [], ok: false };
+    }
+  }
+}
+
+async function fetchAllPublicCollection(collectionName: string): Promise<Array<Record<string, unknown>>> {
+  const pageSize = 1000;
   try {
     const db = getAdminFirestore();
     if (collectionName === 'siteSettings') {
       const snap = await db.collection('siteSettings').doc('general').get();
       return snap.exists ? [{ id: snap.id, ...snap.data() }] : [];
     }
+    let baseRef: FirebaseFirestore.Query = db.collection(collectionName);
     const filter = PUBLIC_COLLECTION_FILTERS[collectionName];
     if (filter) {
       const val = 'stringValue' in filter ? filter.stringValue : filter.booleanValue;
-      const snap = await db
-        .collection(collectionName)
-        .where(filter.field, '==', val)
-        .limit(1000)
-        .get();
-      return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      baseRef = baseRef.where(filter.field, '==', val);
     }
-    const snap = await db.collection(collectionName).limit(200).get();
-    return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+
+    const firstSnap = await baseRef.limit(pageSize).get();
+    const collected = firstSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    if (firstSnap.docs.length < pageSize) {
+      return collected;
+    }
+
+    // Paginate beyond 1000 using documentId cursor if needed
+    const seenIds = new Set(collected.map((d) => String(d.id)));
+    let lastId = String(firstSnap.docs[firstSnap.docs.length - 1].id);
+    for (let page = 0; page < 10; page += 1) {
+      const nextSnap = await baseRef
+        .orderBy(FieldPath.documentId())
+        .startAfter(lastId)
+        .limit(pageSize)
+        .get();
+      if (nextSnap.empty) break;
+      for (const doc of nextSnap.docs) {
+        if (!seenIds.has(doc.id)) {
+          seenIds.add(doc.id);
+          collected.push({ id: doc.id, ...doc.data() });
+        }
+      }
+      if (nextSnap.docs.length < pageSize) break;
+      lastId = nextSnap.docs[nextSnap.docs.length - 1].id;
+    }
+    return collected;
   } catch {
-    return fetchCollectionPublicRest(collectionName);
+    try {
+      const firstBatch = await fetchPublicRestQuery(collectionName, [], pageSize);
+      if (firstBatch.length < pageSize) {
+        return firstBatch;
+      }
+      const seenIds = new Set(firstBatch.map((d) => String(d.id)));
+      const all = [...firstBatch];
+      let cursorName = String(firstBatch[firstBatch.length - 1]._docName || '');
+      for (let page = 0; page < 10 && cursorName; page += 1) {
+        const nextBatch = await fetchPublicRestQuery(collectionName, [], pageSize, cursorName);
+        if (nextBatch.length === 0) break;
+        for (const item of nextBatch) {
+          const id = String(item.id || '');
+          if (!seenIds.has(id)) {
+            seenIds.add(id);
+            all.push(item);
+          }
+        }
+        if (nextBatch.length < pageSize) break;
+        cursorName = String(nextBatch[nextBatch.length - 1]._docName || '');
+      }
+      return all;
+    } catch {
+      return [];
+    }
   }
 }
 
-function isFutureOrTodayDeadline(deadline: unknown): boolean {
-  const iso = normalizeIsoDateString(deadline)?.slice(0, 10);
-  if (!iso) return false;
-  const today = new Date().toISOString().slice(0, 10);
-  return iso >= today;
+async function fetchPublicBySlug(
+  collectionName: string,
+  slug: string
+): Promise<{ items: Array<Record<string, unknown>>; ok: boolean }> {
+  return fetchPublicCollectionBatch(collectionName, [{ field: 'slug', value: slug }], 5);
+}
+
+async function fetchPublicSettingsCached(): Promise<Record<string, unknown> | null> {
+  const cached = getCachedValue<Record<string, unknown> | null>('siteSettings:general');
+  if (cached !== undefined) return cached;
+  const { items, ok } = await fetchPublicCollectionBatch('siteSettings', [], 1);
+  const found = items.find((d) => d.id === 'general') || null;
+  if (ok) {
+    setCachedValue('siteSettings:general', found, 60_000);
+  }
+  return found;
+}
+
+function mapServerSiteSettings(raw: Record<string, unknown> | null): Record<string, unknown> | null {
+  if (!raw) return null;
+  return {
+    siteName: String(raw.siteName || 'CariKerjaan.web.id'),
+    slogan: String(raw.slogan || 'Temukan Pekerjaan Impianmu Sekarang!'),
+    contactEmail: String(raw.contactEmail || 'carikerjaan.web.id@gmail.com'),
+    contactWhatsapp: String(raw.contactWhatsapp || '082379474173'),
+    location: String(raw.location || 'Indramayu, Jawa Barat, Indonesia'),
+    announcementBanner: raw.announcementBanner ? String(raw.announcementBanner) : '',
+    maintenanceMode: Boolean(raw.maintenanceMode),
+    googleSearchConsoleVerification: raw.googleSearchConsoleVerification
+      ? String(raw.googleSearchConsoleVerification)
+      : '',
+    updatedAt: normalizeIsoDateString(raw.updatedAt) || '',
+  };
+}
+
+function mapServerJobRecord(raw: Record<string, unknown>): Record<string, unknown> {
+  return {
+    id: String(raw.id || ''),
+    slug: String(raw.slug || ''),
+    employerUid: String(raw.employerUid || ''),
+    companyId: String(raw.companyId || ''),
+    companyName: String(raw.companyName || ''),
+    companySlug: String(raw.companySlug || ''),
+    companyLogoUrl: raw.companyLogoUrl ? String(raw.companyLogoUrl) : '',
+    companyVerified: Boolean(raw.companyVerified),
+    title: String(raw.title || ''),
+    position: String(raw.position || ''),
+    category: String(raw.category || ''),
+    subcategory: raw.subcategory ? String(raw.subcategory) : '',
+    description: String(raw.description || ''),
+    requirements: String(raw.requirements || ''),
+    salaryMin: typeof raw.salaryMin === 'number' ? raw.salaryMin : undefined,
+    salaryMax: typeof raw.salaryMax === 'number' ? raw.salaryMax : undefined,
+    hideSalary: Boolean(raw.hideSalary),
+    workAddress: String(raw.workAddress || ''),
+    province: String(raw.province || ''),
+    city: String(raw.city || ''),
+    district: String(raw.district || ''),
+    minEducation: String(raw.minEducation || ''),
+    minAge: Number(raw.minAge || 18),
+    maxAge: Number(raw.maxAge || 45),
+    experience: raw.experience ? String(raw.experience) : '',
+    headcount: typeof raw.headcount === 'number' ? raw.headcount : undefined,
+    jobType: String(raw.jobType || 'Full Time'),
+    workSystem: String(raw.workSystem || 'WFO'),
+    applyMethod:
+      raw.applyMethod === 'email' || raw.applyMethod === 'link' ? raw.applyMethod : 'whatsapp',
+    whatsappNumber: raw.whatsappNumber ? String(raw.whatsappNumber) : '',
+    applyEmail: raw.applyEmail ? String(raw.applyEmail) : '',
+    applyUrl: raw.applyUrl ? String(raw.applyUrl) : '',
+    deadline: normalizeIsoDateString(raw.deadline)?.slice(0, 10) || String(raw.deadline || ''),
+    status: String(raw.status || 'approved'),
+    rejectionReason: raw.rejectionReason ? String(raw.rejectionReason) : '',
+    viewsCount: Number(raw.viewsCount || 0),
+    savedCount: Number(raw.savedCount || 0),
+    publishedAt: normalizeIsoDateString(raw.publishedAt) || '',
+    createdAt: normalizeIsoDateString(raw.createdAt) || '',
+    updatedAt: normalizeIsoDateString(raw.updatedAt) || '',
+  };
+}
+
+function mapServerEmployerRecord(raw: Record<string, unknown>): Record<string, unknown> {
+  return {
+    uid: String(raw.uid || raw.id || ''),
+    companyId: String(raw.companyId || ''),
+    companyName: String(raw.companyName || ''),
+    slug: String(raw.slug || ''),
+    address: String(raw.address || ''),
+    province: String(raw.province || ''),
+    city: String(raw.city || ''),
+    district: String(raw.district || ''),
+    phone: String(raw.phone || ''),
+    whatsapp: String(raw.whatsapp || ''),
+    website: raw.website ? String(raw.website) : '',
+    instagram: raw.instagram ? String(raw.instagram) : '',
+    tiktok: raw.tiktok ? String(raw.tiktok) : '',
+    facebook: raw.facebook ? String(raw.facebook) : '',
+    twitter: raw.twitter ? String(raw.twitter) : '',
+    logoUrl: String(raw.logoUrl || ''),
+    logoPublicId: raw.logoPublicId ? String(raw.logoPublicId) : '',
+    description: String(raw.description || ''),
+    verificationStatus: String(raw.verificationStatus || 'pending'),
+    verificationReason: raw.verificationReason ? String(raw.verificationReason) : '',
+    isActive: raw.isActive !== false,
+    createdAt: normalizeIsoDateString(raw.createdAt) || '',
+    updatedAt: normalizeIsoDateString(raw.updatedAt) || '',
+  };
+}
+
+function mapServerArticleRecord(raw: Record<string, unknown>): Record<string, unknown> {
+  return {
+    id: String(raw.id || ''),
+    title: String(raw.title || ''),
+    slug: String(raw.slug || ''),
+    thumbnailUrl: raw.thumbnailUrl ? String(raw.thumbnailUrl) : '',
+    summary: String(raw.summary || ''),
+    content: String(raw.content || ''),
+    metaTitle: raw.metaTitle ? String(raw.metaTitle) : '',
+    metaDescription: raw.metaDescription ? String(raw.metaDescription) : '',
+    keywords: raw.keywords ? String(raw.keywords) : '',
+    author: String(raw.author || 'Denis'),
+    status: String(raw.status || 'published'),
+    publishedAt: normalizeIsoDateString(raw.publishedAt) || '',
+    createdAt: normalizeIsoDateString(raw.createdAt) || '',
+    updatedAt: normalizeIsoDateString(raw.updatedAt) || '',
+  };
+}
+
+function mapServerNewsRecord(raw: Record<string, unknown>): Record<string, unknown> {
+  return {
+    id: String(raw.id || ''),
+    title: String(raw.title || ''),
+    slug: String(raw.slug || ''),
+    categoryId: String(raw.categoryId || ''),
+    categoryName: String(raw.categoryName || ''),
+    imageUrl: raw.imageUrl ? String(raw.imageUrl) : '',
+    summary: String(raw.summary || ''),
+    content: String(raw.content || ''),
+    metaTitle: raw.metaTitle ? String(raw.metaTitle) : '',
+    metaDescription: raw.metaDescription ? String(raw.metaDescription) : '',
+    keywords: raw.keywords ? String(raw.keywords) : '',
+    author: String(raw.author || 'Redaksi CariKerjaan'),
+    status: String(raw.status || 'published'),
+    publishedAt: normalizeIsoDateString(raw.publishedAt) || '',
+    createdAt: normalizeIsoDateString(raw.createdAt) || '',
+    updatedAt: normalizeIsoDateString(raw.updatedAt) || '',
+  };
+}
+
+function mapServerAnnouncementRecord(raw: Record<string, unknown>): Record<string, unknown> {
+  return {
+    id: String(raw.id || ''),
+    title: String(raw.title || ''),
+    slug: String(raw.slug || ''),
+    content: String(raw.content || ''),
+    imageUrl: raw.imageUrl ? String(raw.imageUrl) : '',
+    priority: String(raw.priority || 'normal'),
+    status: String(raw.status || 'published'),
+    publishedAt: normalizeIsoDateString(raw.publishedAt) || '',
+    expiresAt: raw.expiresAt ? String(raw.expiresAt) : '',
+    createdAt: normalizeIsoDateString(raw.createdAt) || '',
+    updatedAt: normalizeIsoDateString(raw.updatedAt) || '',
+  };
+}
+
+function mapServerCategoryRecord(raw: Record<string, unknown>, idx: number): Record<string, unknown> {
+  const name = String(raw.name || '');
+  const slug = String(raw.slug || slugifyServer(name));
+  const def = SERVER_JOB_CATEGORIES.find(
+    (d) => d.slug === slug || d.name.toLowerCase() === name.toLowerCase()
+  );
+  const subs = Array.isArray(raw.subcategories)
+    ? raw.subcategories.map((s) => String(s).trim()).filter(Boolean)
+    : def
+      ? [...def.subcategories]
+      : [];
+  return {
+    id: String(raw.id || slug),
+    name,
+    slug,
+    iconName: String(raw.iconName || 'Briefcase'),
+    subcategories: subs,
+    isActive: raw.isActive !== false,
+    order: Number(raw.order || idx + 1),
+    createdAt: normalizeIsoDateString(raw.createdAt) || '',
+    updatedAt: normalizeIsoDateString(raw.updatedAt) || '',
+  };
+}
+
+function mapServerCarishopProductRecord(raw: Record<string, unknown>): Record<string, unknown> {
+  return {
+    id: String(raw.id || ''),
+    name: String(raw.name || ''),
+    slug: String(raw.slug || ''),
+    affiliateUrl: String(raw.affiliateUrl || ''),
+    imageUrl: raw.imageUrl ? String(raw.imageUrl) : '',
+    description: raw.description ? String(raw.description) : '',
+    price: typeof raw.price === 'number' && raw.price > 0 ? raw.price : undefined,
+    originalPrice:
+      typeof raw.originalPrice === 'number' && raw.originalPrice > 0
+        ? raw.originalPrice
+        : undefined,
+    categoryId: String(raw.categoryId || ''),
+    categoryName: raw.categoryName ? String(raw.categoryName) : '',
+    label: raw.label ? String(raw.label) : '',
+    isFeatured: Boolean(raw.isFeatured),
+    isPublished: Boolean(raw.isPublished),
+    clickCount: Number(raw.clickCount || 0),
+    createdAt: normalizeIsoDateString(raw.createdAt) || '',
+    updatedAt: normalizeIsoDateString(raw.updatedAt) || '',
+  };
+}
+
+function mapServerCarishopCategoryRecord(raw: Record<string, unknown>): Record<string, unknown> {
+  return {
+    id: String(raw.id || ''),
+    name: String(raw.name || ''),
+    slug: String(raw.slug || ''),
+    sortOrder: Number(raw.sortOrder ?? 0),
+    createdAt: normalizeIsoDateString(raw.createdAt) || '',
+    updatedAt: normalizeIsoDateString(raw.updatedAt) || '',
+  };
+}
+
+function mapServerNewsCategoryRecord(raw: Record<string, unknown>): Record<string, unknown> {
+  return {
+    id: String(raw.id || ''),
+    name: String(raw.name || ''),
+    slug: String(raw.slug || ''),
+    isActive: raw.isActive !== false,
+    order: Number(raw.order || 0),
+    createdAt: normalizeIsoDateString(raw.createdAt) || '',
+    updatedAt: normalizeIsoDateString(raw.updatedAt) || '',
+  };
+}
+
+async function getActiveCategoriesWithFallback(): Promise<Array<Record<string, unknown>>> {
+  const cached = getCachedValue<Array<Record<string, unknown>>>('categories:active');
+  if (cached) return cached;
+
+  const { items, ok } = await fetchPublicCollectionBatch('categories', [], 150);
+  const mappedDb = items
+    .map((c, idx) => mapServerCategoryRecord(c, idx))
+    .sort((a, b) => Number(a.order || 0) - Number(b.order || 0));
+
+  let result: Array<Record<string, unknown>>;
+  if (mappedDb.length === 0) {
+    result = SERVER_JOB_CATEGORIES.map((c, idx) => ({
+      id: c.slug,
+      name: c.name,
+      slug: c.slug,
+      iconName: 'Briefcase',
+      subcategories: [...c.subcategories],
+      isActive: true,
+      order: idx + 1,
+      createdAt: '',
+      updatedAt: '',
+    }));
+  } else if (mappedDb.length < 30) {
+    const existingKeys = new Set<string>();
+    for (const item of mappedDb) {
+      existingKeys.add(String(item.slug || '').toLowerCase());
+      existingKeys.add(normalizeCategoryKey(String(item.name || '')));
+    }
+    const missing = SERVER_JOB_CATEGORIES.filter(
+      (def) =>
+        !existingKeys.has(def.slug.toLowerCase()) &&
+        !existingKeys.has(normalizeCategoryKey(def.name))
+    ).map((c, idx) => ({
+      id: c.slug,
+      name: c.name,
+      slug: c.slug,
+      iconName: 'Briefcase',
+      subcategories: [...c.subcategories],
+      isActive: true,
+      order: idx + 1,
+      createdAt: '',
+      updatedAt: '',
+    }));
+    result = [...mappedDb, ...missing].sort((a, b) => Number(a.order || 0) - Number(b.order || 0));
+  } else {
+    result = mappedDb;
+  }
+
+  if (ok) {
+    setCachedValue('categories:active', result, 60_000);
+  }
+  return result;
+}
+
+function sortByCreatedDesc(items: Array<Record<string, unknown>>): Array<Record<string, unknown>> {
+  return [...items].sort((a, b) =>
+    String(b.publishedAt || b.createdAt || '').localeCompare(String(a.publishedAt || a.createdAt || ''))
+  );
+}
+
+function computeCategoryCountsFromJobs(jobs: Array<Record<string, unknown>>): {
+  counts: Record<string, number>;
+  totalActiveJobs: number;
+} {
+  const counts: Record<string, number> = {};
+  let totalActiveJobs = 0;
+  for (const job of jobs) {
+    if (!isActiveJobDeadline(job.deadline)) continue;
+    totalActiveJobs += 1;
+    const rawCat = String(job.category || '').trim();
+    if (!rawCat) continue;
+    const normKey = normalizeCategoryKey(rawCat);
+    const slugKey = slugifyServer(normKey);
+    const rawLower = rawCat.toLowerCase();
+    counts[normKey] = (counts[normKey] || 0) + 1;
+    if (slugKey && slugKey !== normKey) {
+      counts[slugKey] = (counts[slugKey] || 0) + 1;
+    }
+    if (rawLower !== normKey) {
+      counts[rawLower] = (counts[rawLower] || 0) + 1;
+    }
+  }
+  return { counts, totalActiveJobs };
 }
 
 function resolveSitemapLastmod(...candidates: unknown[]): string | undefined {
@@ -152,37 +626,245 @@ function resolveSitemapLastmod(...candidates: unknown[]): string | undefined {
   return undefined;
 }
 
-export async function resolveDynamicRouteSeo(pathname: string): Promise<SeoMetadataPayload> {
-  const cleanPath = pathname.split('?')[0] || '/';
-  const baseSeo = resolveStaticRouteSeo(cleanPath);
+export async function resolveSsrRouteContext(rawUrl: string): Promise<SsrRouteResolution> {
+  const { cleanPath, searchParams } = parseUrlPathAndSearch(rawUrl);
+  const canonicalPathNormalized = cleanPath === '/' ? '/beranda' : cleanPath;
+  const baseSeo = resolveStaticRouteSeo(rawUrl);
+  const baseOrg = buildOrganizationJsonLd();
+
+  let generalSettingsRaw: Record<string, unknown> | null = null;
+  try {
+    generalSettingsRaw = await fetchPublicSettingsCached();
+  } catch {
+    generalSettingsRaw = null;
+  }
+
+  const siteSettings = mapServerSiteSettings(generalSettingsRaw);
+  const googleVerification = generalSettingsRaw?.googleSearchConsoleVerification
+    ? String(generalSettingsRaw.googleSearchConsoleVerification)
+    : undefined;
+  const seoWithVerification: SeoMetadataPayload = {
+    ...baseSeo,
+    googleVerification,
+  };
 
   try {
-    const settingsDocs = await fetchPublicCollection('siteSettings');
-    const generalSettings = settingsDocs.find((d) => d.id === 'general');
-    const googleVerification = generalSettings?.googleSearchConsoleVerification
-      ? String(generalSettings.googleSearchConsoleVerification)
-      : undefined;
+    // 1. Private / auth / 404 routes
+    if (
+      cleanPath === '/404' ||
+      cleanPath === '/login' ||
+      cleanPath.startsWith('/admin') ||
+      cleanPath.startsWith('/dashboard') ||
+      cleanPath.startsWith('/onboarding')
+    ) {
+      return {
+        seo: seoWithVerification,
+        ssrData: {
+          path: canonicalPathNormalized,
+          matchedRoute: true,
+          notFound: cleanPath === '/404',
+          siteSettings,
+        },
+        httpStatus: cleanPath === '/404' ? 404 : 200,
+        fetchFailed: false,
+      };
+    }
 
+    // 2. Homepage (/ or /beranda)
+    if (cleanPath === '/' || cleanPath === '/beranda') {
+      const [jobsRes, empRes, categories, articlesRes, annRes, newsRes] = await Promise.all([
+        fetchPublicCollectionBatch('jobs', [], 120),
+        fetchPublicCollectionBatch('employers', [], 40),
+        getActiveCategoriesWithFallback(),
+        fetchPublicCollectionBatch('articles', [], 20),
+        fetchPublicCollectionBatch('announcements', [], 20),
+        fetchPublicCollectionBatch('news', [], 20),
+      ]);
+
+      const activeJobs = sortByCreatedDesc(
+        jobsRes.items.map(mapServerJobRecord).filter((j) => isActiveJobDeadline(j.deadline))
+      );
+      const { counts: categoryCounts, totalActiveJobs } = computeCategoryCountsFromJobs(activeJobs);
+      const companies = empRes.items
+        .map(mapServerEmployerRecord)
+        .filter((e) => e.verificationStatus === 'verified')
+        .slice(0, 6);
+      const articles = sortByCreatedDesc(articlesRes.items.map(mapServerArticleRecord)).slice(0, 3);
+      const announcements = sortByCreatedDesc(annRes.items.map(mapServerAnnouncementRecord)).slice(0, 3);
+      const newsList = sortByCreatedDesc(newsRes.items.map(mapServerNewsRecord)).slice(0, 3);
+
+      return {
+        seo: seoWithVerification,
+        ssrData: {
+          path: '/beranda',
+          matchedRoute: true,
+          jobs: activeJobs.slice(0, 36),
+          companies,
+          categories,
+          categoryCounts,
+          totalActiveJobs,
+          articles,
+          announcements,
+          newsList,
+          siteSettings,
+        },
+        httpStatus: 200,
+        fetchFailed: false,
+      };
+    }
+
+    // 3. Location landing route (/lowongan/lokasi/:slug)
+    if (cleanPath.startsWith('/lowongan/lokasi/')) {
+      const provSlug = decodeURIComponent(cleanPath.slice('/lowongan/lokasi/'.length)).toLowerCase();
+      const matchedProvince = SERVER_PROVINCE_ENTRIES.find((p) => p.slug === provSlug);
+      if (!matchedProvince) {
+        return {
+          seo: {
+            ...seoWithVerification,
+            title: 'Lokasi Lowongan Tidak Ditemukan (404) — CariKerjaan.web.id',
+            noindex: true,
+            matchedRoute: false,
+          },
+          ssrData: {
+            path: cleanPath,
+            matchedRoute: false,
+            notFound: true,
+            siteSettings,
+          },
+          httpStatus: 404,
+          fetchFailed: false,
+        };
+      }
+
+      const [jobsRes, categories] = await Promise.all([
+        fetchPublicCollectionBatch('jobs', [{ field: 'province', value: matchedProvince.name }], 80),
+        getActiveCategoriesWithFallback(),
+      ]);
+
+      const activeJobs = sortByCreatedDesc(
+        jobsRes.items.map(mapServerJobRecord).filter((j) => isActiveJobDeadline(j.deadline))
+      ).slice(0, 24);
+
+      return {
+        seo: seoWithVerification,
+        ssrData: {
+          path: cleanPath,
+          matchedRoute: true,
+          locationProvince: matchedProvince.name,
+          jobs: activeJobs,
+          categories,
+          siteSettings,
+        },
+        httpStatus: 200,
+        fetchFailed: !jobsRes.ok,
+      };
+    }
+
+    // 4. Main Jobs listing (/lowongan)
+    if (cleanPath === '/lowongan') {
+      const [jobsRes, categories] = await Promise.all([
+        fetchPublicCollectionBatch('jobs', [], 120),
+        getActiveCategoriesWithFallback(),
+      ]);
+
+      const activeJobs = sortByCreatedDesc(
+        jobsRes.items.map(mapServerJobRecord).filter((j) => isActiveJobDeadline(j.deadline))
+      );
+
+      return {
+        seo: seoWithVerification,
+        ssrData: {
+          path: '/lowongan',
+          matchedRoute: true,
+          jobs: activeJobs.slice(0, 12),
+          categories,
+          siteSettings,
+        },
+        httpStatus: 200,
+        fetchFailed: !jobsRes.ok,
+      };
+    }
+
+    // 5. Job detail (/lowongan/:slug)
     if (cleanPath.startsWith('/lowongan/')) {
       const slug = decodeURIComponent(cleanPath.slice('/lowongan/'.length));
-      const jobs = await fetchPublicCollection('jobs');
-      const job = jobs.find(
-        (j) =>
-          j.slug === slug &&
-          j.status === 'approved' &&
-          isFutureOrTodayDeadline(j.deadline)
+      const { items, ok } = await fetchPublicBySlug('jobs', slug);
+      const matchedRaw = items.find(
+        (j) => j.status === 'approved' && isActiveJobDeadline(j.deadline)
       );
-      if (job) {
-        const title = `${String(job.title)} — ${String(job.companyName)} (${String(job.city)})`;
-        const desc = `Lowongan ${String(job.position)} di ${String(job.companyName)}, ${String(job.city)}, ${String(job.province)}. Sistem ${String(job.workSystem)}, ${String(job.jobType)}. Batas lamaran ${String(job.deadline)}.`;
+
+      if (!ok && !matchedRaw) {
         return {
+          seo: {
+            ...baseSeo,
+            title: 'Info Lowongan Kerja — CariKerjaan.web.id',
+            description:
+              'Informasi lowongan kerja terbaru di CariKerjaan.web.id. Silakan muat ulang halaman jika koneksi terganggu.',
+            canonicalPath: cleanPath,
+            noindex: false,
+            googleVerification,
+            matchedRoute: true,
+          },
+          ssrData: {
+            path: cleanPath,
+            matchedRoute: true,
+            fetchFailed: true,
+            siteSettings,
+          },
+          httpStatus: 200,
+          fetchFailed: true,
+        };
+      }
+
+      if (!matchedRaw) {
+        return {
+          seo: {
+            ...baseSeo,
+            title: 'Lowongan Tidak Ditemukan — CariKerjaan.web.id',
+            description:
+              'Lowongan yang Anda cari tidak tersedia atau telah melewati batas waktu lamaran.',
+            canonicalPath: cleanPath,
+            noindex: true,
+            googleVerification,
+            matchedRoute: true,
+          },
+          ssrData: {
+            path: cleanPath,
+            matchedRoute: true,
+            notFound: true,
+            siteSettings,
+          },
+          httpStatus: 404,
+          fetchFailed: false,
+        };
+      }
+
+      const job = mapServerJobRecord(matchedRaw);
+      const relRes = job.category
+        ? await fetchPublicCollectionBatch(
+            'jobs',
+            [{ field: 'category', value: String(job.category) }],
+            12
+          )
+        : { items: [], ok: true };
+      const relatedJobs = sortByCreatedDesc(
+        relRes.items
+          .map(mapServerJobRecord)
+          .filter((r) => r.id !== job.id && isActiveJobDeadline(r.deadline))
+      ).slice(0, 3);
+
+      const title = `${String(job.title)} — ${String(job.companyName)} (${String(job.city)})`;
+      const desc = `Lowongan ${String(job.position)} di ${String(job.companyName)}, ${String(job.city)}, ${String(job.province)}. Sistem ${String(job.workSystem)}, ${String(job.jobType)}.${job.deadline ? ` Batas lamaran ${String(job.deadline)}.` : ''}`;
+
+      return {
+        seo: {
           title,
           description: desc,
           keywords: [
             `loker ${String(job.city || '')}`.trim(),
             `lowongan ${String(job.position || '')}`.trim(),
             `loker ${String(job.province || '')}`.trim(),
-            job.education ? `loker lulusan ${String(job.education)}` : '',
+            job.minEducation ? `loker lulusan ${String(job.minEducation)}` : '',
             String(job.workSystem || ''),
             String(job.companyName || ''),
             'loker terbaru',
@@ -192,21 +874,23 @@ export async function resolveDynamicRouteSeo(pathname: string): Promise<SeoMetad
             .join(', '),
           canonicalPath: cleanPath,
           ogType: 'article',
-          ogImage: job.companyLogoUrl ? String(job.companyLogoUrl) : baseSeo.ogImage,
+          ogImage: job.companyLogoUrl ? String(job.companyLogoUrl) : DEFAULT_OG_IMAGE,
           noindex: false,
           googleVerification,
+          matchedRoute: true,
           structuredData: [
-            buildOrganizationJsonLd(),
+            baseOrg,
             buildJobPostingJsonLd({
               title: String(job.title || ''),
-              description: String(job.description || ''),
+              description: `${String(job.description || '')}\n\nPersyaratan:\n${String(job.requirements || '')}`,
               publishedAt: normalizeIsoDateString(job.publishedAt),
               createdAt: normalizeIsoDateString(job.createdAt),
-              deadline: normalizeIsoDateString(job.deadline)?.slice(0, 10) || String(job.deadline || ''),
+              deadline: job.deadline ? String(job.deadline) : undefined,
               jobType: String(job.jobType || 'Full Time'),
               workSystem: String(job.workSystem || 'WFO'),
               companyName: String(job.companyName || ''),
               companyLogoUrl: job.companyLogoUrl ? String(job.companyLogoUrl) : undefined,
+              companySlug: job.companySlug ? String(job.companySlug) : undefined,
               workAddress: String(job.workAddress || ''),
               city: String(job.city || ''),
               province: String(job.province || ''),
@@ -214,77 +898,486 @@ export async function resolveDynamicRouteSeo(pathname: string): Promise<SeoMetad
               salaryMax: typeof job.salaryMax === 'number' ? job.salaryMax : undefined,
               hideSalary: Boolean(job.hideSalary),
             }),
+            buildBreadcrumbJsonLd([
+              { name: 'Beranda', path: '/beranda' },
+              { name: 'Lowongan Kerja', path: '/lowongan' },
+              { name: String(job.title || 'Detail Lowongan'), path: cleanPath },
+            ]),
           ],
-        };
-      }
+        },
+        ssrData: {
+          path: cleanPath,
+          matchedRoute: true,
+          job,
+          relatedJobs,
+          siteSettings,
+        },
+        httpStatus: 200,
+        fetchFailed: false,
+      };
     }
 
+    // 6. Categories directory (/kategori)
+    if (cleanPath === '/kategori') {
+      const [categories, jobsRes] = await Promise.all([
+        getActiveCategoriesWithFallback(),
+        fetchPublicCollectionBatch('jobs', [], 500),
+      ]);
+      const mappedJobs = jobsRes.items.map(mapServerJobRecord);
+      const { counts: categoryCounts, totalActiveJobs } = computeCategoryCountsFromJobs(mappedJobs);
+
+      return {
+        seo: seoWithVerification,
+        ssrData: {
+          path: '/kategori',
+          matchedRoute: true,
+          categories,
+          categoryCounts,
+          totalActiveJobs,
+          siteSettings,
+        },
+        httpStatus: 200,
+        fetchFailed: false,
+      };
+    }
+
+    // 7. Category detail (/kategori/:slug)
+    if (cleanPath.startsWith('/kategori/')) {
+      const slug = decodeURIComponent(cleanPath.slice('/kategori/'.length)).toLowerCase();
+      const categories = await getActiveCategoriesWithFallback();
+      const matchedCat =
+        categories.find((c) => String(c.slug || '').toLowerCase() === slug) ||
+        categories.find((c) => slugifyServer(String(c.name || '')) === slug) ||
+        null;
+
+      if (!matchedCat) {
+        return {
+          seo: {
+            ...baseSeo,
+            title: 'Kategori Pekerjaan Tidak Ditemukan — CariKerjaan.web.id',
+            description: 'Kategori pekerjaan yang Anda cari tidak tersedia.',
+            canonicalPath: cleanPath,
+            noindex: true,
+            googleVerification,
+            matchedRoute: true,
+          },
+          ssrData: {
+            path: cleanPath,
+            matchedRoute: true,
+            notFound: true,
+            siteSettings,
+          },
+          httpStatus: 404,
+          fetchFailed: false,
+        };
+      }
+
+      const catName = String(matchedCat.name || '');
+      const catSlug = String(matchedCat.slug || slug);
+      const catSubs = Array.isArray(matchedCat.subcategories)
+        ? matchedCat.subcategories.map(String)
+        : [];
+      const targetNorm = normalizeCategoryKey(catName);
+
+      const jobsRes = await fetchPublicCollectionBatch('jobs', [], 180);
+      const matchingJobs = sortByCreatedDesc(
+        jobsRes.items.map(mapServerJobRecord).filter((j) => {
+          if (!isActiveJobDeadline(j.deadline)) return false;
+          const jobNorm = normalizeCategoryKey(String(j.category || ''));
+          const jobSlug = slugifyServer(jobNorm);
+          return (
+            jobNorm === targetNorm ||
+            jobSlug === catSlug ||
+            String(j.category || '').toLowerCase() === catName.toLowerCase()
+          );
+        })
+      ).slice(0, 12);
+
+      const hasParams = hasSearchFilterQuery(rawUrl);
+      const canonical = `/kategori/${catSlug}`;
+      const description = `Daftar lowongan kerja ${catName}${
+        catSubs.length > 0 ? ` (${catSubs.slice(0, 3).join(', ')})` : ''
+      } terbaru di seluruh Indonesia. Lamar langsung tanpa perantara di CariKerjaan.web.id.`;
+
+      return {
+        seo: {
+          title: `Lowongan Kerja ${catName} Terbaru — CariKerjaan.web.id`,
+          description,
+          keywords: [
+            `loker ${catName}`.toLowerCase(),
+            `lowongan kerja ${catName}`.toLowerCase(),
+            ...catSubs.slice(0, 4).map((s) => `loker ${s}`.toLowerCase()),
+            'carikerjaan',
+          ].join(', '),
+          canonicalPath: canonical,
+          ogType: 'website',
+          ogImage: DEFAULT_OG_IMAGE,
+          noindex: hasParams,
+          googleVerification,
+          matchedRoute: true,
+          structuredData: [
+            baseOrg,
+            buildCollectionPageJsonLd({
+              name: `Lowongan Kerja ${catName}`,
+              path: canonical,
+              description,
+            }),
+            buildBreadcrumbJsonLd([
+              { name: 'Beranda', path: '/beranda' },
+              { name: 'Kategori Pekerjaan', path: '/kategori' },
+              { name: catName, path: canonical },
+            ]),
+          ],
+        },
+        ssrData: {
+          path: cleanPath,
+          matchedRoute: true,
+          category: matchedCat,
+          categories,
+          jobs: matchingJobs,
+          siteSettings,
+        },
+        httpStatus: 200,
+        fetchFailed: false,
+      };
+    }
+
+    // 8. Companies directory (/perusahaan)
+    if (cleanPath === '/perusahaan') {
+      const empRes = await fetchPublicCollectionBatch('employers', [], 60);
+      const companies = empRes.items.map(mapServerEmployerRecord);
+
+      return {
+        seo: seoWithVerification,
+        ssrData: {
+          path: '/perusahaan',
+          matchedRoute: true,
+          companies,
+          siteSettings,
+        },
+        httpStatus: 200,
+        fetchFailed: !empRes.ok,
+      };
+    }
+
+    // 9. Company detail (/perusahaan/:slug)
     if (cleanPath.startsWith('/perusahaan/')) {
       const slug = decodeURIComponent(cleanPath.slice('/perusahaan/'.length));
-      const employers = await fetchPublicCollection('employers');
-      const comp = employers.find((e) => e.slug === slug && e.isActive !== false);
-      if (comp) {
+      const { items: empItems, ok: empOk } = await fetchPublicBySlug('employers', slug);
+      const matchedEmpRaw = empItems.find((e) => e.isActive !== false);
+
+      let company: Record<string, unknown> | null = matchedEmpRaw
+        ? mapServerEmployerRecord(matchedEmpRaw)
+        : null;
+      let jobs: Array<Record<string, unknown>> = [];
+      let anyFetchOk = empOk;
+
+      if (company) {
+        const jobsRes = await fetchPublicCollectionBatch(
+          'jobs',
+          [{ field: 'employerUid', value: String(company.uid) }],
+          30
+        );
+        jobs = sortByCreatedDesc(
+          jobsRes.items.map(mapServerJobRecord).filter((j) => isActiveJobDeadline(j.deadline))
+        );
+      } else {
+        // Fallback matching getCompanyBySlug for standalone admin-created jobs
+        const fallbackRes = await fetchPublicCollectionBatch(
+          'jobs',
+          [{ field: 'companySlug', value: slug }],
+          30
+        );
+        anyFetchOk = anyFetchOk && fallbackRes.ok;
+        jobs = sortByCreatedDesc(
+          fallbackRes.items.map(mapServerJobRecord).filter((j) => isActiveJobDeadline(j.deadline))
+        );
+        if (jobs.length > 0) {
+          const first = jobs[0];
+          company = {
+            uid: first.employerUid,
+            companyId: first.companyId,
+            companyName: first.companyName,
+            slug: first.companySlug,
+            address: first.workAddress,
+            province: first.province,
+            city: first.city,
+            district: first.district,
+            phone: first.whatsappNumber || '',
+            whatsapp: first.whatsappNumber || '',
+            logoUrl: first.companyLogoUrl || '',
+            description: `Lowongan kerja resmi dari ${String(first.companyName)} yang diterbitkan dan terkurasi melalui CariKerjaan.web.id.`,
+            verificationStatus: first.companyVerified ? 'verified' : 'pending',
+            isActive: true,
+            createdAt: first.createdAt,
+            updatedAt: first.updatedAt,
+          };
+        }
+      }
+
+      if (!anyFetchOk && !company) {
         return {
-          title: `${String(comp.companyName)} (${String(comp.companyId)}) — Profil Perusahaan`,
-          description: `Profil resmi dan daftar lowongan kerja aktif dari ${String(comp.companyName)} di ${String(comp.city)}, ${String(comp.province)}.`,
+          seo: {
+            ...baseSeo,
+            title: 'Profil Perusahaan — CariKerjaan.web.id',
+            description: 'Profil resmi perusahaan dan lowongan kerja aktif di CariKerjaan.web.id.',
+            canonicalPath: cleanPath,
+            noindex: false,
+            googleVerification,
+            matchedRoute: true,
+          },
+          ssrData: {
+            path: cleanPath,
+            matchedRoute: true,
+            fetchFailed: true,
+            siteSettings,
+          },
+          httpStatus: 200,
+          fetchFailed: true,
+        };
+      }
+
+      if (!company) {
+        return {
+          seo: {
+            ...baseSeo,
+            title: 'Perusahaan Tidak Ditemukan — CariKerjaan.web.id',
+            description: 'Profil perusahaan yang Anda cari tidak tersedia.',
+            canonicalPath: cleanPath,
+            noindex: true,
+            googleVerification,
+            matchedRoute: true,
+          },
+          ssrData: {
+            path: cleanPath,
+            matchedRoute: true,
+            notFound: true,
+            siteSettings,
+          },
+          httpStatus: 404,
+          fetchFailed: false,
+        };
+      }
+
+      return {
+        seo: {
+          title: `${String(company.companyName)} (${String(company.companyId)}) — Profil Perusahaan`,
+          description: `Profil resmi dan daftar lowongan kerja aktif dari ${String(company.companyName)} di ${String(company.city)}, ${String(company.province)}.`,
           keywords: [
-            String(comp.companyName || ''),
-            `loker ${String(comp.companyName || '')}`.trim(),
-            `lowongan ${String(comp.city || '')}`.trim(),
-            String(comp.companyId || ''),
+            String(company.companyName || ''),
+            `loker ${String(company.companyName || '')}`.trim(),
+            `lowongan ${String(company.city || '')}`.trim(),
+            String(company.companyId || ''),
             'profil perusahaan indonesia',
           ]
             .filter(Boolean)
             .join(', '),
           canonicalPath: cleanPath,
           ogType: 'website',
-          ogImage: comp.logoUrl ? String(comp.logoUrl) : baseSeo.ogImage,
+          ogImage: company.logoUrl ? String(company.logoUrl) : DEFAULT_OG_IMAGE,
           noindex: false,
           googleVerification,
-          structuredData: [buildOrganizationJsonLd()],
-        };
-      }
+          matchedRoute: true,
+          structuredData: [
+            baseOrg,
+            buildEmployerOrganizationJsonLd({
+              companyName: String(company.companyName || ''),
+              companyId: String(company.companyId || ''),
+              slug: String(company.slug || slug),
+              logoUrl: company.logoUrl ? String(company.logoUrl) : undefined,
+              address: String(company.address || ''),
+              city: String(company.city || ''),
+              province: String(company.province || ''),
+              website: company.website ? String(company.website) : undefined,
+            }),
+            buildBreadcrumbJsonLd([
+              { name: 'Beranda', path: '/beranda' },
+              { name: 'Perusahaan', path: '/perusahaan' },
+              { name: String(company.companyName || 'Perusahaan'), path: cleanPath },
+            ]),
+          ],
+        },
+        ssrData: {
+          path: cleanPath,
+          matchedRoute: true,
+          company,
+          jobs,
+          siteSettings,
+        },
+        httpStatus: 200,
+        fetchFailed: false,
+      };
     }
 
+    // 10. Articles directory (/artikel)
+    if (cleanPath === '/artikel') {
+      const artRes = await fetchPublicCollectionBatch('articles', [], 30);
+      const articles = sortByCreatedDesc(artRes.items.map(mapServerArticleRecord));
+      return {
+        seo: seoWithVerification,
+        ssrData: {
+          path: '/artikel',
+          matchedRoute: true,
+          articles,
+          siteSettings,
+        },
+        httpStatus: 200,
+        fetchFailed: !artRes.ok,
+      };
+    }
+
+    // 11. Article detail (/artikel/:slug)
     if (cleanPath.startsWith('/artikel/')) {
       const slug = decodeURIComponent(cleanPath.slice('/artikel/'.length));
-      const articles = await fetchPublicCollection('articles');
-      const art = articles.find((a) => a.slug === slug && a.status === 'published');
-      if (art) {
+      const { items, ok } = await fetchPublicBySlug('articles', slug);
+      const matched = items.find((a) => a.status === 'published');
+
+      if (!ok && !matched) {
         return {
-          title: String(art.metaTitle || art.title),
-          description: String(art.metaDescription || art.summary),
-          keywords: art.keywords
-            ? String(art.keywords)
-            : `${String(art.title || '')}, tips karir, info loker indonesia`,
-          canonicalPath: cleanPath,
-          ogType: 'article',
-          ogImage: art.thumbnailUrl ? String(art.thumbnailUrl) : baseSeo.ogImage,
-          noindex: false,
-          googleVerification,
-          structuredData: [
-            buildOrganizationJsonLd(),
-            buildArticleJsonLd({
-              title: String(art.title || ''),
-              summary: String(art.summary || ''),
-              thumbnailUrl: art.thumbnailUrl ? String(art.thumbnailUrl) : undefined,
-              publishedAt: normalizeIsoDateString(art.publishedAt),
-              createdAt: normalizeIsoDateString(art.createdAt),
-              updatedAt: normalizeIsoDateString(art.updatedAt),
-              author: String(art.author || 'Denis'),
-              slug: String(art.slug || slug),
-            }),
-          ],
+          seo: {
+            ...baseSeo,
+            title: 'Artikel Karir — CariKerjaan.web.id',
+            description: 'Artikel karir dan panduan melamar kerja di CariKerjaan.web.id.',
+            canonicalPath: cleanPath,
+            noindex: false,
+            googleVerification,
+            matchedRoute: true,
+          },
+          ssrData: { path: cleanPath, matchedRoute: true, fetchFailed: true, siteSettings },
+          httpStatus: 200,
+          fetchFailed: true,
         };
       }
+
+      if (!matched) {
+        return {
+          seo: {
+            ...baseSeo,
+            title: 'Artikel Tidak Ditemukan — CariKerjaan.web.id',
+            description: 'Artikel yang Anda cari tidak tersedia.',
+            canonicalPath: cleanPath,
+            noindex: true,
+            googleVerification,
+            matchedRoute: true,
+          },
+          ssrData: { path: cleanPath, matchedRoute: true, notFound: true, siteSettings },
+          httpStatus: 404,
+          fetchFailed: false,
+        };
+      }
+
+      const article = mapServerArticleRecord(matched);
+      return {
+        seo: {
+          title: String(article.metaTitle || article.title),
+          description: String(article.metaDescription || article.summary),
+          keywords: article.keywords
+            ? String(article.keywords)
+            : `${String(article.title || '')}, tips karir, info loker indonesia`,
+          canonicalPath: cleanPath,
+          ogType: 'article',
+          ogImage: article.thumbnailUrl ? String(article.thumbnailUrl) : DEFAULT_OG_IMAGE,
+          noindex: false,
+          googleVerification,
+          matchedRoute: true,
+          structuredData: [
+            baseOrg,
+            buildArticleJsonLd({
+              title: String(article.title || ''),
+              summary: String(article.summary || ''),
+              thumbnailUrl: article.thumbnailUrl ? String(article.thumbnailUrl) : undefined,
+              publishedAt: normalizeIsoDateString(article.publishedAt),
+              createdAt: normalizeIsoDateString(article.createdAt),
+              updatedAt: normalizeIsoDateString(article.updatedAt),
+              author: String(article.author || 'Denis'),
+              slug: String(article.slug || slug),
+            }),
+            buildBreadcrumbJsonLd([
+              { name: 'Beranda', path: '/beranda' },
+              { name: 'Artikel', path: '/artikel' },
+              { name: String(article.title || 'Artikel'), path: cleanPath },
+            ]),
+          ],
+        },
+        ssrData: {
+          path: cleanPath,
+          matchedRoute: true,
+          article,
+          siteSettings,
+        },
+        httpStatus: 200,
+        fetchFailed: false,
+      };
     }
 
+    // 12. CariKabar directory (/carikabar)
+    if (cleanPath === '/carikabar') {
+      const [newsRes, catRes] = await Promise.all([
+        fetchPublicCollectionBatch('news', [], 50),
+        fetchPublicCollectionBatch('newsCategories', [], 40),
+      ]);
+      const newsList = sortByCreatedDesc(newsRes.items.map(mapServerNewsRecord));
+      const newsCategories = catRes.items
+        .map(mapServerNewsCategoryRecord)
+        .sort((a, b) => Number(a.order || 0) - Number(b.order || 0));
+
+      return {
+        seo: seoWithVerification,
+        ssrData: {
+          path: '/carikabar',
+          matchedRoute: true,
+          newsList,
+          newsCategories,
+          siteSettings,
+        },
+        httpStatus: 200,
+        fetchFailed: !newsRes.ok,
+      };
+    }
+
+    // 13. CariKabar detail (/carikabar/:slug)
     if (cleanPath.startsWith('/carikabar/')) {
       const slug = decodeURIComponent(cleanPath.slice('/carikabar/'.length));
-      const newsList = await fetchPublicCollection('news');
-      const newsItem = newsList.find((n) => n.slug === slug && n.status === 'published');
-      if (newsItem) {
+      const { items, ok } = await fetchPublicBySlug('news', slug);
+      const matched = items.find((n) => n.status === 'published');
+
+      if (!ok && !matched) {
         return {
+          seo: {
+            ...baseSeo,
+            title: 'Berita CariKabar — CariKerjaan.web.id',
+            description: 'Berita terbaru dan informasi dunia kerja di CariKabar CariKerjaan.web.id.',
+            canonicalPath: cleanPath,
+            noindex: false,
+            googleVerification,
+            matchedRoute: true,
+          },
+          ssrData: { path: cleanPath, matchedRoute: true, fetchFailed: true, siteSettings },
+          httpStatus: 200,
+          fetchFailed: true,
+        };
+      }
+
+      if (!matched) {
+        return {
+          seo: {
+            ...baseSeo,
+            title: 'Berita Tidak Ditemukan — CariKerjaan.web.id',
+            description: 'Berita CariKabar yang Anda cari tidak tersedia.',
+            canonicalPath: cleanPath,
+            noindex: true,
+            googleVerification,
+            matchedRoute: true,
+          },
+          ssrData: { path: cleanPath, matchedRoute: true, notFound: true, siteSettings },
+          httpStatus: 404,
+          fetchFailed: false,
+        };
+      }
+
+      const newsItem = mapServerNewsRecord(matched);
+      return {
+        seo: {
           title: String(newsItem.metaTitle || newsItem.title),
           description: String(newsItem.metaDescription || newsItem.summary),
           keywords: newsItem.keywords
@@ -292,11 +1385,12 @@ export async function resolveDynamicRouteSeo(pathname: string): Promise<SeoMetad
             : `${String(newsItem.title || '')}, ${String(newsItem.categoryName || 'Berita')}, carikabar, carikerjaan`,
           canonicalPath: cleanPath,
           ogType: 'article',
-          ogImage: newsItem.imageUrl ? String(newsItem.imageUrl) : baseSeo.ogImage,
+          ogImage: newsItem.imageUrl ? String(newsItem.imageUrl) : DEFAULT_OG_IMAGE,
           noindex: false,
           googleVerification,
+          matchedRoute: true,
           structuredData: [
-            buildOrganizationJsonLd(),
+            baseOrg,
             buildNewsArticleJsonLd({
               title: String(newsItem.title || ''),
               summary: String(newsItem.summary || ''),
@@ -314,20 +1408,104 @@ export async function resolveDynamicRouteSeo(pathname: string): Promise<SeoMetad
               { name: String(newsItem.title || 'Berita'), path: cleanPath },
             ]),
           ],
-        };
-      }
+        },
+        ssrData: {
+          path: cleanPath,
+          matchedRoute: true,
+          newsItem,
+          siteSettings,
+        },
+        httpStatus: 200,
+        fetchFailed: false,
+      };
     }
 
+    // 14. CariShop directory (/carishop)
+    if (cleanPath === '/carishop') {
+      const [prodRes, catRes] = await Promise.all([
+        fetchPublicCollectionBatch('carishop_products', [], 200),
+        fetchPublicCollectionBatch('carishop_categories', [], 100),
+      ]);
+      const carishopProducts = sortByCreatedDesc(prodRes.items.map(mapServerCarishopProductRecord));
+      const carishopCategories = catRes.items
+        .map(mapServerCarishopCategoryRecord)
+        .sort((a, b) => Number(a.sortOrder || 0) - Number(b.sortOrder || 0));
+
+      return {
+        seo: seoWithVerification,
+        ssrData: {
+          path: '/carishop',
+          matchedRoute: true,
+          carishopProducts,
+          carishopCategories,
+          siteSettings,
+        },
+        httpStatus: 200,
+        fetchFailed: !prodRes.ok,
+      };
+    }
+
+    // 15. CariShop detail (/carishop/:slug)
     if (cleanPath.startsWith('/carishop/')) {
       const slug = decodeURIComponent(cleanPath.slice('/carishop/'.length));
-      const products = await fetchPublicCollection('carishop_products');
-      const prod = products.find((p) => p.slug === slug && p.isPublished === true);
-      if (prod) {
-        const prodName = String(prod.name || 'Produk Pilihan');
-        const prodDesc = prod.description
-          ? String(prod.description).slice(0, 160)
-          : `${prodName} — Pilihan produk menarik dari TikTok Shop, dikurasi untuk kamu di CariShop CariKerjaan.web.id.`;
+      const [prodRes, catRes, allProdRes] = await Promise.all([
+        fetchPublicBySlug('carishop_products', slug),
+        fetchPublicCollectionBatch('carishop_categories', [], 100),
+        fetchPublicCollectionBatch('carishop_products', [], 24),
+      ]);
+      const matched = prodRes.items.find((p) => p.isPublished === true);
+
+      if (!prodRes.ok && !matched) {
         return {
+          seo: {
+            ...baseSeo,
+            title: 'Produk Pilihan — CariShop TikTok Shop Picks',
+            description:
+              'Produk kurasi pilihan di CariShop CariKerjaan.web.id. Muat ulang halaman jika koneksi terganggu.',
+            canonicalPath: cleanPath,
+            noindex: false,
+            googleVerification,
+            matchedRoute: true,
+          },
+          ssrData: { path: cleanPath, matchedRoute: true, fetchFailed: true, siteSettings },
+          httpStatus: 200,
+          fetchFailed: true,
+        };
+      }
+
+      if (!matched) {
+        return {
+          seo: {
+            ...baseSeo,
+            title: 'Produk Tidak Ditemukan — CariShop',
+            description: 'Produk yang Anda cari tidak tersedia atau telah disembunyikan.',
+            canonicalPath: cleanPath,
+            noindex: true,
+            googleVerification,
+            matchedRoute: true,
+          },
+          ssrData: { path: cleanPath, matchedRoute: true, notFound: true, siteSettings },
+          httpStatus: 404,
+          fetchFailed: false,
+        };
+      }
+
+      const prod = mapServerCarishopProductRecord(matched);
+      const carishopCategories = catRes.items
+        .map(mapServerCarishopCategoryRecord)
+        .sort((a, b) => Number(a.sortOrder || 0) - Number(b.sortOrder || 0));
+      const allProds = allProdRes.items.map(mapServerCarishopProductRecord);
+      const sameCat = allProds.filter((p) => p.id !== prod.id && p.categoryId === prod.categoryId);
+      const others = allProds.filter((p) => p.id !== prod.id && p.categoryId !== prod.categoryId);
+      const carishopRelated = [...sameCat, ...others].slice(0, 5);
+
+      const prodName = String(prod.name || 'Produk Pilihan');
+      const prodDesc = prod.description
+        ? String(prod.description).slice(0, 160)
+        : `${prodName} — Pilihan produk menarik dari TikTok Shop, dikurasi untuk kamu di CariShop CariKerjaan.web.id.`;
+
+      return {
+        seo: {
           title: `${prodName} — CariShop TikTok Shop Picks`,
           description: prodDesc,
           keywords: [
@@ -341,11 +1519,12 @@ export async function resolveDynamicRouteSeo(pathname: string): Promise<SeoMetad
             .join(', '),
           canonicalPath: cleanPath,
           ogType: 'website',
-          ogImage: prod.imageUrl ? String(prod.imageUrl) : baseSeo.ogImage,
+          ogImage: prod.imageUrl ? String(prod.imageUrl) : DEFAULT_OG_IMAGE,
           noindex: false,
           googleVerification,
+          matchedRoute: true,
           structuredData: [
-            buildOrganizationJsonLd(),
+            baseOrg,
             buildCarishopProductJsonLd({
               name: prodName,
               description: prod.description ? String(prod.description) : undefined,
@@ -361,78 +1540,190 @@ export async function resolveDynamicRouteSeo(pathname: string): Promise<SeoMetad
               { name: prodName, path: cleanPath },
             ]),
           ],
-        };
-      }
+        },
+        ssrData: {
+          path: cleanPath,
+          matchedRoute: true,
+          carishopProduct: prod,
+          carishopCategories,
+          carishopRelated,
+          siteSettings,
+        },
+        httpStatus: 200,
+        fetchFailed: false,
+      };
     }
 
+    // 16. Announcements directory (/pengumuman)
+    if (cleanPath === '/pengumuman') {
+      const annRes = await fetchPublicCollectionBatch('announcements', [], 30);
+      const announcements = sortByCreatedDesc(annRes.items.map(mapServerAnnouncementRecord));
+      return {
+        seo: seoWithVerification,
+        ssrData: {
+          path: '/pengumuman',
+          matchedRoute: true,
+          announcements,
+          siteSettings,
+        },
+        httpStatus: 200,
+        fetchFailed: !annRes.ok,
+      };
+    }
+
+    // 17. Announcement detail (/pengumuman/:slug)
     if (cleanPath.startsWith('/pengumuman/')) {
       const slug = decodeURIComponent(cleanPath.slice('/pengumuman/'.length));
-      const announcements = await fetchPublicCollection('announcements');
-      const ann = announcements.find((a) => a.slug === slug && a.status === 'published');
-      if (ann) {
+      const { items, ok } = await fetchPublicBySlug('announcements', slug);
+      const matched = items.find((a) => a.status === 'published');
+
+      if (!ok && !matched) {
         return {
-          title: `${String(ann.title)} — Pengumuman Resmi`,
-          description: String(ann.title),
+          seo: {
+            ...baseSeo,
+            title: 'Pengumuman Resmi — CariKerjaan.web.id',
+            description: 'Pengumuman resmi CariKerjaan.web.id.',
+            canonicalPath: cleanPath,
+            noindex: false,
+            googleVerification,
+            matchedRoute: true,
+          },
+          ssrData: { path: cleanPath, matchedRoute: true, fetchFailed: true, siteSettings },
+          httpStatus: 200,
+          fetchFailed: true,
+        };
+      }
+
+      if (!matched) {
+        return {
+          seo: {
+            ...baseSeo,
+            title: 'Pengumuman Tidak Ditemukan — CariKerjaan.web.id',
+            description: 'Pengumuman yang Anda cari tidak tersedia.',
+            canonicalPath: cleanPath,
+            noindex: true,
+            googleVerification,
+            matchedRoute: true,
+          },
+          ssrData: { path: cleanPath, matchedRoute: true, notFound: true, siteSettings },
+          httpStatus: 404,
+          fetchFailed: false,
+        };
+      }
+
+      const announcement = mapServerAnnouncementRecord(matched);
+      return {
+        seo: {
+          title: `${String(announcement.title)} — Pengumuman Resmi`,
+          description: `Pengumuman resmi CariKerjaan.web.id: ${String(announcement.title)}`,
           canonicalPath: cleanPath,
           ogType: 'article',
-          ogImage: ann.imageUrl ? String(ann.imageUrl) : baseSeo.ogImage,
+          ogImage: announcement.imageUrl ? String(announcement.imageUrl) : DEFAULT_OG_IMAGE,
           noindex: false,
           googleVerification,
-          structuredData: [buildOrganizationJsonLd()],
-        };
-      }
-    }
-
-    if (cleanPath.startsWith('/kategori/')) {
-      const slug = decodeURIComponent(cleanPath.slice('/kategori/'.length)).toLowerCase();
-      const dbCats = await fetchPublicCollection('categories');
-      const dbMatch = dbCats.find(
-        (c) => String(c.slug || '').toLowerCase() === slug && c.isActive !== false
-      );
-      const defMatch = SERVER_JOB_CATEGORIES.find((d) => d.slug.toLowerCase() === slug);
-      const catName = dbMatch ? String(dbMatch.name) : defMatch?.name;
-      const catSubs = Array.isArray(dbMatch?.subcategories)
-        ? dbMatch.subcategories.map(String)
-        : defMatch?.subcategories || [];
-      if (catName) {
-        return {
-          title: `Lowongan Kerja ${catName} Terbaru — CariKerjaan.web.id`,
-          description: `Daftar lowongan kerja ${catName}${
-            catSubs.length > 0 ? ` (${catSubs.slice(0, 3).join(', ')})` : ''
-          } terbaru di seluruh Indonesia. Lamar langsung tanpa perantara di CariKerjaan.web.id.`,
-          keywords: [
-            `loker ${catName}`.toLowerCase(),
-            `lowongan kerja ${catName}`.toLowerCase(),
-            ...catSubs.slice(0, 4).map((s) => `loker ${s}`.toLowerCase()),
-            'carikerjaan',
-          ].join(', '),
-          canonicalPath: cleanPath,
-          ogType: 'website',
-          ogImage: baseSeo.ogImage,
-          noindex: false,
-          googleVerification,
+          matchedRoute: true,
           structuredData: [
-            buildOrganizationJsonLd(),
+            baseOrg,
             buildBreadcrumbJsonLd([
               { name: 'Beranda', path: '/beranda' },
-              { name: 'Kategori Pekerjaan', path: '/kategori' },
-              { name: catName, path: cleanPath },
+              { name: 'Pengumuman', path: '/pengumuman' },
+              { name: String(announcement.title || 'Pengumuman'), path: cleanPath },
             ]),
           ],
-        };
-      }
+        },
+        ssrData: {
+          path: cleanPath,
+          matchedRoute: true,
+          announcement,
+          siteSettings,
+        },
+        httpStatus: 200,
+        fetchFailed: false,
+      };
+    }
+
+    // 18. Static matched routes (tentang-kami, founder, kontak, laporan, legal, daftar)
+    if (baseSeo.matchedRoute) {
+      return {
+        seo: seoWithVerification,
+        ssrData: {
+          path: canonicalPathNormalized,
+          matchedRoute: true,
+          siteSettings,
+        },
+        httpStatus: searchParams.get('404') ? 404 : 200,
+        fetchFailed: false,
+      };
+    }
+
+    // 19. Unknown / 404 route
+    return {
+      seo: seoWithVerification,
+      ssrData: {
+        path: cleanPath,
+        matchedRoute: false,
+        notFound: true,
+        siteSettings,
+      },
+      httpStatus: 404,
+      fetchFailed: false,
+    };
+  } catch {
+    const isDynamicDetail =
+      cleanPath.startsWith('/lowongan/') ||
+      cleanPath.startsWith('/perusahaan/') ||
+      cleanPath.startsWith('/artikel/') ||
+      cleanPath.startsWith('/carikabar/') ||
+      cleanPath.startsWith('/carishop/') ||
+      cleanPath.startsWith('/pengumuman/') ||
+      cleanPath.startsWith('/kategori/');
+
+    if (isDynamicDetail) {
+      return {
+        seo: {
+          ...baseSeo,
+          title: 'CariKerjaan.web.id — Info Loker & Karir Indonesia',
+          description:
+            'Portal lowongan kerja, profil perusahaan, berita CariKabar, dan panduan karir terpercaya di Indonesia.',
+          canonicalPath: cleanPath,
+          noindex: false,
+          googleVerification,
+          matchedRoute: true,
+        },
+        ssrData: {
+          path: cleanPath,
+          matchedRoute: true,
+          fetchFailed: true,
+          siteSettings,
+        },
+        httpStatus: 200,
+        fetchFailed: true,
+      };
     }
 
     return {
-      ...baseSeo,
-      googleVerification,
+      seo: seoWithVerification,
+      ssrData: {
+        path: canonicalPathNormalized,
+        matchedRoute: Boolean(baseSeo.matchedRoute),
+        notFound: !baseSeo.matchedRoute,
+        siteSettings,
+      },
+      httpStatus: baseSeo.matchedRoute ? 200 : 404,
+      fetchFailed: true,
     };
-  } catch {
-    return baseSeo;
   }
 }
 
+export async function resolveDynamicRouteSeo(rawUrl: string): Promise<SeoMetadataPayload> {
+  const res = await resolveSsrRouteContext(rawUrl);
+  return res.seo;
+}
+
 export async function generateDynamicSitemapEntries(): Promise<SitemapEntry[]> {
+  const cached = getCachedValue<SitemapEntry[]>('sitemap:entries');
+  if (cached) return cached;
+
   const entries: SitemapEntry[] = [
     { loc: '/beranda', changefreq: 'daily', priority: '1.0' },
     { loc: '/lowongan', changefreq: 'daily', priority: '0.9' },
@@ -450,18 +1741,28 @@ export async function generateDynamicSitemapEntries(): Promise<SitemapEntry[]> {
     { loc: '/terms-and-conditions', changefreq: 'monthly', priority: '0.4' },
     { loc: '/disclaimer', changefreq: 'monthly', priority: '0.4' },
     { loc: '/kebijakan-pelaporan', changefreq: 'monthly', priority: '0.4' },
+    { loc: '/daftar', changefreq: 'monthly', priority: '0.5' },
   ];
 
+  for (const prov of SERVER_PROVINCE_ENTRIES) {
+    entries.push({
+      loc: `/lowongan/lokasi/${prov.slug}`,
+      changefreq: 'daily',
+      priority: '0.8',
+    });
+  }
+
   try {
-    const [jobs, employers, articles, newsList, announcements, dbCategories, carishopProducts] = await Promise.all([
-      fetchPublicCollection('jobs'),
-      fetchPublicCollection('employers'),
-      fetchPublicCollection('articles'),
-      fetchPublicCollection('news'),
-      fetchPublicCollection('announcements'),
-      fetchPublicCollection('categories'),
-      fetchPublicCollection('carishop_products'),
-    ]);
+    const [jobs, employers, articles, newsList, announcements, dbCategories, carishopProducts] =
+      await Promise.all([
+        fetchAllPublicCollection('jobs'),
+        fetchAllPublicCollection('employers'),
+        fetchAllPublicCollection('articles'),
+        fetchAllPublicCollection('news'),
+        fetchAllPublicCollection('announcements'),
+        fetchAllPublicCollection('categories'),
+        fetchAllPublicCollection('carishop_products'),
+      ]);
 
     const seenCategorySlugs = new Set<string>();
     for (const cat of dbCategories) {
@@ -488,26 +1789,37 @@ export async function generateDynamicSitemapEntries(): Promise<SitemapEntry[]> {
       }
     }
 
+    const seenCompanySlugs = new Set<string>();
+    for (const emp of employers) {
+      if (emp.isActive !== false && emp.slug) {
+        const compSlug = String(emp.slug);
+        seenCompanySlugs.add(compSlug.toLowerCase());
+        entries.push({
+          loc: `/perusahaan/${compSlug}`,
+          lastmod: resolveSitemapLastmod(emp.updatedAt, emp.createdAt),
+          changefreq: 'weekly',
+          priority: '0.7',
+        });
+      }
+    }
+
     for (const job of jobs) {
-      const hasValidDeadline = !job.deadline || isFutureOrTodayDeadline(job.deadline);
-      if (job.status === 'approved' && hasValidDeadline && job.slug) {
+      if (job.status === 'approved' && isActiveJobDeadline(job.deadline) && job.slug) {
         entries.push({
           loc: `/lowongan/${String(job.slug)}`,
           lastmod: resolveSitemapLastmod(job.updatedAt, job.publishedAt, job.createdAt),
           changefreq: 'daily',
           priority: '0.9',
         });
-      }
-    }
-
-    for (const emp of employers) {
-      if (emp.isActive !== false && emp.slug) {
-        entries.push({
-          loc: `/perusahaan/${String(emp.slug)}`,
-          lastmod: resolveSitemapLastmod(emp.updatedAt, emp.createdAt),
-          changefreq: 'weekly',
-          priority: '0.7',
-        });
+        if (job.companySlug && !seenCompanySlugs.has(String(job.companySlug).toLowerCase())) {
+          seenCompanySlugs.add(String(job.companySlug).toLowerCase());
+          entries.push({
+            loc: `/perusahaan/${String(job.companySlug)}`,
+            lastmod: resolveSitemapLastmod(job.updatedAt, job.publishedAt, job.createdAt),
+            changefreq: 'weekly',
+            priority: '0.7',
+          });
+        }
       }
     }
 
@@ -554,6 +1866,8 @@ export async function generateDynamicSitemapEntries(): Promise<SitemapEntry[]> {
         });
       }
     }
+
+    setCachedValue('sitemap:entries', entries, 60_000);
   } catch {
     return entries;
   }

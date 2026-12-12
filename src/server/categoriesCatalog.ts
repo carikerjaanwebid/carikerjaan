@@ -447,3 +447,78 @@ export const SERVER_JOB_CATEGORIES: ServerJobCategorySeed[] = [
     ],
   },
 ];
+
+export const LEGACY_CATEGORY_ALIASES: Record<string, string> = {
+  'teknologi informasi': 'IT & Software Development',
+  'penjualan & pemasaran': 'Sales & Penjualan',
+  'keuangan & akuntansi': 'Akuntansi & Keuangan',
+  'produksi & manufaktur': 'Manufaktur & Produksi',
+  'logistik & gudang': 'Logistik & Pergudangan',
+  'desain & kreatif': 'Desain Grafis & Kreatif',
+  'kesehatan & layanan': 'Kesehatan & Medis',
+};
+
+export function normalizeCategoryKey(categoryName: string): string {
+  const lower = categoryName.trim().toLowerCase();
+  const mapped = LEGACY_CATEGORY_ALIASES[lower];
+  return (mapped || categoryName).trim().toLowerCase();
+}
+
+export function slugifyServer(text: string): string {
+  const normalized = text
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9\s-]/g, '')
+    .trim()
+    .replace(/\s+/g, '-')
+    .replace(/-+/g, '-');
+  return normalized || 'item';
+}
+
+export const SERVER_INDONESIAN_PROVINCES: string[] = [
+  'Aceh',
+  'Sumatera Utara',
+  'Sumatera Barat',
+  'Riau',
+  'Kepulauan Riau',
+  'Jambi',
+  'Sumatera Selatan',
+  'Kepulauan Bangka Belitung',
+  'Bengkulu',
+  'Lampung',
+  'DKI Jakarta',
+  'Jawa Barat',
+  'Banten',
+  'Jawa Tengah',
+  'DI Yogyakarta',
+  'Jawa Timur',
+  'Bali',
+  'Nusa Tenggara Barat',
+  'Nusa Tenggara Timur',
+  'Kalimantan Barat',
+  'Kalimantan Tengah',
+  'Kalimantan Selatan',
+  'Kalimantan Timur',
+  'Kalimantan Utara',
+  'Sulawesi Utara',
+  'Gorontalo',
+  'Sulawesi Tengah',
+  'Sulawesi Barat',
+  'Sulawesi Selatan',
+  'Sulawesi Tenggara',
+  'Maluku',
+  'Maluku Utara',
+  'Papua',
+  'Papua Barat',
+  'Papua Tengah',
+  'Papua Pegunungan',
+  'Papua Selatan',
+  'Papua Barat Daya',
+];
+
+export const SERVER_PROVINCE_ENTRIES = SERVER_INDONESIAN_PROVINCES.map((name) => ({
+  name,
+  slug: slugifyServer(name),
+}));
+

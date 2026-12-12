@@ -12,27 +12,49 @@ import { EmptyState } from '../components/common/EmptyState';
 import { ErrorState } from '../components/common/ErrorState';
 import { LoadingSkeleton } from '../components/common/LoadingSkeleton';
 import { SeoHead } from '../components/common/SeoHead';
+import { SITE_CONFIG } from '../config/site';
 import {
   getCarishopProductBySlug,
   getPublicCarishopCategories,
   getPublicCarishopProducts,
   recordCarishopClick,
 } from '../services/firestoreService';
+import { useSsrData } from '../ssr/SsrDataContext';
 import type { CarishopCategory, CarishopProduct } from '../types/models';
 import { formatRupiah, isSafeHttpUrl } from '../utils/format';
 
 export function CariShopDetailPage() {
   const { slug = '' } = useParams<{ slug: string }>();
+  const ssrData = useSsrData();
+  const hasSsrResolution = Boolean(
+    ssrData && (ssrData.carishopProduct || ssrData.notFound || ssrData.fetchFailed)
+  );
 
-  const [product, setProduct] = useState<CarishopProduct | null>(null);
-  const [categories, setCategories] = useState<CarishopCategory[]>([]);
-  const [relatedProducts, setRelatedProducts] = useState<CarishopProduct[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [product, setProduct] = useState<CarishopProduct | null>(
+    () => ssrData?.carishopProduct ?? null
+  );
+  const [categories, setCategories] = useState<CarishopCategory[]>(
+    () => ssrData?.carishopCategories || []
+  );
+  const [relatedProducts, setRelatedProducts] = useState<CarishopProduct[]>(
+    () => ssrData?.carishopRelated || []
+  );
+  const [loading, setLoading] = useState(!hasSsrResolution);
+  const [notFound, setNotFound] = useState(() => Boolean(ssrData?.notFound));
+  const [error, setError] = useState<string | null>(() =>
+    ssrData?.fetchFailed ? 'Gagal memuat detail produk CariShop.' : null
+  );
   const [imgError, setImgError] = useState(false);
 
-  const loadDetail = useCallback(async () => {
-    setLoading(true);
+  const loadDetail = useCallback(async (silent = false) => {
+    if (!slug) {
+      setLoading(false);
+      setNotFound(true);
+      return;
+    }
+    if (!silent) {
+      setLoading(true);
+    }
     setError(null);
     setImgError(false);
     try {
@@ -41,9 +63,14 @@ export function CariShopDetailPage() {
         getPublicCarishopCategories(),
         getPublicCarishopProducts(24),
       ]);
-      setProduct(found);
       setCategories(cats);
-      if (found) {
+      if (!found) {
+        setProduct(null);
+        setRelatedProducts([]);
+        setNotFound(true);
+      } else {
+        setNotFound(false);
+        setProduct(found);
         const sameCategory = allPublished.filter(
           (p) => p.id !== found.id && p.categoryId === found.categoryId
         );
@@ -51,21 +78,21 @@ export function CariShopDetailPage() {
           (p) => p.id !== found.id && p.categoryId !== found.categoryId
         );
         setRelatedProducts([...sameCategory, ...others].slice(0, 5));
-      } else {
-        setRelatedProducts([]);
       }
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : 'Gagal memuat detail produk CariShop.'
-      );
+      if (!silent) {
+        setError(
+          err instanceof Error ? err.message : 'Gagal memuat detail produk CariShop.'
+        );
+      }
     } finally {
       setLoading(false);
     }
   }, [slug]);
 
   useEffect(() => {
-    loadDetail();
-  }, [loadDetail]);
+    loadDetail(Boolean(ssrData?.carishopProduct));
+  }, [loadDetail, ssrData]);
 
   const categoryNameMap = useMemo(() => {
     const map = new Map<string, string>();
@@ -75,7 +102,7 @@ export function CariShopDetailPage() {
     return map;
   }, [categories]);
 
-  if (loading) {
+  if (loading && !product && !notFound) {
     return (
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
         <LoadingSkeleton rows={4} />
@@ -83,15 +110,21 @@ export function CariShopDetailPage() {
     );
   }
 
-  if (error) {
+  if (error && !product) {
     return (
       <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-        <ErrorState message={error} onRetry={loadDetail} />
+        <SeoHead
+          title="Produk Pilihan — CariShop TikTok Shop Picks"
+          description="Produk kurasi pilihan di CariShop CariKerjaan.web.id."
+          canonicalPath={`/carishop/${slug}`}
+          noindex={false}
+        />
+        <ErrorState message={error} onRetry={() => loadDetail(false)} />
       </div>
     );
   }
 
-  if (!product) {
+  if (notFound || !product) {
     return (
       <>
         <SeoHead
@@ -123,6 +156,44 @@ export function CariShopDetailPage() {
   const safeTargetUrl = isSafeHttpUrl(product.affiliateUrl) ? product.affiliateUrl : '#';
   const safeImageUrl = !imgError && isSafeHttpUrl(product.imageUrl) ? product.imageUrl : '';
 
+  const productSchema: Record<string, unknown> = {
+    '@context': 'https://schema.org',
+    '@type': 'Product',
+    name: product.name,
+    description:
+      product.description ||
+      `${product.name} — Rekomendasi produk pilihan CariShop di CariKerjaan.web.id.`,
+    url: `${SITE_CONFIG.domain}/carishop/${product.slug}`,
+    ...(product.imageUrl ? { image: [product.imageUrl] } : {}),
+    ...(categoryLabel ? { category: categoryLabel } : {}),
+    ...(hasValidPrice
+      ? {
+          offers: {
+            '@type': 'Offer',
+            priceCurrency: 'IDR',
+            price: product.price,
+            availability: 'https://schema.org/InStock',
+            url: `${SITE_CONFIG.domain}/carishop/${product.slug}`,
+          },
+        }
+      : {}),
+  };
+
+  const breadcrumbSchema: Record<string, unknown> = {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Beranda', item: `${SITE_CONFIG.domain}/beranda` },
+      { '@type': 'ListItem', position: 2, name: 'CariShop', item: `${SITE_CONFIG.domain}/carishop` },
+      {
+        '@type': 'ListItem',
+        position: 3,
+        name: product.name,
+        item: `${SITE_CONFIG.domain}/carishop/${product.slug}`,
+      },
+    ],
+  };
+
   return (
     <>
       <SeoHead
@@ -133,6 +204,7 @@ export function CariShopDetailPage() {
         }
         canonicalPath={`/carishop/${product.slug}`}
         ogImage={product.imageUrl || undefined}
+        structuredData={[productSchema, breadcrumbSchema]}
       />
 
       <div className="bg-white dark:bg-slate-950 border-b border-[#E5EAF1] dark:border-slate-800">

@@ -9,27 +9,35 @@ import { isSafeHttpUrl } from '../utils/format';
 import { InlineAdSlot } from '../components/common/AdManager';
 import { Breadcrumb } from '../components/common/Breadcrumb';
 import { EmptyState } from '../components/common/EmptyState';
+import { ErrorState } from '../components/common/ErrorState';
 import { LoadingSkeleton, RealLoadingBar } from '../components/common/LoadingSkeleton';
 import { SeoHead } from '../components/common/SeoHead';
 import { StatusBadge } from '../components/common/StatusBadge';
 import { CompanyCard } from '../components/jobs/CompanyCard';
 import { JobCard } from '../components/jobs/JobCard';
+import { useSsrData } from '../ssr/SsrDataContext';
 
 export function CompaniesPage() {
-  const [companies, setCompanies] = useState<EmployerProfile[]>([]);
-  const [loading, setLoading] = useState(true);
+  const ssrData = useSsrData();
+  const hasSsrCompanies = Boolean(ssrData && Array.isArray(ssrData.companies));
+
+  const [companies, setCompanies] = useState<EmployerProfile[]>(() => ssrData?.companies || []);
+  const [loading, setLoading] = useState(!hasSsrCompanies);
   const [queryText, setQueryText] = useState('');
   const [province, setProvince] = useState('');
 
   useEffect(() => {
     let active = true;
-    setLoading(true);
+    const isFiltering = Boolean(queryText.trim() || province);
+    if (!hasSsrCompanies || isFiltering) {
+      setLoading(true);
+    }
     getPublicCompanies({ queryText, province, pageLimit: 60 })
       .then((res) => {
         if (active) setCompanies(res);
       })
       .catch(() => {
-        if (active) setCompanies([]);
+        if (active && isFiltering) setCompanies([]);
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -37,7 +45,26 @@ export function CompaniesPage() {
     return () => {
       active = false;
     };
-  }, [queryText, province]);
+  }, [queryText, province, hasSsrCompanies]);
+
+  const companiesSchema = [
+    {
+      '@context': 'https://schema.org',
+      '@type': 'CollectionPage',
+      name: 'Daftar Perusahaan & Penerbit Lowongan Indonesia',
+      url: `${SITE_CONFIG.domain}/perusahaan`,
+      description:
+        'Telusuri profil perusahaan dan penerbit lowongan kerja resmi di seluruh Indonesia beserta ID CKWI dan status verifikasinya.',
+    },
+    {
+      '@context': 'https://schema.org',
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Beranda', item: `${SITE_CONFIG.domain}/beranda` },
+        { '@type': 'ListItem', position: 2, name: 'Perusahaan', item: `${SITE_CONFIG.domain}/perusahaan` },
+      ],
+    },
+  ];
 
   return (
     <>
@@ -45,6 +72,7 @@ export function CompaniesPage() {
         title="Daftar Perusahaan & Penerbit Lowongan"
         description="Telusuri profil perusahaan dan penerbit lowongan kerja resmi di seluruh Indonesia beserta ID CKWI dan status verifikasinya."
         canonicalPath="/perusahaan"
+        structuredData={companiesSchema}
       />
 
       <section className="bg-[#F3F6FA] dark:bg-slate-900 border-b border-[#E5EAF1] dark:border-slate-800 py-8">
@@ -113,25 +141,51 @@ export function CompaniesPage() {
 
 export function CompanyDetailPage() {
   const { slug } = useParams<{ slug: string }>();
-  const [company, setCompany] = useState<EmployerProfile | null>(null);
-  const [jobs, setJobs] = useState<JobPosting[]>([]);
-  const [loading, setLoading] = useState(true);
+  const ssrData = useSsrData();
+  const hasSsrResolution = Boolean(
+    ssrData && (ssrData.company || ssrData.notFound || ssrData.fetchFailed)
+  );
+
+  const [company, setCompany] = useState<EmployerProfile | null>(() => ssrData?.company ?? null);
+  const [jobs, setJobs] = useState<JobPosting[]>(() => ssrData?.jobs || []);
+  const [loading, setLoading] = useState(!hasSsrResolution);
+  const [notFound, setNotFound] = useState(() => Boolean(ssrData?.notFound));
+  const [fetchError, setFetchError] = useState<string | null>(() =>
+    ssrData?.fetchFailed ? 'Gagal memuat profil perusahaan. Silakan coba lagi.' : null
+  );
+  const [reloadTick, setReloadTick] = useState(0);
 
   useEffect(() => {
     let active = true;
     if (!slug) {
       setLoading(false);
+      setNotFound(true);
       return;
     }
-    setLoading(true);
+    if (!ssrData?.company && !ssrData?.notFound) {
+      setLoading(true);
+    }
+    setFetchError(null);
     getCompanyBySlug(slug)
       .then((res) => {
         if (!active) return;
-        setCompany(res?.company || null);
-        setJobs(res?.jobs || []);
+        if (!res?.company) {
+          setCompany(null);
+          setJobs([]);
+          setNotFound(true);
+        } else {
+          setNotFound(false);
+          setCompany(res.company);
+          setJobs(res.jobs || []);
+        }
       })
-      .catch(() => {
-        if (active) setCompany(null);
+      .catch((err) => {
+        if (!active) return;
+        if (!ssrData?.company) {
+          setFetchError(
+            err instanceof Error ? err.message : 'Gagal memuat profil perusahaan. Silakan coba lagi.'
+          );
+        }
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -139,9 +193,9 @@ export function CompanyDetailPage() {
     return () => {
       active = false;
     };
-  }, [slug]);
+  }, [slug, reloadTick, ssrData]);
 
-  if (loading) {
+  if (loading && !company && !notFound) {
     return (
       <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
         <LoadingSkeleton variant="detail" />
@@ -149,7 +203,24 @@ export function CompanyDetailPage() {
     );
   }
 
-  if (!company) {
+  if (fetchError && !company) {
+    return (
+      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+        <SeoHead
+          title="Profil Perusahaan — CariKerjaan.web.id"
+          description="Profil resmi perusahaan dan daftar lowongan aktif di CariKerjaan.web.id."
+          canonicalPath={`/perusahaan/${slug || ''}`}
+          noindex={false}
+        />
+        <ErrorState
+          message={fetchError}
+          onRetry={() => setReloadTick((prev) => prev + 1)}
+        />
+      </div>
+    );
+  }
+
+  if (notFound || !company) {
     return (
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
         <SeoHead
@@ -181,6 +252,37 @@ export function CompanyDetailPage() {
     { label: 'X / Twitter', url: company.twitter },
   ].filter((item) => isSafeHttpUrl(item.url));
 
+  const companyOrgSchema: Record<string, unknown> = {
+    '@context': 'https://schema.org',
+    '@type': 'Organization',
+    name: company.companyName,
+    identifier: company.companyId,
+    url: `${SITE_CONFIG.domain}/perusahaan/${company.slug}`,
+    ...(company.logoUrl ? { logo: company.logoUrl } : {}),
+    address: {
+      '@type': 'PostalAddress',
+      streetAddress: company.address,
+      addressLocality: company.city,
+      addressRegion: company.province,
+      addressCountry: 'ID',
+    },
+  };
+
+  const breadcrumbSchema: Record<string, unknown> = {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Beranda', item: `${SITE_CONFIG.domain}/beranda` },
+      { '@type': 'ListItem', position: 2, name: 'Perusahaan', item: `${SITE_CONFIG.domain}/perusahaan` },
+      {
+        '@type': 'ListItem',
+        position: 3,
+        name: company.companyName,
+        item: `${SITE_CONFIG.domain}/perusahaan/${company.slug}`,
+      },
+    ],
+  };
+
   return (
     <>
       <SeoHead
@@ -188,21 +290,7 @@ export function CompanyDetailPage() {
         description={`Profil resmi ${company.companyName} di ${company.city}, ${company.province}. Cek status verifikasi dan daftar lowongan kerja aktif.`}
         canonicalPath={`/perusahaan/${company.slug}`}
         image={company.logoUrl || undefined}
-        structuredData={{
-          '@context': 'https://schema.org',
-          '@type': 'Organization',
-          name: company.companyName,
-          identifier: company.companyId,
-          url: `${SITE_CONFIG.domain}/perusahaan/${company.slug}`,
-          logo: company.logoUrl,
-          address: {
-            '@type': 'PostalAddress',
-            streetAddress: company.address,
-            addressLocality: company.city,
-            addressRegion: company.province,
-            addressCountry: 'ID',
-          },
-        }}
+        structuredData={[companyOrgSchema, breadcrumbSchema]}
       />
 
       <InlineAdSlot placement="inline_top" pageKey="companies" />

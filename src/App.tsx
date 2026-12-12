@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { Route, Routes, useLocation } from 'react-router-dom';
+import { SsrDataProvider, type SsrRouteData } from './ssr/SsrDataContext';
 import { AuthProvider } from './hooks/useAuth';
 import { ThemeProvider } from './hooks/useTheme';
 import {
@@ -56,24 +57,26 @@ function ScrollToTop() {
   return null;
 }
 
-export function AppShell() {
+export function AppShell({ initialSsrData }: { initialSsrData?: SsrRouteData | null } = {}) {
   return (
     <ErrorBoundary>
       <ThemeProvider>
         <AuthProvider>
-          <PriorityProvider>
-            <AdProvider>
-              <ScrollToTop />
-              <div className="min-h-screen flex flex-col bg-white dark:bg-[#0B1220] text-[#182338] dark:text-[#F1F5F9] transition-colors">
-                <TopScrollDisplayAd />
-                <Header />
-                <HeaderAdIdentityBar />
-              <div className="flex-1">
-                <Routes>
-                  <Route path="/" element={<HomePage />} />
-                  <Route path="/beranda" element={<HomePage />} />
-                  <Route path="/lowongan" element={<JobsPage />} />
-                  <Route path="/lowongan/:slug" element={<JobDetailPage />} />
+          <SsrDataProvider initialData={initialSsrData}>
+            <PriorityProvider>
+              <AdProvider>
+                <ScrollToTop />
+                <div className="min-h-screen flex flex-col bg-white dark:bg-[#0B1220] text-[#182338] dark:text-[#F1F5F9] transition-colors">
+                  <TopScrollDisplayAd />
+                  <Header />
+                  <HeaderAdIdentityBar />
+                <div className="flex-1">
+                  <Routes>
+                    <Route path="/" element={<HomePage />} />
+                    <Route path="/beranda" element={<HomePage />} />
+                    <Route path="/lowongan" element={<JobsPage />} />
+                    <Route path="/lowongan/lokasi/:slug" element={<JobsPage />} />
+                    <Route path="/lowongan/:slug" element={<JobDetailPage />} />
                   <Route path="/kategori" element={<CategoriesPage />} />
                   <Route path="/kategori/:slug" element={<CategoryDetailPage />} />
                   <Route path="/perusahaan" element={<CompaniesPage />} />
@@ -109,8 +112,9 @@ export function AppShell() {
                 <PriorityOfferModal />
                 <Footer />
               </div>
-            </AdProvider>
-          </PriorityProvider>
+              </AdProvider>
+            </PriorityProvider>
+          </SsrDataProvider>
         </AuthProvider>
       </ThemeProvider>
     </ErrorBoundary>

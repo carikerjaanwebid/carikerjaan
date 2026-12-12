@@ -41,46 +41,74 @@ import {
   generateSlug,
   isSafeHttpUrl,
   isValidEmail,
+  mapSchemaJobType,
 } from '../utils/format';
 import { InlineAdSlot } from '../components/common/AdManager';
 import { Breadcrumb } from '../components/common/Breadcrumb';
 import { EmptyState } from '../components/common/EmptyState';
+import { ErrorState } from '../components/common/ErrorState';
 import { GoogleLogo } from '../components/common/GoogleLogo';
 import { LoadingSkeleton } from '../components/common/LoadingSkeleton';
 import { SeoHead } from '../components/common/SeoHead';
 import { JobCard } from '../components/jobs/JobCard';
+import { useSsrData } from '../ssr/SsrDataContext';
 
 export function JobDetailPage() {
   const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
   const { firebaseUser, userAccount, jobSeekerProfile } = useAuth();
+  const ssrData = useSsrData();
+  const hasSsrResolution = Boolean(
+    ssrData && (ssrData.job || ssrData.notFound || ssrData.fetchFailed)
+  );
 
-  const [job, setJob] = useState<JobPosting | null>(null);
-  const [related, setRelated] = useState<JobPosting[]>([]);
+  const [job, setJob] = useState<JobPosting | null>(() => ssrData?.job ?? null);
+  const [related, setRelated] = useState<JobPosting[]>(() => ssrData?.relatedJobs || []);
   const [saved, setSaved] = useState(false);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!hasSsrResolution);
+  const [notFound, setNotFound] = useState(() => Boolean(ssrData?.notFound));
+  const [fetchError, setFetchError] = useState<string | null>(() =>
+    ssrData?.fetchFailed ? 'Gagal memuat detail lowongan. Silakan muat ulang halaman.' : null
+  );
   const [savingJob, setSavingJob] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
+  const [reloadTick, setReloadTick] = useState(0);
 
   useEffect(() => {
     let active = true;
     async function loadDetail() {
       if (!slug) {
         setLoading(false);
+        setNotFound(true);
         return;
       }
-      setLoading(true);
+      if (!ssrData?.job && !ssrData?.notFound) {
+        setLoading(true);
+      }
+      setFetchError(null);
       try {
         const found = await getJobBySlug(slug);
         if (!active) return;
-        setJob(found);
-        if (found) {
-          fetch(`/api/jobs/${found.id}/view`, { method: 'POST' }).catch(() => {});
-          const rel = await getRelatedJobs(found.category, found.id);
-          if (active) setRelated(rel);
+        if (!found) {
+          setJob(null);
+          setRelated([]);
+          setNotFound(true);
+          return;
         }
-      } catch {
-        if (active) setJob(null);
+        setNotFound(false);
+        setJob(found);
+        fetch(`/api/jobs/${found.id}/view`, { method: 'POST' }).catch(() => {});
+        const rel = await getRelatedJobs(found.category, found.id);
+        if (active) setRelated(rel);
+      } catch (err) {
+        if (!active) return;
+        if (!ssrData?.job) {
+          setFetchError(
+            err instanceof Error
+              ? err.message
+              : 'Gagal memuat detail lowongan. Silakan coba lagi.'
+          );
+        }
       } finally {
         if (active) setLoading(false);
       }
@@ -89,7 +117,7 @@ export function JobDetailPage() {
     return () => {
       active = false;
     };
-  }, [slug]);
+  }, [slug, reloadTick, ssrData]);
 
   useEffect(() => {
     if (!job || !firebaseUser) {
@@ -227,7 +255,7 @@ export function JobDetailPage() {
     setFeedback(`Alamat email ${email} disalin ke papan klip.`);
   };
 
-  if (loading) {
+  if (loading && !job && !notFound) {
     return (
       <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
         <LoadingSkeleton variant="detail" />
@@ -235,7 +263,24 @@ export function JobDetailPage() {
     );
   }
 
-  if (!job) {
+  if (fetchError && !job) {
+    return (
+      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+        <SeoHead
+          title="Info Lowongan Kerja — CariKerjaan.web.id"
+          description="Informasi lowongan kerja terbaru di CariKerjaan.web.id."
+          canonicalPath={`/lowongan/${slug || ''}`}
+          noindex={false}
+        />
+        <ErrorState
+          message={fetchError}
+          onRetry={() => setReloadTick((prev) => prev + 1)}
+        />
+      </div>
+    );
+  }
+
+  if (notFound || !job) {
     return (
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
         <SeoHead
@@ -260,20 +305,27 @@ export function JobDetailPage() {
     crop: 'fit',
   });
 
+  const cleanDeadline = (job.deadline || '').trim().slice(0, 10);
+  const hiringOrg: Record<string, unknown> = {
+    '@type': 'Organization',
+    name: job.companyName,
+  };
+  if (job.companyLogoUrl) {
+    hiringOrg.logo = job.companyLogoUrl;
+  }
+  if (job.companySlug) {
+    hiringOrg.sameAs = `${SITE_CONFIG.domain}/perusahaan/${job.companySlug}`;
+  }
+
   const jobPostingSchema: Record<string, unknown> = {
     '@context': 'https://schema.org',
     '@type': 'JobPosting',
     title: job.title,
     description: `${job.description}\n\nPersyaratan:\n${job.requirements}`,
     datePosted: (job.publishedAt || job.createdAt).slice(0, 10),
-    validThrough: `${job.deadline}T23:59:59+07:00`,
-    employmentType: job.jobType.toUpperCase().replace(/\s+/g, '_'),
-    hiringOrganization: {
-      '@type': 'Organization',
-      name: job.companyName,
-      logo: job.companyLogoUrl || undefined,
-      sameAs: `${SITE_CONFIG.domain}/perusahaan/${job.companySlug}`,
-    },
+    ...(cleanDeadline ? { validThrough: `${cleanDeadline}T23:59:59+07:00` } : {}),
+    employmentType: mapSchemaJobType(job.jobType),
+    hiringOrganization: hiringOrg,
     jobLocation: {
       '@type': 'Place',
       address: {
@@ -301,14 +353,40 @@ export function JobDetailPage() {
       : {}),
   };
 
+  const breadcrumbSchema: Record<string, unknown> = {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      {
+        '@type': 'ListItem',
+        position: 1,
+        name: 'Beranda',
+        item: `${SITE_CONFIG.domain}/beranda`,
+      },
+      {
+        '@type': 'ListItem',
+        position: 2,
+        name: 'Lowongan Kerja',
+        item: `${SITE_CONFIG.domain}/lowongan`,
+      },
+      {
+        '@type': 'ListItem',
+        position: 3,
+        name: job.title,
+        item: `${SITE_CONFIG.domain}/lowongan/${job.slug}`,
+      },
+    ],
+  };
+
   return (
     <>
       <SeoHead
         title={`${job.title} di ${job.companyName}`}
-        description={`Lowongan ${job.position} di ${job.companyName}, ${job.city}, ${job.province}. Pendidikan minimal ${job.minEducation}. Batas lamaran ${formatIndonesianDate(job.deadline)}.`}
+        description={`Lowongan ${job.position} di ${job.companyName}, ${job.city}, ${job.province}. Pendidikan minimal ${job.minEducation}.${cleanDeadline ? ` Batas lamaran ${formatIndonesianDate(cleanDeadline)}.` : ''}`}
         canonicalPath={`/lowongan/${job.slug}`}
+        ogType="article"
         image={job.companyLogoUrl || undefined}
-        structuredData={jobPostingSchema}
+        structuredData={[jobPostingSchema, breadcrumbSchema]}
       />
 
       <InlineAdSlot placement="inline_top" pageKey="job_detail" />

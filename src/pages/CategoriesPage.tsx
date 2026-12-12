@@ -26,6 +26,7 @@ import { SeoHead } from '../components/common/SeoHead';
 import { FilterPanel } from '../components/jobs/FilterPanel';
 import { JobCard } from '../components/jobs/JobCard';
 import { SearchBar } from '../components/jobs/SearchBar';
+import { useSsrData } from '../ssr/SsrDataContext';
 
 const FALLBACK_CATEGORIES: CategoryItem[] = DEFAULT_JOB_CATEGORIES.map((c, idx) => ({
   id: c.slug,
@@ -48,11 +49,18 @@ function lookupCategoryCount(
 }
 
 export function CategoriesPage() {
-  const [categories, setCategories] = useState<CategoryItem[]>(FALLBACK_CATEGORIES);
-  const [jobCounts, setJobCounts] = useState<Record<string, number>>({});
-  const [totalActiveJobs, setTotalActiveJobs] = useState(0);
+  const ssrData = useSsrData();
+  const hasSsrCategories = Boolean(ssrData && Array.isArray(ssrData.categories));
+
+  const [categories, setCategories] = useState<CategoryItem[]>(() =>
+    ssrData?.categories && ssrData.categories.length > 0 ? ssrData.categories : FALLBACK_CATEGORIES
+  );
+  const [jobCounts, setJobCounts] = useState<Record<string, number>>(
+    () => ssrData?.categoryCounts || {}
+  );
+  const [totalActiveJobs, setTotalActiveJobs] = useState(() => ssrData?.totalActiveJobs || 0);
   const [searchTerm, setSearchTerm] = useState('');
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!hasSsrCategories);
 
   useEffect(() => {
     let active = true;
@@ -234,23 +242,41 @@ export function CategoriesPage() {
 export function CategoryDetailPage() {
   const { slug = '' } = useParams<{ slug: string }>();
   const [searchParams, setSearchParams] = useSearchParams();
+  const ssrData = useSsrData();
 
-  const [category, setCategory] = useState<CategoryItem | null>(() => {
+  const hasFilterParams = useMemo(() => {
+    return ['q', 'provinsi', 'sub', 'kota', 'pendidikan', 'tipe', 'sistem', 'gaji', 'hari', 'page'].some(
+      (k) => Boolean(searchParams.get(k)?.trim())
+    );
+  }, [searchParams]);
+
+  const initialCategory = useMemo(() => {
+    if (ssrData?.category) return ssrData.category;
+    if (ssrData?.notFound) return null;
     const matched = FALLBACK_CATEGORIES.find((c) => c.slug === slug);
     return matched || null;
-  });
-  const [allCategories, setAllCategories] = useState<CategoryItem[]>(FALLBACK_CATEGORIES);
-  const [catLoading, setCatLoading] = useState(true);
+  }, [ssrData, slug]);
+
+  const [category, setCategory] = useState<CategoryItem | null>(initialCategory);
+  const [allCategories, setAllCategories] = useState<CategoryItem[]>(() =>
+    ssrData?.categories && ssrData.categories.length > 0 ? ssrData.categories : FALLBACK_CATEGORIES
+  );
+  const [catLoading, setCatLoading] = useState(
+    () => !ssrData?.category && !ssrData?.notFound
+  );
+  const [catFetchError, setCatFetchError] = useState<string | null>(null);
+  const [catNotFound, setCatNotFound] = useState(() => Boolean(ssrData?.notFound));
 
   const [filters, setFilters] = useState<JobFilterParams>(() => ({
     query: searchParams.get('q') || '',
     province: searchParams.get('provinsi') || '',
-    category: category?.name || '',
+    category: initialCategory?.name || '',
     subcategory: searchParams.get('sub') || '',
   }));
 
-  const [jobs, setJobs] = useState<JobPosting[]>([]);
-  const [loadingJobs, setLoadingJobs] = useState(true);
+  const hasSsrCatJobs = Boolean(!hasFilterParams && ssrData && Array.isArray(ssrData.jobs));
+  const [jobs, setJobs] = useState<JobPosting[]>(() => (hasSsrCatJobs ? ssrData?.jobs || [] : []));
+  const [loadingJobs, setLoadingJobs] = useState(!hasSsrCatJobs);
   const [error, setError] = useState<string | null>(null);
   const [cursorStack, setCursorStack] = useState<Array<QueryDocumentSnapshot<DocumentData> | null>>([null]);
   const [currentPage, setCurrentPage] = useState(1);
@@ -258,20 +284,33 @@ export function CategoryDetailPage() {
 
   useEffect(() => {
     let active = true;
-    setCatLoading(true);
+    if (!ssrData?.category && !ssrData?.notFound) {
+      setCatLoading(true);
+    }
+    setCatFetchError(null);
     Promise.all([getCategoryBySlug(slug), getActiveCategories()])
       .then(([found, cats]) => {
         if (!active) return;
         if (cats.length > 0) setAllCategories(cats);
-        setCategory(found);
-        setFilters((prev) => ({
-          ...prev,
-          category: found?.name || '',
-          subcategory: searchParams.get('sub') || '',
-        }));
+        if (!found) {
+          setCategory(null);
+          setCatNotFound(true);
+        } else {
+          setCatNotFound(false);
+          setCategory(found);
+          setFilters((prev) => ({
+            ...prev,
+            category: found.name,
+          }));
+        }
       })
-      .catch(() => {
-        if (active) setCategory(null);
+      .catch((err) => {
+        if (!active) return;
+        if (!ssrData?.category) {
+          setCatFetchError(
+            err instanceof Error ? err.message : 'Gagal memuat informasi kategori.'
+          );
+        }
       })
       .finally(() => {
         if (active) setCatLoading(false);
@@ -279,7 +318,28 @@ export function CategoryDetailPage() {
     return () => {
       active = false;
     };
-  }, [slug, searchParams]);
+  }, [slug, ssrData]);
+
+  useEffect(() => {
+    const urlSub = searchParams.get('sub') || '';
+    const urlQ = searchParams.get('q') || '';
+    const urlProv = searchParams.get('provinsi') || '';
+    setFilters((prev) => {
+      if (
+        prev.subcategory === urlSub &&
+        prev.query === urlQ &&
+        prev.province === urlProv
+      ) {
+        return prev;
+      }
+      return {
+        ...prev,
+        query: urlQ,
+        province: urlProv,
+        subcategory: urlSub,
+      };
+    });
+  }, [searchParams]);
 
   const loadJobs = useCallback(
     async (
@@ -347,9 +407,32 @@ export function CategoryDetailPage() {
     setSearchParams({});
   };
 
-  if (!catLoading && !category) {
+  if (catFetchError && !category) {
     return (
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+        <SeoHead
+          title="Kategori Pekerjaan — CariKerjaan.web.id"
+          description="Informasi lowongan berdasarkan kategori pekerjaan di CariKerjaan.web.id."
+          canonicalPath={`/kategori/${slug}`}
+          noindex={false}
+        />
+        <ErrorState
+          message={catFetchError}
+          onRetry={() => window.location.reload()}
+        />
+      </div>
+    );
+  }
+
+  if ((!catLoading && !category) || catNotFound) {
+    return (
+      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+        <SeoHead
+          title="Kategori Pekerjaan Tidak Ditemukan"
+          description="Kategori pekerjaan yang Anda cari tidak tersedia atau sudah dinonaktifkan."
+          canonicalPath={`/kategori/${slug}`}
+          noindex
+        />
         <EmptyState
           title="Kategori Pekerjaan Tidak Ditemukan"
           description="Kategori yang Anda tuju tidak tersedia atau sudah dinonaktifkan."
@@ -407,6 +490,7 @@ export function CategoryDetailPage() {
             : ''
         } terbaru di seluruh Indonesia melalui CariKerjaan.web.id.`}
         canonicalPath={`/kategori/${category?.slug || generateSlug(activeCategoryName)}`}
+        noindex={hasFilterParams}
         structuredData={structuredData}
       />
 

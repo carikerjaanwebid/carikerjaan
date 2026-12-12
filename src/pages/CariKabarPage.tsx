@@ -13,26 +13,33 @@ import { splitHtmlAtParagraph } from '../utils/adSchedule';
 import { InArticleScrollAd } from '../components/common/AdManager';
 import { Breadcrumb } from '../components/common/Breadcrumb';
 import { EmptyState } from '../components/common/EmptyState';
+import { ErrorState } from '../components/common/ErrorState';
 import { LoadingSkeleton } from '../components/common/LoadingSkeleton';
 import { SeoHead } from '../components/common/SeoHead';
+import { useSsrData } from '../ssr/SsrDataContext';
 
 export function CariKabarPage() {
-  const [newsList, setNewsList] = useState<NewsItem[]>([]);
-  const [categories, setCategories] = useState<NewsCategoryItem[]>([]);
+  const ssrData = useSsrData();
+  const hasSsrNews = Boolean(ssrData && Array.isArray(ssrData.newsList));
+
+  const [newsList, setNewsList] = useState<NewsItem[]>(() => ssrData?.newsList || []);
+  const [categories, setCategories] = useState<NewsCategoryItem[]>(
+    () => ssrData?.newsCategories || []
+  );
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState('');
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!hasSsrNews);
 
   useEffect(() => {
     let active = true;
     Promise.all([
-      getPublishedNews(50).catch(() => []),
-      getActiveNewsCategories().catch(() => []),
+      getPublishedNews(50).catch(() => null),
+      getActiveNewsCategories().catch(() => null),
     ])
       .then(([newsData, catData]) => {
         if (!active) return;
-        setNewsList(newsData);
-        setCategories(catData);
+        if (newsData) setNewsList(newsData);
+        if (catData) setCategories(catData);
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -56,6 +63,25 @@ export function CariKabarPage() {
     });
   }, [newsList, selectedCategory, searchQuery]);
 
+  const cariKabarSchema = [
+    {
+      '@context': 'https://schema.org',
+      '@type': 'CollectionPage',
+      name: 'CariKabar — Portal Berita Indonesia',
+      url: `${SITE_CONFIG.domain}/carikabar`,
+      description:
+        'Baca berita terbaru, kabar ketenagakerjaan, ekonomi, dan informasi pilihan di portal berita CariKabar CariKerjaan.web.id.',
+    },
+    {
+      '@context': 'https://schema.org',
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Beranda', item: `${SITE_CONFIG.domain}/beranda` },
+        { '@type': 'ListItem', position: 2, name: 'CariKabar', item: `${SITE_CONFIG.domain}/carikabar` },
+      ],
+    },
+  ];
+
   return (
     <>
       <SeoHead
@@ -63,6 +89,7 @@ export function CariKabarPage() {
         description="Baca berita terbaru, kabar ketenagakerjaan, ekonomi, dan informasi pilihan di portal berita CariKabar CariKerjaan.web.id."
         keywords="carikabar, berita terbaru, berita indonesia, kabar kerja, informasi terkini, carikerjaan"
         canonicalPath="/carikabar"
+        structuredData={cariKabarSchema}
       />
 
       <section className="bg-[#F3F6FA] dark:bg-slate-900 border-b border-[#E5EAF1] dark:border-slate-800 py-8">
@@ -194,22 +221,59 @@ export function CariKabarPage() {
 
 export function CariKabarDetailPage() {
   const { slug } = useParams<{ slug: string }>();
-  const [newsItem, setNewsItem] = useState<NewsItem | null>(null);
-  const [loading, setLoading] = useState(true);
+  const ssrData = useSsrData();
+  const hasSsrResolution = Boolean(
+    ssrData && (ssrData.newsItem || ssrData.notFound || ssrData.fetchFailed)
+  );
+
+  const [newsItem, setNewsItem] = useState<NewsItem | null>(() => ssrData?.newsItem ?? null);
+  const [loading, setLoading] = useState(!hasSsrResolution);
+  const [notFound, setNotFound] = useState(() => Boolean(ssrData?.notFound));
+  const [fetchError, setFetchError] = useState<string | null>(() =>
+    ssrData?.fetchFailed ? 'Gagal memuat berita CariKabar. Silakan coba lagi.' : null
+  );
+  const [reloadTick, setReloadTick] = useState(0);
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
+    let active = true;
     if (!slug) {
       setLoading(false);
+      setNotFound(true);
       return;
     }
+    if (!ssrData?.newsItem && !ssrData?.notFound) {
+      setLoading(true);
+    }
+    setFetchError(null);
     getNewsBySlug(slug)
-      .then(setNewsItem)
-      .catch(() => setNewsItem(null))
-      .finally(() => setLoading(false));
-  }, [slug]);
+      .then((found) => {
+        if (!active) return;
+        if (!found) {
+          setNewsItem(null);
+          setNotFound(true);
+        } else {
+          setNotFound(false);
+          setNewsItem(found);
+        }
+      })
+      .catch((err) => {
+        if (!active) return;
+        if (!ssrData?.newsItem) {
+          setFetchError(
+            err instanceof Error ? err.message : 'Gagal memuat berita CariKabar. Silakan coba lagi.'
+          );
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [slug, reloadTick, ssrData]);
 
-  if (loading) {
+  if (loading && !newsItem && !notFound) {
     return (
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
         <LoadingSkeleton variant="detail" label="Memuat berita CariKabar..." />
@@ -217,7 +281,24 @@ export function CariKabarDetailPage() {
     );
   }
 
-  if (!newsItem) {
+  if (fetchError && !newsItem) {
+    return (
+      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+        <SeoHead
+          title="Berita CariKabar — CariKerjaan.web.id"
+          description="Berita terbaru dan informasi dunia kerja di CariKabar CariKerjaan.web.id."
+          canonicalPath={`/carikabar/${slug || ''}`}
+          noindex={false}
+        />
+        <ErrorState
+          message={fetchError}
+          onRetry={() => setReloadTick((prev) => prev + 1)}
+        />
+      </div>
+    );
+  }
+
+  if (notFound || !newsItem) {
     return (
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
         <SeoHead
@@ -245,7 +326,7 @@ export function CariKabarDetailPage() {
     headline: newsItem.metaTitle || newsItem.title,
     description: newsItem.metaDescription || newsItem.summary,
     articleSection: newsItem.categoryName,
-    image: newsItem.imageUrl ? [newsItem.imageUrl] : undefined,
+    ...(newsItem.imageUrl ? { image: [newsItem.imageUrl] } : {}),
     datePublished: newsItem.publishedAt || newsItem.createdAt,
     dateModified: newsItem.updatedAt || newsItem.publishedAt || newsItem.createdAt,
     author: {
@@ -261,6 +342,21 @@ export function CariKabarDetailPage() {
       },
     },
     mainEntityOfPage: shareUrl,
+  };
+
+  const breadcrumbSchema = {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Beranda', item: `${SITE_CONFIG.domain}/beranda` },
+      { '@type': 'ListItem', position: 2, name: 'CariKabar', item: `${SITE_CONFIG.domain}/carikabar` },
+      {
+        '@type': 'ListItem',
+        position: 3,
+        name: newsItem.title,
+        item: shareUrl,
+      },
+    ],
   };
 
   const handleCopy = () => {
@@ -284,7 +380,7 @@ export function CariKabarDetailPage() {
         canonicalPath={`/carikabar/${newsItem.slug}`}
         ogType="article"
         ogImage={newsItem.imageUrl || `${SITE_CONFIG.domain}${SITE_CONFIG.logoHorizontal}`}
-        structuredData={newsSchema}
+        structuredData={[newsSchema, breadcrumbSchema]}
       />
 
       <article className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 lg:py-12">

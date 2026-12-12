@@ -178,9 +178,23 @@ export function formatSalaryRange(min?: number, max?: number, hideSalary?: boole
 }
 
 export function getTodayIsoDate(date: Date = new Date()): string {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
+  try {
+    const formatted = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Asia/Jakarta',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).format(date);
+    if (/^\d{4}-\d{2}-\d{2}$/.test(formatted)) {
+      return formatted;
+    }
+  } catch {
+    // Fallback to fixed UTC+7 offset calculation
+  }
+  const jakartaDate = new Date(date.getTime() + 7 * 60 * 60 * 1000);
+  const year = jakartaDate.getUTCFullYear();
+  const month = String(jakartaDate.getUTCMonth() + 1).padStart(2, '0');
+  const day = String(jakartaDate.getUTCDate()).padStart(2, '0');
   return `${year}-${month}-${day}`;
 }
 
@@ -188,6 +202,24 @@ export function isJobExpired(deadline: string, referenceDate: Date = new Date())
   if (!/^\d{4}-\d{2}-\d{2}$/.test(deadline)) return false;
   const today = getTodayIsoDate(referenceDate);
   return deadline < today;
+}
+
+export function mapSchemaJobType(
+  jobType?: string
+): 'FULL_TIME' | 'PART_TIME' | 'CONTRACTOR' | 'INTERN' | 'OTHER' {
+  switch (String(jobType || '').trim()) {
+    case 'Full Time':
+      return 'FULL_TIME';
+    case 'Part Time':
+      return 'PART_TIME';
+    case 'Freelance':
+    case 'Kontrak':
+      return 'CONTRACTOR';
+    case 'Magang':
+      return 'INTERN';
+    default:
+      return 'OTHER';
+  }
 }
 
 export function formatIndonesianDate(value?: string): string {

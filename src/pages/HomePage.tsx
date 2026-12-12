@@ -45,6 +45,7 @@ import { SeoHead } from '../components/common/SeoHead';
 import { CompanyCard } from '../components/jobs/CompanyCard';
 import { HorizontalJobSection } from '../components/jobs/HorizontalJobSection';
 import { SearchBar } from '../components/jobs/SearchBar';
+import { useSsrData } from '../ssr/SsrDataContext';
 
 const sectionActionBtnCls =
   'inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg border border-[#E5EAF1] dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-800 text-xs sm:text-sm font-semibold text-[#082B65] dark:text-slate-100 hover:bg-[#082B65] hover:text-white hover:border-[#082B65] dark:hover:bg-blue-600 dark:hover:border-blue-600 transition-colors whitespace-nowrap shrink-0';
@@ -63,17 +64,26 @@ const FALLBACK_CATEGORIES: CategoryItem[] = DEFAULT_JOB_CATEGORIES.map((c, idx) 
 
 export function HomePage() {
   const navigate = useNavigate();
-  const [loading, setLoading] = useState(true);
-  const [jobs, setJobs] = useState<JobPosting[]>([]);
-  const [companies, setCompanies] = useState<EmployerProfile[]>([]);
-  const [categories, setCategories] = useState<CategoryItem[]>(FALLBACK_CATEGORIES);
-  const [categoryCounts, setCategoryCounts] = useState<Record<string, number>>({});
+  const ssrData = useSsrData();
+  const hasSsrHome = Boolean(ssrData && Array.isArray(ssrData.jobs));
+
+  const [loading, setLoading] = useState(!hasSsrHome);
+  const [jobs, setJobs] = useState<JobPosting[]>(() => ssrData?.jobs || []);
+  const [companies, setCompanies] = useState<EmployerProfile[]>(() => ssrData?.companies || []);
+  const [categories, setCategories] = useState<CategoryItem[]>(() =>
+    ssrData?.categories && ssrData.categories.length > 0 ? ssrData.categories : FALLBACK_CATEGORIES
+  );
+  const [categoryCounts, setCategoryCounts] = useState<Record<string, number>>(
+    () => ssrData?.categoryCounts || {}
+  );
   const [categorySearch, setCategorySearch] = useState('');
   const [showAllCategories, setShowAllCategories] = useState(false);
-  const [articles, setArticles] = useState<ArticleItem[]>([]);
-  const [newsList, setNewsList] = useState<NewsItem[]>([]);
-  const [announcements, setAnnouncements] = useState<AnnouncementItem[]>([]);
-  const [settings, setSettings] = useState<SiteSettings | null>(null);
+  const [articles, setArticles] = useState<ArticleItem[]>(() => ssrData?.articles || []);
+  const [newsList, setNewsList] = useState<NewsItem[]>(() => ssrData?.newsList || []);
+  const [announcements, setAnnouncements] = useState<AnnouncementItem[]>(
+    () => ssrData?.announcements || []
+  );
+  const [settings, setSettings] = useState<SiteSettings | null>(() => ssrData?.siteSettings ?? null);
 
   useEffect(() => {
     let active = true;
@@ -213,13 +223,26 @@ export function HomePage() {
     },
   };
 
+  const webSiteLd = {
+    '@context': 'https://schema.org',
+    '@type': 'WebSite',
+    name: SITE_CONFIG.name,
+    url: SITE_CONFIG.domain,
+    inLanguage: 'id-ID',
+    potentialAction: {
+      '@type': 'SearchAction',
+      target: `${SITE_CONFIG.domain}/lowongan?q={search_term_string}`,
+      'query-input': 'required name=search_term_string',
+    },
+  };
+
   return (
     <>
       <SeoHead
         title="CariKerjaan.web.id — Info Loker Terbaru & Lowongan Kerja Indonesia"
         description="Cari loker terbaru 2026–2027 di seluruh Indonesia: kerjaan online WFH, loker lulusan SMA/SMK, fresh graduate, dan profesional. Lamar langsung tanpa perantara."
         canonicalPath="/beranda"
-        structuredData={organizationLd}
+        structuredData={[organizationLd, webSiteLd]}
       />
 
       {settings?.announcementBanner && (

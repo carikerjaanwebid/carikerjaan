@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { Megaphone } from 'lucide-react';
+import { SITE_CONFIG } from '../config/site';
 import {
   getAnnouncementBySlug,
   getPublishedAnnouncements,
@@ -10,19 +11,50 @@ import { formatIndonesianDate, sanitizeRichHtml } from '../utils/format';
 import { InlineAdSlot } from '../components/common/AdManager';
 import { Breadcrumb } from '../components/common/Breadcrumb';
 import { EmptyState } from '../components/common/EmptyState';
+import { ErrorState } from '../components/common/ErrorState';
 import { LoadingSkeleton } from '../components/common/LoadingSkeleton';
 import { SeoHead } from '../components/common/SeoHead';
+import { useSsrData } from '../ssr/SsrDataContext';
 
 export function AnnouncementsPage() {
-  const [items, setItems] = useState<AnnouncementItem[]>([]);
-  const [loading, setLoading] = useState(true);
+  const ssrData = useSsrData();
+  const hasSsrAnnouncements = Boolean(ssrData && Array.isArray(ssrData.announcements));
+
+  const [items, setItems] = useState<AnnouncementItem[]>(() => ssrData?.announcements || []);
+  const [loading, setLoading] = useState(!hasSsrAnnouncements);
 
   useEffect(() => {
+    let active = true;
     getPublishedAnnouncements(30)
-      .then(setItems)
-      .catch(() => setItems([]))
-      .finally(() => setLoading(false));
+      .then((res) => {
+        if (active) setItems(res);
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
+
+  const announcementsSchema = [
+    {
+      '@context': 'https://schema.org',
+      '@type': 'CollectionPage',
+      name: 'Pengumuman Resmi CariKerjaan.web.id',
+      url: `${SITE_CONFIG.domain}/pengumuman`,
+      description: 'Informasi dan pengumuman resmi terbaru dari pengelola CariKerjaan.web.id.',
+    },
+    {
+      '@context': 'https://schema.org',
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Beranda', item: `${SITE_CONFIG.domain}/beranda` },
+        { '@type': 'ListItem', position: 2, name: 'Pengumuman', item: `${SITE_CONFIG.domain}/pengumuman` },
+      ],
+    },
+  ];
 
   return (
     <>
@@ -30,6 +62,7 @@ export function AnnouncementsPage() {
         title="Pengumuman Resmi"
         description="Informasi dan pengumuman resmi terbaru dari pengelola CariKerjaan.web.id."
         canonicalPath="/pengumuman"
+        structuredData={announcementsSchema}
       />
 
       <section className="bg-[#F3F6FA] dark:bg-slate-900 border-b border-[#E5EAF1] dark:border-slate-800 py-8">
@@ -104,21 +137,58 @@ export function AnnouncementsPage() {
 
 export function AnnouncementDetailPage() {
   const { slug } = useParams<{ slug: string }>();
-  const [item, setItem] = useState<AnnouncementItem | null>(null);
-  const [loading, setLoading] = useState(true);
+  const ssrData = useSsrData();
+  const hasSsrResolution = Boolean(
+    ssrData && (ssrData.announcement || ssrData.notFound || ssrData.fetchFailed)
+  );
+
+  const [item, setItem] = useState<AnnouncementItem | null>(() => ssrData?.announcement ?? null);
+  const [loading, setLoading] = useState(!hasSsrResolution);
+  const [notFound, setNotFound] = useState(() => Boolean(ssrData?.notFound));
+  const [fetchError, setFetchError] = useState<string | null>(() =>
+    ssrData?.fetchFailed ? 'Gagal memuat pengumuman. Silakan coba lagi.' : null
+  );
+  const [reloadTick, setReloadTick] = useState(0);
 
   useEffect(() => {
+    let active = true;
     if (!slug) {
       setLoading(false);
+      setNotFound(true);
       return;
     }
+    if (!ssrData?.announcement && !ssrData?.notFound) {
+      setLoading(true);
+    }
+    setFetchError(null);
     getAnnouncementBySlug(slug)
-      .then(setItem)
-      .catch(() => setItem(null))
-      .finally(() => setLoading(false));
-  }, [slug]);
+      .then((found) => {
+        if (!active) return;
+        if (!found) {
+          setItem(null);
+          setNotFound(true);
+        } else {
+          setNotFound(false);
+          setItem(found);
+        }
+      })
+      .catch((err) => {
+        if (!active) return;
+        if (!ssrData?.announcement) {
+          setFetchError(
+            err instanceof Error ? err.message : 'Gagal memuat pengumuman. Silakan coba lagi.'
+          );
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [slug, reloadTick, ssrData]);
 
-  if (loading) {
+  if (loading && !item && !notFound) {
     return (
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
         <LoadingSkeleton variant="detail" label="Memuat pengumuman..." />
@@ -126,7 +196,24 @@ export function AnnouncementDetailPage() {
     );
   }
 
-  if (!item) {
+  if (fetchError && !item) {
+    return (
+      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+        <SeoHead
+          title="Pengumuman Resmi — CariKerjaan.web.id"
+          description="Pengumuman resmi CariKerjaan.web.id."
+          canonicalPath={`/pengumuman/${slug || ''}`}
+          noindex={false}
+        />
+        <ErrorState
+          message={fetchError}
+          onRetry={() => setReloadTick((prev) => prev + 1)}
+        />
+      </div>
+    );
+  }
+
+  if (notFound || !item) {
     return (
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
         <SeoHead
@@ -145,13 +232,30 @@ export function AnnouncementDetailPage() {
     );
   }
 
+  const breadcrumbSchema = {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Beranda', item: `${SITE_CONFIG.domain}/beranda` },
+      { '@type': 'ListItem', position: 2, name: 'Pengumuman', item: `${SITE_CONFIG.domain}/pengumuman` },
+      {
+        '@type': 'ListItem',
+        position: 3,
+        name: item.title,
+        item: `${SITE_CONFIG.domain}/pengumuman/${item.slug}`,
+      },
+    ],
+  };
+
   return (
     <>
       <SeoHead
         title={item.title}
         description={`Pengumuman resmi CariKerjaan.web.id: ${item.title}`}
         canonicalPath={`/pengumuman/${item.slug}`}
+        ogType="article"
         ogImage={item.imageUrl || undefined}
+        structuredData={breadcrumbSchema}
       />
 
       <article className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 lg:py-12">

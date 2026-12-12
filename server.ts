@@ -11,7 +11,7 @@ import {
 } from './src/server/firebaseAdmin.ts';
 import {
   generateDynamicSitemapEntries,
-  resolveDynamicRouteSeo,
+  resolveSsrRouteContext,
 } from './src/server/publicData.ts';
 import {
   buildRobotsTxt,
@@ -104,6 +104,11 @@ export async function createServerApp() {
   const isProd = process.env.NODE_ENV === 'production' || Boolean(process.env.VERCEL);
 
   app.use(express.json({ limit: '1mb' }));
+
+  app.use('/api', (_req, res, next) => {
+    res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+    next();
+  });
 
   app.get('/api/health', (_req, res) => {
     res.json({
@@ -285,14 +290,21 @@ export async function createServerApp() {
     app.use('*', async (req, res, next) => {
       const url = req.originalUrl || req.url || '/';
       try {
+        const { seo, ssrData, httpStatus } = await resolveSsrRouteContext(url);
         const templatePath = path.resolve(process.cwd(), 'index.html');
         let template = fs.readFileSync(templatePath, 'utf-8');
         template = await vite.transformIndexHtml(url, template);
         const mod = await vite.ssrLoadModule('/src/entry-server.tsx');
-        const appHtml = mod.render(url);
-        const seo = await resolveDynamicRouteSeo(url);
-        const finalHtml = injectSsrMetadataIntoHtml(template, appHtml, seo);
-        res.status(200).set({ 'Content-Type': 'text/html; charset=utf-8' }).end(finalHtml);
+        const appHtml = mod.render(url, ssrData);
+        const finalHtml = injectSsrMetadataIntoHtml(template, appHtml, seo, ssrData);
+        res
+          .status(httpStatus)
+          .set({
+            'Content-Type': 'text/html; charset=utf-8',
+            'X-Robots-Tag':
+              seo.noindex || httpStatus === 404 ? 'noindex, nofollow' : 'index, follow',
+          })
+          .end(finalHtml);
       } catch (err) {
         vite.ssrFixStacktrace(err as Error);
         next(err);
@@ -323,6 +335,7 @@ export async function createServerApp() {
     app.use('*', async (req, res, next) => {
       const url = req.originalUrl || req.url || '/';
       try {
+        const { seo, ssrData, httpStatus } = await resolveSsrRouteContext(url);
         const templatePath = resolveHtmlTemplatePath();
         const template = fs.existsSync(templatePath)
           ? fs.readFileSync(templatePath, 'utf-8')
@@ -330,15 +343,23 @@ export async function createServerApp() {
         let appHtml = '';
         if (fs.existsSync(ssrEntryFile)) {
           try {
-            const mod = (await import(ssrEntryPath)) as { render: (u: string) => string };
-            appHtml = mod.render(url);
+            const mod = (await import(ssrEntryPath)) as {
+              render: (u: string, data?: Record<string, unknown> | null) => string;
+            };
+            appHtml = mod.render(url, ssrData);
           } catch (ssrErr) {
             console.error('SSR fallback to client rendering:', ssrErr);
           }
         }
-        const seo = await resolveDynamicRouteSeo(url);
-        const finalHtml = injectSsrMetadataIntoHtml(template, appHtml, seo);
-        res.status(200).set({ 'Content-Type': 'text/html; charset=utf-8' }).end(finalHtml);
+        const finalHtml = injectSsrMetadataIntoHtml(template, appHtml, seo, ssrData);
+        res
+          .status(httpStatus)
+          .set({
+            'Content-Type': 'text/html; charset=utf-8',
+            'X-Robots-Tag':
+              seo.noindex || httpStatus === 404 ? 'noindex, nofollow' : 'index, follow',
+          })
+          .end(finalHtml);
       } catch (err) {
         next(err);
       }
