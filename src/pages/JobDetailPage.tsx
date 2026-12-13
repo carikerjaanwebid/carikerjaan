@@ -42,6 +42,7 @@ import {
   isSafeHttpUrl,
   isValidEmail,
   mapSchemaJobType,
+  validateJobSeekerApplyEligibility,
 } from '../utils/format';
 import { InlineAdSlot } from '../components/common/AdManager';
 import { Breadcrumb } from '../components/common/Breadcrumb';
@@ -56,7 +57,7 @@ import { useSsrData } from '../ssr/SsrDataContext';
 export function JobDetailPage() {
   const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
-  const { firebaseUser, userAccount, jobSeekerProfile } = useAuth();
+  const { firebaseUser, userAccount, jobSeekerProfile, isAdmin } = useAuth();
   const ssrData = useSsrData();
   const hasSsrResolution = Boolean(
     ssrData && (ssrData.job || ssrData.notFound || ssrData.fetchFailed)
@@ -191,9 +192,34 @@ export function JobDetailPage() {
   const handleApply = () => {
     if (!job) return;
     const method = resolveApplyMethod(job);
+    const jobRedirectUrl = `/lowongan/${job.slug}`;
 
-    if (userAccount?.role === 'employer') {
-      setFeedback('Akun Penerbit Lowongan tidak dapat melamar pekerjaan. Gunakan akun Pencari Kerja.');
+    if (!firebaseUser) {
+      navigate(`/daftar?role=job_seeker&redirect=${encodeURIComponent(jobRedirectUrl)}`);
+      return;
+    }
+
+    const eligibility = validateJobSeekerApplyEligibility(
+      userAccount,
+      jobSeekerProfile,
+      isAdmin
+    );
+    if (!eligibility.eligible) {
+      if (eligibility.code === 'PROFILE_INCOMPLETE') {
+        if (!jobSeekerProfile || !userAccount?.profileCompleted) {
+          navigate(`/onboarding/pencari-kerja?redirect=${encodeURIComponent(jobRedirectUrl)}`);
+          return;
+        }
+        setFeedback(eligibility.reason);
+        navigate('/dashboard/pencari-kerja?tab=edit_profil');
+        return;
+      }
+      setFeedback(eligibility.reason);
+      return;
+    }
+
+    if (!jobSeekerProfile) {
+      navigate(`/onboarding/pencari-kerja?redirect=${encodeURIComponent(jobRedirectUrl)}`);
       return;
     }
 
@@ -203,15 +229,6 @@ export function JobDetailPage() {
         return;
       }
       window.open(job.applyUrl, '_blank', 'noopener,noreferrer');
-      return;
-    }
-
-    if (!firebaseUser) {
-      navigate(`/login?redirect=${encodeURIComponent(`/lowongan/${job.slug}`)}`);
-      return;
-    }
-    if (!jobSeekerProfile) {
-      navigate(`/onboarding/pencari-kerja?redirect=${encodeURIComponent(`/lowongan/${job.slug}`)}`);
       return;
     }
 
@@ -613,11 +630,26 @@ export function JobDetailPage() {
               <h2 className="text-base font-bold text-[#082B65] dark:text-white">Lamar Pekerjaan Ini</h2>
               {(() => {
                 const activeMethod = resolveApplyMethod(job);
+                const applyEligibility = firebaseUser
+                  ? validateJobSeekerApplyEligibility(userAccount, jobSeekerProfile, isAdmin)
+                  : null;
+                const canUseDirectCopy = Boolean(applyEligibility?.eligible);
+
                 if (activeMethod === 'email') {
                   return (
                     <>
                       <p className="text-xs text-[#687386] dark:text-slate-300 leading-relaxed">
-                        Lamaran dikirim langsung ke email resmi perusahaan (<span className="font-semibold text-[#182338] dark:text-white break-all">{job.applyEmail}</span>) dengan format biodata otomatis dari profil CariKerjaan.web.id Anda.
+                        {canUseDirectCopy ? (
+                          <>
+                            Lamaran dikirim langsung ke email resmi perusahaan (
+                            <span className="font-semibold text-[#182338] dark:text-white break-all">
+                              {job.applyEmail}
+                            </span>
+                            ) dengan format biodata otomatis dari profil CariKerjaan.web.id Anda.
+                          </>
+                        ) : (
+                          'Daftar dan lengkapi profil Pencari Kerja terlebih dahulu untuk mengirim lamaran ke email resmi perusahaan dengan biodata terstruktur.'
+                        )}
                       </p>
                       <button
                         type="button"
@@ -627,7 +659,7 @@ export function JobDetailPage() {
                         <Mail className="w-4 h-4" />
                         <span>Lamar Sekarang via Email</span>
                       </button>
-                      {job.applyEmail && (
+                      {canUseDirectCopy && job.applyEmail && (
                         <button
                           type="button"
                           onClick={() => handleCopyEmail(job.applyEmail || '')}
@@ -644,7 +676,7 @@ export function JobDetailPage() {
                   return (
                     <>
                       <p className="text-xs text-[#687386] dark:text-slate-300 leading-relaxed">
-                        Anda akan diarahkan ke tautan formulir atau halaman rekrutmen resmi yang disediakan oleh perusahaan.
+                        Daftar dan lengkapi profil Pencari Kerja terlebih dahulu sebelum melanjutkan ke tautan formulir atau halaman rekrutmen resmi perusahaan.
                       </p>
                       <button
                         type="button"
@@ -673,14 +705,32 @@ export function JobDetailPage() {
                   </>
                 );
               })()}
-              {!firebaseUser && (
-                <Link
-                  to={`/login?redirect=${encodeURIComponent(`/lowongan/${job.slug}`)}`}
-                  className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg border border-[#E5EAF1] dark:border-slate-700 bg-[#F3F6FA] dark:bg-slate-800 text-xs font-semibold text-[#082B65] dark:text-white hover:bg-[#E5EAF1] dark:hover:bg-slate-700 transition-colors"
-                >
-                  <GoogleLogo className="w-4 h-4" />
-                  <span>Masuk / Daftar Pelamar</span>
-                </Link>
+              {!firebaseUser ? (
+                <div className="space-y-2">
+                  <Link
+                    to={`/daftar?role=job_seeker&redirect=${encodeURIComponent(`/lowongan/${job.slug}`)}`}
+                    className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg border border-[#E5EAF1] dark:border-slate-700 bg-[#F3F6FA] dark:bg-slate-800 text-xs font-semibold text-[#082B65] dark:text-white hover:bg-[#E5EAF1] dark:hover:bg-slate-700 transition-colors"
+                  >
+                    <GoogleLogo className="w-4 h-4" />
+                    <span>Daftar Pelamar Baru</span>
+                  </Link>
+                  <Link
+                    to={`/login?redirect=${encodeURIComponent(`/lowongan/${job.slug}`)}`}
+                    className="block text-center text-xs font-semibold text-[#082B65] dark:text-blue-400 hover:underline"
+                  >
+                    Sudah punya akun? Masuk di sini
+                  </Link>
+                </div>
+              ) : (
+                userAccount?.role === 'job_seeker' &&
+                (!jobSeekerProfile || !userAccount.profileCompleted) && (
+                  <Link
+                    to={`/onboarding/pencari-kerja?redirect=${encodeURIComponent(`/lowongan/${job.slug}`)}`}
+                    className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg border border-[#FDE68A] bg-[#FFFBEB] dark:bg-amber-950/40 dark:border-amber-800 text-xs font-semibold text-[#B45309] dark:text-amber-300 hover:bg-[#FEF3C7] transition-colors"
+                  >
+                    <span>Lengkapi Profil Pelamar untuk Melamar</span>
+                  </Link>
+                )
               )}
               <Link
                 to={`/laporan?companyId=${encodeURIComponent(job.companyId)}&jobId=${encodeURIComponent(job.id)}`}

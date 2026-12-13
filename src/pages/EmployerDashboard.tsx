@@ -543,7 +543,7 @@ export function EmployerDashboard() {
                 </div>
 
                 {dataLoading ? (
-                  <LoadingSkeleton rows={4} />
+                  <LoadingSkeleton variant="jobs" label="Memuat daftar lowongan perusahaan..." />
                 ) : filteredJobs.length === 0 ? (
                   <EmptyState
                     title="Belum Ada Lowongan di Kategori Ini"

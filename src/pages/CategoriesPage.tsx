@@ -611,7 +611,7 @@ export function CategoryDetailPage() {
                 }
               />
             ) : loadingJobs ? (
-              <LoadingSkeleton rows={6} variant="cards" />
+              <LoadingSkeleton variant="jobs" label={`Memuat lowongan ${activeCategoryName}...`} />
             ) : jobs.length === 0 ? (
               <EmptyState
                 title={`Belum Ada Lowongan ${activeCategoryName}`}

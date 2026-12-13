@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Briefcase, Building2, CheckCircle2, ShieldCheck } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import {
   registerOrUpdateEmployerProfile,
   saveJobSeekerProfile,
 } from '../services/firestoreService';
+import { sanitizeInternalRedirect } from '../utils/format';
 import { GoogleLogo } from '../components/common/GoogleLogo';
 import { LoadingSkeleton } from '../components/common/LoadingSkeleton';
 import { SeoHead } from '../components/common/SeoHead';
@@ -40,6 +41,8 @@ function GoogleButton({
 
 export function LoginPage() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const redirectTarget = sanitizeInternalRedirect(searchParams.get('redirect'));
   const { firebaseUser, userAccount, isAdmin, signInWithGoogle, authError, clearAuthError } =
     useAuth();
   const [submitting, setSubmitting] = useState(false);
@@ -58,12 +61,18 @@ export function LoginPage() {
         { replace: true }
       );
     } else if (userAccount?.role === 'job_seeker') {
-      navigate(
-        userAccount.profileCompleted ? '/dashboard/pencari-kerja' : '/onboarding/pencari-kerja',
-        { replace: true }
-      );
+      if (userAccount.profileCompleted) {
+        navigate(redirectTarget || '/dashboard/pencari-kerja', { replace: true });
+      } else {
+        navigate(
+          redirectTarget
+            ? `/onboarding/pencari-kerja?redirect=${encodeURIComponent(redirectTarget)}`
+            : '/onboarding/pencari-kerja',
+          { replace: true }
+        );
+      }
     }
-  }, [firebaseUser, userAccount, isAdmin, navigate]);
+  }, [firebaseUser, userAccount, isAdmin, navigate, redirectTarget]);
 
   const handleLogin = async () => {
     setSubmitting(true);
@@ -77,10 +86,16 @@ export function LoginPage() {
           { replace: true }
         );
       } else if (res.role === 'job_seeker') {
-        navigate(
-          res.needsOnboarding ? '/onboarding/pencari-kerja' : '/dashboard/pencari-kerja',
-          { replace: true }
-        );
+        if (res.needsOnboarding) {
+          navigate(
+            redirectTarget
+              ? `/onboarding/pencari-kerja?redirect=${encodeURIComponent(redirectTarget)}`
+              : '/onboarding/pencari-kerja',
+            { replace: true }
+          );
+        } else {
+          navigate(redirectTarget || '/dashboard/pencari-kerja', { replace: true });
+        }
       }
     } catch {
       return;
@@ -88,6 +103,10 @@ export function LoginPage() {
       setSubmitting(false);
     }
   };
+
+  const registerHref = redirectTarget
+    ? `/daftar?role=job_seeker&redirect=${encodeURIComponent(redirectTarget)}`
+    : '/daftar';
 
   return (
     <>
@@ -124,7 +143,7 @@ export function LoginPage() {
           <div className="border-t border-[#E5EAF1] dark:border-slate-800 pt-5 space-y-3 text-sm text-[#687386] dark:text-slate-400">
             <p>
               Belum punya akun?{' '}
-              <Link to="/daftar" className="font-semibold text-[#FF8A00] hover:underline">
+              <Link to={registerHref} className="font-semibold text-[#FF8A00] hover:underline">
                 Daftar dan pilih jenis akun terlebih dahulu
               </Link>
             </p>
@@ -140,9 +159,14 @@ export function LoginPage() {
 
 export function RegisterPage() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const redirectTarget = sanitizeInternalRedirect(searchParams.get('redirect'));
+  const roleParam = searchParams.get('role');
+  const initialRole: 'job_seeker' | 'employer' | null =
+    roleParam === 'job_seeker' || roleParam === 'employer' ? roleParam : null;
   const { firebaseUser, userAccount, isAdmin, signInWithGoogle, authError, clearAuthError } =
     useAuth();
-  const [selectedRole, setSelectedRole] = useState<'job_seeker' | 'employer' | null>(null);
+  const [selectedRole, setSelectedRole] = useState<'job_seeker' | 'employer' | null>(initialRole);
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
@@ -159,12 +183,18 @@ export function RegisterPage() {
         { replace: true }
       );
     } else if (userAccount?.role === 'job_seeker') {
-      navigate(
-        userAccount.profileCompleted ? '/dashboard/pencari-kerja' : '/onboarding/pencari-kerja',
-        { replace: true }
-      );
+      if (userAccount.profileCompleted) {
+        navigate(redirectTarget || '/dashboard/pencari-kerja', { replace: true });
+      } else {
+        navigate(
+          redirectTarget
+            ? `/onboarding/pencari-kerja?redirect=${encodeURIComponent(redirectTarget)}`
+            : '/onboarding/pencari-kerja',
+          { replace: true }
+        );
+      }
     }
-  }, [firebaseUser, userAccount, isAdmin, navigate]);
+  }, [firebaseUser, userAccount, isAdmin, navigate, redirectTarget]);
 
   const handleRegister = async () => {
     if (!selectedRole) return;
@@ -177,10 +207,16 @@ export function RegisterPage() {
           { replace: true }
         );
       } else if (res.role === 'job_seeker') {
-        navigate(
-          res.needsOnboarding ? '/onboarding/pencari-kerja' : '/dashboard/pencari-kerja',
-          { replace: true }
-        );
+        if (res.needsOnboarding) {
+          navigate(
+            redirectTarget
+              ? `/onboarding/pencari-kerja?redirect=${encodeURIComponent(redirectTarget)}`
+              : '/onboarding/pencari-kerja',
+            { replace: true }
+          );
+        } else {
+          navigate(redirectTarget || '/dashboard/pencari-kerja', { replace: true });
+        }
       }
     } catch {
       return;
@@ -188,6 +224,10 @@ export function RegisterPage() {
       setSubmitting(false);
     }
   };
+
+  const loginHref = redirectTarget
+    ? `/login?redirect=${encodeURIComponent(redirectTarget)}`
+    : '/login';
 
   return (
     <>
@@ -230,7 +270,7 @@ export function RegisterPage() {
               </div>
               <h2 className="text-base font-bold text-[#182338] dark:text-white">Pencari Kerja</h2>
               <p className="text-xs text-[#687386] dark:text-slate-400 mt-1.5 leading-relaxed">
-                Lengkapi profil pribadi, unggah CV privat, dan lamar langsung via WhatsApp perusahaan.
+                Lengkapi profil pribadi, unggah CV privat, dan lamar lowongan kerja melalui WhatsApp, Email, maupun tautan resmi perusahaan.
               </p>
             </button>
 
@@ -289,7 +329,7 @@ export function RegisterPage() {
               <ShieldCheck className="w-4 h-4 text-[#082B65] dark:text-blue-400" />
               Login aman menggunakan Google OAuth
             </span>
-            <Link to="/login" className="text-[#082B65] dark:text-blue-400 font-semibold hover:underline">
+            <Link to={loginHref} className="text-[#082B65] dark:text-blue-400 font-semibold hover:underline">
               Sudah punya akun? Masuk di sini
             </Link>
           </div>
@@ -301,6 +341,8 @@ export function RegisterPage() {
 
 export function JobSeekerOnboardingPage() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const redirectTarget = sanitizeInternalRedirect(searchParams.get('redirect'));
   const {
     firebaseUser,
     userAccount,
@@ -312,7 +354,12 @@ export function JobSeekerOnboardingPage() {
   useEffect(() => {
     if (loading) return;
     if (!firebaseUser) {
-      navigate('/login', { replace: true });
+      navigate(
+        redirectTarget
+          ? `/daftar?role=job_seeker&redirect=${encodeURIComponent(redirectTarget)}`
+          : '/login',
+        { replace: true }
+      );
       return;
     }
     if (userAccount?.role === 'employer') {
@@ -320,9 +367,9 @@ export function JobSeekerOnboardingPage() {
       return;
     }
     if (userAccount?.profileCompleted && jobSeekerProfile) {
-      navigate('/dashboard/pencari-kerja', { replace: true });
+      navigate(redirectTarget || '/dashboard/pencari-kerja', { replace: true });
     }
-  }, [loading, firebaseUser, userAccount, jobSeekerProfile, navigate]);
+  }, [loading, firebaseUser, userAccount, jobSeekerProfile, navigate, redirectTarget]);
 
   if (loading || !firebaseUser) {
     return (
@@ -355,12 +402,12 @@ export function JobSeekerOnboardingPage() {
           <JobSeekerProfileForm
             initialProfile={jobSeekerProfile}
             defaultName={firebaseUser.displayName || ''}
-            submitLabel="Simpan & Buka Dashboard"
+            submitLabel={redirectTarget ? 'Simpan & Lanjutkan Melamar' : 'Simpan & Buka Dashboard'}
             onSave={async (payload) => {
               await saveJobSeekerProfile(firebaseUser.uid, payload);
               const fresh = await refreshProfile();
               if (fresh.account?.profileCompleted && fresh.jobSeekerProfile) {
-                navigate('/dashboard/pencari-kerja', { replace: true });
+                navigate(redirectTarget || '/dashboard/pencari-kerja', { replace: true });
               }
             }}
           />

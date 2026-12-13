@@ -1,4 +1,4 @@
-import type { JobSeekerProfile } from '../types/models';
+import type { EmployerProfile, JobPosting, JobSeekerProfile } from '../types/models';
 
 export function calculateAge(birthDate: string, referenceDate: Date = new Date()): number {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(birthDate)) return 0;
@@ -438,3 +438,135 @@ export function validateJobSeekerPriorityEligibility(
     missingFields: [],
   };
 }
+
+export function sanitizeInternalRedirect(rawRedirect?: string | null, fallback = ''): string {
+  if (!rawRedirect) return fallback;
+  const trimmed = rawRedirect.trim();
+  if (!trimmed.startsWith('/') || trimmed.startsWith('//')) {
+    return fallback;
+  }
+  return trimmed;
+}
+
+export function validateJobSeekerApplyEligibility(
+  userAccount?: { role?: string; status?: string; profileCompleted?: boolean } | null,
+  profile?: Partial<JobSeekerProfile> | null,
+  isAdmin = false,
+  referenceDate: Date = new Date()
+): {
+  eligible: boolean;
+  code: 'OK' | 'UNAUTHENTICATED' | 'ACCOUNT_BLOCKED' | 'NOT_JOB_SEEKER' | 'PROFILE_INCOMPLETE';
+  reason: string;
+  missingFields: Array<{ key: string; label: string }>;
+} {
+  if (!userAccount && isAdmin) {
+    return {
+      eligible: false,
+      code: 'NOT_JOB_SEEKER',
+      reason: 'Akun Administrator tidak dapat melamar pekerjaan. Gunakan akun Pencari Kerja.',
+      missingFields: [],
+    };
+  }
+  if (!userAccount) {
+    return {
+      eligible: false,
+      code: 'UNAUTHENTICATED',
+      reason: 'Silakan daftar dan masuk dengan akun Pencari Kerja terlebih dahulu untuk melamar.',
+      missingFields: [],
+    };
+  }
+  if (userAccount.role === 'employer') {
+    return {
+      eligible: false,
+      code: 'NOT_JOB_SEEKER',
+      reason: 'Akun Penerbit Lowongan tidak dapat melamar pekerjaan. Gunakan akun Pencari Kerja.',
+      missingFields: [],
+    };
+  }
+  if (userAccount.role !== 'job_seeker') {
+    return {
+      eligible: false,
+      code: 'NOT_JOB_SEEKER',
+      reason: 'Hanya akun Pencari Kerja yang dapat melamar pekerjaan.',
+      missingFields: [],
+    };
+  }
+
+  const baseCheck = validateJobSeekerPriorityEligibility(userAccount, profile, referenceDate);
+  if (!baseCheck.eligible) {
+    return {
+      ...baseCheck,
+      reason:
+        baseCheck.code === 'PROFILE_INCOMPLETE'
+          ? baseCheck.missingFields.length > 0
+            ? `Lengkapi data profil wajib berikut sebelum melamar: ${baseCheck.missingFields.map((m) => m.label).join(', ')}.`
+            : 'Silakan lengkapi dan simpan profil Pencari Kerja Anda terlebih dahulu sebelum melamar.'
+          : baseCheck.reason,
+    };
+  }
+
+  return {
+    eligible: true,
+    code: 'OK',
+    reason: 'Profil lengkap dan siap melamar pekerjaan.',
+    missingFields: [],
+  };
+}
+
+export function mergeCompaniesWithAdminJobs(
+  employers: EmployerProfile[],
+  approvedJobs: JobPosting[]
+): EmployerProfile[] {
+  const result: EmployerProfile[] = [];
+  const seenSlugs = new Set<string>();
+  const seenNames = new Set<string>();
+
+  for (const emp of employers) {
+    if (emp.isActive === false) continue;
+    result.push(emp);
+    if (emp.slug) seenSlugs.add(emp.slug.toLowerCase());
+    if (emp.companyName) seenNames.add(emp.companyName.trim().toLowerCase());
+  }
+
+  const sortedJobs = [...approvedJobs].sort((a, b) =>
+    (b.publishedAt || b.createdAt || '').localeCompare(a.publishedAt || a.createdAt || '')
+  );
+
+  for (const job of sortedJobs) {
+    const slugKey = (job.companySlug || '').trim().toLowerCase();
+    const nameKey = (job.companyName || '').trim().toLowerCase();
+    if (!nameKey && !slugKey) continue;
+    if ((slugKey && seenSlugs.has(slugKey)) || (nameKey && seenNames.has(nameKey))) {
+      continue;
+    }
+
+    const fallbackSlug = slugKey || `resmi-${generateSlug(job.companyName)}`;
+    seenSlugs.add(fallbackSlug);
+    if (nameKey) seenNames.add(nameKey);
+
+    result.push({
+      uid: fallbackSlug,
+      companyId: job.companyId || 'CKWI-00000000',
+      companyName: job.companyName,
+      slug: fallbackSlug,
+      address: job.workAddress || `${job.city}, ${job.province}`,
+      province: job.province,
+      city: job.city,
+      district: job.district,
+      phone: job.whatsappNumber || '',
+      whatsapp: job.whatsappNumber || '',
+      logoUrl: job.companyLogoUrl || '',
+      description: `Perusahaan resmi penerbit lowongan kerja ${job.companyName} di ${job.city}, ${job.province} yang terverifikasi dan terkurasi melalui CariKerjaan.web.id.`,
+      verificationStatus:
+        job.companyVerified || fallbackSlug.startsWith('resmi-') ? 'verified' : 'pending',
+      isActive: true,
+      createdAt: job.publishedAt || job.createdAt,
+      updatedAt: job.updatedAt,
+    });
+  }
+
+  return result.sort((a, b) =>
+    (b.createdAt || '').localeCompare(a.createdAt || '')
+  );
+}
+

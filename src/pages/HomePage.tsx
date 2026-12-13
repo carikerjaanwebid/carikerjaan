@@ -296,7 +296,7 @@ export function HomePage() {
                   <ChevronRight className="w-4 h-4" />
                 </Link>
               </div>
-              <LoadingSkeleton rows={3} variant="cards" label="Memuat lowongan kerja terbaru..." />
+              <LoadingSkeleton variant="jobs" label="Memuat lowongan kerja terbaru..." />
             </div>
           ) : jobs.length === 0 ? (
             <EmptyState
@@ -521,7 +521,7 @@ export function HomePage() {
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
               {companies.map((company) => (
-                <CompanyCard key={company.uid} company={company} />
+                <CompanyCard key={company.slug || company.uid} company={company} />
               ))}
             </div>
           )}

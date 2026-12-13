@@ -13,14 +13,41 @@ export function RealLoadingBar({
   );
 }
 
+export const JOB_LOADING_GIF_URL =
+  '/assets/aistudio/e03f9c26-434b-4e43-b5c1-cb8176cf2a51_60ef957b.gif';
+
 export function LoadingSkeleton({
   rows = 3,
   variant = 'cards',
+  label,
 }: {
   rows?: number;
-  variant?: 'cards' | 'table' | 'detail';
+  variant?: 'cards' | 'jobs' | 'table' | 'detail';
   label?: string;
 }) {
+  if (variant === 'jobs') {
+    const statusText = label || 'Memuat lowongan pekerjaan...';
+    return (
+      <div
+        role="status"
+        aria-live="polite"
+        className="border border-[#E5EAF1] dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900 px-6 py-10 sm:py-12 flex flex-col items-center justify-center text-center min-h-[240px]"
+      >
+        <div className="bg-white rounded-xl p-2 dark:border dark:border-slate-700/80">
+          <img
+            src={JOB_LOADING_GIF_URL}
+            alt={statusText}
+            referrerPolicy="no-referrer"
+            className="w-36 h-36 sm:w-44 sm:h-44 object-contain mx-auto"
+          />
+        </div>
+        <p className="mt-3 text-sm font-medium text-[#687386] dark:text-slate-300">
+          {statusText}
+        </p>
+      </div>
+    );
+  }
+
   if (variant === 'detail') {
     return (
       <div className="animate-pulse space-y-5">

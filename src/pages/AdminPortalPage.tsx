@@ -10,6 +10,7 @@ import {
   Copy,
   Crown,
   Edit3,
+  Eye,
   FilePlus2,
   FileText,
   FolderTree,
@@ -23,6 +24,7 @@ import {
   Plus,
   RefreshCw,
   Search,
+  Send,
   Settings,
   ShieldCheck,
   ShoppingBag,
@@ -62,6 +64,7 @@ import {
   adminSaveNews,
   adminSaveNewsCategory,
   adminSaveSiteSettings,
+  adminSyncCompaniesFromJobs,
   adminSyncDefaultCategories,
   adminUpdateEmployerVerification,
   adminUpdateReportStatus,
@@ -120,6 +123,7 @@ import {
 } from '../components/admin/CariShopAdminPanel';
 import { PriorityAdminPanel } from '../components/admin/PriorityAdminPanel';
 import { CariAiAdminPanel } from '../components/admin/CariAiAdminPanel';
+import { JobSeekerDetailModal } from '../components/admin/JobSeekerDetailModal';
 import { ScrollDisplayAdPreview, useAds } from '../components/common/AdManager';
 import { ConfirmationDialog } from '../components/common/ConfirmationDialog';
 import { ImageUploadField } from '../components/common/FileUploadField';
@@ -178,6 +182,7 @@ export function AdminPortalPage() {
   const [signingIn, setSigningIn] = useState(false);
   const [dataLoading, setDataLoading] = useState(false);
   const [savingAction, setSavingAction] = useState(false);
+  const [syncingCompanies, setSyncingCompanies] = useState(false);
   const [dataError, setDataError] = useState<string | null>(null);
   const [actionMessage, setActionMessage] = useState<string | null>(null);
 
@@ -369,6 +374,14 @@ export function AdminPortalPage() {
     type: 'info' as NotificationType,
     link: '',
   });
+
+  const [seekerSearch, setSeekerSearch] = useState('');
+  const [seekerFilter, setSeekerFilter] = useState<'all' | 'has_cv' | 'complete' | 'incomplete'>('all');
+  const [seekerModal, setSeekerModal] = useState<{
+    user: UserAccount;
+    profile: JobSeekerProfile | null;
+    initialTab: 'profile' | 'recommend';
+  } | null>(null);
 
   const [confirmDelete, setConfirmDelete] = useState<{
     title: string;
@@ -735,8 +748,8 @@ export function AdminPortalPage() {
       });
       showToast(
         directJobForm.id
-          ? 'Lowongan berhasil diperbarui.'
-          : 'Lowongan admin berhasil diterbitkan sejajar dengan lowongan perusahaan lainnya.'
+          ? 'Lowongan berhasil diperbarui dan perusahaan terverifikasi di Daftar Perusahaan.'
+          : 'Lowongan admin berhasil diterbitkan & perusahaan otomatis masuk ke Daftar Perusahaan terverifikasi.'
       );
       resetDirectJobForm();
       await loadAllAdminData();
@@ -744,6 +757,24 @@ export function AdminPortalPage() {
       setDataError(err instanceof Error ? err.message : 'Gagal menerbitkan lowongan.');
     } finally {
       setSavingAction(false);
+    }
+  };
+
+  const handleSyncCompaniesFromJobs = async () => {
+    setDataError(null);
+    setSyncingCompanies(true);
+    try {
+      const count = await adminSyncCompaniesFromJobs({ adminUid, adminEmail });
+      showToast(
+        count > 0
+          ? `${count} perusahaan dari loker admin berhasil disinkronkan ke Daftar Perusahaan terverifikasi.`
+          : 'Semua perusahaan dari loker admin sudah terdaftar dan terverifikasi di Daftar Perusahaan.'
+      );
+      await loadAllAdminData();
+    } catch (err) {
+      setDataError(err instanceof Error ? err.message : 'Gagal menyinkronkan data perusahaan.');
+    } finally {
+      setSyncingCompanies(false);
     }
   };
 
@@ -900,7 +931,10 @@ export function AdminPortalPage() {
   };
 
   const directAdminJobs = jobs.filter(
-    (j) => j.employerUid === adminUid || j.companySlug.startsWith('resmi-')
+    (j) =>
+      j.employerUid === adminUid ||
+      j.employerUid.startsWith('resmi-') ||
+      j.companySlug.startsWith('resmi-')
   );
 
   return (
@@ -1078,7 +1112,7 @@ export function AdminPortalPage() {
                               : 'Terbitkan Lowongan Langsung (Admin)'}
                           </h2>
                           <p className="text-xs text-[#687386] dark:text-slate-400 mt-0.5">
-                            Lowongan ini langsung tayang sejajar dengan lowongan perusahaan lain & pelamar diarahkan ke tujuan lamaran (WhatsApp, Email, atau Link) yang dipilih.
+                            Lowongan ini langsung tayang sejajar dengan lowongan perusahaan lain & perusahaan otomatis terdaftar terverifikasi di Daftar Perusahaan.
                           </p>
                         </div>
                         {directJobForm.id && (
@@ -1212,7 +1246,7 @@ export function AdminPortalPage() {
                             onChange={(e) =>
                               setDirectJobForm({ ...directJobForm, companyId: e.target.value.toUpperCase() })
                             }
-                            placeholder="Kosongkan untuk CKWI-00000000"
+                            placeholder="Kosongkan untuk dibuatkan ID CKWI otomatis"
                             className={`${inputCls} font-mono`}
                           />
                         </div>
@@ -1229,7 +1263,7 @@ export function AdminPortalPage() {
                               }
                               className="w-4 h-4 accent-[#082B65]"
                             />
-                            <span>Tampilkan Lencana Perusahaan Terverifikasi</span>
+                            <span>Otomatis Terverifikasi di Daftar Perusahaan</span>
                           </label>
                         </div>
 
@@ -1676,76 +1710,245 @@ export function AdminPortalPage() {
                   </div>
                 )}
 
-                {activeTab === 'job_seekers' && (
-                  <DataTable
-                    keyExtractor={(row) => row.uid}
-                    emptyText="Belum ada pencari kerja terdaftar."
-                    rows={users.filter((u) => u.role === 'job_seeker')}
-                    columns={[
-                      {
-                        key: 'name',
-                        header: 'Nama & Email',
-                        render: (u) => {
-                          const seeker = jobSeekers.find((s) => s.uid === u.uid);
-                          return (
-                            <div>
-                              <p className="font-semibold text-[#182338] dark:text-white">
-                                {seeker?.fullName || u.displayName}
-                              </p>
-                              <p className="text-xs text-[#687386] dark:text-slate-400">{u.email}</p>
-                            </div>
-                          );
-                        },
-                      },
-                      {
-                        key: 'detail',
-                        header: 'Pendidikan & Kelengkapan',
-                        render: (u) => {
-                          const seeker = jobSeekers.find((s) => s.uid === u.uid);
-                          return seeker ? (
-                            <span className="text-xs text-[#687386] dark:text-slate-400">
-                              {seeker.education} · {seeker.completeness}%
-                            </span>
-                          ) : (
-                            <span className="text-xs text-[#687386] dark:text-slate-400">
-                              Belum lengkapi profil
-                            </span>
-                          );
-                        },
-                      },
-                      {
-                        key: 'status',
-                        header: 'Status Akun',
-                        render: (u) => <StatusBadge status={u.status} />,
-                      },
-                      {
-                        key: 'action',
-                        header: 'Tindakan',
-                        align: 'right',
-                        render: (u) => (
-                          <button
-                            type="button"
-                            onClick={() => handleToggleUserBlock(u)}
-                            className={`px-3 py-1.5 rounded-lg text-xs font-semibold ${
-                              u.status === 'blocked'
-                                ? 'bg-[#082B65] text-white'
-                                : 'border border-[#FECACA] dark:border-red-900 text-[#B91C1C] dark:text-red-400 hover:bg-[#FEF2F2] dark:hover:bg-red-950/40'
-                            }`}
+                {activeTab === 'job_seekers' && (() => {
+                  const allSeekerUsers = users.filter((u) => u.role === 'job_seeker');
+                  const totalWithCv = allSeekerUsers.filter((u) => {
+                    const seeker = jobSeekers.find((s) => s.uid === u.uid);
+                    return Boolean(seeker?.cvUrl);
+                  }).length;
+
+                  const needle = seekerSearch.trim().toLowerCase();
+                  const filteredSeekers = allSeekerUsers.filter((u) => {
+                    const seeker = jobSeekers.find((s) => s.uid === u.uid);
+                    if (seekerFilter === 'has_cv' && !seeker?.cvUrl) return false;
+                    if (seekerFilter === 'complete' && (!seeker || !u.profileCompleted)) return false;
+                    if (seekerFilter === 'incomplete' && seeker && u.profileCompleted) return false;
+                    if (!needle) return true;
+                    const haystack = `${seeker?.fullName || ''} ${u.displayName} ${u.email} ${seeker?.education || ''} ${seeker?.address || ''} ${seeker?.whatsapp || ''} ${(seeker?.skills || []).join(' ')} ${seeker?.cvFileName || ''}`.toLowerCase();
+                    return haystack.includes(needle);
+                  });
+
+                  return (
+                    <div className="space-y-4">
+                      <div className="border border-[#E5EAF1] dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div className="relative flex-1 min-w-[220px]">
+                          <Search className="w-4 h-4 text-[#687386] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                          <input
+                            type="text"
+                            value={seekerSearch}
+                            onChange={(e) => setSeekerSearch(e.target.value)}
+                            placeholder="Cari nama, email, pendidikan, keahlian, atau alamat pelamar..."
+                            className={`${inputCls} pl-9`}
+                          />
+                        </div>
+                        <div className="flex items-center gap-3 flex-wrap">
+                          <select
+                            value={seekerFilter}
+                            onChange={(e) =>
+                              setSeekerFilter(
+                                e.target.value as 'all' | 'has_cv' | 'complete' | 'incomplete'
+                              )
+                            }
+                            aria-label="Filter pencari kerja"
+                            className={`${inputCls} sm:w-52`}
                           >
-                            {u.status === 'blocked' ? 'Buka Blokir' : 'Blokir Akun'}
-                          </button>
-                        ),
-                      },
-                    ]}
-                  />
-                )}
+                            <option value="all">Semua Pencari Kerja</option>
+                            <option value="has_cv">Sudah Upload CV ({totalWithCv})</option>
+                            <option value="complete">Profil Lengkap</option>
+                            <option value="incomplete">Belum Lengkapi Profil</option>
+                          </select>
+                          <span className="text-xs text-[#687386] dark:text-slate-400 tabular-nums whitespace-nowrap">
+                            {filteredSeekers.length} dari {allSeekerUsers.length} pelamar
+                          </span>
+                        </div>
+                      </div>
+
+                      <DataTable
+                        keyExtractor={(row) => row.uid}
+                        emptyText="Tidak ada pencari kerja yang sesuai dengan filter."
+                        rows={filteredSeekers}
+                        columns={[
+                          {
+                            key: 'name',
+                            header: 'Pencari Kerja',
+                            render: (u) => {
+                              const seeker = jobSeekers.find((s) => s.uid === u.uid);
+                              const avatarSrc = seeker?.photoUrl || u.photoURL;
+                              return (
+                                <div className="flex items-center gap-3">
+                                  {avatarSrc ? (
+                                    <img
+                                      src={avatarSrc}
+                                      alt={seeker?.fullName || u.displayName}
+                                      className="w-10 h-10 rounded-full object-cover border border-[#E5EAF1] dark:border-slate-700 shrink-0"
+                                      referrerPolicy="no-referrer"
+                                    />
+                                  ) : (
+                                    <div className="w-10 h-10 rounded-full bg-[#F3F6FA] dark:bg-slate-800 border border-[#E5EAF1] dark:border-slate-700 flex items-center justify-center text-xs font-bold text-[#082B65] dark:text-blue-400 shrink-0">
+                                      {(seeker?.fullName || u.displayName || 'P').charAt(0).toUpperCase()}
+                                    </div>
+                                  )}
+                                  <div className="min-w-0">
+                                    <p className="font-semibold text-[#182338] dark:text-white truncate">
+                                      {seeker?.fullName || u.displayName}
+                                    </p>
+                                    <p className="text-xs text-[#687386] dark:text-slate-400 truncate">
+                                      {u.email}
+                                    </p>
+                                    {seeker?.whatsapp && (
+                                      <p className="text-[11px] text-[#687386] dark:text-slate-400 tabular-nums">
+                                        WA: {seeker.whatsapp}
+                                      </p>
+                                    )}
+                                  </div>
+                                </div>
+                              );
+                            },
+                          },
+                          {
+                            key: 'detail',
+                            header: 'Profil & Keahlian',
+                            render: (u) => {
+                              const seeker = jobSeekers.find((s) => s.uid === u.uid);
+                              return seeker ? (
+                                <div className="space-y-0.5 max-w-xs">
+                                  <p className="text-xs font-semibold text-[#182338] dark:text-slate-200">
+                                    {seeker.education} · {seeker.completeness}% lengkap
+                                  </p>
+                                  <p className="text-[11px] text-[#687386] dark:text-slate-400 truncate">
+                                    {seeker.address}
+                                  </p>
+                                  {seeker.skills && seeker.skills.length > 0 && (
+                                    <p className="text-[11px] text-[#082B65] dark:text-blue-300 truncate">
+                                      Keahlian: {seeker.skills.slice(0, 3).join(', ')}
+                                    </p>
+                                  )}
+                                </div>
+                              ) : (
+                                <span className="text-xs text-[#687386] dark:text-slate-400">
+                                  Belum lengkapi profil
+                                </span>
+                              );
+                            },
+                          },
+                          {
+                            key: 'cv',
+                            header: 'Dokumen CV',
+                            render: (u) => {
+                              const seeker = jobSeekers.find((s) => s.uid === u.uid);
+                              if (seeker?.cvUrl) {
+                                return (
+                                  <div className="space-y-1">
+                                    <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#15803D] dark:text-emerald-400">
+                                      <FileText className="w-3.5 h-3.5 shrink-0" />
+                                      <span>CV Tersedia</span>
+                                    </span>
+                                    <p className="text-[11px] text-[#687386] dark:text-slate-400 max-w-[160px] truncate">
+                                      {seeker.cvFileName || 'Dokumen CV'}
+                                    </p>
+                                  </div>
+                                );
+                              }
+                              return (
+                                <span className="text-xs text-[#687386] dark:text-slate-400">
+                                  Belum upload CV
+                                </span>
+                              );
+                            },
+                          },
+                          {
+                            key: 'status',
+                            header: 'Status Akun',
+                            render: (u) => <StatusBadge status={u.status} />,
+                          },
+                          {
+                            key: 'action',
+                            header: 'Tindakan',
+                            align: 'right',
+                            render: (u) => {
+                              const seeker = jobSeekers.find((s) => s.uid === u.uid) || null;
+                              return (
+                                <div className="inline-flex items-center flex-wrap justify-end gap-2">
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setSeekerModal({
+                                        user: u,
+                                        profile: seeker,
+                                        initialTab: 'profile',
+                                      })
+                                    }
+                                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#082B65] text-white text-xs font-semibold hover:bg-[#06204C]"
+                                  >
+                                    <Eye className="w-3.5 h-3.5" />
+                                    <span>Lihat Profil & CV</span>
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setSeekerModal({
+                                        user: u,
+                                        profile: seeker,
+                                        initialTab: 'recommend',
+                                      })
+                                    }
+                                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#FF8A00] text-white text-xs font-semibold hover:bg-[#E67C00]"
+                                  >
+                                    <Send className="w-3.5 h-3.5" />
+                                    <span>Rekomendasi</span>
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleToggleUserBlock(u)}
+                                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold ${
+                                      u.status === 'blocked'
+                                        ? 'border border-[#082B65] text-[#082B65] dark:border-blue-400 dark:text-blue-300'
+                                        : 'border border-[#FECACA] dark:border-red-900 text-[#B91C1C] dark:text-red-400 hover:bg-[#FEF2F2] dark:hover:bg-red-950/40'
+                                    }`}
+                                  >
+                                    {u.status === 'blocked' ? 'Buka Blokir' : 'Blokir'}
+                                  </button>
+                                </div>
+                              );
+                            },
+                          },
+                        ]}
+                      />
+                    </div>
+                  );
+                })()}
 
                 {activeTab === 'employers' && (
-                  <DataTable
-                    keyExtractor={(row) => row.uid}
-                    emptyText="Belum ada perusahaan penerbit lowongan."
-                    rows={employers}
-                    columns={[
+                  <div className="space-y-4">
+                    <div className="border border-[#E5EAF1] dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div>
+                        <p className="text-sm font-bold text-[#082B65] dark:text-white">
+                          Daftar Perusahaan & Penerbit Lowongan
+                        </p>
+                        <p className="text-xs text-[#687386] dark:text-slate-400">
+                          Mencakup perusahaan pendaftar mandiri serta perusahaan dari lowongan yang diterbitkan administrator secara setara dan terverifikasi.
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={handleSyncCompaniesFromJobs}
+                        disabled={syncingCompanies}
+                        className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-[#082B65] text-white text-xs font-semibold hover:bg-[#06204C] disabled:opacity-60 shrink-0"
+                      >
+                        <RefreshCw className={`w-3.5 h-3.5 ${syncingCompanies ? 'animate-spin' : ''}`} />
+                        <span>
+                          {syncingCompanies
+                            ? 'Menyinkronkan...'
+                            : 'Sinkronkan Perusahaan dari Loker Admin'}
+                        </span>
+                      </button>
+                    </div>
+
+                    <DataTable
+                      keyExtractor={(row) => row.uid}
+                      emptyText="Belum ada perusahaan penerbit lowongan."
+                      rows={employers}
+                      columns={[
                       {
                         key: 'company',
                         header: 'Perusahaan & ID CKWI',
@@ -1823,8 +2026,9 @@ export function AdminPortalPage() {
                           );
                         },
                       },
-                    ]}
-                  />
+                      ]}
+                    />
+                  </div>
                 )}
 
                 {activeTab === 'verifikasi' && (
@@ -4265,6 +4469,29 @@ export function AdminPortalPage() {
             </div>
           </div>
         </div>
+      )}
+
+      {seekerModal && (
+        <JobSeekerDetailModal
+          user={seekerModal.user}
+          profile={seekerModal.profile}
+          jobs={jobs}
+          initialTab={seekerModal.initialTab}
+          onClose={() => setSeekerModal(null)}
+          onSendRecommendation={async ({ recipientUid, title, message, type, link }) => {
+            await adminBroadcastNotification({
+              adminUid,
+              adminEmail,
+              recipientUid,
+              title,
+              message,
+              type,
+              link,
+            });
+            showToast('Notifikasi rekomendasi lowongan berhasil dikirim ke pelamar.');
+            await loadAllAdminData();
+          }}
+        />
       )}
 
       <ConfirmationDialog

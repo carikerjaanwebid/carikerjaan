@@ -644,7 +644,7 @@ export function JobSeekerDashboard() {
               <div className="space-y-4">
                 <h1 className="text-xl font-bold text-[#082B65] dark:text-white">Lowongan Tersimpan</h1>
                 {dataLoading ? (
-                  <LoadingSkeleton rows={3} />
+                  <LoadingSkeleton variant="jobs" label="Memuat lowongan tersimpan..." />
                 ) : savedJobs.length === 0 ? (
                   <EmptyState
                     title="Belum Ada Lowongan Tersimpan"
@@ -698,7 +698,7 @@ export function JobSeekerDashboard() {
                   Riwayat Lowongan Dilihat
                 </h1>
                 {dataLoading ? (
-                  <LoadingSkeleton rows={3} />
+                  <LoadingSkeleton variant="jobs" label="Memuat riwayat lowongan..." />
                 ) : jobViews.length === 0 ? (
                   <EmptyState
                     title="Belum Ada Riwayat Penelusuran"

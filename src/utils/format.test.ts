@@ -14,8 +14,11 @@ import {
   isJobExpired,
   isValidCkwiId,
   isValidEmail,
+  mergeCompaniesWithAdminJobs,
   normalizeWhatsappNumber,
+  sanitizeInternalRedirect,
   sanitizeRichHtml,
+  validateJobSeekerApplyEligibility,
 } from './format';
 
 test('calculateAge computes exact age across birthday boundaries', () => {
@@ -169,4 +172,148 @@ test('formatRelativeUploadTime formats Indonesian relative upload durations accu
   assert.equal(formatRelativeUploadTime('2026-12-05T12:00:00.000Z', undefined, ref), '5 hari yang lalu');
   assert.equal(formatRelativeUploadTime('', '2026-12-09T12:00:00.000Z', ref), '1 hari yang lalu');
   assert.equal(formatRelativeUploadTime('', '', ref), '');
+});
+
+test('sanitizeInternalRedirect allows relative app paths and blocks open redirects', () => {
+  assert.equal(sanitizeInternalRedirect('/lowongan/operator-produksi'), '/lowongan/operator-produksi');
+  assert.equal(sanitizeInternalRedirect('  /perusahaan/pt-abc?tab=1  '), '/perusahaan/pt-abc?tab=1');
+  assert.equal(sanitizeInternalRedirect('https://evil.com', '/beranda'), '/beranda');
+  assert.equal(sanitizeInternalRedirect('//evil.com/phish', '/beranda'), '/beranda');
+  assert.equal(sanitizeInternalRedirect(null, '/beranda'), '/beranda');
+});
+
+test('validateJobSeekerApplyEligibility enforces job seeker registration and complete profile', () => {
+  const ref = new Date('2026-12-13T00:00:00Z');
+  const fullProfile = {
+    fullName: 'Dewi Lestari',
+    birthPlace: 'Bandung',
+    birthDate: '2000-03-14',
+    gender: 'Perempuan' as const,
+    education: 'S1 / D4',
+    address: 'Jl. Asia Afrika No. 12, Bandung',
+    whatsapp: '081234567890',
+    photoUrl: 'https://res.cloudinary.com/gxpm0ac4/image/upload/dewi.jpg',
+  };
+
+  assert.equal(validateJobSeekerApplyEligibility(null, null, false, ref).code, 'UNAUTHENTICATED');
+  assert.equal(validateJobSeekerApplyEligibility(null, null, true, ref).code, 'NOT_JOB_SEEKER');
+  assert.equal(
+    validateJobSeekerApplyEligibility({ role: 'employer', status: 'active', profileCompleted: true }, fullProfile, false, ref).code,
+    'NOT_JOB_SEEKER'
+  );
+  assert.equal(
+    validateJobSeekerApplyEligibility({ role: 'job_seeker', status: 'blocked', profileCompleted: true }, fullProfile, false, ref).code,
+    'ACCOUNT_BLOCKED'
+  );
+  assert.equal(
+    validateJobSeekerApplyEligibility({ role: 'job_seeker', status: 'active', profileCompleted: false }, { fullName: 'Dewi' }, false, ref).code,
+    'PROFILE_INCOMPLETE'
+  );
+  const okRes = validateJobSeekerApplyEligibility(
+    { role: 'job_seeker', status: 'active', profileCompleted: true },
+    fullProfile,
+    false,
+    ref
+  );
+  assert.equal(okRes.eligible, true);
+  assert.equal(okRes.code, 'OK');
+});
+
+test('mergeCompaniesWithAdminJobs includes admin-published companies equally as verified and deduplicates', () => {
+  const registered = [
+    {
+      uid: 'emp-1',
+      companyId: 'CKWI-11112222',
+      companyName: 'PT Mandiri Jaya',
+      slug: 'pt-mandiri-jaya',
+      address: 'Jl. Sudirman No. 1',
+      province: 'Jawa Barat',
+      city: 'Karawang',
+      district: 'Karawang Barat',
+      phone: '08123456789',
+      whatsapp: '08123456789',
+      logoUrl: 'https://carikerjaan.web.id/favicon-192x192.png',
+      description: 'Perusahaan terdaftar mandiri',
+      verificationStatus: 'verified' as const,
+      isActive: true,
+      createdAt: '2026-12-01T00:00:00Z',
+      updatedAt: '2026-12-01T00:00:00Z',
+    },
+  ];
+  const jobs = [
+    {
+      id: 'job-dup',
+      slug: 'operator-mandiri',
+      employerUid: 'emp-1',
+      companyId: 'CKWI-11112222',
+      companyName: 'PT Mandiri Jaya',
+      companySlug: 'pt-mandiri-jaya',
+      companyLogoUrl: '',
+      companyVerified: true,
+      title: 'Operator',
+      position: 'Operator',
+      category: 'Manufaktur',
+      description: 'Desc',
+      requirements: 'Req',
+      hideSalary: true,
+      workAddress: 'Karawang',
+      province: 'Jawa Barat',
+      city: 'Karawang',
+      district: 'Karawang Barat',
+      minEducation: 'SMA/SMK',
+      minAge: 18,
+      maxAge: 35,
+      jobType: 'Full Time' as const,
+      workSystem: 'WFO' as const,
+      applyMethod: 'whatsapp' as const,
+      deadline: '2026-12-31',
+      status: 'approved' as const,
+      viewsCount: 0,
+      savedCount: 0,
+      publishedAt: '2026-12-05T00:00:00Z',
+      createdAt: '2026-12-05T00:00:00Z',
+      updatedAt: '2026-12-05T00:00:00Z',
+    },
+    {
+      id: 'job-admin',
+      slug: 'staff-gudang-nusantara',
+      employerUid: 'admin-uid',
+      companyId: 'CKWI-99887766',
+      companyName: 'PT Nusantara Logistik',
+      companySlug: 'resmi-pt-nusantara-logistik',
+      companyLogoUrl: 'https://example.com/logo.png',
+      companyVerified: true,
+      title: 'Staff Gudang',
+      position: 'Staff Gudang',
+      category: 'Logistik',
+      description: 'Desc',
+      requirements: 'Req',
+      hideSalary: true,
+      workAddress: 'Bekasi Timur',
+      province: 'Jawa Barat',
+      city: 'Bekasi',
+      district: 'Bekasi Timur',
+      minEducation: 'SMA/SMK',
+      minAge: 18,
+      maxAge: 35,
+      jobType: 'Full Time' as const,
+      workSystem: 'WFO' as const,
+      applyMethod: 'link' as const,
+      applyUrl: 'https://karir.nusantara.co.id',
+      deadline: '2026-12-31',
+      status: 'approved' as const,
+      viewsCount: 0,
+      savedCount: 0,
+      publishedAt: '2026-12-10T00:00:00Z',
+      createdAt: '2026-12-10T00:00:00Z',
+      updatedAt: '2026-12-10T00:00:00Z',
+    },
+  ];
+
+  const merged = mergeCompaniesWithAdminJobs(registered, jobs);
+  assert.equal(merged.length, 2);
+  assert.equal(merged[0].companyName, 'PT Nusantara Logistik');
+  assert.equal(merged[0].verificationStatus, 'verified');
+  assert.equal(merged[0].slug, 'resmi-pt-nusantara-logistik');
+  assert.equal(merged[1].companyName, 'PT Mandiri Jaya');
 });

@@ -391,7 +391,7 @@ export function JobsPage() {
                 onRetry={() => loadJobs(currentPage, cursorStack[currentPage - 1] || null, filters)}
               />
             ) : loading ? (
-              <LoadingSkeleton rows={6} variant="cards" />
+              <LoadingSkeleton variant="jobs" label="Memuat daftar lowongan pekerjaan..." />
             ) : jobs.length === 0 ? (
               <EmptyState
                 title="Lowongan Tidak Ditemukan"

@@ -58,8 +58,11 @@ import {
   generateSlug,
   isJobExpired,
   isSafeHttpUrl,
+  mergeCompaniesWithAdminJobs,
   sanitizeRichHtml,
 } from '../utils/format';
+
+export { mergeCompaniesWithAdminJobs };
 
 function toIsoString(value: unknown): string {
   if (!value) return '';
@@ -770,13 +773,28 @@ export async function getPublicCompanies(options?: {
 }): Promise<EmployerProfile[]> {
   const path = 'employers';
   try {
-    const q = query(
-      collection(db, 'employers'),
-      where('isActive', '==', true),
-      limit(options?.pageLimit || 60)
-    );
-    const snap = await getDocs(q);
-    let companies = snap.docs.map((d) => mapEmployerDoc(d.id, d.data()));
+    const [empSnap, jobsSnap] = await Promise.all([
+      getDocs(
+        query(
+          collection(db, 'employers'),
+          where('isActive', '==', true),
+          limit(100)
+        )
+      ),
+      getDocs(
+        query(
+          collection(db, 'jobs'),
+          where('status', '==', 'approved'),
+          limit(150)
+        )
+      ),
+    ]);
+    const employerRows = empSnap.docs.map((d) => mapEmployerDoc(d.id, d.data()));
+    const approvedJobs = jobsSnap.docs
+      .map(mapJobDoc)
+      .filter((job) => !isJobExpired(job.deadline));
+
+    let companies = mergeCompaniesWithAdminJobs(employerRows, approvedJobs);
     if (options?.verifiedOnly) {
       companies = companies.filter((c) => c.verificationStatus === 'verified');
     }
@@ -791,7 +809,7 @@ export async function getPublicCompanies(options?: {
         `${c.companyName} ${c.companyId} ${c.city} ${c.province}`.toLowerCase().includes(needle)
       );
     }
-    return companies;
+    return companies.slice(0, options?.pageLimit || 60);
   } catch (error) {
     handleFirestoreError(error, OperationType.LIST, path);
   }
@@ -812,18 +830,36 @@ export async function getCompanyBySlug(slug: string): Promise<{
     const snap = await getDocs(q);
     if (!snap.empty) {
       const company = mapEmployerDoc(snap.docs[0].id, snap.docs[0].data());
-      const jobsQ = query(
-        collection(db, 'jobs'),
-        where('status', '==', 'approved'),
-        where('employerUid', '==', company.uid),
-        orderBy('createdAt', 'desc'),
-        limit(30)
-      );
-      const jobsSnap = await getDocs(jobsQ);
-      const jobs = jobsSnap.docs
-        .map(mapJobDoc)
-        .filter((job) => !isJobExpired(job.deadline));
-      return { company, jobs };
+      const [jobsByUidSnap, jobsBySlugSnap] = await Promise.all([
+        getDocs(
+          query(
+            collection(db, 'jobs'),
+            where('status', '==', 'approved'),
+            where('employerUid', '==', company.uid),
+            limit(30)
+          )
+        ),
+        getDocs(
+          query(
+            collection(db, 'jobs'),
+            where('status', '==', 'approved'),
+            where('companySlug', '==', company.slug),
+            limit(30)
+          )
+        ),
+      ]);
+      const seenJobIds = new Set<string>();
+      const combinedJobs: JobPosting[] = [];
+      for (const docSnap of [...jobsByUidSnap.docs, ...jobsBySlugSnap.docs]) {
+        if (seenJobIds.has(docSnap.id)) continue;
+        seenJobIds.add(docSnap.id);
+        const mapped = mapJobDoc(docSnap);
+        if (!isJobExpired(mapped.deadline)) {
+          combinedJobs.push(mapped);
+        }
+      }
+      combinedJobs.sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+      return { company, jobs: combinedJobs };
     }
 
     // Fallback for admin-published direct jobs referencing a standalone companySlug
@@ -844,7 +880,7 @@ export async function getCompanyBySlug(slug: string): Promise<{
     const first = jobs[0];
     return {
       company: {
-        uid: first.employerUid,
+        uid: first.companySlug || first.employerUid,
         companyId: first.companyId,
         companyName: first.companyName,
         slug: first.companySlug,
@@ -855,8 +891,9 @@ export async function getCompanyBySlug(slug: string): Promise<{
         phone: first.whatsappNumber || '',
         whatsapp: first.whatsappNumber || '',
         logoUrl: first.companyLogoUrl || '',
-        description: `Lowongan kerja resmi dari ${first.companyName} yang diterbitkan dan terkurasi melalui CariKerjaan.web.id.`,
-        verificationStatus: first.companyVerified ? 'verified' : 'pending',
+        description: `Perusahaan resmi penerbit lowongan kerja ${first.companyName} di ${first.city}, ${first.province} yang terverifikasi dan terkurasi melalui CariKerjaan.web.id.`,
+        verificationStatus:
+          first.companyVerified || first.companySlug.startsWith('resmi-') ? 'verified' : 'pending',
         isActive: true,
         createdAt: first.createdAt,
         updatedAt: first.updatedAt,
@@ -2182,14 +2219,26 @@ export async function adminDeleteCompany(params: {
   const { adminUid, adminEmail, employer } = params;
   const path = `employers/${employer.uid}`;
   try {
-    const jobsQuery = query(
-      collection(db, 'jobs'),
-      where('employerUid', '==', employer.uid),
-      limit(200)
-    );
-    const jobsSnap = await getDocs(jobsQuery);
-    for (const jobDoc of jobsSnap.docs) {
-      await deleteDoc(doc(db, 'jobs', jobDoc.id));
+    const jobQueries = [
+      getDocs(
+        query(collection(db, 'jobs'), where('employerUid', '==', employer.uid), limit(200))
+      ),
+    ];
+    if (employer.slug) {
+      jobQueries.push(
+        getDocs(
+          query(collection(db, 'jobs'), where('companySlug', '==', employer.slug), limit(200))
+        )
+      );
+    }
+    const jobSnaps = await Promise.all(jobQueries);
+    const uniqueJobIds = new Set<string>();
+    for (const snap of jobSnaps) {
+      for (const jobDoc of snap.docs) {
+        if (uniqueJobIds.has(jobDoc.id)) continue;
+        uniqueJobIds.add(jobDoc.id);
+        await deleteDoc(doc(db, 'jobs', jobDoc.id));
+      }
     }
 
     await deleteDoc(doc(db, 'employers', employer.uid));
@@ -2203,10 +2252,258 @@ export async function adminDeleteCompany(params: {
       action: 'HAPUS_PERUSAHAAN',
       targetType: 'employer',
       targetId: employer.companyId || employer.uid,
-      details: `Perusahaan "${employer.companyName}" (${employer.companyId}) dan ${jobsSnap.size} lowongan terkait dihapus permanen.`,
+      details: `Perusahaan "${employer.companyName}" (${employer.companyId}) dan ${uniqueJobIds.size} lowongan terkait dihapus permanen.`,
     });
   } catch (error) {
     handleFirestoreError(error, OperationType.DELETE, path);
+  }
+}
+
+async function ensureVerifiedAdminCompanyRecord(params: {
+  companyName: string;
+  companySlug: string;
+  requestedCompanyId?: string;
+  logoUrl?: string;
+  workAddress: string;
+  province: string;
+  city: string;
+  district: string;
+  whatsappNumber?: string;
+}): Promise<{ employerUid: string; companyId: string; companySlug: string }> {
+  const cleanName = params.companyName.trim().slice(0, 150);
+  const cleanSlug = params.companySlug.slice(0, 200);
+  const candidateDocId = (cleanSlug.slice(0, 128).replace(/-+$/, '') || 'resmi-perusahaan').slice(
+    0,
+    128
+  );
+
+  // 1. Check if requested CKWI ID already maps to an existing employer
+  const validRequestedCkwi =
+    params.requestedCompanyId &&
+    /^CKWI-\d{8}$/.test(params.requestedCompanyId) &&
+    params.requestedCompanyId !== 'CKWI-00000000'
+      ? params.requestedCompanyId
+      : '';
+
+  let existingEmployerSnap = null as Awaited<ReturnType<typeof getDoc>> | null;
+  if (validRequestedCkwi) {
+    const byCkwi = await getDocs(
+      query(collection(db, 'employers'), where('companyId', '==', validRequestedCkwi), limit(1))
+    );
+    if (!byCkwi.empty) {
+      existingEmployerSnap = byCkwi.docs[0];
+    }
+  }
+  if (!existingEmployerSnap) {
+    const bySlug = await getDocs(
+      query(collection(db, 'employers'), where('slug', '==', cleanSlug), limit(1))
+    );
+    if (!bySlug.empty) {
+      existingEmployerSnap = bySlug.docs[0];
+    }
+  }
+  if (!existingEmployerSnap) {
+    const directDoc = await getDoc(doc(db, 'employers', candidateDocId));
+    if (directDoc.exists()) {
+      existingEmployerSnap = directDoc;
+    }
+  }
+
+  const normalizedAddressRaw = `${params.workAddress.trim()}${
+    params.workAddress.trim().length < 5 ? `, ${params.city.trim()}, ${params.province.trim()}` : ''
+  }`.trim();
+  const safeAddress = (normalizedAddressRaw.length >= 5 ? normalizedAddressRaw : `${normalizedAddressRaw} Indonesia`).slice(
+    0,
+    300
+  );
+  const safeProvince = (params.province.trim().length >= 2 ? params.province.trim() : 'Indonesia').slice(0, 100);
+  const safeCity = (params.city.trim().length >= 2 ? params.city.trim() : 'Indonesia').slice(0, 100);
+  const safeDistrict = (params.district.trim().length >= 2 ? params.district.trim() : safeCity).slice(0, 100);
+  const cleanWa = (params.whatsappNumber || '').trim();
+  const safePhone = (cleanWa.length >= 6 ? cleanWa : '00000000').slice(0, 25);
+  const safeWhatsapp = (cleanWa.length >= 8 ? cleanWa : '0000000000').slice(0, 20);
+  const cleanLogo = (params.logoUrl || '').trim();
+  const safeLogoUrl = (
+    cleanLogo.length >= 10 ? cleanLogo : `${SITE_CONFIG.domain}/favicon-192x192.png`
+  ).slice(0, 500);
+  const safeDescription = `Perusahaan resmi penerbit lowongan kerja ${cleanName} di ${safeCity}, ${safeProvince} yang telah terverifikasi di CariKerjaan.web.id.`.slice(
+    0,
+    4000
+  );
+
+  if (existingEmployerSnap && existingEmployerSnap.exists()) {
+    const existingData = existingEmployerSnap.data() as DocumentData;
+    const existingUid = String(existingData.uid || existingEmployerSnap.id);
+    const existingCompanyId = String(existingData.companyId);
+    const existingSlug = String(existingData.slug || cleanSlug);
+    const isAdminManagedCompany = existingUid === candidateDocId || existingUid.startsWith('resmi-');
+
+    if (isAdminManagedCompany) {
+      await updateDoc(doc(db, 'employers', existingEmployerSnap.id), {
+        companyName: cleanName,
+        slug: existingSlug,
+        address: safeAddress,
+        province: safeProvince,
+        city: safeCity,
+        district: safeDistrict,
+        phone: cleanWa.length >= 6 ? safePhone : String(existingData.phone || safePhone),
+        whatsapp: cleanWa.length >= 8 ? safeWhatsapp : String(existingData.whatsapp || safeWhatsapp),
+        logoUrl: cleanLogo.length >= 10 ? safeLogoUrl : String(existingData.logoUrl || safeLogoUrl),
+        description: String(existingData.description || safeDescription),
+        verificationStatus: 'verified',
+        verificationReason: 'Terverifikasi resmi oleh administrator CariKerjaan.web.id.',
+        isActive: true,
+        updatedAt: serverTimestamp(),
+      });
+    } else if (existingData.verificationStatus !== 'verified' || existingData.isActive === false) {
+      await updateDoc(doc(db, 'employers', existingEmployerSnap.id), {
+        verificationStatus: 'verified',
+        verificationReason: 'Terverifikasi resmi oleh administrator CariKerjaan.web.id.',
+        isActive: true,
+        updatedAt: serverTimestamp(),
+      });
+    }
+
+    return {
+      employerUid: existingUid,
+      companyId: existingCompanyId,
+      companySlug: existingSlug,
+    };
+  }
+
+  // 2. Create new companyIds + verified employers document atomically
+  const employerRef = doc(db, 'employers', candidateDocId);
+  let createdCompanyId = '';
+
+  const candidateIdsToTry: string[] = [];
+  if (validRequestedCkwi) {
+    candidateIdsToTry.push(validRequestedCkwi);
+  }
+  for (let i = 0; i < 6; i += 1) {
+    candidateIdsToTry.push(generateCandidateCkwiId());
+  }
+
+  for (const candidateCkwi of candidateIdsToTry) {
+    const companyIdRef = doc(db, 'companyIds', candidateCkwi);
+    try {
+      await runTransaction(db, async (tx) => {
+        const idSnap = await tx.get(companyIdRef);
+        if (idSnap.exists()) {
+          throw new Error('CKWI_COLLISION');
+        }
+        tx.set(companyIdRef, {
+          companyId: candidateCkwi,
+          employerUid: candidateDocId,
+          createdAt: serverTimestamp(),
+        });
+        tx.set(employerRef, {
+          uid: candidateDocId,
+          companyId: candidateCkwi,
+          companyName: cleanName,
+          slug: cleanSlug,
+          address: safeAddress,
+          province: safeProvince,
+          city: safeCity,
+          district: safeDistrict,
+          phone: safePhone,
+          whatsapp: safeWhatsapp,
+          logoUrl: safeLogoUrl,
+          description: safeDescription,
+          verificationStatus: 'verified',
+          verificationReason: 'Terverifikasi resmi oleh administrator CariKerjaan.web.id.',
+          isActive: true,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+      });
+      createdCompanyId = candidateCkwi;
+      break;
+    } catch (err) {
+      if (err instanceof Error && err.message === 'CKWI_COLLISION') {
+        continue;
+      }
+      throw err;
+    }
+  }
+
+  if (!createdCompanyId) {
+    throw new Error('Gagal membuat ID perusahaan unik CKWI untuk perusahaan ini.');
+  }
+
+  return {
+    employerUid: candidateDocId,
+    companyId: createdCompanyId,
+    companySlug: cleanSlug,
+  };
+}
+
+export async function adminSyncCompaniesFromJobs(params: {
+  adminUid: string;
+  adminEmail: string;
+}): Promise<number> {
+  try {
+    const [empSnap, jobsSnap] = await Promise.all([
+      getDocs(collection(db, 'employers')),
+      getDocs(query(collection(db, 'jobs'), where('status', '==', 'approved'), limit(200))),
+    ]);
+
+    const existingSlugs = new Set<string>();
+    const existingNames = new Set<string>();
+    for (const d of empSnap.docs) {
+      const data = d.data();
+      if (data.slug) existingSlugs.add(String(data.slug).toLowerCase());
+      if (data.companyName) existingNames.add(String(data.companyName).trim().toLowerCase());
+    }
+
+    let createdCount = 0;
+    for (const jobDoc of jobsSnap.docs) {
+      const job = mapJobDoc(jobDoc);
+      const slugKey = (job.companySlug || '').trim().toLowerCase();
+      const nameKey = (job.companyName || '').trim().toLowerCase();
+      if (!nameKey) continue;
+      if ((slugKey && existingSlugs.has(slugKey)) || existingNames.has(nameKey)) {
+        continue;
+      }
+
+      const resolvedSlug = slugKey || `resmi-${generateSlug(job.companyName)}`;
+      const synced = await ensureVerifiedAdminCompanyRecord({
+        companyName: job.companyName,
+        companySlug: resolvedSlug,
+        requestedCompanyId: job.companyId,
+        logoUrl: job.companyLogoUrl,
+        workAddress: job.workAddress,
+        province: job.province,
+        city: job.city,
+        district: job.district,
+        whatsappNumber: job.whatsappNumber,
+      });
+
+      await updateDoc(doc(db, 'jobs', job.id), {
+        companyId: synced.companyId,
+        companySlug: synced.companySlug,
+        companyVerified: true,
+        updatedAt: serverTimestamp(),
+      });
+
+      existingSlugs.add(synced.companySlug.toLowerCase());
+      existingNames.add(nameKey);
+      createdCount += 1;
+    }
+
+    if (createdCount > 0) {
+      await writeAdminLog({
+        adminUid: params.adminUid,
+        adminEmail: params.adminEmail,
+        action: 'SINKRON_PERUSAHAAN_ADMIN',
+        targetType: 'employer',
+        targetId: 'batch',
+        details: `${createdCount} perusahaan dari lowongan admin disinkronkan ke Daftar Perusahaan terverifikasi.`,
+      });
+    }
+
+    return createdCount;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, 'employers');
   }
 }
 
@@ -2252,13 +2549,25 @@ export async function adminCreateOrUpdateDirectJob(params: {
   try {
     const resolvedMethod: ApplyMethod = j.applyMethod || 'whatsapp';
     const cleanCompanySlug = `resmi-${generateSlug(j.companyName)}`;
+
+    const syncedEmployer = await ensureVerifiedAdminCompanyRecord({
+      companyName: j.companyName,
+      companySlug: cleanCompanySlug,
+      requestedCompanyId: j.companyId,
+      logoUrl: j.companyLogoUrl,
+      workAddress: j.workAddress,
+      province: j.province,
+      city: j.city,
+      district: j.district,
+      whatsappNumber: j.whatsappNumber,
+    });
+
     const cleanPayload: Record<string, unknown> = {
-      companyId:
-        j.companyId && /^CKWI-\d{8}$/.test(j.companyId) ? j.companyId : 'CKWI-00000000',
+      companyId: syncedEmployer.companyId,
       companyName: j.companyName.trim().slice(0, 150),
-      companySlug: cleanCompanySlug.slice(0, 180),
+      companySlug: syncedEmployer.companySlug.slice(0, 180),
       companyLogoUrl: (j.companyLogoUrl || '').trim().slice(0, 500),
-      companyVerified: Boolean(j.companyVerified),
+      companyVerified: true,
       title: j.title.trim().slice(0, 160),
       position: j.position.trim().slice(0, 120),
       category: j.category.trim().slice(0, 80),
@@ -2317,7 +2626,7 @@ export async function adminCreateOrUpdateDirectJob(params: {
       await setDoc(newRef, {
         ...cleanPayload,
         slug,
-        employerUid: params.adminUid,
+        employerUid: syncedEmployer.employerUid,
         viewsCount: 0,
         savedCount: 0,
         createdAt: serverTimestamp(),
@@ -2332,7 +2641,7 @@ export async function adminCreateOrUpdateDirectJob(params: {
       action: j.id ? 'PERBARUI_LOKER_ADMIN' : 'TERBITKAN_LOKER_ADMIN',
       targetType: 'job',
       targetId: savedDoc.id,
-      details: `Admin menerbitkan lowongan "${j.title}" untuk perusahaan "${j.companyName}".`,
+      details: `Admin menerbitkan lowongan "${j.title}" untuk perusahaan terverifikasi "${j.companyName}" (${syncedEmployer.companyId}).`,
     });
 
     return savedDoc;

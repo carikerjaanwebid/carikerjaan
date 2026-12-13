@@ -594,6 +594,64 @@ function sortByCreatedDesc(items: Array<Record<string, unknown>>): Array<Record<
   );
 }
 
+function mergeServerCompaniesWithAdminJobs(
+  employers: Array<Record<string, unknown>>,
+  approvedJobs: Array<Record<string, unknown>>
+): Array<Record<string, unknown>> {
+  const result: Array<Record<string, unknown>> = [];
+  const seenSlugs = new Set<string>();
+  const seenNames = new Set<string>();
+
+  for (const emp of employers) {
+    if (emp.isActive === false) continue;
+    result.push(emp);
+    const empSlug = String(emp.slug || '').trim().toLowerCase();
+    const empName = String(emp.companyName || '').trim().toLowerCase();
+    if (empSlug) seenSlugs.add(empSlug);
+    if (empName) seenNames.add(empName);
+  }
+
+  const sortedJobs = sortByCreatedDesc(approvedJobs);
+  for (const job of sortedJobs) {
+    const slugKey = String(job.companySlug || '').trim().toLowerCase();
+    const nameKey = String(job.companyName || '').trim().toLowerCase();
+    if (!nameKey && !slugKey) continue;
+    if ((slugKey && seenSlugs.has(slugKey)) || (nameKey && seenNames.has(nameKey))) {
+      continue;
+    }
+
+    const fallbackSlug = slugKey || `resmi-${slugifyServer(String(job.companyName || ''))}`;
+    seenSlugs.add(fallbackSlug);
+    if (nameKey) seenNames.add(nameKey);
+
+    const city = String(job.city || '');
+    const province = String(job.province || '');
+    result.push({
+      uid: fallbackSlug,
+      companyId: String(job.companyId || 'CKWI-00000000'),
+      companyName: String(job.companyName || ''),
+      slug: fallbackSlug,
+      address: String(job.workAddress || `${city}, ${province}`),
+      province,
+      city,
+      district: String(job.district || ''),
+      phone: String(job.whatsappNumber || ''),
+      whatsapp: String(job.whatsappNumber || ''),
+      logoUrl: String(job.companyLogoUrl || ''),
+      description: `Perusahaan resmi penerbit lowongan kerja ${String(job.companyName || '')} di ${city}, ${province} yang terverifikasi dan terkurasi melalui CariKerjaan.web.id.`,
+      verificationStatus:
+        Boolean(job.companyVerified) || fallbackSlug.startsWith('resmi-') ? 'verified' : 'pending',
+      isActive: true,
+      createdAt: String(job.publishedAt || job.createdAt || ''),
+      updatedAt: String(job.updatedAt || ''),
+    });
+  }
+
+  return result.sort((a, b) =>
+    String(b.createdAt || '').localeCompare(String(a.createdAt || ''))
+  );
+}
+
 function computeCategoryCountsFromJobs(jobs: Array<Record<string, unknown>>): {
   counts: Record<string, number>;
   totalActiveJobs: number;
@@ -686,8 +744,10 @@ export async function resolveSsrRouteContext(rawUrl: string): Promise<SsrRouteRe
         jobsRes.items.map(mapServerJobRecord).filter((j) => isActiveJobDeadline(j.deadline))
       );
       const { counts: categoryCounts, totalActiveJobs } = computeCategoryCountsFromJobs(activeJobs);
-      const companies = empRes.items
-        .map(mapServerEmployerRecord)
+      const companies = mergeServerCompaniesWithAdminJobs(
+        empRes.items.map(mapServerEmployerRecord),
+        activeJobs
+      )
         .filter((e) => e.verificationStatus === 'verified')
         .slice(0, 6);
       const articles = sortByCreatedDesc(articlesRes.items.map(mapServerArticleRecord)).slice(0, 3);
@@ -1045,8 +1105,17 @@ export async function resolveSsrRouteContext(rawUrl: string): Promise<SsrRouteRe
 
     // 8. Companies directory (/perusahaan)
     if (cleanPath === '/perusahaan') {
-      const empRes = await fetchPublicCollectionBatch('employers', [], 60);
-      const companies = empRes.items.map(mapServerEmployerRecord);
+      const [empRes, jobsRes] = await Promise.all([
+        fetchPublicCollectionBatch('employers', [], 100),
+        fetchPublicCollectionBatch('jobs', [], 150),
+      ]);
+      const activeJobs = jobsRes.items
+        .map(mapServerJobRecord)
+        .filter((j) => isActiveJobDeadline(j.deadline));
+      const companies = mergeServerCompaniesWithAdminJobs(
+        empRes.items.map(mapServerEmployerRecord),
+        activeJobs
+      ).slice(0, 60);
 
       return {
         seo: seoWithVerification,
@@ -1057,7 +1126,7 @@ export async function resolveSsrRouteContext(rawUrl: string): Promise<SsrRouteRe
           siteSettings,
         },
         httpStatus: 200,
-        fetchFailed: !empRes.ok,
+        fetchFailed: !empRes.ok && !jobsRes.ok,
       };
     }
 
@@ -1074,13 +1143,29 @@ export async function resolveSsrRouteContext(rawUrl: string): Promise<SsrRouteRe
       let anyFetchOk = empOk;
 
       if (company) {
-        const jobsRes = await fetchPublicCollectionBatch(
-          'jobs',
-          [{ field: 'employerUid', value: String(company.uid) }],
-          30
-        );
+        const [jobsByUidRes, jobsBySlugRes] = await Promise.all([
+          fetchPublicCollectionBatch(
+            'jobs',
+            [{ field: 'employerUid', value: String(company.uid) }],
+            30
+          ),
+          fetchPublicCollectionBatch(
+            'jobs',
+            [{ field: 'companySlug', value: String(company.slug) }],
+            30
+          ),
+        ]);
+        anyFetchOk = anyFetchOk && (jobsByUidRes.ok || jobsBySlugRes.ok);
+        const seenJobIds = new Set<string>();
+        const combinedRaw: Array<Record<string, unknown>> = [];
+        for (const item of [...jobsByUidRes.items, ...jobsBySlugRes.items]) {
+          const itemId = String(item.id || '');
+          if (itemId && seenJobIds.has(itemId)) continue;
+          if (itemId) seenJobIds.add(itemId);
+          combinedRaw.push(item);
+        }
         jobs = sortByCreatedDesc(
-          jobsRes.items.map(mapServerJobRecord).filter((j) => isActiveJobDeadline(j.deadline))
+          combinedRaw.map(mapServerJobRecord).filter((j) => isActiveJobDeadline(j.deadline))
         );
       } else {
         // Fallback matching getCompanyBySlug for standalone admin-created jobs
@@ -1095,11 +1180,12 @@ export async function resolveSsrRouteContext(rawUrl: string): Promise<SsrRouteRe
         );
         if (jobs.length > 0) {
           const first = jobs[0];
+          const firstSlug = String(first.companySlug || '');
           company = {
-            uid: first.employerUid,
+            uid: firstSlug || first.employerUid,
             companyId: first.companyId,
             companyName: first.companyName,
-            slug: first.companySlug,
+            slug: firstSlug,
             address: first.workAddress,
             province: first.province,
             city: first.city,
@@ -1107,8 +1193,9 @@ export async function resolveSsrRouteContext(rawUrl: string): Promise<SsrRouteRe
             phone: first.whatsappNumber || '',
             whatsapp: first.whatsappNumber || '',
             logoUrl: first.companyLogoUrl || '',
-            description: `Lowongan kerja resmi dari ${String(first.companyName)} yang diterbitkan dan terkurasi melalui CariKerjaan.web.id.`,
-            verificationStatus: first.companyVerified ? 'verified' : 'pending',
+            description: `Perusahaan resmi penerbit lowongan kerja ${String(first.companyName)} di ${String(first.city)}, ${String(first.province)} yang terverifikasi dan terkurasi melalui CariKerjaan.web.id.`,
+            verificationStatus:
+              first.companyVerified || firstSlug.startsWith('resmi-') ? 'verified' : 'pending',
             isActive: true,
             createdAt: first.createdAt,
             updatedAt: first.updatedAt,
