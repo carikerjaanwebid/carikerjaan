@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   Building2,
+  ChevronDown,
   ChevronRight,
   Megaphone,
   Newspaper,
@@ -37,7 +38,6 @@ import type {
 } from '../types/models';
 import { formatIndonesianDate } from '../utils/format';
 import { InlineAdSlot } from '../components/common/AdManager';
-import { CategoryIcon } from '../components/common/CategoryIcon';
 import { EmptyState } from '../components/common/EmptyState';
 import { GoogleLogo } from '../components/common/GoogleLogo';
 import { LoadingSkeleton } from '../components/common/LoadingSkeleton';
@@ -95,7 +95,7 @@ export function HomePage() {
         getPublishedArticles(3),
         getPublishedAnnouncements(3),
         getSiteSettings(),
-        getPublishedNews(3),
+        getPublishedNews(4),
         getCategoryJobCounts(),
       ]);
       if (!active) return;
@@ -117,21 +117,40 @@ export function HomePage() {
     };
   }, []);
 
+  const getHomeCategoryCount = (cat: CategoryItem) => {
+    const normKey = normalizeCategoryKey(cat.name);
+    return (
+      categoryCounts[normKey] ??
+      categoryCounts[cat.slug.toLowerCase()] ??
+      categoryCounts[cat.name.toLowerCase()] ??
+      0
+    );
+  };
+
+  const sortedHomeCategories = useMemo(() => {
+    return [...categories].sort((a, b) => {
+      const countDiff = getHomeCategoryCount(b) - getHomeCategoryCount(a);
+      if (countDiff !== 0) return countDiff;
+      return (a.order ?? 0) - (b.order ?? 0);
+    });
+  }, [categories, categoryCounts]);
+
   const filteredHomeCategories = useMemo(() => {
     const q = categorySearch.trim().toLowerCase();
-    if (!q) return categories;
-    return categories.filter((cat) => {
+    if (!q) return sortedHomeCategories;
+    return sortedHomeCategories.filter((cat) => {
       if (cat.name.toLowerCase().includes(q) || cat.slug.toLowerCase().includes(q)) {
         return true;
       }
       return (cat.subcategories || []).some((sub) => sub.toLowerCase().includes(q));
     });
-  }, [categories, categorySearch]);
+  }, [sortedHomeCategories, categorySearch]);
 
+  const isSearchingCategories = categorySearch.trim().length > 0;
   const visibleHomeCategories =
-    categorySearch.trim() || showAllCategories
+    isSearchingCategories || showAllCategories
       ? filteredHomeCategories
-      : filteredHomeCategories.slice(0, 15);
+      : filteredHomeCategories.slice(0, 8);
 
   const jobSections = useMemo(() => {
     if (jobs.length === 0) return [];
@@ -364,7 +383,7 @@ export function HomePage() {
           </div>
 
           {visibleHomeCategories.length === 0 ? (
-            <p className="py-6 text-sm text-[#687386] dark:text-slate-400">
+            <p className="py-4 text-sm text-[#687386] dark:text-slate-400">
               Tidak ditemukan kategori yang cocok dengan "{categorySearch}".{' '}
               <button
                 type="button"
@@ -375,68 +394,62 @@ export function HomePage() {
               </button>
             </p>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-8">
-              {visibleHomeCategories.map((cat) => {
-                const normKey = normalizeCategoryKey(cat.name);
-                const count =
-                  categoryCounts[normKey] ??
-                  categoryCounts[cat.slug.toLowerCase()] ??
-                  categoryCounts[cat.name.toLowerCase()] ??
-                  0;
-                return (
-                  <Link
-                    key={cat.id}
-                    to={`/kategori/${cat.slug}`}
-                    className="group py-3 border-b border-[#E5EAF1] dark:border-slate-800 hover:border-[#082B65] dark:hover:border-blue-400 transition-colors flex items-center justify-between gap-3"
-                  >
-                    <span className="inline-flex items-center gap-2.5 min-w-0">
-                      <CategoryIcon
-                        iconName={cat.iconName}
-                        className="w-4 h-4 text-[#082B65] dark:text-blue-400 group-hover:text-[#FF8A00] transition-colors shrink-0"
-                      />
-                      <span className="text-sm font-medium text-[#182338] dark:text-slate-100 group-hover:text-[#082B65] dark:group-hover:text-blue-300 transition-colors truncate">
-                        {cat.name}
+            <>
+              <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
+                {visibleHomeCategories.map((cat) => {
+                  const count = getHomeCategoryCount(cat);
+                  return (
+                    <Link
+                      key={cat.id}
+                      to={`/kategori/${cat.slug}`}
+                      className="group inline-flex items-center gap-1.5 min-h-[38px] sm:min-h-[36px] px-3.5 py-1.5 rounded-full border border-[#E5EAF1] dark:border-slate-700 bg-white dark:bg-slate-800/90 text-xs sm:text-[13px] font-medium text-[#182338] dark:text-slate-100 hover:bg-[#082B65] hover:text-white hover:border-[#082B65] dark:hover:bg-blue-600 dark:hover:border-blue-600 transition-colors max-w-full"
+                    >
+                      <span className="truncate">{cat.name}</span>
+                      <span className="text-[#687386] dark:text-slate-400 group-hover:text-white/90 tabular-nums shrink-0">
+                        ({count})
                       </span>
-                    </span>
-                    <span className="text-xs text-[#687386] dark:text-slate-400 tabular-nums whitespace-nowrap shrink-0">
-                      {count} lowongan
-                    </span>
-                  </Link>
-                );
-              })}
-            </div>
-          )}
+                    </Link>
+                  );
+                })}
+              </div>
 
-          {!categorySearch.trim() && filteredHomeCategories.length > 15 && (
-            <div className="mt-6 flex items-center justify-between flex-wrap gap-3">
-              <button
-                type="button"
-                onClick={() => setShowAllCategories((prev) => !prev)}
-                className="text-sm font-semibold text-[#082B65] dark:text-blue-400 hover:text-[#FF8A00] transition-colors"
-              >
-                {showAllCategories
-                  ? 'Tampilkan lebih ringkas'
-                  : `Tampilkan semua ${filteredHomeCategories.length} kategori`}
-              </button>
-              <Link to="/kategori" className={sectionActionBtnCls}>
-                <span>Direktori Kategori</span>
-                <ChevronRight className="w-4 h-4" />
-              </Link>
-            </div>
+              {!isSearchingCategories && filteredHomeCategories.length > 8 && (
+                <div className="mt-5">
+                  <button
+                    type="button"
+                    onClick={() => setShowAllCategories((prev) => !prev)}
+                    aria-expanded={showAllCategories}
+                    className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-4 py-2 rounded-lg border border-[#E5EAF1] dark:border-slate-700 bg-white dark:bg-slate-800 text-xs sm:text-sm font-semibold text-[#082B65] dark:text-slate-100 hover:bg-[#082B65] hover:text-white hover:border-[#082B65] dark:hover:bg-blue-600 dark:hover:border-blue-600 transition-colors whitespace-nowrap"
+                  >
+                    <span>
+                      {showAllCategories
+                        ? 'Tampilkan Lebih Sedikit'
+                        : `Lihat Semua ${filteredHomeCategories.length} Kategori`}
+                    </span>
+                    <ChevronDown
+                      className={`w-4 h-4 transition-transform duration-200 ${
+                        showAllCategories ? 'rotate-180' : ''
+                      }`}
+                      aria-hidden="true"
+                    />
+                  </button>
+                </div>
+              )}
+            </>
           )}
         </div>
       </section>
 
       {newsList.length > 0 && (
         <section className="bg-white dark:bg-[#0B1220] border-b border-[#E5EAF1] dark:border-slate-800 transition-colors">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
-            <div className="flex items-end justify-between gap-4 mb-8">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-14">
+            <div className="flex items-end justify-between gap-4 mb-6 sm:mb-8">
               <div>
                 <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#FF8A00] mb-1">
                   <Newspaper className="w-4 h-4" />
                   <span>CariKabar</span>
                 </div>
-                <h2 className="text-2xl font-bold text-[#082B65] dark:text-white">
+                <h2 className="text-xl sm:text-2xl font-bold text-[#082B65] dark:text-white">
                   Berita & Kabar Terkini
                 </h2>
               </div>
@@ -445,46 +458,53 @@ export function HomePage() {
                 <ChevronRight className="w-4 h-4" />
               </Link>
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+            <div className="grid grid-cols-2 gap-3 sm:gap-5 items-stretch">
               {newsList.map((n) => (
-                <article
-                  key={n.id}
-                  className={`border border-[#E5EAF1] dark:border-slate-800 ${
-                    n.imageUrl ? 'rounded-t-none rounded-b-xl' : 'rounded-xl'
-                  } bg-white dark:bg-slate-900 overflow-hidden flex flex-col justify-between`}
-                >
-                  <div>
-                    {n.imageUrl && (
-                      <Link
-                        to={`/carikabar/${n.slug}`}
-                        className="block rounded-none bg-[#F3F6FA] dark:bg-slate-800 border-b border-[#E5EAF1] dark:border-slate-800"
-                      >
+                <article key={n.id} className="min-w-0 h-full">
+                  <Link
+                    to={`/carikabar/${n.slug}`}
+                    className="group h-full border border-[#E5EAF1] dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900 overflow-hidden flex flex-col hover:border-[#082B65] dark:hover:border-blue-500 transition-colors"
+                  >
+                    <div className="aspect-[16/10] w-full overflow-hidden bg-[#F3F6FA] dark:bg-slate-800 border-b border-[#E5EAF1] dark:border-slate-800 shrink-0">
+                      {n.imageUrl ? (
                         <img
                           src={n.imageUrl}
                           alt={n.title}
-                          className="w-full h-auto object-contain rounded-none"
+                          className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-200"
                           referrerPolicy="no-referrer"
                         />
-                      </Link>
-                    )}
-                    <div className="p-4">
-                      <p className="text-xs text-[#687386] dark:text-slate-400">
-                        <span className="font-semibold text-[#082B65] dark:text-blue-300">
-                          {n.categoryName}
-                        </span>{' '}
-                        · {formatIndonesianDate(n.publishedAt || n.createdAt)}
-                      </p>
-                      <Link
-                        to={`/carikabar/${n.slug}`}
-                        className="block text-base font-bold text-[#182338] dark:text-white hover:text-[#082B65] dark:hover:text-blue-400 mt-1.5 leading-snug"
-                      >
-                        {n.title}
-                      </Link>
-                      <p className="text-xs text-[#687386] dark:text-slate-400 mt-1.5 line-clamp-2">
-                        {n.summary}
-                      </p>
+                      ) : (
+                        <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-[#EFF4FB] to-[#E2EAF5] dark:from-slate-800 dark:to-slate-900 text-[#082B65]/40 dark:text-slate-500">
+                          <Newspaper className="w-7 h-7 sm:w-9 sm:h-9" aria-hidden="true" />
+                        </div>
+                      )}
                     </div>
-                  </div>
+                    <div className="p-2.5 sm:p-4 flex flex-col flex-1 min-w-0">
+                      {(n.categoryName || n.publishedAt || n.createdAt) && (
+                        <p className="text-[11px] sm:text-xs text-[#687386] dark:text-slate-400 leading-snug truncate">
+                          {n.categoryName && (
+                            <span className="font-semibold text-[#082B65] dark:text-blue-300">
+                              {n.categoryName}
+                            </span>
+                          )}
+                          {n.categoryName && (n.publishedAt || n.createdAt) && (
+                            <span aria-hidden="true"> · </span>
+                          )}
+                          {(n.publishedAt || n.createdAt) && (
+                            <span>{formatIndonesianDate(n.publishedAt || n.createdAt)}</span>
+                          )}
+                        </p>
+                      )}
+                      <h3 className="text-[13px] sm:text-base font-bold text-[#182338] dark:text-white group-hover:text-[#082B65] dark:group-hover:text-blue-400 mt-1 sm:mt-1.5 leading-snug line-clamp-3">
+                        {n.title}
+                      </h3>
+                      {n.summary && (
+                        <p className="text-xs text-[#687386] dark:text-slate-400 mt-1.5 hidden sm:line-clamp-2">
+                          {n.summary}
+                        </p>
+                      )}
+                    </div>
+                  </Link>
                 </article>
               ))}
             </div>

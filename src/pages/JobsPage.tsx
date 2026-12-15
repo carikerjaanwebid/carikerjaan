@@ -4,7 +4,13 @@ import type { DocumentData, QueryDocumentSnapshot } from 'firebase/firestore';
 import { ChevronRight } from 'lucide-react';
 import { INDONESIAN_PROVINCES, SITE_CONFIG } from '../config/site';
 import { getActiveCategories, getPublicJobs } from '../services/firestoreService';
-import type { CategoryItem, JobFilterParams, JobPosting } from '../types/models';
+import type {
+  CategoryItem,
+  JobFilterParams,
+  JobPosting,
+  JobType,
+  WorkSystem,
+} from '../types/models';
 import { generateSlug } from '../utils/format';
 import { InlineAdSlot } from '../components/common/AdManager';
 import { Breadcrumb } from '../components/common/Breadcrumb';
@@ -13,9 +19,8 @@ import { ErrorState } from '../components/common/ErrorState';
 import { LoadingSkeleton, RealLoadingBar } from '../components/common/LoadingSkeleton';
 import { Pagination } from '../components/common/Pagination';
 import { SeoHead } from '../components/common/SeoHead';
-import { FilterPanel } from '../components/jobs/FilterPanel';
 import { HorizontalJobSection } from '../components/jobs/HorizontalJobSection';
-import { SearchBar } from '../components/jobs/SearchBar';
+import { JobsCollapsibleFilter } from '../components/jobs/JobsCollapsibleFilter';
 import { useSsrData } from '../ssr/SsrDataContext';
 import { NotFoundPage } from './StaticAndLegalPages';
 
@@ -57,12 +62,29 @@ export function JobsPage() {
       Array.isArray(ssrData.jobs)
   );
 
-  const [filters, setFilters] = useState<JobFilterParams>(() => ({
-    query: searchParams.get('q') || '',
-    province: matchedLocationProvince || searchParams.get('provinsi') || '',
-    category: searchParams.get('kategori') || '',
-    subcategory: searchParams.get('sub') || '',
-  }));
+  const parseFiltersFromSearchParams = useCallback(
+    (params: URLSearchParams, routeProvince: string | null): JobFilterParams => {
+      const gajiNum = Number(params.get('gaji') || 0);
+      const hariNum = Number(params.get('hari') || 0);
+      return {
+        query: params.get('q') || '',
+        province: params.get('provinsi') || routeProvince || '',
+        city: params.get('kota') || '',
+        category: params.get('kategori') || '',
+        subcategory: params.get('sub') || '',
+        education: params.get('pendidikan') || '',
+        jobType: (params.get('tipe') as JobType | '') || '',
+        workSystem: (params.get('sistem') as WorkSystem | '') || '',
+        minSalary: Number.isFinite(gajiNum) && gajiNum > 0 ? gajiNum : 0,
+        publishedWithinDays: Number.isFinite(hariNum) && hariNum > 0 ? hariNum : 0,
+      };
+    },
+    []
+  );
+
+  const [filters, setFilters] = useState<JobFilterParams>(() =>
+    parseFiltersFromSearchParams(searchParams, matchedLocationProvince)
+  );
 
   const [categoryItems, setCategoryItems] = useState<CategoryItem[]>(
     () => ssrData?.categories || []
@@ -88,13 +110,14 @@ export function JobsPage() {
     if (isInvalidLocationSlug) return;
     setCurrentPage(1);
     setCursorStack([null]);
-    setFilters({
-      query: searchParams.get('q') || '',
-      province: matchedLocationProvince || searchParams.get('provinsi') || '',
-      category: searchParams.get('kategori') || '',
-      subcategory: searchParams.get('sub') || '',
-    });
-  }, [locationSlug, matchedLocationProvince, isInvalidLocationSlug, searchParams]);
+    setFilters(parseFiltersFromSearchParams(searchParams, matchedLocationProvince));
+  }, [
+    locationSlug,
+    matchedLocationProvince,
+    isInvalidLocationSlug,
+    searchParams,
+    parseFiltersFromSearchParams,
+  ]);
 
   useEffect(() => {
     getActiveCategories()
@@ -155,8 +178,16 @@ export function JobsPage() {
     if (next.province && next.province !== matchedLocationProvince) {
       params.set('provinsi', next.province);
     }
+    if (next.city) params.set('kota', next.city);
     if (next.category) params.set('kategori', next.category);
     if (next.subcategory) params.set('sub', next.subcategory);
+    if (next.education) params.set('pendidikan', next.education);
+    if (next.jobType) params.set('tipe', next.jobType);
+    if (next.workSystem) params.set('sistem', next.workSystem);
+    if (next.minSalary && next.minSalary > 0) params.set('gaji', String(next.minSalary));
+    if (next.publishedWithinDays && next.publishedWithinDays > 0) {
+      params.set('hari', String(next.publishedWithinDays));
+    }
     setSearchParams(params);
   };
 
@@ -346,12 +377,13 @@ export function JobsPage() {
               ? `Temukan peluang karir aktif di ${matchedLocationProvince} dari perusahaan resmi dan terkurasi.`
               : 'Gunakan kata kunci dan filter di bawah untuk menyaring peluang kerja yang paling sesuai.'}
           </p>
-          <SearchBar
-            initialQuery={filters.query || ''}
-            initialProvince={filters.province || ''}
-            onSearch={({ query, province }) =>
-              handleFilterChange({ ...filters, query, province })
-            }
+          <JobsCollapsibleFilter
+            filters={filters}
+            lockedProvince={matchedLocationProvince}
+            categories={categories}
+            categoryItems={categoryItems}
+            onApplyFilters={handleFilterChange}
+            onResetFilters={handleReset}
           />
         </div>
       </section>
@@ -359,20 +391,9 @@ export function JobsPage() {
       <RealLoadingBar active={loading} />
       <InlineAdSlot placement="inline_top" pageKey="jobs" />
 
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          <div className="lg:col-span-3">
-            <FilterPanel
-              filters={filters}
-              categories={categories}
-              categoryItems={categoryItems}
-              onChange={handleFilterChange}
-              onReset={handleReset}
-            />
-          </div>
-
-          <div className="lg:col-span-9 space-y-6">
-            <div className="flex items-center justify-between flex-wrap gap-2">
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10">
+        <div className="space-y-6">
+          <div className="flex items-center justify-between flex-wrap gap-2">
               <p className="text-sm text-[#687386] dark:text-slate-400 tabular-nums">
                 Menampilkan {jobs.length} lowongan aktif terverifikasi moderasi
               </p>
@@ -420,9 +441,8 @@ export function JobsPage() {
                   onNext={handleNext}
                   loading={loading}
                 />
-              </>
-            )}
-          </div>
+            </>
+          )}
         </div>
 
         <div className="mt-12 pt-8 border-t border-[#E5EAF1] dark:border-slate-800">

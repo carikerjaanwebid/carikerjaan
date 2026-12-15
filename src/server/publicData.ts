@@ -752,7 +752,7 @@ export async function resolveSsrRouteContext(rawUrl: string): Promise<SsrRouteRe
         .slice(0, 6);
       const articles = sortByCreatedDesc(articlesRes.items.map(mapServerArticleRecord)).slice(0, 3);
       const announcements = sortByCreatedDesc(annRes.items.map(mapServerAnnouncementRecord)).slice(0, 3);
-      const newsList = sortByCreatedDesc(newsRes.items.map(mapServerNewsRecord)).slice(0, 3);
+      const newsList = sortByCreatedDesc(newsRes.items.map(mapServerNewsRecord)).slice(0, 4);
 
       return {
         seo: seoWithVerification,

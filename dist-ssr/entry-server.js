@@ -6,7 +6,7 @@ import { GoogleAuthProvider, getAuth, onAuthStateChanged, signInWithPopup, signO
 import { getApp, getApps, initializeApp } from "firebase/app";
 import { Timestamp, collection, deleteDoc, deleteField, doc, getDoc, getDocFromServer, getDocs, getFirestore, limit, orderBy, query, runTransaction, serverTimestamp, setDoc, startAfter, updateDoc, where } from "firebase/firestore";
 import { ReCaptchaV3Provider, initializeAppCheck } from "firebase/app-check";
-import { Activity, AlertCircle, AlertTriangle, ArrowLeft, ArrowRight, ArrowUpDown, BadgeCheck, Ban, BarChart3, Bell, Bold, Bookmark, Briefcase, Building2, Calculator, Calendar, CalendarCheck, Car, Check, CheckCircle2, ChevronLeft, ChevronRight, ClipboardList, Clock, Clock3, Code2, Copy, Crown, Download, Edit3, ExternalLink, Eye, EyeOff, Factory, FileEdit, FilePlus2, FileText, Filter, Fingerprint, Fish, Flag, FlaskConical, FolderPlus, FolderTree, Globe, GraduationCap, HardHat, Heading2, Heading3, Headphones, History, Home, Hotel, Italic, KeyRound, Landmark, Laptop, LayoutDashboard, Link as Link$1, Link2, List, ListOrdered, Loader2, Lock, LogOut, Mail, MapPin, Maximize2, Megaphone, Menu, MessageCircle, MessageSquarePlus, Moon, MousePointerClick, Newspaper, Package, PenTool, Plus, QrCode, Quote, Radio, RefreshCw, RotateCcw, Save, Scale, Scissors, Search, Send, Settings, Share2, Shield, ShieldAlert, ShieldCheck, ShoppingBag, Sparkles, Sprout, Stethoscope, Sun, Tag, Trash2, TrendingUp, Truck, Tv, Upload, User, UserCheck, UserCog, Users, Utensils, Video, Wallet, Wrench, X, XCircle, Zap, ZoomIn, ZoomOut } from "lucide-react";
+import { Activity, AlertCircle, AlertTriangle, ArrowLeft, ArrowRight, ArrowUpDown, BadgeCheck, Ban, BarChart3, Bell, Bold, Bookmark, Briefcase, Building2, Calculator, Calendar, CalendarCheck, Car, Check, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, ClipboardList, Clock, Clock3, Code2, Copy, Crown, Download, Edit3, ExternalLink, Eye, EyeOff, Factory, FileEdit, FilePlus2, FileText, Filter, Fingerprint, Fish, Flag, FlaskConical, FolderPlus, FolderTree, Globe, GraduationCap, HardHat, Heading2, Heading3, Headphones, History, Home, Hotel, Italic, KeyRound, Landmark, Laptop, LayoutDashboard, Link as Link$1, Link2, List, ListOrdered, Loader2, Lock, LogOut, Mail, MapPin, Maximize2, Megaphone, Menu, MessageCircle, MessageSquarePlus, Moon, MousePointerClick, Newspaper, Package, PenTool, Plus, QrCode, Quote, Radio, RefreshCw, RotateCcw, Save, Scale, Scissors, Search, Send, Settings, Share2, Shield, ShieldAlert, ShieldCheck, ShoppingBag, SlidersHorizontal, Sparkles, Sprout, Stethoscope, Sun, Tag, Trash2, TrendingUp, Truck, Tv, Upload, User, UserCheck, UserCog, Users, Utensils, Video, Wallet, Wrench, X, XCircle, Zap, ZoomIn, ZoomOut } from "lucide-react";
 // src/ssr/SsrDataContext.tsx
 function normalizeSsrPath(pathname) {
 	const clean = (pathname.split("?")[0] || "/").replace(/\/+$/, "") || "/";
@@ -121,6 +121,8 @@ var SITE_CONFIG = {
 	adminEmail: "carikerjaan.web.id@gmail.com",
 	adminEmails: ["carikerjaan.web.id@gmail.com", "muflihalnadhie@gmail.com"],
 	logoHorizontal: "/assets/aistudio/file_00000000f5148211b6616dd5919ff6bb_f745941b.png",
+	headerLogoGif: "/assets/aistudio/carikerjaan-header-logo.gif",
+	headerLogoGifDark: "/assets/aistudio/carikerjaan-header-logo-dark.gif",
 	faviconPath: "/assets/aistudio/file_000000001c9c82119d28e210a74d1711_3f924a7a.png"
 };
 function isOfficialAdminEmail(email) {
@@ -796,7 +798,7 @@ function formatRupiah(amount) {
 	}).format(amount);
 }
 function formatSalaryRange(min, max, hideSalary) {
-	if (hideSalary) return "Gaji dirahasiakan perusahaan";
+	if (hideSalary) return "Kompetitif";
 	const hasMin = typeof min === "number" && min > 0;
 	const hasMax = typeof max === "number" && max > 0;
 	if (hasMin && hasMax) return `${formatRupiah(min)} - ${formatRupiah(max)}`;
@@ -5789,46 +5791,88 @@ function Footer() {
 			className: "bg-[#082B65] dark:bg-slate-900 border-t border-[#06204C] dark:border-slate-800 text-white",
 			children: /* @__PURE__ */ jsxs("div", {
 				className: "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-5",
-				children: [/* @__PURE__ */ jsxs("div", {
-					className: "flex flex-wrap items-center gap-4 pb-5 border-b border-white/15",
-					children: [
-						/* @__PURE__ */ jsx("span", {
-							className: "text-xs sm:text-sm font-semibold tracking-wide text-blue-100 whitespace-nowrap",
-							children: "Network :"
-						}),
-						/* @__PURE__ */ jsx(Link, {
-							to: "/carishop",
-							"aria-label": "Kunjungi Network CariShop",
-							className: "inline-flex items-center hover:opacity-85 transition-opacity focus-visible:outline-2 focus-visible:outline-white rounded",
-							children: /* @__PURE__ */ jsx("img", {
-								src: "/assets/aistudio/20261211_234749_87a942fb.png",
-								alt: "CariShop",
-								className: "h-9 sm:h-11 w-auto object-contain brightness-0 invert"
+				children: [
+					/* @__PURE__ */ jsxs("div", {
+						className: "pb-5 border-b border-white/15 space-y-3",
+						children: [
+							/* @__PURE__ */ jsx("h3", {
+								className: "text-xs sm:text-sm font-semibold tracking-wide text-blue-100 text-center",
+								children: "Tautan Instansi Pemerintah"
+							}),
+							/* @__PURE__ */ jsxs("div", {
+								className: "flex flex-wrap items-center justify-center gap-4",
+								children: [/* @__PURE__ */ jsx("a", {
+									href: "https://komdigi.go.id/",
+									target: "_blank",
+									rel: "noopener noreferrer",
+									"aria-label": "Kunjungi website resmi Komdigi",
+									className: "flex items-center justify-center bg-white px-4 py-3 w-[145px] sm:w-[170px] h-[76px] hover:opacity-90 transition-opacity",
+									children: /* @__PURE__ */ jsx("img", {
+										src: "/logoisntansi/komdigi.png",
+										alt: "Logo Komdigi",
+										className: "max-w-full max-h-12 object-contain"
+									})
+								}), /* @__PURE__ */ jsx("a", {
+									href: "https://kemnaker.go.id/",
+									target: "_blank",
+									rel: "noopener noreferrer",
+									"aria-label": "Kunjungi website resmi Kementerian Ketenagakerjaan",
+									className: "flex items-center justify-center bg-white px-4 py-3 w-[145px] sm:w-[170px] h-[76px] hover:opacity-90 transition-opacity",
+									children: /* @__PURE__ */ jsx("img", {
+										src: "/logoisntansi/tenagakerja.png",
+										alt: "Logo Kementerian Ketenagakerjaan",
+										className: "max-w-full max-h-12 object-contain"
+									})
+								})]
+							}),
+							/* @__PURE__ */ jsx("p", {
+								className: "text-[10px] sm:text-xs text-blue-100/75 text-center leading-relaxed max-w-2xl mx-auto",
+								children: "Carikerjaan.web.id merupakan portal informasi lowongan kerja independen dan tidak berafiliasi secara resmi dengan instansi pemerintah yang tercantum di atas."
 							})
-						}),
-						/* @__PURE__ */ jsx(Link, {
-							to: "/cariai",
-							"aria-label": "Kunjungi Network CariAI",
-							className: "inline-flex items-center hover:opacity-85 transition-opacity focus-visible:outline-2 focus-visible:outline-white rounded",
-							children: /* @__PURE__ */ jsx("img", {
-								src: "/assets/aistudio/20261213_013833_0aa78bde.png",
-								alt: "CariAI",
-								className: "h-9 sm:h-11 w-auto object-contain brightness-0 invert"
+						]
+					}),
+					/* @__PURE__ */ jsxs("div", {
+						className: "flex flex-wrap items-center gap-4 pb-5 border-b border-white/15",
+						children: [
+							/* @__PURE__ */ jsx("span", {
+								className: "text-xs sm:text-sm font-semibold tracking-wide text-blue-100 whitespace-nowrap",
+								children: "Network :"
+							}),
+							/* @__PURE__ */ jsx(Link, {
+								to: "/carishop",
+								"aria-label": "Kunjungi Network CariShop",
+								className: "inline-flex items-center hover:opacity-85 transition-opacity focus-visible:outline-2 focus-visible:outline-white rounded",
+								children: /* @__PURE__ */ jsx("img", {
+									src: "/assets/aistudio/20261211_234749_87a942fb.png",
+									alt: "CariShop",
+									className: "h-9 sm:h-11 w-auto object-contain brightness-0 invert"
+								})
+							}),
+							/* @__PURE__ */ jsx(Link, {
+								to: "/cariai",
+								"aria-label": "Kunjungi Network CariAI",
+								className: "inline-flex items-center hover:opacity-85 transition-opacity focus-visible:outline-2 focus-visible:outline-white rounded",
+								children: /* @__PURE__ */ jsx("img", {
+									src: "/assets/aistudio/20261213_013833_0aa78bde.png",
+									alt: "CariAI",
+									className: "h-9 sm:h-11 w-auto object-contain brightness-0 invert"
+								})
 							})
-						})
-					]
-				}), /* @__PURE__ */ jsxs("div", {
-					className: "flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs text-blue-100/85",
-					children: [/* @__PURE__ */ jsxs("p", { children: [
-						"Hak Cipta ",
-						year,
-						" CariKerjaan.web.id. Dikembangkan oleh ",
-						SITE_CONFIG.creator,
-						" di ",
-						SITE_CONFIG.location,
-						"."
-					] }), /* @__PURE__ */ jsx("p", { children: SITE_CONFIG.slogan })]
-				})]
+						]
+					}),
+					/* @__PURE__ */ jsxs("div", {
+						className: "flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs text-blue-100/85",
+						children: [/* @__PURE__ */ jsxs("p", { children: [
+							"Hak Cipta ",
+							year,
+							" CariKerjaan.web.id. Dikembangkan oleh ",
+							SITE_CONFIG.creator,
+							" di ",
+							SITE_CONFIG.location,
+							"."
+						] }), /* @__PURE__ */ jsx("p", { children: SITE_CONFIG.slogan })]
+					})
+				]
 			})
 		})]
 	});
@@ -5872,13 +5916,13 @@ function MobileNav({ open, onClose, navItems, dashboardPath, isAuthenticated }) 
 			onClick: onClose,
 			"aria-hidden": "true"
 		}), /* @__PURE__ */ jsxs("aside", {
-			className: "fixed top-0 right-0 bottom-0 w-72 max-w-[85vw] bg-white dark:bg-slate-900 border-l border-[#E5EAF1] dark:border-slate-800 flex flex-col justify-between p-5 overflow-y-auto",
+			className: "fixed top-0 right-0 bottom-0 w-72 max-w-[85vw] bg-white dark:bg-[#0B1220] border-l border-[#E5EAF1] dark:border-slate-800 flex flex-col justify-between p-5 overflow-y-auto",
 			children: [/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsxs("div", {
 				className: "flex items-center justify-between pb-4 border-b border-[#E5EAF1] dark:border-slate-800",
 				children: [/* @__PURE__ */ jsx("img", {
-					src: SITE_CONFIG.logoHorizontal,
+					src: isDark ? SITE_CONFIG.headerLogoGifDark : SITE_CONFIG.headerLogoGif,
 					alt: "CariKerjaan.web.id",
-					className: "h-8 w-auto object-contain",
+					className: "h-8 w-auto object-contain rounded-none",
 					referrerPolicy: "no-referrer"
 				}), /* @__PURE__ */ jsxs("div", {
 					className: "flex items-center gap-2",
@@ -6001,18 +6045,18 @@ function Header() {
 	const [mobileOpen, setMobileOpen] = useState(false);
 	const dashboardPath = isAdmin ? "/admin" : userAccount?.role === "employer" ? userAccount.profileCompleted ? "/dashboard/penerbit" : "/onboarding/penerbit" : userAccount?.role === "job_seeker" ? userAccount.profileCompleted ? "/dashboard/pencari-kerja" : "/onboarding/pencari-kerja" : "/daftar";
 	return /* @__PURE__ */ jsxs(Fragment, { children: [/* @__PURE__ */ jsx("header", {
-		className: "sticky top-0 z-40 bg-white dark:bg-slate-950 border-b border-[#E5EAF1] dark:border-slate-800 transition-colors",
+		className: "sticky top-0 z-40 bg-white dark:bg-[#0B1220] border-b border-[#E5EAF1] dark:border-slate-800 transition-colors",
 		children: /* @__PURE__ */ jsxs("div", {
 			className: "max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between gap-3 sm:gap-6",
 			children: [
 				/* @__PURE__ */ jsx(Link, {
 					to: "/beranda",
-					className: "flex items-center shrink-0 focus-visible:outline-2 focus-visible:outline-[#082B65] rounded",
+					className: "flex items-center shrink-0 focus-visible:outline-2 focus-visible:outline-[#082B65] rounded-none",
 					"aria-label": "Beranda CariKerjaan.web.id",
 					children: /* @__PURE__ */ jsx("img", {
-						src: SITE_CONFIG.logoHorizontal,
+						src: isDark ? SITE_CONFIG.headerLogoGifDark : SITE_CONFIG.headerLogoGif,
 						alt: "CariKerjaan.web.id",
-						className: "h-11 sm:h-14 lg:h-16 w-auto object-contain",
+						className: "h-10 sm:h-12 lg:h-14 w-auto object-contain rounded-none",
 						referrerPolicy: "no-referrer"
 					})
 				}),
@@ -6079,219 +6123,6 @@ function Header() {
 		dashboardPath,
 		isAuthenticated: Boolean(firebaseUser)
 	})] });
-}
-// src/components/common/CategoryIcon.tsx
-var CATEGORY_ICON_MAP = {
-	FileText,
-	Calculator,
-	Landmark,
-	GraduationCap,
-	Stethoscope,
-	Wrench,
-	Code2,
-	PenTool,
-	Megaphone,
-	TrendingUp,
-	Headphones,
-	Users,
-	Briefcase,
-	Scale,
-	Building2,
-	Factory,
-	Package,
-	Truck,
-	HardHat,
-	Hotel,
-	Utensils,
-	ShoppingBag,
-	Car,
-	Sprout,
-	Fish,
-	Zap,
-	Newspaper,
-	Video,
-	Laptop,
-	Shield,
-	Sparkles,
-	Home,
-	Scissors,
-	KeyRound,
-	Radio,
-	FlaskConical,
-	CalendarCheck,
-	Globe,
-	ClipboardList,
-	FolderTree,
-	HeartHandshake: Stethoscope
-};
-var CATEGORY_ICON_OPTIONS = [
-	{
-		value: "Briefcase",
-		label: "Tas Kerja / Umum"
-	},
-	{
-		value: "FileText",
-		label: "Dokumen / Administrasi"
-	},
-	{
-		value: "Calculator",
-		label: "Kalkulator / Akuntansi"
-	},
-	{
-		value: "Landmark",
-		label: "Perbankan / Keuangan"
-	},
-	{
-		value: "GraduationCap",
-		label: "Pendidikan"
-	},
-	{
-		value: "Stethoscope",
-		label: "Kesehatan / Medis"
-	},
-	{
-		value: "Wrench",
-		label: "Teknik / Engineering"
-	},
-	{
-		value: "Code2",
-		label: "IT / Software"
-	},
-	{
-		value: "PenTool",
-		label: "Desain / Kreatif"
-	},
-	{
-		value: "Megaphone",
-		label: "Marketing"
-	},
-	{
-		value: "TrendingUp",
-		label: "Sales / Penjualan"
-	},
-	{
-		value: "Headphones",
-		label: "Customer Service"
-	},
-	{
-		value: "Users",
-		label: "HRD / SDM"
-	},
-	{
-		value: "Scale",
-		label: "Hukum / Legal"
-	},
-	{
-		value: "Building2",
-		label: "Pemerintahan / BUMN"
-	},
-	{
-		value: "Factory",
-		label: "Manufaktur / Pabrik"
-	},
-	{
-		value: "Package",
-		label: "Logistik / Gudang"
-	},
-	{
-		value: "Truck",
-		label: "Transportasi / Ekspedisi"
-	},
-	{
-		value: "HardHat",
-		label: "Konstruksi"
-	},
-	{
-		value: "Hotel",
-		label: "Perhotelan / Pariwisata"
-	},
-	{
-		value: "Utensils",
-		label: "Restoran / Kuliner"
-	},
-	{
-		value: "ShoppingBag",
-		label: "Retail / Toko"
-	},
-	{
-		value: "Car",
-		label: "Otomotif / Mekanik"
-	},
-	{
-		value: "Sprout",
-		label: "Pertanian / Perkebunan"
-	},
-	{
-		value: "Fish",
-		label: "Perikanan / Kelautan"
-	},
-	{
-		value: "Zap",
-		label: "Pertambangan / Energi"
-	},
-	{
-		value: "Newspaper",
-		label: "Media / Jurnalistik"
-	},
-	{
-		value: "Video",
-		label: "Konten Kreator"
-	},
-	{
-		value: "Laptop",
-		label: "Freelance / Remote"
-	},
-	{
-		value: "Shield",
-		label: "Keamanan / Security"
-	},
-	{
-		value: "Sparkles",
-		label: "Kebersihan"
-	},
-	{
-		value: "Home",
-		label: "Asisten Rumah Tangga"
-	},
-	{
-		value: "Scissors",
-		label: "Kecantikan / Fashion"
-	},
-	{
-		value: "KeyRound",
-		label: "Properti / Real Estate"
-	},
-	{
-		value: "Radio",
-		label: "Telekomunikasi"
-	},
-	{
-		value: "FlaskConical",
-		label: "Penelitian / Sains"
-	},
-	{
-		value: "CalendarCheck",
-		label: "Event Organizer"
-	},
-	{
-		value: "Globe",
-		label: "Ekspor / Impor"
-	},
-	{
-		value: "ClipboardList",
-		label: "Layanan Umum"
-	},
-	{
-		value: "FolderTree",
-		label: "Kategori Lainnya"
-	}
-];
-function CategoryIcon({ iconName, className = "w-4 h-4" }) {
-	const Icon = iconName && CATEGORY_ICON_MAP[iconName] || Briefcase;
-	return /* @__PURE__ */ jsx(Icon, {
-		className,
-		"aria-hidden": "true"
-	});
 }
 // src/components/common/EmptyState.tsx
 function EmptyState({ title, description, actionLabel, actionTo, onAction }) {
@@ -6895,15 +6726,27 @@ function HomePage() {
 			active = false;
 		};
 	}, []);
+	const getHomeCategoryCount = (cat) => {
+		const normKey = normalizeCategoryKey(cat.name);
+		return categoryCounts[normKey] ?? categoryCounts[cat.slug.toLowerCase()] ?? categoryCounts[cat.name.toLowerCase()] ?? 0;
+	};
+	const sortedHomeCategories = useMemo(() => {
+		return [...categories].sort((a, b) => {
+			const countDiff = getHomeCategoryCount(b) - getHomeCategoryCount(a);
+			if (countDiff !== 0) return countDiff;
+			return (a.order ?? 0) - (b.order ?? 0);
+		});
+	}, [categories, categoryCounts]);
 	const filteredHomeCategories = useMemo(() => {
 		const q = categorySearch.trim().toLowerCase();
-		if (!q) return categories;
-		return categories.filter((cat) => {
+		if (!q) return sortedHomeCategories;
+		return sortedHomeCategories.filter((cat) => {
 			if (cat.name.toLowerCase().includes(q) || cat.slug.toLowerCase().includes(q)) return true;
 			return (cat.subcategories || []).some((sub) => sub.toLowerCase().includes(q));
 		});
-	}, [categories, categorySearch]);
-	const visibleHomeCategories = categorySearch.trim() || showAllCategories ? filteredHomeCategories : filteredHomeCategories.slice(0, 15);
+	}, [sortedHomeCategories, categorySearch]);
+	const isSearchingCategories = categorySearch.trim().length > 0;
+	const visibleHomeCategories = isSearchingCategories || showAllCategories ? filteredHomeCategories : filteredHomeCategories.slice(0, 8);
 	const jobSections = useMemo(() => {
 		if (jobs.length === 0) return [];
 		const flexibleJobs = jobs.filter((j) => j.workSystem === "WFH" || j.workSystem === "Hybrid" || j.jobType === "Freelance" || j.jobType === "Part Time").slice(0, 8);
@@ -7062,116 +6905,109 @@ function HomePage() {
 			className: "bg-[#F3F6FA] dark:bg-slate-900 border-b border-[#E5EAF1] dark:border-slate-800 transition-colors",
 			children: /* @__PURE__ */ jsxs("div", {
 				className: "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-14",
-				children: [
-					/* @__PURE__ */ jsxs("div", {
-						className: "flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6",
-						children: [/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("h2", {
-							className: "text-2xl font-bold text-[#082B65] dark:text-white",
-							children: "Kategori Pekerjaan"
-						}), /* @__PURE__ */ jsxs("p", {
-							className: "text-sm text-[#687386] dark:text-slate-400 mt-1",
-							children: [
-								"Pilih atau cari dari ",
-								categories.length,
-								" bidang karir yang sesuai dengan keahlian Anda."
-							]
-						})] }), /* @__PURE__ */ jsxs("div", {
-							className: "flex items-center gap-3 flex-wrap",
-							children: [/* @__PURE__ */ jsxs("div", {
-								className: "relative w-full sm:w-72",
-								children: [
-									/* @__PURE__ */ jsx(Search, {
-										className: "w-4 h-4 text-[#687386] dark:text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none",
-										"aria-hidden": "true"
-									}),
-									/* @__PURE__ */ jsx("input", {
-										type: "text",
-										value: categorySearch,
-										onChange: (e) => setCategorySearch(e.target.value),
-										placeholder: "Cari kategori atau bidang...",
-										"aria-label": "Cari kategori pekerjaan",
-										className: "w-full pl-9 pr-8 py-2 rounded-lg border border-[#E5EAF1] dark:border-slate-700 bg-white dark:bg-slate-800 text-xs sm:text-sm text-[#182338] dark:text-slate-100 placeholder:text-[#687386] dark:placeholder:text-slate-400 focus:outline-none focus:border-[#082B65] dark:focus:border-blue-400"
-									}),
-									categorySearch && /* @__PURE__ */ jsx("button", {
-										type: "button",
-										onClick: () => setCategorySearch(""),
-										"aria-label": "Hapus pencarian kategori",
-										className: "absolute right-2.5 top-1/2 -translate-y-1/2 text-[#687386] hover:text-[#182338] dark:text-slate-400 dark:hover:text-white",
-										children: /* @__PURE__ */ jsx(X, { className: "w-3.5 h-3.5" })
-									})
-								]
-							}), /* @__PURE__ */ jsxs(Link, {
-								to: "/kategori",
-								className: sectionActionBtnCls,
-								children: [/* @__PURE__ */ jsx("span", { children: "Semua Kategori" }), /* @__PURE__ */ jsx(ChevronRight, { className: "w-4 h-4" })]
-							})]
-						})]
-					}),
-					visibleHomeCategories.length === 0 ? /* @__PURE__ */ jsxs("p", {
-						className: "py-6 text-sm text-[#687386] dark:text-slate-400",
+				children: [/* @__PURE__ */ jsxs("div", {
+					className: "flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6",
+					children: [/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("h2", {
+						className: "text-2xl font-bold text-[#082B65] dark:text-white",
+						children: "Kategori Pekerjaan"
+					}), /* @__PURE__ */ jsxs("p", {
+						className: "text-sm text-[#687386] dark:text-slate-400 mt-1",
 						children: [
-							"Tidak ditemukan kategori yang cocok dengan \"",
-							categorySearch,
-							"\".",
-							" ",
-							/* @__PURE__ */ jsx("button", {
-								type: "button",
-								onClick: () => setCategorySearch(""),
-								className: "font-semibold text-[#082B65] dark:text-blue-400 hover:underline",
-								children: "Reset pencarian"
-							})
+							"Pilih atau cari dari ",
+							categories.length,
+							" bidang karir yang sesuai dengan keahlian Anda."
 						]
-					}) : /* @__PURE__ */ jsx("div", {
-						className: "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-8",
-						children: visibleHomeCategories.map((cat) => {
-							const normKey = normalizeCategoryKey(cat.name);
-							const count = categoryCounts[normKey] ?? categoryCounts[cat.slug.toLowerCase()] ?? categoryCounts[cat.name.toLowerCase()] ?? 0;
-							return /* @__PURE__ */ jsxs(Link, {
-								to: `/kategori/${cat.slug}`,
-								className: "group py-3 border-b border-[#E5EAF1] dark:border-slate-800 hover:border-[#082B65] dark:hover:border-blue-400 transition-colors flex items-center justify-between gap-3",
-								children: [/* @__PURE__ */ jsxs("span", {
-									className: "inline-flex items-center gap-2.5 min-w-0",
-									children: [/* @__PURE__ */ jsx(CategoryIcon, {
-										iconName: cat.iconName,
-										className: "w-4 h-4 text-[#082B65] dark:text-blue-400 group-hover:text-[#FF8A00] transition-colors shrink-0"
-									}), /* @__PURE__ */ jsx("span", {
-										className: "text-sm font-medium text-[#182338] dark:text-slate-100 group-hover:text-[#082B65] dark:group-hover:text-blue-300 transition-colors truncate",
-										children: cat.name
-									})]
-								}), /* @__PURE__ */ jsxs("span", {
-									className: "text-xs text-[#687386] dark:text-slate-400 tabular-nums whitespace-nowrap shrink-0",
-									children: [count, " lowongan"]
-								})]
-							}, cat.id);
-						})
-					}),
-					!categorySearch.trim() && filteredHomeCategories.length > 15 && /* @__PURE__ */ jsxs("div", {
-						className: "mt-6 flex items-center justify-between flex-wrap gap-3",
-						children: [/* @__PURE__ */ jsx("button", {
-							type: "button",
-							onClick: () => setShowAllCategories((prev) => !prev),
-							className: "text-sm font-semibold text-[#082B65] dark:text-blue-400 hover:text-[#FF8A00] transition-colors",
-							children: showAllCategories ? "Tampilkan lebih ringkas" : `Tampilkan semua ${filteredHomeCategories.length} kategori`
+					})] }), /* @__PURE__ */ jsxs("div", {
+						className: "flex items-center gap-3 flex-wrap",
+						children: [/* @__PURE__ */ jsxs("div", {
+							className: "relative w-full sm:w-72",
+							children: [
+								/* @__PURE__ */ jsx(Search, {
+									className: "w-4 h-4 text-[#687386] dark:text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none",
+									"aria-hidden": "true"
+								}),
+								/* @__PURE__ */ jsx("input", {
+									type: "text",
+									value: categorySearch,
+									onChange: (e) => setCategorySearch(e.target.value),
+									placeholder: "Cari kategori atau bidang...",
+									"aria-label": "Cari kategori pekerjaan",
+									className: "w-full pl-9 pr-8 py-2 rounded-lg border border-[#E5EAF1] dark:border-slate-700 bg-white dark:bg-slate-800 text-xs sm:text-sm text-[#182338] dark:text-slate-100 placeholder:text-[#687386] dark:placeholder:text-slate-400 focus:outline-none focus:border-[#082B65] dark:focus:border-blue-400"
+								}),
+								categorySearch && /* @__PURE__ */ jsx("button", {
+									type: "button",
+									onClick: () => setCategorySearch(""),
+									"aria-label": "Hapus pencarian kategori",
+									className: "absolute right-2.5 top-1/2 -translate-y-1/2 text-[#687386] hover:text-[#182338] dark:text-slate-400 dark:hover:text-white",
+									children: /* @__PURE__ */ jsx(X, { className: "w-3.5 h-3.5" })
+								})
+							]
 						}), /* @__PURE__ */ jsxs(Link, {
 							to: "/kategori",
 							className: sectionActionBtnCls,
-							children: [/* @__PURE__ */ jsx("span", { children: "Direktori Kategori" }), /* @__PURE__ */ jsx(ChevronRight, { className: "w-4 h-4" })]
+							children: [/* @__PURE__ */ jsx("span", { children: "Semua Kategori" }), /* @__PURE__ */ jsx(ChevronRight, { className: "w-4 h-4" })]
+						})]
+					})]
+				}), visibleHomeCategories.length === 0 ? /* @__PURE__ */ jsxs("p", {
+					className: "py-4 text-sm text-[#687386] dark:text-slate-400",
+					children: [
+						"Tidak ditemukan kategori yang cocok dengan \"",
+						categorySearch,
+						"\".",
+						" ",
+						/* @__PURE__ */ jsx("button", {
+							type: "button",
+							onClick: () => setCategorySearch(""),
+							className: "font-semibold text-[#082B65] dark:text-blue-400 hover:underline",
+							children: "Reset pencarian"
+						})
+					]
+				}) : /* @__PURE__ */ jsxs(Fragment, { children: [/* @__PURE__ */ jsx("div", {
+					className: "flex flex-wrap items-center gap-2 sm:gap-2.5",
+					children: visibleHomeCategories.map((cat) => {
+						const count = getHomeCategoryCount(cat);
+						return /* @__PURE__ */ jsxs(Link, {
+							to: `/kategori/${cat.slug}`,
+							className: "group inline-flex items-center gap-1.5 min-h-[38px] sm:min-h-[36px] px-3.5 py-1.5 rounded-full border border-[#E5EAF1] dark:border-slate-700 bg-white dark:bg-slate-800/90 text-xs sm:text-[13px] font-medium text-[#182338] dark:text-slate-100 hover:bg-[#082B65] hover:text-white hover:border-[#082B65] dark:hover:bg-blue-600 dark:hover:border-blue-600 transition-colors max-w-full",
+							children: [/* @__PURE__ */ jsx("span", {
+								className: "truncate",
+								children: cat.name
+							}), /* @__PURE__ */ jsxs("span", {
+								className: "text-[#687386] dark:text-slate-400 group-hover:text-white/90 tabular-nums shrink-0",
+								children: [
+									"(",
+									count,
+									")"
+								]
+							})]
+						}, cat.id);
+					})
+				}), !isSearchingCategories && filteredHomeCategories.length > 8 && /* @__PURE__ */ jsx("div", {
+					className: "mt-5",
+					children: /* @__PURE__ */ jsxs("button", {
+						type: "button",
+						onClick: () => setShowAllCategories((prev) => !prev),
+						"aria-expanded": showAllCategories,
+						className: "inline-flex items-center justify-center gap-1.5 min-h-[40px] px-4 py-2 rounded-lg border border-[#E5EAF1] dark:border-slate-700 bg-white dark:bg-slate-800 text-xs sm:text-sm font-semibold text-[#082B65] dark:text-slate-100 hover:bg-[#082B65] hover:text-white hover:border-[#082B65] dark:hover:bg-blue-600 dark:hover:border-blue-600 transition-colors whitespace-nowrap",
+						children: [/* @__PURE__ */ jsx("span", { children: showAllCategories ? "Tampilkan Lebih Sedikit" : `Lihat Semua ${filteredHomeCategories.length} Kategori` }), /* @__PURE__ */ jsx(ChevronDown, {
+							className: `w-4 h-4 transition-transform duration-200 ${showAllCategories ? "rotate-180" : ""}`,
+							"aria-hidden": "true"
 						})]
 					})
-				]
+				})] })]
 			})
 		}),
 		newsList.length > 0 && /* @__PURE__ */ jsx("section", {
 			className: "bg-white dark:bg-[#0B1220] border-b border-[#E5EAF1] dark:border-slate-800 transition-colors",
 			children: /* @__PURE__ */ jsxs("div", {
-				className: "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14",
+				className: "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-14",
 				children: [/* @__PURE__ */ jsxs("div", {
-					className: "flex items-end justify-between gap-4 mb-8",
+					className: "flex items-end justify-between gap-4 mb-6 sm:mb-8",
 					children: [/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsxs("div", {
 						className: "inline-flex items-center gap-1.5 text-xs font-semibold text-[#FF8A00] mb-1",
 						children: [/* @__PURE__ */ jsx(Newspaper, { className: "w-4 h-4" }), /* @__PURE__ */ jsx("span", { children: "CariKabar" })]
 					}), /* @__PURE__ */ jsx("h2", {
-						className: "text-2xl font-bold text-[#082B65] dark:text-white",
+						className: "text-xl sm:text-2xl font-bold text-[#082B65] dark:text-white",
 						children: "Berita & Kabar Terkini"
 					})] }), /* @__PURE__ */ jsxs(Link, {
 						to: "/carikabar",
@@ -7179,44 +7015,54 @@ function HomePage() {
 						children: [/* @__PURE__ */ jsx("span", { children: "Semua Berita" }), /* @__PURE__ */ jsx(ChevronRight, { className: "w-4 h-4" })]
 					})]
 				}), /* @__PURE__ */ jsx("div", {
-					className: "grid grid-cols-1 md:grid-cols-3 gap-5",
+					className: "grid grid-cols-2 gap-3 sm:gap-5 items-stretch",
 					children: newsList.map((n) => /* @__PURE__ */ jsx("article", {
-						className: `border border-[#E5EAF1] dark:border-slate-800 ${n.imageUrl ? "rounded-t-none rounded-b-xl" : "rounded-xl"} bg-white dark:bg-slate-900 overflow-hidden flex flex-col justify-between`,
-						children: /* @__PURE__ */ jsxs("div", { children: [n.imageUrl && /* @__PURE__ */ jsx(Link, {
+						className: "min-w-0 h-full",
+						children: /* @__PURE__ */ jsxs(Link, {
 							to: `/carikabar/${n.slug}`,
-							className: "block rounded-none bg-[#F3F6FA] dark:bg-slate-800 border-b border-[#E5EAF1] dark:border-slate-800",
-							children: /* @__PURE__ */ jsx("img", {
-								src: n.imageUrl,
-								alt: n.title,
-								className: "w-full h-auto object-contain rounded-none",
-								referrerPolicy: "no-referrer"
-							})
-						}), /* @__PURE__ */ jsxs("div", {
-							className: "p-4",
-							children: [
-								/* @__PURE__ */ jsxs("p", {
-									className: "text-xs text-[#687386] dark:text-slate-400",
-									children: [
-										/* @__PURE__ */ jsx("span", {
-											className: "font-semibold text-[#082B65] dark:text-blue-300",
-											children: n.categoryName
-										}),
-										" ",
-										"· ",
-										formatIndonesianDate(n.publishedAt || n.createdAt)
-									]
-								}),
-								/* @__PURE__ */ jsx(Link, {
-									to: `/carikabar/${n.slug}`,
-									className: "block text-base font-bold text-[#182338] dark:text-white hover:text-[#082B65] dark:hover:text-blue-400 mt-1.5 leading-snug",
-									children: n.title
-								}),
-								/* @__PURE__ */ jsx("p", {
-									className: "text-xs text-[#687386] dark:text-slate-400 mt-1.5 line-clamp-2",
-									children: n.summary
+							className: "group h-full border border-[#E5EAF1] dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900 overflow-hidden flex flex-col hover:border-[#082B65] dark:hover:border-blue-500 transition-colors",
+							children: [/* @__PURE__ */ jsx("div", {
+								className: "aspect-[16/10] w-full overflow-hidden bg-[#F3F6FA] dark:bg-slate-800 border-b border-[#E5EAF1] dark:border-slate-800 shrink-0",
+								children: n.imageUrl ? /* @__PURE__ */ jsx("img", {
+									src: n.imageUrl,
+									alt: n.title,
+									className: "w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-200",
+									referrerPolicy: "no-referrer"
+								}) : /* @__PURE__ */ jsx("div", {
+									className: "w-full h-full flex items-center justify-center bg-gradient-to-br from-[#EFF4FB] to-[#E2EAF5] dark:from-slate-800 dark:to-slate-900 text-[#082B65]/40 dark:text-slate-500",
+									children: /* @__PURE__ */ jsx(Newspaper, {
+										className: "w-7 h-7 sm:w-9 sm:h-9",
+										"aria-hidden": "true"
+									})
 								})
-							]
-						})] })
+							}), /* @__PURE__ */ jsxs("div", {
+								className: "p-2.5 sm:p-4 flex flex-col flex-1 min-w-0",
+								children: [
+									(n.categoryName || n.publishedAt || n.createdAt) && /* @__PURE__ */ jsxs("p", {
+										className: "text-[11px] sm:text-xs text-[#687386] dark:text-slate-400 leading-snug truncate",
+										children: [
+											n.categoryName && /* @__PURE__ */ jsx("span", {
+												className: "font-semibold text-[#082B65] dark:text-blue-300",
+												children: n.categoryName
+											}),
+											n.categoryName && (n.publishedAt || n.createdAt) && /* @__PURE__ */ jsx("span", {
+												"aria-hidden": "true",
+												children: " · "
+											}),
+											(n.publishedAt || n.createdAt) && /* @__PURE__ */ jsx("span", { children: formatIndonesianDate(n.publishedAt || n.createdAt) })
+										]
+									}),
+									/* @__PURE__ */ jsx("h3", {
+										className: "text-[13px] sm:text-base font-bold text-[#182338] dark:text-white group-hover:text-[#082B65] dark:group-hover:text-blue-400 mt-1 sm:mt-1.5 leading-snug line-clamp-3",
+										children: n.title
+									}),
+									n.summary && /* @__PURE__ */ jsx("p", {
+										className: "text-xs text-[#687386] dark:text-slate-400 mt-1.5 hidden sm:line-clamp-2",
+										children: n.summary
+									})
+								]
+							})]
+						})
 					}, n.id))
 				})]
 			})
@@ -7557,213 +7403,469 @@ function Pagination({ currentPage, hasPrev, hasNext, onPrev, onNext, loading = f
 		})]
 	});
 }
-// src/components/jobs/FilterPanel.tsx
-var fieldCls = "w-full px-3 py-2 rounded-lg border border-[#E5EAF1] dark:border-slate-700 text-sm text-[#182338] dark:text-slate-100 bg-white dark:bg-slate-800 focus:outline-none focus:border-[#082B65] dark:focus:border-blue-400";
-var labelCls$8 = "block text-xs font-semibold text-[#182338] dark:text-slate-200 mb-1.5";
-function FilterPanel({ filters, categories, categoryItems, onChange, onReset }) {
-	const updateField = (key, value) => {
-		onChange({
+// src/components/jobs/JobsCollapsibleFilter.tsx
+var fieldCls$1 = "w-full px-3 py-2 rounded-lg border border-[#E5EAF1] dark:border-slate-700 text-xs sm:text-sm text-[#182338] dark:text-slate-100 bg-white dark:bg-slate-800 focus:outline-none focus:border-[#082B65] dark:focus:border-blue-400";
+var labelCls$9 = "block text-xs font-semibold text-[#182338] dark:text-slate-200 mb-1";
+var SALARY_LABELS = {
+	25e5: "Min. Rp 2,5 Jt",
+	4e6: "Min. Rp 4 Jt",
+	6e6: "Min. Rp 6 Jt",
+	1e7: "Min. Rp 10 Jt"
+};
+var PUBLISHED_LABELS = {
+	1: "24 Jam Terakhir",
+	7: "7 Hari Terakhir",
+	30: "30 Hari Terakhir"
+};
+function JobsCollapsibleFilter({ filters, lockedProvince, categories, categoryItems, onApplyFilters, onResetFilters }) {
+	const [queryInput, setQueryInput] = useState(filters.query || "");
+	const [isOpen, setIsOpen] = useState(false);
+	const [draftFilters, setDraftFilters] = useState(filters);
+	const containerRef = useRef(null);
+	useEffect(() => {
+		setQueryInput(filters.query || "");
+	}, [filters.query]);
+	useEffect(() => {
+		if (!isOpen) setDraftFilters(filters);
+	}, [filters, isOpen]);
+	useEffect(() => {
+		if (!isOpen) return;
+		const handleKeyDown = (e) => {
+			if (e.key === "Escape") setIsOpen(false);
+		};
+		const handleClickOutside = (e) => {
+			if (typeof window !== "undefined" && window.innerWidth < 768) return;
+			if (containerRef.current && !containerRef.current.contains(e.target)) setIsOpen(false);
+		};
+		document.addEventListener("keydown", handleKeyDown);
+		document.addEventListener("mousedown", handleClickOutside);
+		return () => {
+			document.removeEventListener("keydown", handleKeyDown);
+			document.removeEventListener("mousedown", handleClickOutside);
+		};
+	}, [isOpen]);
+	const categoryOptions = useMemo(() => {
+		if (categories.length > 0) return categories;
+		return DEFAULT_JOB_CATEGORIES.map((c) => c.name);
+	}, [categories]);
+	const activeSubcategories = (draftFilters.category ? (categoryItems || []).find((c) => normalizeCategoryKey(c.name) === normalizeCategoryKey(draftFilters.category || "")) || DEFAULT_JOB_CATEGORIES.find((c) => normalizeCategoryKey(c.name) === normalizeCategoryKey(draftFilters.category || "")) : void 0)?.subcategories || [];
+	const activeChips = useMemo(() => {
+		const chips = [];
+		if (filters.province && filters.province !== lockedProvince) chips.push({
+			key: "province",
+			label: `Provinsi: ${filters.province}`
+		});
+		if (filters.city?.trim()) chips.push({
+			key: "city",
+			label: `Lokasi: ${filters.city.trim()}`
+		});
+		if (filters.category) chips.push({
+			key: "category",
+			label: `Kategori: ${filters.category}`
+		});
+		if (filters.subcategory) chips.push({
+			key: "subcategory",
+			label: `Subkategori: ${filters.subcategory}`
+		});
+		if (filters.education) chips.push({
+			key: "education",
+			label: `Pendidikan: ${filters.education}`
+		});
+		if (filters.jobType) chips.push({
+			key: "jobType",
+			label: `Jenis: ${filters.jobType}`
+		});
+		if (filters.workSystem) chips.push({
+			key: "workSystem",
+			label: `Sistem: ${filters.workSystem}`
+		});
+		if (filters.minSalary && filters.minSalary > 0) chips.push({
+			key: "minSalary",
+			label: `Gaji: ${SALARY_LABELS[filters.minSalary] || `Min. Rp ${filters.minSalary.toLocaleString("id-ID")}`}`
+		});
+		if (filters.publishedWithinDays && filters.publishedWithinDays > 0) chips.push({
+			key: "publishedWithinDays",
+			label: `Publikasi: ${PUBLISHED_LABELS[filters.publishedWithinDays] || `${filters.publishedWithinDays} hari`}`
+		});
+		return chips;
+	}, [filters, lockedProvince]);
+	const activeFilterCount = activeChips.length;
+	const handleSearchSubmit = (e) => {
+		e.preventDefault();
+		onApplyFilters({
 			...filters,
-			[key]: value
+			query: queryInput.trim()
 		});
 	};
-	const activeSubcategories = (filters.category ? (categoryItems || []).find((c) => normalizeCategoryKey(c.name) === normalizeCategoryKey(filters.category || "")) || DEFAULT_JOB_CATEGORIES.find((c) => normalizeCategoryKey(c.name) === normalizeCategoryKey(filters.category || "")) : void 0)?.subcategories || [];
-	return /* @__PURE__ */ jsxs("aside", {
-		className: "bg-white dark:bg-slate-900 border border-[#E5EAF1] dark:border-slate-800 rounded-xl p-5 space-y-5",
-		children: [/* @__PURE__ */ jsxs("div", {
-			className: "flex items-center justify-between pb-3 border-b border-[#E5EAF1] dark:border-slate-800",
-			children: [/* @__PURE__ */ jsxs("div", {
-				className: "flex items-center gap-2 text-sm font-bold text-[#082B65] dark:text-white",
-				children: [/* @__PURE__ */ jsx(Filter, { className: "w-4 h-4" }), /* @__PURE__ */ jsx("span", { children: "Filter Lowongan" })]
-			}), /* @__PURE__ */ jsxs("button", {
-				type: "button",
-				onClick: onReset,
-				className: "inline-flex items-center gap-1 text-xs font-semibold text-[#FF8A00] hover:text-[#E67C00] whitespace-nowrap",
-				children: [/* @__PURE__ */ jsx(RotateCcw, { className: "w-3.5 h-3.5" }), "Reset Filter"]
-			})]
-		}), /* @__PURE__ */ jsxs("div", {
-			className: "space-y-4",
-			children: [
-				/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
-					htmlFor: "filter-province",
-					className: labelCls$8,
-					children: "Provinsi"
-				}), /* @__PURE__ */ jsxs("select", {
-					id: "filter-province",
-					value: filters.province || "",
-					onChange: (e) => updateField("province", e.target.value),
-					className: fieldCls,
-					children: [/* @__PURE__ */ jsx("option", {
-						value: "",
-						children: "Semua Provinsi"
-					}), INDONESIAN_PROVINCES.map((prov) => /* @__PURE__ */ jsx("option", {
-						value: prov,
-						children: prov
-					}, prov))]
-				})] }),
-				/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
-					htmlFor: "filter-city",
-					className: labelCls$8,
-					children: "Kabupaten / Kota"
-				}), /* @__PURE__ */ jsx("input", {
-					id: "filter-city",
-					type: "text",
-					value: filters.city || "",
-					onChange: (e) => updateField("city", e.target.value),
-					placeholder: "Contoh: Indramayu, Bandung",
-					className: fieldCls
-				})] }),
-				/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
-					htmlFor: "filter-category",
-					className: labelCls$8,
-					children: "Kategori Pekerjaan"
-				}), /* @__PURE__ */ jsxs("select", {
-					id: "filter-category",
-					value: filters.category || "",
-					onChange: (e) => onChange({
-						...filters,
-						category: e.target.value,
-						subcategory: ""
+	const handleToggleOpen = () => {
+		if (!isOpen) setDraftFilters({
+			...filters,
+			query: queryInput.trim()
+		});
+		setIsOpen((prev) => !prev);
+	};
+	const updateDraft = (key, value) => {
+		setDraftFilters((prev) => ({
+			...prev,
+			[key]: value
+		}));
+	};
+	const handleApplyDrawer = () => {
+		onApplyFilters({
+			...draftFilters,
+			query: queryInput.trim()
+		});
+		setIsOpen(false);
+	};
+	const handleResetInsideDrawer = () => {
+		const emptyState = {
+			query: "",
+			province: lockedProvince || "",
+			city: "",
+			category: "",
+			subcategory: "",
+			education: "",
+			jobType: "",
+			workSystem: "",
+			minSalary: 0,
+			publishedWithinDays: 0
+		};
+		setQueryInput("");
+		setDraftFilters(emptyState);
+		onResetFilters();
+	};
+	const handleRemoveSingleFilter = (key) => {
+		const next = { ...filters };
+		if (key === "category") {
+			next.category = "";
+			next.subcategory = "";
+		} else if (key === "province") next.province = lockedProvince || "";
+		else if (key === "minSalary" || key === "publishedWithinDays") next[key] = 0;
+		else next[key] = "";
+		onApplyFilters(next);
+	};
+	return /* @__PURE__ */ jsxs("div", {
+		ref: containerRef,
+		className: "relative space-y-3",
+		children: [
+			/* @__PURE__ */ jsxs("form", {
+				onSubmit: handleSearchSubmit,
+				role: "search",
+				"aria-label": "Pencarian dan filter lowongan pekerjaan",
+				className: "bg-white dark:bg-slate-900 border border-[#E5EAF1] dark:border-slate-700 rounded-xl p-2 flex flex-col sm:flex-row items-stretch sm:items-center gap-2 shadow-xs",
+				children: [/* @__PURE__ */ jsxs("div", {
+					className: "flex-1 flex items-center gap-2.5 px-3 min-h-[44px]",
+					children: [
+						/* @__PURE__ */ jsx(Search, {
+							className: "w-4 h-4 sm:w-5 sm:h-5 text-[#687386] dark:text-slate-400 shrink-0",
+							"aria-hidden": "true"
+						}),
+						/* @__PURE__ */ jsx("label", {
+							htmlFor: "jobs-search-query",
+							className: "sr-only",
+							children: "Cari posisi atau nama perusahaan"
+						}),
+						/* @__PURE__ */ jsx("input", {
+							id: "jobs-search-query",
+							type: "text",
+							value: queryInput,
+							onChange: (e) => setQueryInput(e.target.value),
+							placeholder: "Cari posisi, lowongan, atau nama perusahaan",
+							className: "w-full text-sm text-[#182338] dark:text-white placeholder:text-[#687386] dark:placeholder:text-slate-400 focus:outline-none bg-transparent"
+						}),
+						queryInput && /* @__PURE__ */ jsx("button", {
+							type: "button",
+							onClick: () => {
+								setQueryInput("");
+								if (filters.query) onApplyFilters({
+									...filters,
+									query: ""
+								});
+							},
+							"aria-label": "Hapus kata kunci pencarian",
+							className: "p-1 text-[#687386] hover:text-[#182338] dark:text-slate-400 dark:hover:text-white shrink-0",
+							children: /* @__PURE__ */ jsx(X, { className: "w-4 h-4" })
+						})
+					]
+				}), /* @__PURE__ */ jsxs("div", {
+					className: "flex items-center gap-2 shrink-0",
+					children: [/* @__PURE__ */ jsx("button", {
+						type: "submit",
+						className: "flex-1 sm:flex-initial min-h-[44px] px-5 py-2.5 rounded-lg bg-[#FF8A00] text-white text-xs sm:text-sm font-semibold hover:bg-[#E67C00] transition-colors whitespace-nowrap",
+						children: "Cari Lowongan"
+					}), /* @__PURE__ */ jsxs("button", {
+						type: "button",
+						onClick: handleToggleOpen,
+						"aria-expanded": isOpen,
+						"aria-controls": "jobs-filter-panel",
+						className: `inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2.5 rounded-lg border text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap shrink-0 ${isOpen || activeFilterCount > 0 ? "bg-[#082B65] dark:bg-blue-700 border-[#082B65] dark:border-blue-700 text-white" : "bg-[#F8FAFC] dark:bg-slate-800 border-[#E5EAF1] dark:border-slate-700 text-[#082B65] dark:text-slate-100 hover:bg-[#F3F6FA] dark:hover:bg-slate-700"}`,
+						children: [/* @__PURE__ */ jsx(SlidersHorizontal, {
+							className: "w-4 h-4 shrink-0",
+							"aria-hidden": "true"
+						}), /* @__PURE__ */ jsx("span", {
+							className: "tabular-nums",
+							children: activeFilterCount > 0 ? `Filter (${activeFilterCount})` : "Filter"
+						})]
+					})]
+				})]
+			}),
+			activeChips.length > 0 && /* @__PURE__ */ jsxs("div", {
+				className: "flex flex-wrap items-center gap-2",
+				"aria-label": "Filter aktif",
+				children: [activeChips.map((chip) => /* @__PURE__ */ jsxs("span", {
+					className: "inline-flex items-center gap-1.5 pl-3 pr-1.5 py-1 rounded-full border border-[#E5EAF1] dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-medium text-[#182338] dark:text-slate-100 max-w-full",
+					children: [/* @__PURE__ */ jsx("span", {
+						className: "truncate",
+						children: chip.label
+					}), /* @__PURE__ */ jsx("button", {
+						type: "button",
+						onClick: () => handleRemoveSingleFilter(chip.key),
+						"aria-label": `Hapus filter ${chip.label}`,
+						className: "w-5 h-5 rounded-full inline-flex items-center justify-center text-[#687386] dark:text-slate-400 hover:bg-[#F3F6FA] dark:hover:bg-slate-700 hover:text-[#182338] dark:hover:text-white transition-colors shrink-0",
+						children: /* @__PURE__ */ jsx(X, { className: "w-3.5 h-3.5" })
+					})]
+				}, chip.key)), activeChips.length > 1 && /* @__PURE__ */ jsx("button", {
+					type: "button",
+					onClick: onResetFilters,
+					className: "text-xs font-semibold text-[#FF8A00] hover:text-[#E67C00] px-2 py-1 whitespace-nowrap",
+					children: "Reset semua"
+				})]
+			}),
+			isOpen && /* @__PURE__ */ jsx("div", {
+				onClick: () => setIsOpen(false),
+				"aria-hidden": "true",
+				className: "md:hidden fixed inset-0 z-40 bg-black/50 backdrop-blur-[2px]"
+			}),
+			isOpen && /* @__PURE__ */ jsxs("div", {
+				id: "jobs-filter-panel",
+				role: "dialog",
+				"aria-modal": "true",
+				"aria-label": "Panel filter lowongan",
+				className: "fixed inset-x-0 bottom-0 z-50 max-h-[82dvh] rounded-t-3xl bg-white dark:bg-slate-900 border-t border-[#E5EAF1] dark:border-slate-700 shadow-2xl flex flex-col md:inset-auto md:absolute md:right-0 md:top-full md:mt-2 md:w-[620px] lg:w-[680px] md:max-h-[75vh] md:rounded-2xl md:border md:shadow-xl overflow-hidden",
+				children: [
+					/* @__PURE__ */ jsx("div", {
+						className: "md:hidden pt-2.5 pb-1 flex justify-center shrink-0",
+						children: /* @__PURE__ */ jsx("span", {
+							className: "w-10 h-1 rounded-full bg-[#CBD5E1] dark:bg-slate-700",
+							"aria-hidden": "true"
+						})
 					}),
-					className: fieldCls,
-					children: [/* @__PURE__ */ jsx("option", {
-						value: "",
-						children: "Semua Kategori"
-					}), categories.map((cat) => /* @__PURE__ */ jsx("option", {
-						value: cat,
-						children: cat
-					}, cat))]
-				})] }),
-				activeSubcategories.length > 0 && /* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
-					htmlFor: "filter-subcategory",
-					className: labelCls$8,
-					children: "Subkategori Pekerjaan"
-				}), /* @__PURE__ */ jsxs("select", {
-					id: "filter-subcategory",
-					value: filters.subcategory || "",
-					onChange: (e) => updateField("subcategory", e.target.value),
-					className: fieldCls,
-					children: [/* @__PURE__ */ jsx("option", {
-						value: "",
-						children: "Semua Subkategori"
-					}), activeSubcategories.map((sub) => /* @__PURE__ */ jsx("option", {
-						value: sub,
-						children: sub
-					}, sub))]
-				})] }),
-				/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
-					htmlFor: "filter-education",
-					className: labelCls$8,
-					children: "Pendidikan Minimal"
-				}), /* @__PURE__ */ jsxs("select", {
-					id: "filter-education",
-					value: filters.education || "",
-					onChange: (e) => updateField("education", e.target.value),
-					className: fieldCls,
-					children: [/* @__PURE__ */ jsx("option", {
-						value: "",
-						children: "Semua Pendidikan"
-					}), EDUCATION_LEVELS.map((lvl) => /* @__PURE__ */ jsx("option", {
-						value: lvl,
-						children: lvl
-					}, lvl))]
-				})] }),
-				/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
-					htmlFor: "filter-jobType",
-					className: labelCls$8,
-					children: "Jenis Pekerjaan"
-				}), /* @__PURE__ */ jsxs("select", {
-					id: "filter-jobType",
-					value: filters.jobType || "",
-					onChange: (e) => updateField("jobType", e.target.value),
-					className: fieldCls,
-					children: [/* @__PURE__ */ jsx("option", {
-						value: "",
-						children: "Semua Jenis"
-					}), JOB_TYPES.map((t) => /* @__PURE__ */ jsx("option", {
-						value: t,
-						children: t
-					}, t))]
-				})] }),
-				/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
-					htmlFor: "filter-workSystem",
-					className: labelCls$8,
-					children: "Sistem Kerja"
-				}), /* @__PURE__ */ jsxs("select", {
-					id: "filter-workSystem",
-					value: filters.workSystem || "",
-					onChange: (e) => updateField("workSystem", e.target.value),
-					className: fieldCls,
-					children: [/* @__PURE__ */ jsx("option", {
-						value: "",
-						children: "Semua Sistem"
-					}), WORK_SYSTEMS.map((ws) => /* @__PURE__ */ jsx("option", {
-						value: ws,
-						children: ws
-					}, ws))]
-				})] }),
-				/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
-					htmlFor: "filter-salary",
-					className: labelCls$8,
-					children: "Gaji Minimal (IDR)"
-				}), /* @__PURE__ */ jsxs("select", {
-					id: "filter-salary",
-					value: filters.minSalary || 0,
-					onChange: (e) => updateField("minSalary", Number(e.target.value)),
-					className: fieldCls,
-					children: [
-						/* @__PURE__ */ jsx("option", {
-							value: 0,
-							children: "Semua Kisaran Gaji"
-						}),
-						/* @__PURE__ */ jsx("option", {
-							value: 25e5,
-							children: "Minimal Rp 2.500.000"
-						}),
-						/* @__PURE__ */ jsx("option", {
-							value: 4e6,
-							children: "Minimal Rp 4.000.000"
-						}),
-						/* @__PURE__ */ jsx("option", {
-							value: 6e6,
-							children: "Minimal Rp 6.000.000"
-						}),
-						/* @__PURE__ */ jsx("option", {
-							value: 1e7,
-							children: "Minimal Rp 10.000.000"
-						})
-					]
-				})] }),
-				/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
-					htmlFor: "filter-date",
-					className: labelCls$8,
-					children: "Tanggal Publikasi"
-				}), /* @__PURE__ */ jsxs("select", {
-					id: "filter-date",
-					value: filters.publishedWithinDays || 0,
-					onChange: (e) => updateField("publishedWithinDays", Number(e.target.value)),
-					className: fieldCls,
-					children: [
-						/* @__PURE__ */ jsx("option", {
-							value: 0,
-							children: "Kapan Saja"
-						}),
-						/* @__PURE__ */ jsx("option", {
-							value: 1,
-							children: "24 Jam Terakhir"
-						}),
-						/* @__PURE__ */ jsx("option", {
-							value: 7,
-							children: "7 Hari Terakhir"
-						}),
-						/* @__PURE__ */ jsx("option", {
-							value: 30,
-							children: "30 Hari Terakhir"
-						})
-					]
-				})] })
-			]
-		})]
+					/* @__PURE__ */ jsxs("div", {
+						className: "px-4 sm:px-5 py-3 border-b border-[#E5EAF1] dark:border-slate-800 flex items-center justify-between gap-3 shrink-0",
+						children: [/* @__PURE__ */ jsxs("div", {
+							className: "flex items-center gap-2",
+							children: [/* @__PURE__ */ jsx(SlidersHorizontal, { className: "w-4 h-4 text-[#082B65] dark:text-blue-400" }), /* @__PURE__ */ jsx("h2", {
+								className: "text-sm sm:text-base font-bold text-[#082B65] dark:text-white",
+								children: "Filter Lowongan"
+							})]
+						}), /* @__PURE__ */ jsx("button", {
+							type: "button",
+							onClick: () => setIsOpen(false),
+							"aria-label": "Tutup panel filter",
+							className: "min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-lg border border-[#E5EAF1] dark:border-slate-700 text-[#687386] dark:text-slate-300 hover:bg-[#F3F6FA] dark:hover:bg-slate-800 transition-colors",
+							children: /* @__PURE__ */ jsx(X, { className: "w-4 h-4" })
+						})]
+					}),
+					/* @__PURE__ */ jsxs("div", {
+						className: "p-4 sm:p-5 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-3.5",
+						children: [
+							/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
+								htmlFor: "jobs-filter-province",
+								className: labelCls$9,
+								children: "Provinsi"
+							}), /* @__PURE__ */ jsxs("select", {
+								id: "jobs-filter-province",
+								value: draftFilters.province || "",
+								onChange: (e) => updateDraft("province", e.target.value),
+								className: fieldCls$1,
+								children: [/* @__PURE__ */ jsx("option", {
+									value: "",
+									children: "Semua Provinsi"
+								}), INDONESIAN_PROVINCES.map((prov) => /* @__PURE__ */ jsx("option", {
+									value: prov,
+									children: prov
+								}, prov))]
+							})] }),
+							/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
+								htmlFor: "jobs-filter-city",
+								className: labelCls$9,
+								children: "Kabupaten / Kota"
+							}), /* @__PURE__ */ jsx("input", {
+								id: "jobs-filter-city",
+								type: "text",
+								value: draftFilters.city || "",
+								onChange: (e) => updateDraft("city", e.target.value),
+								placeholder: "Contoh: Indramayu, Bandung",
+								className: fieldCls$1
+							})] }),
+							/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
+								htmlFor: "jobs-filter-category",
+								className: labelCls$9,
+								children: "Kategori Pekerjaan"
+							}), /* @__PURE__ */ jsxs("select", {
+								id: "jobs-filter-category",
+								value: draftFilters.category || "",
+								onChange: (e) => setDraftFilters((prev) => ({
+									...prev,
+									category: e.target.value,
+									subcategory: ""
+								})),
+								className: fieldCls$1,
+								children: [/* @__PURE__ */ jsx("option", {
+									value: "",
+									children: "Semua Kategori"
+								}), categoryOptions.map((cat) => /* @__PURE__ */ jsx("option", {
+									value: cat,
+									children: cat
+								}, cat))]
+							})] }),
+							activeSubcategories.length > 0 && /* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
+								htmlFor: "jobs-filter-subcategory",
+								className: labelCls$9,
+								children: "Subkategori Pekerjaan"
+							}), /* @__PURE__ */ jsxs("select", {
+								id: "jobs-filter-subcategory",
+								value: draftFilters.subcategory || "",
+								onChange: (e) => updateDraft("subcategory", e.target.value),
+								className: fieldCls$1,
+								children: [/* @__PURE__ */ jsx("option", {
+									value: "",
+									children: "Semua Subkategori"
+								}), activeSubcategories.map((sub) => /* @__PURE__ */ jsx("option", {
+									value: sub,
+									children: sub
+								}, sub))]
+							})] }),
+							/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
+								htmlFor: "jobs-filter-education",
+								className: labelCls$9,
+								children: "Pendidikan Minimal"
+							}), /* @__PURE__ */ jsxs("select", {
+								id: "jobs-filter-education",
+								value: draftFilters.education || "",
+								onChange: (e) => updateDraft("education", e.target.value),
+								className: fieldCls$1,
+								children: [/* @__PURE__ */ jsx("option", {
+									value: "",
+									children: "Semua Pendidikan"
+								}), EDUCATION_LEVELS.map((lvl) => /* @__PURE__ */ jsx("option", {
+									value: lvl,
+									children: lvl
+								}, lvl))]
+							})] }),
+							/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
+								htmlFor: "jobs-filter-jobType",
+								className: labelCls$9,
+								children: "Jenis Pekerjaan"
+							}), /* @__PURE__ */ jsxs("select", {
+								id: "jobs-filter-jobType",
+								value: draftFilters.jobType || "",
+								onChange: (e) => updateDraft("jobType", e.target.value),
+								className: fieldCls$1,
+								children: [/* @__PURE__ */ jsx("option", {
+									value: "",
+									children: "Semua Jenis"
+								}), JOB_TYPES.map((t) => /* @__PURE__ */ jsx("option", {
+									value: t,
+									children: t
+								}, t))]
+							})] }),
+							/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
+								htmlFor: "jobs-filter-workSystem",
+								className: labelCls$9,
+								children: "Sistem Kerja"
+							}), /* @__PURE__ */ jsxs("select", {
+								id: "jobs-filter-workSystem",
+								value: draftFilters.workSystem || "",
+								onChange: (e) => updateDraft("workSystem", e.target.value),
+								className: fieldCls$1,
+								children: [/* @__PURE__ */ jsx("option", {
+									value: "",
+									children: "Semua Sistem"
+								}), WORK_SYSTEMS.map((ws) => /* @__PURE__ */ jsx("option", {
+									value: ws,
+									children: ws
+								}, ws))]
+							})] }),
+							/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
+								htmlFor: "jobs-filter-salary",
+								className: labelCls$9,
+								children: "Gaji Minimal (IDR)"
+							}), /* @__PURE__ */ jsxs("select", {
+								id: "jobs-filter-salary",
+								value: draftFilters.minSalary || 0,
+								onChange: (e) => updateDraft("minSalary", Number(e.target.value)),
+								className: fieldCls$1,
+								children: [
+									/* @__PURE__ */ jsx("option", {
+										value: 0,
+										children: "Semua Kisaran Gaji"
+									}),
+									/* @__PURE__ */ jsx("option", {
+										value: 25e5,
+										children: "Minimal Rp 2.500.000"
+									}),
+									/* @__PURE__ */ jsx("option", {
+										value: 4e6,
+										children: "Minimal Rp 4.000.000"
+									}),
+									/* @__PURE__ */ jsx("option", {
+										value: 6e6,
+										children: "Minimal Rp 6.000.000"
+									}),
+									/* @__PURE__ */ jsx("option", {
+										value: 1e7,
+										children: "Minimal Rp 10.000.000"
+									})
+								]
+							})] }),
+							/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
+								htmlFor: "jobs-filter-date",
+								className: labelCls$9,
+								children: "Tanggal Publikasi"
+							}), /* @__PURE__ */ jsxs("select", {
+								id: "jobs-filter-date",
+								value: draftFilters.publishedWithinDays || 0,
+								onChange: (e) => updateDraft("publishedWithinDays", Number(e.target.value)),
+								className: fieldCls$1,
+								children: [
+									/* @__PURE__ */ jsx("option", {
+										value: 0,
+										children: "Kapan Saja"
+									}),
+									/* @__PURE__ */ jsx("option", {
+										value: 1,
+										children: "24 Jam Terakhir"
+									}),
+									/* @__PURE__ */ jsx("option", {
+										value: 7,
+										children: "7 Hari Terakhir"
+									}),
+									/* @__PURE__ */ jsx("option", {
+										value: 30,
+										children: "30 Hari Terakhir"
+									})
+								]
+							})] })
+						]
+					}),
+					/* @__PURE__ */ jsxs("div", {
+						className: "px-4 sm:px-5 py-3 border-t border-[#E5EAF1] dark:border-slate-800 bg-[#F8FAFC] dark:bg-slate-900 flex items-center justify-between gap-3 shrink-0",
+						children: [/* @__PURE__ */ jsxs("button", {
+							type: "button",
+							onClick: handleResetInsideDrawer,
+							className: "inline-flex items-center justify-center gap-1.5 min-h-[44px] px-4 py-2 rounded-lg border border-[#E5EAF1] dark:border-slate-700 bg-white dark:bg-slate-800 text-xs sm:text-sm font-semibold text-[#182338] dark:text-slate-200 hover:bg-[#F3F6FA] dark:hover:bg-slate-700 transition-colors whitespace-nowrap",
+							children: [/* @__PURE__ */ jsx(RotateCcw, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ jsx("span", { children: "Reset" })]
+						}), /* @__PURE__ */ jsx("button", {
+							type: "button",
+							onClick: handleApplyDrawer,
+							className: "flex-1 sm:flex-initial min-h-[44px] px-6 py-2 rounded-lg bg-[#082B65] dark:bg-blue-700 text-white text-xs sm:text-sm font-semibold hover:bg-[#06204C] dark:hover:bg-blue-600 transition-colors whitespace-nowrap",
+							children: "Terapkan Filter"
+						})]
+					})
+				]
+			})
+		]
 	});
 }
 // src/pages/StaticAndLegalPages.tsx
@@ -8236,12 +8338,23 @@ function JobsPage() {
 		return FILTER_QUERY_KEYS.some((key) => Boolean(searchParams.get(key)?.trim()));
 	}, [searchParams]);
 	const canUseSsrJobs = Boolean(!isInvalidLocationSlug && !hasFilterParams && ssrData && Array.isArray(ssrData.jobs));
-	const [filters, setFilters] = useState(() => ({
-		query: searchParams.get("q") || "",
-		province: matchedLocationProvince || searchParams.get("provinsi") || "",
-		category: searchParams.get("kategori") || "",
-		subcategory: searchParams.get("sub") || ""
-	}));
+	const parseFiltersFromSearchParams = useCallback((params, routeProvince) => {
+		const gajiNum = Number(params.get("gaji") || 0);
+		const hariNum = Number(params.get("hari") || 0);
+		return {
+			query: params.get("q") || "",
+			province: params.get("provinsi") || routeProvince || "",
+			city: params.get("kota") || "",
+			category: params.get("kategori") || "",
+			subcategory: params.get("sub") || "",
+			education: params.get("pendidikan") || "",
+			jobType: params.get("tipe") || "",
+			workSystem: params.get("sistem") || "",
+			minSalary: Number.isFinite(gajiNum) && gajiNum > 0 ? gajiNum : 0,
+			publishedWithinDays: Number.isFinite(hariNum) && hariNum > 0 ? hariNum : 0
+		};
+	}, []);
+	const [filters, setFilters] = useState(() => parseFiltersFromSearchParams(searchParams, matchedLocationProvince));
 	const [categoryItems, setCategoryItems] = useState(() => ssrData?.categories || []);
 	const [categories, setCategories] = useState(() => ssrData?.categories ? ssrData.categories.map((c) => c.name) : []);
 	const [jobs, setJobs] = useState(() => canUseSsrJobs ? ssrData?.jobs || [] : []);
@@ -8258,17 +8371,13 @@ function JobsPage() {
 		if (isInvalidLocationSlug) return;
 		setCurrentPage(1);
 		setCursorStack([null]);
-		setFilters({
-			query: searchParams.get("q") || "",
-			province: matchedLocationProvince || searchParams.get("provinsi") || "",
-			category: searchParams.get("kategori") || "",
-			subcategory: searchParams.get("sub") || ""
-		});
+		setFilters(parseFiltersFromSearchParams(searchParams, matchedLocationProvince));
 	}, [
 		locationSlug,
 		matchedLocationProvince,
 		isInvalidLocationSlug,
-		searchParams
+		searchParams,
+		parseFiltersFromSearchParams
 	]);
 	useEffect(() => {
 		getActiveCategories().then((list) => {
@@ -8314,8 +8423,14 @@ function JobsPage() {
 		const params = new URLSearchParams();
 		if (next.query) params.set("q", next.query);
 		if (next.province && next.province !== matchedLocationProvince) params.set("provinsi", next.province);
+		if (next.city) params.set("kota", next.city);
 		if (next.category) params.set("kategori", next.category);
 		if (next.subcategory) params.set("sub", next.subcategory);
+		if (next.education) params.set("pendidikan", next.education);
+		if (next.jobType) params.set("tipe", next.jobType);
+		if (next.workSystem) params.set("sistem", next.workSystem);
+		if (next.minSalary && next.minSalary > 0) params.set("gaji", String(next.minSalary));
+		if (next.publishedWithinDays && next.publishedWithinDays > 0) params.set("hari", String(next.publishedWithinDays));
 		setSearchParams(params);
 	};
 	const handleReset = () => {
@@ -8452,14 +8567,13 @@ function JobsPage() {
 						className: "text-sm text-[#687386] dark:text-slate-300 mt-1 mb-6",
 						children: matchedLocationProvince ? `Temukan peluang karir aktif di ${matchedLocationProvince} dari perusahaan resmi dan terkurasi.` : "Gunakan kata kunci dan filter di bawah untuk menyaring peluang kerja yang paling sesuai."
 					}),
-					/* @__PURE__ */ jsx(SearchBar, {
-						initialQuery: filters.query || "",
-						initialProvince: filters.province || "",
-						onSearch: ({ query, province }) => handleFilterChange({
-							...filters,
-							query,
-							province
-						})
+					/* @__PURE__ */ jsx(JobsCollapsibleFilter, {
+						filters,
+						lockedProvince: matchedLocationProvince,
+						categories,
+						categoryItems,
+						onApplyFilters: handleFilterChange,
+						onResetFilters: handleReset
 					})
 				]
 			})
@@ -8470,62 +8584,50 @@ function JobsPage() {
 			pageKey: "jobs"
 		}),
 		/* @__PURE__ */ jsxs("section", {
-			className: "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10",
+			className: "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10",
 			children: [/* @__PURE__ */ jsxs("div", {
-				className: "grid grid-cols-1 lg:grid-cols-12 gap-8 items-start",
-				children: [/* @__PURE__ */ jsx("div", {
-					className: "lg:col-span-3",
-					children: /* @__PURE__ */ jsx(FilterPanel, {
-						filters,
-						categories,
-						categoryItems,
-						onChange: handleFilterChange,
-						onReset: handleReset
-					})
-				}), /* @__PURE__ */ jsxs("div", {
-					className: "lg:col-span-9 space-y-6",
-					children: [/* @__PURE__ */ jsxs("div", {
-						className: "flex items-center justify-between flex-wrap gap-2",
-						children: [/* @__PURE__ */ jsxs("p", {
-							className: "text-sm text-[#687386] dark:text-slate-400 tabular-nums",
-							children: [
-								"Menampilkan ",
-								jobs.length,
-								" lowongan aktif terverifikasi moderasi"
-							]
-						}), /* @__PURE__ */ jsxs(Link, {
-							to: "/kategori",
-							className: "inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg border border-[#E5EAF1] dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-800 text-xs font-semibold text-[#082B65] dark:text-slate-100 hover:bg-[#082B65] hover:text-white hover:border-[#082B65] dark:hover:bg-blue-600 dark:hover:border-blue-600 transition-colors whitespace-nowrap",
-							children: [/* @__PURE__ */ jsx("span", { children: "Lihat 40 Kategori" }), /* @__PURE__ */ jsx(ChevronRight, { className: "w-3.5 h-3.5" })]
-						})]
-					}), error ? /* @__PURE__ */ jsx(ErrorState, {
-						message: error,
-						onRetry: () => loadJobs(currentPage, cursorStack[currentPage - 1] || null, filters)
-					}) : loading ? /* @__PURE__ */ jsx(LoadingSkeleton, {
-						variant: "jobs",
-						label: "Memuat daftar lowongan pekerjaan..."
-					}) : jobs.length === 0 ? /* @__PURE__ */ jsx(EmptyState, {
-						title: "Lowongan Tidak Ditemukan",
-						description: "Tidak ada lowongan aktif yang cocok dengan kriteria pencarian saat ini. Coba ubah atau atur ulang filter.",
-						actionLabel: "Reset Semua Filter",
-						onAction: handleReset
-					}) : /* @__PURE__ */ jsxs(Fragment, { children: [/* @__PURE__ */ jsx("div", {
-						className: "space-y-8",
-						children: groupedJobRows.map((row) => /* @__PURE__ */ jsx(HorizontalJobSection, {
-							title: row.title,
-							jobs: row.items,
-							actionTo: row.actionTo,
-							actionLabel: row.actionLabel
-						}, row.id))
-					}), /* @__PURE__ */ jsx(Pagination, {
-						currentPage,
-						hasPrev: currentPage > 1,
-						hasNext: hasMore,
-						onPrev: handlePrev,
-						onNext: handleNext,
-						loading
-					})] })]
-				})]
+				className: "space-y-6",
+				children: [/* @__PURE__ */ jsxs("div", {
+					className: "flex items-center justify-between flex-wrap gap-2",
+					children: [/* @__PURE__ */ jsxs("p", {
+						className: "text-sm text-[#687386] dark:text-slate-400 tabular-nums",
+						children: [
+							"Menampilkan ",
+							jobs.length,
+							" lowongan aktif terverifikasi moderasi"
+						]
+					}), /* @__PURE__ */ jsxs(Link, {
+						to: "/kategori",
+						className: "inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg border border-[#E5EAF1] dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-800 text-xs font-semibold text-[#082B65] dark:text-slate-100 hover:bg-[#082B65] hover:text-white hover:border-[#082B65] dark:hover:bg-blue-600 dark:hover:border-blue-600 transition-colors whitespace-nowrap",
+						children: [/* @__PURE__ */ jsx("span", { children: "Lihat 40 Kategori" }), /* @__PURE__ */ jsx(ChevronRight, { className: "w-3.5 h-3.5" })]
+					})]
+				}), error ? /* @__PURE__ */ jsx(ErrorState, {
+					message: error,
+					onRetry: () => loadJobs(currentPage, cursorStack[currentPage - 1] || null, filters)
+				}) : loading ? /* @__PURE__ */ jsx(LoadingSkeleton, {
+					variant: "jobs",
+					label: "Memuat daftar lowongan pekerjaan..."
+				}) : jobs.length === 0 ? /* @__PURE__ */ jsx(EmptyState, {
+					title: "Lowongan Tidak Ditemukan",
+					description: "Tidak ada lowongan aktif yang cocok dengan kriteria pencarian saat ini. Coba ubah atau atur ulang filter.",
+					actionLabel: "Reset Semua Filter",
+					onAction: handleReset
+				}) : /* @__PURE__ */ jsxs(Fragment, { children: [/* @__PURE__ */ jsx("div", {
+					className: "space-y-8",
+					children: groupedJobRows.map((row) => /* @__PURE__ */ jsx(HorizontalJobSection, {
+						title: row.title,
+						jobs: row.items,
+						actionTo: row.actionTo,
+						actionLabel: row.actionLabel
+					}, row.id))
+				}), /* @__PURE__ */ jsx(Pagination, {
+					currentPage,
+					hasPrev: currentPage > 1,
+					hasNext: hasMore,
+					onPrev: handlePrev,
+					onNext: handleNext,
+					loading
+				})] })]
 			}), /* @__PURE__ */ jsxs("div", {
 				className: "mt-12 pt-8 border-t border-[#E5EAF1] dark:border-slate-800",
 				children: [/* @__PURE__ */ jsx("h2", {
@@ -9195,6 +9297,428 @@ function JobDetailPage() {
 			pageKey: "job_detail"
 		})
 	] });
+}
+// src/components/common/CategoryIcon.tsx
+var CATEGORY_ICON_MAP = {
+	FileText,
+	Calculator,
+	Landmark,
+	GraduationCap,
+	Stethoscope,
+	Wrench,
+	Code2,
+	PenTool,
+	Megaphone,
+	TrendingUp,
+	Headphones,
+	Users,
+	Briefcase,
+	Scale,
+	Building2,
+	Factory,
+	Package,
+	Truck,
+	HardHat,
+	Hotel,
+	Utensils,
+	ShoppingBag,
+	Car,
+	Sprout,
+	Fish,
+	Zap,
+	Newspaper,
+	Video,
+	Laptop,
+	Shield,
+	Sparkles,
+	Home,
+	Scissors,
+	KeyRound,
+	Radio,
+	FlaskConical,
+	CalendarCheck,
+	Globe,
+	ClipboardList,
+	FolderTree,
+	HeartHandshake: Stethoscope
+};
+var CATEGORY_ICON_OPTIONS = [
+	{
+		value: "Briefcase",
+		label: "Tas Kerja / Umum"
+	},
+	{
+		value: "FileText",
+		label: "Dokumen / Administrasi"
+	},
+	{
+		value: "Calculator",
+		label: "Kalkulator / Akuntansi"
+	},
+	{
+		value: "Landmark",
+		label: "Perbankan / Keuangan"
+	},
+	{
+		value: "GraduationCap",
+		label: "Pendidikan"
+	},
+	{
+		value: "Stethoscope",
+		label: "Kesehatan / Medis"
+	},
+	{
+		value: "Wrench",
+		label: "Teknik / Engineering"
+	},
+	{
+		value: "Code2",
+		label: "IT / Software"
+	},
+	{
+		value: "PenTool",
+		label: "Desain / Kreatif"
+	},
+	{
+		value: "Megaphone",
+		label: "Marketing"
+	},
+	{
+		value: "TrendingUp",
+		label: "Sales / Penjualan"
+	},
+	{
+		value: "Headphones",
+		label: "Customer Service"
+	},
+	{
+		value: "Users",
+		label: "HRD / SDM"
+	},
+	{
+		value: "Scale",
+		label: "Hukum / Legal"
+	},
+	{
+		value: "Building2",
+		label: "Pemerintahan / BUMN"
+	},
+	{
+		value: "Factory",
+		label: "Manufaktur / Pabrik"
+	},
+	{
+		value: "Package",
+		label: "Logistik / Gudang"
+	},
+	{
+		value: "Truck",
+		label: "Transportasi / Ekspedisi"
+	},
+	{
+		value: "HardHat",
+		label: "Konstruksi"
+	},
+	{
+		value: "Hotel",
+		label: "Perhotelan / Pariwisata"
+	},
+	{
+		value: "Utensils",
+		label: "Restoran / Kuliner"
+	},
+	{
+		value: "ShoppingBag",
+		label: "Retail / Toko"
+	},
+	{
+		value: "Car",
+		label: "Otomotif / Mekanik"
+	},
+	{
+		value: "Sprout",
+		label: "Pertanian / Perkebunan"
+	},
+	{
+		value: "Fish",
+		label: "Perikanan / Kelautan"
+	},
+	{
+		value: "Zap",
+		label: "Pertambangan / Energi"
+	},
+	{
+		value: "Newspaper",
+		label: "Media / Jurnalistik"
+	},
+	{
+		value: "Video",
+		label: "Konten Kreator"
+	},
+	{
+		value: "Laptop",
+		label: "Freelance / Remote"
+	},
+	{
+		value: "Shield",
+		label: "Keamanan / Security"
+	},
+	{
+		value: "Sparkles",
+		label: "Kebersihan"
+	},
+	{
+		value: "Home",
+		label: "Asisten Rumah Tangga"
+	},
+	{
+		value: "Scissors",
+		label: "Kecantikan / Fashion"
+	},
+	{
+		value: "KeyRound",
+		label: "Properti / Real Estate"
+	},
+	{
+		value: "Radio",
+		label: "Telekomunikasi"
+	},
+	{
+		value: "FlaskConical",
+		label: "Penelitian / Sains"
+	},
+	{
+		value: "CalendarCheck",
+		label: "Event Organizer"
+	},
+	{
+		value: "Globe",
+		label: "Ekspor / Impor"
+	},
+	{
+		value: "ClipboardList",
+		label: "Layanan Umum"
+	},
+	{
+		value: "FolderTree",
+		label: "Kategori Lainnya"
+	}
+];
+function CategoryIcon({ iconName, className = "w-4 h-4" }) {
+	const Icon = iconName && CATEGORY_ICON_MAP[iconName] || Briefcase;
+	return /* @__PURE__ */ jsx(Icon, {
+		className,
+		"aria-hidden": "true"
+	});
+}
+// src/components/jobs/FilterPanel.tsx
+var fieldCls = "w-full px-3 py-2 rounded-lg border border-[#E5EAF1] dark:border-slate-700 text-sm text-[#182338] dark:text-slate-100 bg-white dark:bg-slate-800 focus:outline-none focus:border-[#082B65] dark:focus:border-blue-400";
+var labelCls$8 = "block text-xs font-semibold text-[#182338] dark:text-slate-200 mb-1.5";
+function FilterPanel({ filters, categories, categoryItems, onChange, onReset }) {
+	const updateField = (key, value) => {
+		onChange({
+			...filters,
+			[key]: value
+		});
+	};
+	const activeSubcategories = (filters.category ? (categoryItems || []).find((c) => normalizeCategoryKey(c.name) === normalizeCategoryKey(filters.category || "")) || DEFAULT_JOB_CATEGORIES.find((c) => normalizeCategoryKey(c.name) === normalizeCategoryKey(filters.category || "")) : void 0)?.subcategories || [];
+	return /* @__PURE__ */ jsxs("aside", {
+		className: "bg-white dark:bg-slate-900 border border-[#E5EAF1] dark:border-slate-800 rounded-xl p-5 space-y-5",
+		children: [/* @__PURE__ */ jsxs("div", {
+			className: "flex items-center justify-between pb-3 border-b border-[#E5EAF1] dark:border-slate-800",
+			children: [/* @__PURE__ */ jsxs("div", {
+				className: "flex items-center gap-2 text-sm font-bold text-[#082B65] dark:text-white",
+				children: [/* @__PURE__ */ jsx(Filter, { className: "w-4 h-4" }), /* @__PURE__ */ jsx("span", { children: "Filter Lowongan" })]
+			}), /* @__PURE__ */ jsxs("button", {
+				type: "button",
+				onClick: onReset,
+				className: "inline-flex items-center gap-1 text-xs font-semibold text-[#FF8A00] hover:text-[#E67C00] whitespace-nowrap",
+				children: [/* @__PURE__ */ jsx(RotateCcw, { className: "w-3.5 h-3.5" }), "Reset Filter"]
+			})]
+		}), /* @__PURE__ */ jsxs("div", {
+			className: "space-y-4",
+			children: [
+				/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
+					htmlFor: "filter-province",
+					className: labelCls$8,
+					children: "Provinsi"
+				}), /* @__PURE__ */ jsxs("select", {
+					id: "filter-province",
+					value: filters.province || "",
+					onChange: (e) => updateField("province", e.target.value),
+					className: fieldCls,
+					children: [/* @__PURE__ */ jsx("option", {
+						value: "",
+						children: "Semua Provinsi"
+					}), INDONESIAN_PROVINCES.map((prov) => /* @__PURE__ */ jsx("option", {
+						value: prov,
+						children: prov
+					}, prov))]
+				})] }),
+				/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
+					htmlFor: "filter-city",
+					className: labelCls$8,
+					children: "Kabupaten / Kota"
+				}), /* @__PURE__ */ jsx("input", {
+					id: "filter-city",
+					type: "text",
+					value: filters.city || "",
+					onChange: (e) => updateField("city", e.target.value),
+					placeholder: "Contoh: Indramayu, Bandung",
+					className: fieldCls
+				})] }),
+				/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
+					htmlFor: "filter-category",
+					className: labelCls$8,
+					children: "Kategori Pekerjaan"
+				}), /* @__PURE__ */ jsxs("select", {
+					id: "filter-category",
+					value: filters.category || "",
+					onChange: (e) => onChange({
+						...filters,
+						category: e.target.value,
+						subcategory: ""
+					}),
+					className: fieldCls,
+					children: [/* @__PURE__ */ jsx("option", {
+						value: "",
+						children: "Semua Kategori"
+					}), categories.map((cat) => /* @__PURE__ */ jsx("option", {
+						value: cat,
+						children: cat
+					}, cat))]
+				})] }),
+				activeSubcategories.length > 0 && /* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
+					htmlFor: "filter-subcategory",
+					className: labelCls$8,
+					children: "Subkategori Pekerjaan"
+				}), /* @__PURE__ */ jsxs("select", {
+					id: "filter-subcategory",
+					value: filters.subcategory || "",
+					onChange: (e) => updateField("subcategory", e.target.value),
+					className: fieldCls,
+					children: [/* @__PURE__ */ jsx("option", {
+						value: "",
+						children: "Semua Subkategori"
+					}), activeSubcategories.map((sub) => /* @__PURE__ */ jsx("option", {
+						value: sub,
+						children: sub
+					}, sub))]
+				})] }),
+				/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
+					htmlFor: "filter-education",
+					className: labelCls$8,
+					children: "Pendidikan Minimal"
+				}), /* @__PURE__ */ jsxs("select", {
+					id: "filter-education",
+					value: filters.education || "",
+					onChange: (e) => updateField("education", e.target.value),
+					className: fieldCls,
+					children: [/* @__PURE__ */ jsx("option", {
+						value: "",
+						children: "Semua Pendidikan"
+					}), EDUCATION_LEVELS.map((lvl) => /* @__PURE__ */ jsx("option", {
+						value: lvl,
+						children: lvl
+					}, lvl))]
+				})] }),
+				/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
+					htmlFor: "filter-jobType",
+					className: labelCls$8,
+					children: "Jenis Pekerjaan"
+				}), /* @__PURE__ */ jsxs("select", {
+					id: "filter-jobType",
+					value: filters.jobType || "",
+					onChange: (e) => updateField("jobType", e.target.value),
+					className: fieldCls,
+					children: [/* @__PURE__ */ jsx("option", {
+						value: "",
+						children: "Semua Jenis"
+					}), JOB_TYPES.map((t) => /* @__PURE__ */ jsx("option", {
+						value: t,
+						children: t
+					}, t))]
+				})] }),
+				/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
+					htmlFor: "filter-workSystem",
+					className: labelCls$8,
+					children: "Sistem Kerja"
+				}), /* @__PURE__ */ jsxs("select", {
+					id: "filter-workSystem",
+					value: filters.workSystem || "",
+					onChange: (e) => updateField("workSystem", e.target.value),
+					className: fieldCls,
+					children: [/* @__PURE__ */ jsx("option", {
+						value: "",
+						children: "Semua Sistem"
+					}), WORK_SYSTEMS.map((ws) => /* @__PURE__ */ jsx("option", {
+						value: ws,
+						children: ws
+					}, ws))]
+				})] }),
+				/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
+					htmlFor: "filter-salary",
+					className: labelCls$8,
+					children: "Gaji Minimal (IDR)"
+				}), /* @__PURE__ */ jsxs("select", {
+					id: "filter-salary",
+					value: filters.minSalary || 0,
+					onChange: (e) => updateField("minSalary", Number(e.target.value)),
+					className: fieldCls,
+					children: [
+						/* @__PURE__ */ jsx("option", {
+							value: 0,
+							children: "Semua Kisaran Gaji"
+						}),
+						/* @__PURE__ */ jsx("option", {
+							value: 25e5,
+							children: "Minimal Rp 2.500.000"
+						}),
+						/* @__PURE__ */ jsx("option", {
+							value: 4e6,
+							children: "Minimal Rp 4.000.000"
+						}),
+						/* @__PURE__ */ jsx("option", {
+							value: 6e6,
+							children: "Minimal Rp 6.000.000"
+						}),
+						/* @__PURE__ */ jsx("option", {
+							value: 1e7,
+							children: "Minimal Rp 10.000.000"
+						})
+					]
+				})] }),
+				/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("label", {
+					htmlFor: "filter-date",
+					className: labelCls$8,
+					children: "Tanggal Publikasi"
+				}), /* @__PURE__ */ jsxs("select", {
+					id: "filter-date",
+					value: filters.publishedWithinDays || 0,
+					onChange: (e) => updateField("publishedWithinDays", Number(e.target.value)),
+					className: fieldCls,
+					children: [
+						/* @__PURE__ */ jsx("option", {
+							value: 0,
+							children: "Kapan Saja"
+						}),
+						/* @__PURE__ */ jsx("option", {
+							value: 1,
+							children: "24 Jam Terakhir"
+						}),
+						/* @__PURE__ */ jsx("option", {
+							value: 7,
+							children: "7 Hari Terakhir"
+						}),
+						/* @__PURE__ */ jsx("option", {
+							value: 30,
+							children: "30 Hari Terakhir"
+						})
+					]
+				})] })
+			]
+		})]
+	});
 }
 // src/pages/CategoriesPage.tsx
 var FALLBACK_CATEGORIES = DEFAULT_JOB_CATEGORIES.map((c, idx) => ({
@@ -14869,6 +15393,7 @@ function JobSeekerDashboard() {
 	const [dataLoading, setDataLoading] = useState(true);
 	const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
 	const [deletingAccount, setDeletingAccount] = useState(false);
+	const [avatarFailed, setAvatarFailed] = useState(false);
 	const syncedAfterMountRef = useRef(false);
 	const selectTab = useCallback((nextTab) => {
 		setActiveTab(nextTab);
@@ -14959,28 +15484,19 @@ function JobSeekerDashboard() {
 		}
 	};
 	if (loading || !firebaseUser || !jobSeekerProfile) return /* @__PURE__ */ jsx("div", {
-		className: "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12",
+		className: "max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12",
 		children: /* @__PURE__ */ jsx(LoadingSkeleton, {
 			rows: 4,
 			variant: "cards"
 		})
 	});
 	const unreadCount = notifications.filter((n) => !n.isRead).length;
-	const menuItems = [
+	const completeness = Math.min(100, Math.max(0, jobSeekerProfile.completeness || 0));
+	const bottomNavItems = [
 		{
 			id: "ringkasan",
-			label: "Ringkasan",
+			label: "Beranda",
 			Icon: LayoutDashboard
-		},
-		{
-			id: "profil",
-			label: "Profil Saya",
-			Icon: User
-		},
-		{
-			id: "edit_profil",
-			label: "Edit Profil",
-			Icon: UserCog
 		},
 		{
 			id: "upload_cv",
@@ -14989,24 +15505,18 @@ function JobSeekerDashboard() {
 		},
 		{
 			id: "tersimpan",
-			label: "Lowongan Tersimpan",
+			label: "Tersimpan",
 			Icon: Bookmark,
 			badge: savedJobs.length
 		},
 		{
 			id: "riwayat",
-			label: "Riwayat Lowongan Dilihat",
+			label: "Riwayat",
 			Icon: History
 		},
 		{
-			id: "notifikasi",
-			label: "Notifikasi",
-			Icon: Bell,
-			badge: unreadCount
-		},
-		{
 			id: "pengaturan",
-			label: "Pengaturan Akun",
+			label: "Pengaturan",
 			Icon: Settings
 		}
 	];
@@ -15018,567 +15528,708 @@ function JobSeekerDashboard() {
 			noindex: true
 		}),
 		/* @__PURE__ */ jsx(RealLoadingBar, { active: dataLoading }),
-		/* @__PURE__ */ jsx("section", {
-			className: "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 lg:py-10",
-			children: /* @__PURE__ */ jsxs("div", {
-				className: "flex flex-col lg:flex-row gap-8 items-start",
-				children: [/* @__PURE__ */ jsxs("aside", {
-					className: "w-full lg:w-64 shrink-0 bg-white dark:bg-slate-900 border border-[#E5EAF1] dark:border-slate-800 rounded-xl p-3 space-y-4",
-					children: [/* @__PURE__ */ jsxs("div", {
-						className: "flex items-center gap-3 p-2.5 border-b border-[#E5EAF1] dark:border-slate-800",
-						children: [/* @__PURE__ */ jsx("img", {
-							src: jobSeekerProfile.photoUrl,
-							alt: jobSeekerProfile.fullName,
-							className: "w-11 h-11 rounded-full object-cover border border-[#E5EAF1] dark:border-slate-700",
-							referrerPolicy: "no-referrer"
-						}), /* @__PURE__ */ jsxs("div", {
-							className: "min-w-0",
-							children: [/* @__PURE__ */ jsx("p", {
-								className: "text-sm font-bold text-[#182338] dark:text-white truncate",
-								children: jobSeekerProfile.fullName
-							}), /* @__PURE__ */ jsx("p", {
-								className: "text-xs text-[#687386] dark:text-slate-400 truncate",
-								children: "Pencari Kerja"
-							})]
-						})]
-					}), /* @__PURE__ */ jsxs("nav", {
-						"aria-label": "Menu Pencari Kerja",
-						className: "space-y-1",
-						children: [
-							menuItems.map((item) => {
-								const Icon = item.Icon;
-								const active = activeTab === item.id;
-								return /* @__PURE__ */ jsxs("button", {
-									type: "button",
-									onClick: () => selectTab(item.id),
-									className: `w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors text-left ${active ? "bg-[#082B65] dark:bg-blue-700 text-white font-semibold" : "text-[#182338] dark:text-slate-200 hover:bg-[#F3F6FA] dark:hover:bg-slate-800"}`,
-									children: [/* @__PURE__ */ jsxs("span", {
-										className: "flex items-center gap-2.5 truncate",
-										children: [/* @__PURE__ */ jsx(Icon, { className: "w-4 h-4 shrink-0" }), /* @__PURE__ */ jsx("span", {
-											className: "truncate",
-											children: item.label
-										})]
-									}), typeof item.badge === "number" && item.badge > 0 && /* @__PURE__ */ jsx("span", {
-										className: `text-xs font-bold px-2 py-0.5 rounded tabular-nums ${active ? "bg-[#FF8A00] text-white" : "bg-[#F3F6FA] dark:bg-slate-800 text-[#082B65] dark:text-blue-300"}`,
-										children: item.badge
-									})]
-								}, item.id);
-							}),
-							/* @__PURE__ */ jsxs("button", {
-								type: "button",
-								onClick: () => setDeleteConfirmOpen(true),
-								className: "w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm font-medium text-[#B91C1C] dark:text-red-400 hover:bg-[#FEF2F2] dark:hover:bg-red-950/40 transition-colors text-left",
-								children: [/* @__PURE__ */ jsx(Trash2, { className: "w-4 h-4 shrink-0" }), /* @__PURE__ */ jsx("span", { children: "Hapus Akun" })]
-							}),
-							/* @__PURE__ */ jsxs("button", {
-								type: "button",
-								onClick: async () => {
-									await logout();
-									navigate("/beranda", { replace: true });
-								},
-								className: "w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm font-medium text-[#687386] dark:text-slate-400 hover:bg-[#F3F6FA] dark:hover:bg-slate-800 transition-colors text-left",
-								children: [/* @__PURE__ */ jsx(LogOut, { className: "w-4 h-4 shrink-0" }), /* @__PURE__ */ jsx("span", { children: "Logout" })]
-							})
-						]
-					})]
-				}), /* @__PURE__ */ jsxs("main", {
-					className: "flex-1 min-w-0 w-full space-y-6",
-					children: [
-						activeTab === "ringkasan" && /* @__PURE__ */ jsxs("div", {
-							className: "space-y-6",
+		/* @__PURE__ */ jsxs("section", {
+			className: "min-h-[calc(100dvh-4rem)] sm:min-h-[calc(100dvh-5rem)] flex flex-col justify-between bg-[#F8FAFC] dark:bg-[#0B1220] transition-colors",
+			children: [/* @__PURE__ */ jsxs("div", {
+				className: "w-full max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6 pb-8 space-y-6",
+				children: [
+					/* @__PURE__ */ jsxs("div", {
+						className: "flex items-center justify-between gap-3",
+						children: [/* @__PURE__ */ jsx("div", { children: activeTab !== "ringkasan" && /* @__PURE__ */ jsxs("button", {
+							type: "button",
+							onClick: () => selectTab("ringkasan"),
+							className: "inline-flex items-center gap-1.5 min-h-[44px] px-2.5 rounded-xl text-xs sm:text-sm font-semibold text-[#082B65] dark:text-blue-300 hover:bg-[#E5EAF1]/70 dark:hover:bg-slate-800/80 transition-colors whitespace-nowrap",
+							children: [/* @__PURE__ */ jsx(ArrowLeft, { className: "w-4 h-4 shrink-0" }), /* @__PURE__ */ jsx("span", { children: "Kembali" })]
+						}) }), /* @__PURE__ */ jsxs("button", {
+							type: "button",
+							onClick: () => selectTab("notifikasi"),
+							"aria-label": unreadCount > 0 ? `Buka Notifikasi (${unreadCount} belum dibaca)` : "Buka Notifikasi",
+							className: `inline-flex items-center gap-2 min-h-[44px] px-3.5 rounded-xl border text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap shrink-0 ${activeTab === "notifikasi" ? "bg-[#082B65] dark:bg-blue-700 border-[#082B65] dark:border-blue-700 text-white" : "bg-white dark:bg-slate-900 border-[#E5EAF1] dark:border-slate-800 text-[#182338] dark:text-slate-100 hover:bg-[#F3F6FA] dark:hover:bg-slate-800"}`,
 							children: [
-								/* @__PURE__ */ jsxs("div", {
-									className: "border-b border-[#E5EAF1] dark:border-slate-800 pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3",
-									children: [/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsxs("h1", {
-										className: "text-2xl font-bold text-[#082B65] dark:text-white",
-										children: ["Selamat Datang, ", jobSeekerProfile.fullName]
-									}), /* @__PURE__ */ jsx("p", {
-										className: "text-sm text-[#687386] dark:text-slate-400 mt-0.5",
-										children: "Kelola kesiapan profil Anda sebelum melamar lowongan kerja."
-									})] }), /* @__PURE__ */ jsx(Link, {
-										to: "/lowongan",
-										className: "inline-flex items-center justify-center px-4 py-2.5 rounded-lg bg-[#FF8A00] text-white text-sm font-semibold hover:bg-[#E67C00] transition-colors",
-										children: "Cari Lowongan Sekarang"
-									})]
-								}),
-								/* @__PURE__ */ jsxs("div", {
-									className: "grid grid-cols-1 sm:grid-cols-3 gap-4",
-									children: [
-										/* @__PURE__ */ jsxs("div", {
-											className: "border border-[#E5EAF1] dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900 p-5",
-											children: [
-												/* @__PURE__ */ jsx("p", {
-													className: "text-xs font-medium text-[#687386] dark:text-slate-400",
-													children: "Kelengkapan Profil"
-												}),
-												/* @__PURE__ */ jsxs("p", {
-													className: "text-2xl font-bold text-[#082B65] dark:text-white mt-1 tabular-nums",
-													children: [jobSeekerProfile.completeness, "%"]
-												}),
-												/* @__PURE__ */ jsx("p", {
-													className: "text-xs text-[#687386] dark:text-slate-400 mt-1",
-													children: jobSeekerProfile.completeness === 100 ? "Profil sudah lengkap" : "Lengkapi CV & pengalaman"
-												})
-											]
-										}),
-										/* @__PURE__ */ jsxs("div", {
-											className: "border border-[#E5EAF1] dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900 p-5",
-											children: [
-												/* @__PURE__ */ jsx("p", {
-													className: "text-xs font-medium text-[#687386] dark:text-slate-400",
-													children: "Lowongan Tersimpan"
-												}),
-												/* @__PURE__ */ jsx("p", {
-													className: "text-2xl font-bold text-[#082B65] dark:text-white mt-1 tabular-nums",
-													children: savedJobs.length
-												}),
-												/* @__PURE__ */ jsx("p", {
-													className: "text-xs text-[#687386] dark:text-slate-400 mt-1",
-													children: "Siap dilamar kapan saja"
-												})
-											]
-										}),
-										/* @__PURE__ */ jsxs("div", {
-											className: "border border-[#E5EAF1] dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900 p-5",
-											children: [
-												/* @__PURE__ */ jsx("p", {
-													className: "text-xs font-medium text-[#687386] dark:text-slate-400",
-													children: "Status Dokumen CV"
-												}),
-												/* @__PURE__ */ jsx("p", {
-													className: "text-base font-bold text-[#182338] dark:text-white mt-2",
-													children: jobSeekerProfile.cvUrl || jobSeekerProfile.cvPublicId ? "Tersimpan di Profil" : "Belum Diunggah"
-												}),
-												/* @__PURE__ */ jsx("p", {
-													className: "text-xs text-[#687386] dark:text-slate-400 mt-1",
-													children: jobSeekerProfile.cvFileName || "Unggah PDF/JPG/PNG di menu Upload CV"
-												})
-											]
-										})
-									]
-								}),
-								/* @__PURE__ */ jsxs("div", {
-									className: `border rounded-xl p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 ${isActivePremium ? "border-[#FDE68A] dark:border-amber-700/80 bg-[#FFFBEB] dark:bg-amber-950/30" : "border-[#E5EAF1] dark:border-slate-800 bg-white dark:bg-slate-900"}`,
-									children: [/* @__PURE__ */ jsxs("div", {
-										className: "flex items-start gap-3",
-										children: [/* @__PURE__ */ jsx("span", {
-											className: `inline-flex items-center justify-center w-10 h-10 rounded-lg shrink-0 ${isActivePremium ? "bg-[#082B65] text-[#FCD34D]" : "bg-[#FEF3C7] dark:bg-amber-950/60 text-[#B45309] dark:text-amber-300"}`,
-											children: /* @__PURE__ */ jsx(Crown, { className: "w-5 h-5" })
-										}), /* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsxs("div", {
-											className: "flex items-center gap-2 flex-wrap",
-											children: [/* @__PURE__ */ jsx("h2", {
-												className: "text-base font-bold text-[#082B65] dark:text-white",
-												children: "CariKerjaan PRIORITY"
-											}), isActivePremium ? /* @__PURE__ */ jsxs("span", {
-												className: "inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#F0FDF4] dark:bg-emerald-950/60 border border-[#BBF7D0] dark:border-emerald-800 text-[#15803D] dark:text-emerald-300 text-[11px] font-bold",
-												children: [/* @__PURE__ */ jsx(CheckCircle2, { className: "w-3 h-3" }), "PREMIUM AKTIF"]
-											}) : priorityActiveInvoice?.status === "WP" ? /* @__PURE__ */ jsx("span", {
-												className: "inline-flex items-center px-2 py-0.5 rounded-md bg-[#FFFBEB] dark:bg-amber-950/60 border border-[#FDE68A] dark:border-amber-700 text-[#B45309] dark:text-amber-300 text-[11px] font-bold",
-												children: "Menunggu Pembayaran QRIS"
-											}) : /* @__PURE__ */ jsx("span", {
-												className: "inline-flex items-center px-2 py-0.5 rounded-md bg-[#F3F6FA] dark:bg-slate-800 text-[#687386] dark:text-slate-300 text-[11px] font-semibold",
-												children: "Belum Aktif"
-											})]
-										}), isActivePremium && prioritySubscription ? /* @__PURE__ */ jsxs("p", {
-											className: "text-xs text-[#182338] dark:text-slate-200 mt-1",
-											children: [
-												"Masa aktif ",
-												formatIndonesianDate(prioritySubscription.startDate),
-												" –",
-												" ",
-												formatIndonesianDate(prioritySubscription.endDate),
-												" · Notifikasi WhatsApp ke",
-												" ",
-												/* @__PURE__ */ jsx("span", {
-													className: "font-semibold tabular-nums",
-													children: prioritySubscription.whatsapp || jobSeekerProfile.whatsapp
-												})
-											]
-										}) : /* @__PURE__ */ jsx("p", {
-											className: "text-xs text-[#687386] dark:text-slate-400 mt-1",
-											children: priorityActiveInvoice?.status === "WP" ? "Tagihan QRIS Force Pay Anda masih menunggu pembayaran Rp12.700 (berlaku 3 bulan)." : "Dapatkan info lowongan kerja terbaru langsung via WhatsApp dari admin CariKerjaan selama 3 bulan (Rp12.700)."
-										})] })]
-									}), /* @__PURE__ */ jsx("button", {
-										type: "button",
-										onClick: openPriorityModal,
-										className: `shrink-0 px-4 py-2 rounded-lg text-xs font-bold transition-colors ${isActivePremium ? "bg-[#082B65] text-white hover:bg-[#06204C]" : "bg-[#D97706] hover:bg-[#B45309] text-white"}`,
-										children: isActivePremium ? "Lihat Detail Paket" : priorityActiveInvoice?.status === "WP" ? "Lanjutkan Pembayaran QRIS" : "Aktifkan PRIORITY"
-									})]
-								}),
-								/* @__PURE__ */ jsxs("div", {
-									className: "border border-[#E5EAF1] dark:border-slate-800 rounded-xl bg-[#F3F6FA] dark:bg-slate-900 p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4",
-									children: [/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("h2", {
-										className: "text-base font-bold text-[#082B65] dark:text-white",
-										children: "Riwayat Lowongan Dilihat"
-									}), /* @__PURE__ */ jsxs("p", {
-										className: "text-xs text-[#687386] dark:text-slate-400 mt-0.5",
-										children: [jobViews.length, " lowongan terakhir yang pernah Anda buka."]
-									})] }), /* @__PURE__ */ jsx("button", {
-										type: "button",
-										onClick: () => selectTab("riwayat"),
-										className: "text-sm font-semibold text-[#082B65] dark:text-blue-400 hover:underline",
-										children: "Lihat Semua Riwayat"
-									})]
+								/* @__PURE__ */ jsx(Bell, { className: "w-4 h-4 shrink-0" }),
+								/* @__PURE__ */ jsx("span", { children: "Notifikasi" }),
+								unreadCount > 0 && /* @__PURE__ */ jsx("span", {
+									className: "inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-[#FF8A00] text-white text-[11px] font-bold tabular-nums",
+									children: unreadCount
 								})
 							]
-						}),
-						activeTab === "profil" && /* @__PURE__ */ jsxs("div", {
-							className: "border border-[#E5EAF1] dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900 p-6 space-y-6",
-							children: [/* @__PURE__ */ jsxs("div", {
-								className: "flex items-center justify-between flex-wrap gap-4 pb-5 border-b border-[#E5EAF1] dark:border-slate-800",
-								children: [/* @__PURE__ */ jsxs("div", {
-									className: "flex items-center gap-4",
-									children: [/* @__PURE__ */ jsx("img", {
-										src: jobSeekerProfile.photoUrl,
-										alt: jobSeekerProfile.fullName,
-										className: "w-20 h-20 rounded-full object-cover border border-[#E5EAF1] dark:border-slate-700",
-										referrerPolicy: "no-referrer"
-									}), /* @__PURE__ */ jsxs("div", { children: [
-										/* @__PURE__ */ jsx("h1", {
-											className: "text-xl font-bold text-[#082B65] dark:text-white",
-											children: jobSeekerProfile.fullName
-										}),
-										/* @__PURE__ */ jsx("p", {
-											className: "text-sm text-[#687386] dark:text-slate-400",
-											children: userAccount?.email
-										}),
-										/* @__PURE__ */ jsxs("p", {
-											className: "text-xs font-semibold text-[#FF8A00] mt-1",
-											children: [
-												"Kelengkapan Profil: ",
-												jobSeekerProfile.completeness,
-												"%"
-											]
-										})
-									] })]
-								}), /* @__PURE__ */ jsx("button", {
-									type: "button",
-									onClick: () => selectTab("edit_profil"),
-									className: "px-4 py-2 rounded-lg bg-[#082B65] text-white text-sm font-semibold hover:bg-[#06204C]",
-									children: "Edit Profil"
-								})]
-							}), /* @__PURE__ */ jsxs("div", {
-								className: "grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm",
+						})]
+					}),
+					/* @__PURE__ */ jsxs("header", {
+						className: "flex flex-col items-center text-center pb-5 border-b border-[#E5EAF1] dark:border-slate-800",
+						children: [
+							/* @__PURE__ */ jsx("button", {
+								type: "button",
+								onClick: () => selectTab("profil"),
+								"aria-label": "Lihat profil lengkap",
+								className: "group relative rounded-full focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#082B65]",
+								children: jobSeekerProfile.photoUrl && !avatarFailed ? /* @__PURE__ */ jsx("img", {
+									src: jobSeekerProfile.photoUrl,
+									alt: jobSeekerProfile.fullName,
+									onError: () => setAvatarFailed(true),
+									className: "w-24 h-24 sm:w-28 sm:h-28 rounded-full object-cover border-2 border-[#082B65]/20 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-sm group-hover:scale-[1.02] transition-transform",
+									referrerPolicy: "no-referrer"
+								}) : /* @__PURE__ */ jsx("div", {
+									className: "w-24 h-24 sm:w-28 sm:h-28 rounded-full border-2 border-[#082B65]/20 dark:border-slate-700 bg-white dark:bg-slate-900 text-[#082B65] dark:text-blue-300 flex items-center justify-center text-2xl font-bold shadow-sm",
+									children: jobSeekerProfile.fullName.charAt(0).toUpperCase() || /* @__PURE__ */ jsx(User, { className: "w-9 h-9" })
+								})
+							}),
+							/* @__PURE__ */ jsx("h1", {
+								className: "mt-3 text-xl sm:text-2xl font-bold text-[#082B65] dark:text-white tracking-tight max-w-md",
+								children: jobSeekerProfile.fullName
+							}),
+							/* @__PURE__ */ jsxs("p", {
+								className: "mt-1 text-sm font-medium text-[#687386] dark:text-slate-300 tabular-nums",
 								children: [
-									/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("span", {
-										className: "text-xs text-[#687386] dark:text-slate-400 block",
-										children: "Tempat, Tanggal Lahir"
-									}), /* @__PURE__ */ jsxs("span", {
-										className: "font-medium text-[#182338] dark:text-white",
-										children: [
-											jobSeekerProfile.birthPlace,
-											", ",
-											formatIndonesianDate(jobSeekerProfile.birthDate),
-											" (",
-											calculateAge(jobSeekerProfile.birthDate),
-											" tahun)"
-										]
-									})] }),
-									/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("span", {
-										className: "text-xs text-[#687386] dark:text-slate-400 block",
-										children: "Jenis Kelamin"
-									}), /* @__PURE__ */ jsx("span", {
-										className: "font-medium text-[#182338] dark:text-white",
-										children: jobSeekerProfile.gender
-									})] }),
-									/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("span", {
-										className: "text-xs text-[#687386] dark:text-slate-400 block",
-										children: "Pendidikan Terakhir"
-									}), /* @__PURE__ */ jsx("span", {
-										className: "font-medium text-[#182338] dark:text-white",
-										children: jobSeekerProfile.education
-									})] }),
-									/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("span", {
-										className: "text-xs text-[#687386] dark:text-slate-400 block",
-										children: "Nomor WhatsApp"
-									}), /* @__PURE__ */ jsx("span", {
-										className: "font-medium text-[#182338] dark:text-white tabular-nums",
-										children: jobSeekerProfile.whatsapp
-									})] }),
+									"Kelengkapan Profil",
+									" ",
+									/* @__PURE__ */ jsxs("span", {
+										className: "font-bold text-[#182338] dark:text-white",
+										children: [completeness, "%"]
+									})
+								]
+							}),
+							/* @__PURE__ */ jsx("div", {
+								className: "mt-2 w-48 max-w-full h-1.5 rounded-full bg-[#E5EAF1] dark:bg-slate-800 overflow-hidden",
+								role: "progressbar",
+								"aria-valuenow": completeness,
+								"aria-valuemin": 0,
+								"aria-valuemax": 100,
+								"aria-label": `Kelengkapan profil ${completeness} persen`,
+								children: /* @__PURE__ */ jsx("div", {
+									className: `h-full rounded-full transition-all duration-300 ${completeness === 100 ? "bg-[#15803D]" : "bg-[#FF8A00]"}`,
+									style: { width: `${completeness}%` }
+								})
+							}),
+							/* @__PURE__ */ jsxs("div", {
+								className: "mt-3 flex items-center justify-center flex-wrap gap-x-3 gap-y-1 text-xs font-semibold",
+								children: [
+									/* @__PURE__ */ jsx("button", {
+										type: "button",
+										onClick: () => selectTab("profil"),
+										className: `py-1 hover:underline whitespace-nowrap ${activeTab === "profil" ? "text-[#FF8A00]" : "text-[#082B65] dark:text-blue-400"}`,
+										children: "Profil Saya"
+									}),
+									/* @__PURE__ */ jsx("span", {
+										className: "text-[#CBD5E1] dark:text-slate-700",
+										"aria-hidden": "true",
+										children: "·"
+									}),
+									/* @__PURE__ */ jsx("button", {
+										type: "button",
+										onClick: () => selectTab("edit_profil"),
+										className: `py-1 hover:underline whitespace-nowrap ${activeTab === "edit_profil" ? "text-[#FF8A00]" : "text-[#082B65] dark:text-blue-400"}`,
+										children: "Edit Profil"
+									}),
+									/* @__PURE__ */ jsx("span", {
+										className: "text-[#CBD5E1] dark:text-slate-700",
+										"aria-hidden": "true",
+										children: "·"
+									}),
+									/* @__PURE__ */ jsx(Link, {
+										to: "/lowongan",
+										className: "py-1 text-[#FF8A00] hover:underline whitespace-nowrap",
+										children: "Cari Lowongan"
+									})
+								]
+							})
+						]
+					}),
+					/* @__PURE__ */ jsxs("main", {
+						className: "w-full space-y-6",
+						children: [
+							activeTab === "ringkasan" && /* @__PURE__ */ jsxs("div", {
+								className: "space-y-6",
+								children: [
 									/* @__PURE__ */ jsxs("div", {
-										className: "sm:col-span-2",
-										children: [/* @__PURE__ */ jsx("span", {
-											className: "text-xs text-[#687386] dark:text-slate-400 block",
-											children: "Alamat Domisili"
-										}), /* @__PURE__ */ jsx("span", {
-											className: "font-medium text-[#182338] dark:text-white",
-											children: jobSeekerProfile.address
+										className: "grid grid-cols-1 sm:grid-cols-3 gap-4",
+										children: [
+											/* @__PURE__ */ jsxs("button", {
+												type: "button",
+												onClick: () => selectTab("edit_profil"),
+												className: "text-left border border-[#E5EAF1] dark:border-slate-800 rounded-2xl bg-white dark:bg-slate-900 p-5 hover:border-[#082B65]/40 dark:hover:border-blue-500/40 transition-colors",
+												children: [
+													/* @__PURE__ */ jsx("p", {
+														className: "text-xs font-medium text-[#687386] dark:text-slate-400",
+														children: "Kelengkapan Profil"
+													}),
+													/* @__PURE__ */ jsxs("p", {
+														className: "text-2xl font-bold text-[#082B65] dark:text-white mt-1 tabular-nums",
+														children: [completeness, "%"]
+													}),
+													/* @__PURE__ */ jsx("p", {
+														className: "text-xs text-[#687386] dark:text-slate-400 mt-1",
+														children: completeness === 100 ? "Profil sudah lengkap" : "Ketuk untuk lengkapi biodata"
+													})
+												]
+											}),
+											/* @__PURE__ */ jsxs("button", {
+												type: "button",
+												onClick: () => selectTab("tersimpan"),
+												className: "text-left border border-[#E5EAF1] dark:border-slate-800 rounded-2xl bg-white dark:bg-slate-900 p-5 hover:border-[#082B65]/40 dark:hover:border-blue-500/40 transition-colors",
+												children: [
+													/* @__PURE__ */ jsx("p", {
+														className: "text-xs font-medium text-[#687386] dark:text-slate-400",
+														children: "Lowongan Tersimpan"
+													}),
+													/* @__PURE__ */ jsx("p", {
+														className: "text-2xl font-bold text-[#082B65] dark:text-white mt-1 tabular-nums",
+														children: savedJobs.length
+													}),
+													/* @__PURE__ */ jsx("p", {
+														className: "text-xs text-[#687386] dark:text-slate-400 mt-1",
+														children: "Siap dilamar kapan saja"
+													})
+												]
+											}),
+											/* @__PURE__ */ jsxs("button", {
+												type: "button",
+												onClick: () => selectTab("upload_cv"),
+												className: "text-left border border-[#E5EAF1] dark:border-slate-800 rounded-2xl bg-white dark:bg-slate-900 p-5 hover:border-[#082B65]/40 dark:hover:border-blue-500/40 transition-colors",
+												children: [
+													/* @__PURE__ */ jsx("p", {
+														className: "text-xs font-medium text-[#687386] dark:text-slate-400",
+														children: "Status Dokumen CV"
+													}),
+													/* @__PURE__ */ jsx("p", {
+														className: "text-base font-bold text-[#182338] dark:text-white mt-2",
+														children: jobSeekerProfile.cvUrl || jobSeekerProfile.cvPublicId ? "Tersimpan di Profil" : "Belum Diunggah"
+													}),
+													/* @__PURE__ */ jsx("p", {
+														className: "text-xs text-[#687386] dark:text-slate-400 mt-1 truncate",
+														children: jobSeekerProfile.cvFileName || "Ketuk untuk unggah CV PDF/JPG/PNG"
+													})
+												]
+											})
+										]
+									}),
+									/* @__PURE__ */ jsxs("div", {
+										className: `border rounded-2xl p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 ${isActivePremium ? "border-[#FDE68A] dark:border-amber-700/80 bg-[#FFFBEB] dark:bg-amber-950/30" : "border-[#E5EAF1] dark:border-slate-800 bg-white dark:bg-slate-900"}`,
+										children: [/* @__PURE__ */ jsxs("div", {
+											className: "flex items-start gap-3",
+											children: [/* @__PURE__ */ jsx("span", {
+												className: `inline-flex items-center justify-center w-10 h-10 rounded-xl shrink-0 ${isActivePremium ? "bg-[#082B65] text-[#FCD34D]" : "bg-[#FEF3C7] dark:bg-amber-950/60 text-[#B45309] dark:text-amber-300"}`,
+												children: /* @__PURE__ */ jsx(Crown, { className: "w-5 h-5" })
+											}), /* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsxs("div", {
+												className: "flex items-center gap-2 flex-wrap",
+												children: [
+													/* @__PURE__ */ jsx("h2", {
+														className: "text-base font-bold text-[#082B65] dark:text-white",
+														children: "CariKerjaan PRIORITY"
+													}),
+													/* @__PURE__ */ jsx("span", {
+														className: "text-xs text-[#687386] dark:text-slate-400",
+														children: "·"
+													}),
+													isActivePremium ? /* @__PURE__ */ jsxs("span", {
+														className: "inline-flex items-center gap-1 text-xs font-bold text-[#15803D] dark:text-emerald-300",
+														children: [/* @__PURE__ */ jsx(CheckCircle2, { className: "w-3.5 h-3.5" }), "PREMIUM AKTIF"]
+													}) : priorityActiveInvoice?.status === "WP" ? /* @__PURE__ */ jsx("span", {
+														className: "text-xs font-bold text-[#B45309] dark:text-amber-300",
+														children: "Menunggu Pembayaran QRIS"
+													}) : /* @__PURE__ */ jsx("span", {
+														className: "text-xs font-medium text-[#687386] dark:text-slate-400",
+														children: "Belum Aktif"
+													})
+												]
+											}), isActivePremium && prioritySubscription ? /* @__PURE__ */ jsxs("p", {
+												className: "text-xs text-[#182338] dark:text-slate-200 mt-1",
+												children: [
+													"Masa aktif ",
+													formatIndonesianDate(prioritySubscription.startDate),
+													" –",
+													" ",
+													formatIndonesianDate(prioritySubscription.endDate),
+													" · Notifikasi WhatsApp ke",
+													" ",
+													/* @__PURE__ */ jsx("span", {
+														className: "font-semibold tabular-nums",
+														children: prioritySubscription.whatsapp || jobSeekerProfile.whatsapp
+													})
+												]
+											}) : /* @__PURE__ */ jsx("p", {
+												className: "text-xs text-[#687386] dark:text-slate-400 mt-1",
+												children: priorityActiveInvoice?.status === "WP" ? "Tagihan QRIS Force Pay Anda masih menunggu pembayaran Rp12.700 (berlaku 3 bulan)." : "Dapatkan info lowongan kerja terbaru langsung via WhatsApp dari admin CariKerjaan selama 3 bulan (Rp12.700)."
+											})] })]
+										}), /* @__PURE__ */ jsx("button", {
+											type: "button",
+											onClick: openPriorityModal,
+											className: `shrink-0 min-h-[44px] px-4 py-2 rounded-xl text-xs font-bold transition-colors whitespace-nowrap ${isActivePremium ? "bg-[#082B65] text-white hover:bg-[#06204C]" : "bg-[#D97706] hover:bg-[#B45309] text-white"}`,
+											children: isActivePremium ? "Lihat Detail Paket" : priorityActiveInvoice?.status === "WP" ? "Lanjutkan Pembayaran QRIS" : "Aktifkan PRIORITY"
 										})]
 									}),
-									jobSeekerProfile.skills && jobSeekerProfile.skills.length > 0 && /* @__PURE__ */ jsxs("div", {
-										className: "sm:col-span-2",
-										children: [/* @__PURE__ */ jsx("span", {
-											className: "text-xs text-[#687386] dark:text-slate-400 block mb-1.5",
-											children: "Keahlian"
-										}), /* @__PURE__ */ jsx("div", {
-											className: "flex flex-wrap gap-2",
-											children: jobSeekerProfile.skills.map((skill) => /* @__PURE__ */ jsx("span", {
-												className: "px-2.5 py-1 rounded-md bg-[#F3F6FA] dark:bg-slate-800 border border-[#E5EAF1] dark:border-slate-700 text-xs font-medium text-[#182338] dark:text-slate-200",
-												children: skill
-											}, skill))
-										})]
-									}),
-									jobSeekerProfile.workExperience && /* @__PURE__ */ jsxs("div", {
-										className: "sm:col-span-2",
-										children: [/* @__PURE__ */ jsx("span", {
-											className: "text-xs text-[#687386] dark:text-slate-400 block mb-1",
-											children: "Pengalaman Kerja"
-										}), /* @__PURE__ */ jsx("p", {
-											className: "text-sm text-[#182338] dark:text-slate-200 whitespace-pre-line",
-											children: jobSeekerProfile.workExperience
-										})]
-									}),
-									jobSeekerProfile.internshipExperience && /* @__PURE__ */ jsxs("div", {
-										className: "sm:col-span-2",
-										children: [/* @__PURE__ */ jsx("span", {
-											className: "text-xs text-[#687386] dark:text-slate-400 block mb-1",
-											children: "Pengalaman Magang"
-										}), /* @__PURE__ */ jsx("p", {
-											className: "text-sm text-[#182338] dark:text-slate-200 whitespace-pre-line",
-											children: jobSeekerProfile.internshipExperience
-										})]
-									}),
-									jobSeekerProfile.bio && /* @__PURE__ */ jsxs("div", {
-										className: "sm:col-span-2",
-										children: [/* @__PURE__ */ jsx("span", {
-											className: "text-xs text-[#687386] dark:text-slate-400 block mb-1",
-											children: "Tentang Saya"
-										}), /* @__PURE__ */ jsx("p", {
-											className: "text-sm text-[#182338] dark:text-slate-200 whitespace-pre-line",
-											children: jobSeekerProfile.bio
+									/* @__PURE__ */ jsxs("div", {
+										className: "border border-[#E5EAF1] dark:border-slate-800 rounded-2xl bg-white dark:bg-slate-900 p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4",
+										children: [/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("h2", {
+											className: "text-base font-bold text-[#082B65] dark:text-white",
+											children: "Riwayat Lowongan Dilihat"
+										}), /* @__PURE__ */ jsxs("p", {
+											className: "text-xs text-[#687386] dark:text-slate-400 mt-0.5 tabular-nums",
+											children: [jobViews.length, " lowongan terakhir yang pernah Anda buka."]
+										})] }), /* @__PURE__ */ jsxs("button", {
+											type: "button",
+											onClick: () => selectTab("riwayat"),
+											className: "inline-flex items-center gap-1 min-h-[44px] px-3 rounded-xl text-sm font-semibold text-[#082B65] dark:text-blue-400 hover:bg-[#F3F6FA] dark:hover:bg-slate-800 whitespace-nowrap",
+											children: [/* @__PURE__ */ jsx("span", { children: "Lihat Semua Riwayat" }), /* @__PURE__ */ jsx(ChevronRight, { className: "w-4 h-4" })]
 										})]
 									})
 								]
-							})]
-						}),
-						activeTab === "edit_profil" && /* @__PURE__ */ jsxs("div", {
-							className: "border border-[#E5EAF1] dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900 p-6",
-							children: [/* @__PURE__ */ jsx("h1", {
-								className: "text-xl font-bold text-[#082B65] dark:text-white mb-5",
-								children: "Edit Profil Pencari Kerja"
-							}), /* @__PURE__ */ jsx(JobSeekerProfileForm, {
-								initialProfile: jobSeekerProfile,
-								onSave: async (payload) => {
-									await saveJobSeekerProfile(firebaseUser.uid, payload);
-									await refreshProfile();
-								}
-							})]
-						}),
-						activeTab === "upload_cv" && /* @__PURE__ */ jsxs("div", {
-							className: "border border-[#E5EAF1] dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900 p-6 space-y-5",
-							children: [
-								/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("h1", {
-									className: "text-xl font-bold text-[#082B65] dark:text-white",
-									children: "Dokumen CV Saya"
-								}), /* @__PURE__ */ jsx("p", {
-									className: "text-sm text-[#687386] dark:text-slate-400 mt-1",
-									children: "CV disimpan di profil pribadi Anda (hanya dapat dilihat oleh Anda sendiri dan administrator resmi)."
-								})] }),
-								/* @__PURE__ */ jsx(CvUploadField, {
-									currentFileName: jobSeekerProfile.cvFileName,
-									onUploaded: async (res) => {
-										await saveJobSeekerProfile(firebaseUser.uid, {
-											fullName: jobSeekerProfile.fullName,
-											birthPlace: jobSeekerProfile.birthPlace,
-											birthDate: jobSeekerProfile.birthDate,
-											gender: jobSeekerProfile.gender,
-											education: jobSeekerProfile.education,
-											address: jobSeekerProfile.address,
-											whatsapp: jobSeekerProfile.whatsapp,
-											photoUrl: jobSeekerProfile.photoUrl,
-											photoPublicId: jobSeekerProfile.photoPublicId,
-											workExperience: jobSeekerProfile.workExperience,
-											internshipExperience: jobSeekerProfile.internshipExperience,
-											skills: jobSeekerProfile.skills,
-											bio: jobSeekerProfile.bio,
-											cvUrl: res.cvUrl,
-											cvPublicId: res.cvPublicId,
-											cvFileName: res.cvFileName,
-											cvResourceType: res.cvResourceType,
-											cvFormat: res.cvFormat
-										});
-										await refreshProfile();
-									}
-								}),
-								(jobSeekerProfile.cvUrl || jobSeekerProfile.cvPublicId) && /* @__PURE__ */ jsxs("div", {
-									className: "border border-[#E5EAF1] dark:border-slate-700 rounded-xl bg-[#F3F6FA] dark:bg-slate-800 p-4 flex items-center justify-between flex-wrap gap-3",
-									children: [/* @__PURE__ */ jsxs("div", {
-										className: "flex items-center gap-2.5",
-										children: [/* @__PURE__ */ jsx(FileText, { className: "w-5 h-5 text-[#082B65] dark:text-blue-400" }), /* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("p", {
-											className: "text-sm font-semibold text-[#182338] dark:text-white",
-											children: jobSeekerProfile.cvFileName || "Dokumen CV"
-										}), /* @__PURE__ */ jsxs("p", {
-											className: "text-xs text-[#687386] dark:text-slate-400",
-											children: [
-												"Format: ",
-												(jobSeekerProfile.cvFormat || "pdf").toUpperCase(),
-												" · Terhubung ke Profil Pribadi"
-											]
-										})] })]
-									}), jobSeekerProfile.cvUrl ? /* @__PURE__ */ jsxs("a", {
-										href: jobSeekerProfile.cvUrl,
-										target: "_blank",
-										rel: "noopener noreferrer",
-										className: "inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#082B65] text-white text-xs font-semibold hover:bg-[#06204C]",
-										children: [/* @__PURE__ */ jsx("span", { children: "Buka Dokumen CV" }), /* @__PURE__ */ jsx(ExternalLink, { className: "w-3.5 h-3.5" })]
-									}) : /* @__PURE__ */ jsx("span", {
-										className: "text-xs text-[#687386] dark:text-slate-400",
-										children: "Silakan unggah ulang CV untuk memperbarui tautan dokumen."
-									})]
-								})
-							]
-						}),
-						activeTab === "tersimpan" && /* @__PURE__ */ jsxs("div", {
-							className: "space-y-4",
-							children: [/* @__PURE__ */ jsx("h1", {
-								className: "text-xl font-bold text-[#082B65] dark:text-white",
-								children: "Lowongan Tersimpan"
-							}), dataLoading ? /* @__PURE__ */ jsx(LoadingSkeleton, {
-								variant: "jobs",
-								label: "Memuat lowongan tersimpan..."
-							}) : savedJobs.length === 0 ? /* @__PURE__ */ jsx(EmptyState, {
-								title: "Belum Ada Lowongan Tersimpan",
-								description: "Simpan lowongan yang menarik perhatian Anda agar mudah dibuka kembali.",
-								actionLabel: "Telusuri Lowongan",
-								actionTo: "/lowongan"
-							}) : /* @__PURE__ */ jsx("div", {
-								className: "space-y-3",
-								children: savedJobs.map((item) => /* @__PURE__ */ jsxs("div", {
-									className: "border border-[#E5EAF1] dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900 p-4 flex items-center justify-between gap-4 flex-wrap",
-									children: [/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx(Link, {
-										to: `/lowongan/${item.jobSlug}`,
-										className: "text-base font-bold text-[#182338] dark:text-white hover:text-[#082B65] dark:hover:text-blue-300",
-										children: item.jobTitle
-									}), /* @__PURE__ */ jsxs("p", {
-										className: "text-xs text-[#687386] dark:text-slate-400 mt-1",
-										children: [
-											item.companyName,
-											" · ",
-											item.city,
-											", ",
-											item.province,
-											" · ",
-											item.jobType,
-											" (",
-											item.workSystem,
-											")"
-										]
-									})] }), /* @__PURE__ */ jsxs("div", {
-										className: "flex items-center gap-2",
-										children: [/* @__PURE__ */ jsx(Link, {
-											to: `/lowongan/${item.jobSlug}`,
-											className: "px-3.5 py-2 rounded-lg bg-[#082B65] text-white text-xs font-semibold hover:bg-[#06204C]",
-											children: "Lihat Detail"
-										}), /* @__PURE__ */ jsx("button", {
-											type: "button",
-											onClick: () => handleRemoveSaved(item.id),
-											className: "px-3.5 py-2 rounded-lg border border-[#E5EAF1] dark:border-slate-700 text-xs font-medium text-[#B91C1C] dark:text-red-400 hover:bg-[#FEF2F2] dark:hover:bg-red-950/40",
-											children: "Hapus"
-										})]
-									})]
-								}, item.id))
-							})]
-						}),
-						activeTab === "riwayat" && /* @__PURE__ */ jsxs("div", {
-							className: "space-y-4",
-							children: [/* @__PURE__ */ jsx("h1", {
-								className: "text-xl font-bold text-[#082B65] dark:text-white",
-								children: "Riwayat Lowongan Dilihat"
-							}), dataLoading ? /* @__PURE__ */ jsx(LoadingSkeleton, {
-								variant: "jobs",
-								label: "Memuat riwayat lowongan..."
-							}) : jobViews.length === 0 ? /* @__PURE__ */ jsx(EmptyState, {
-								title: "Belum Ada Riwayat Penelusuran",
-								description: "Lowongan yang Anda buka saat masuk akun akan tercatat otomatis di sini.",
-								actionLabel: "Cari Lowongan",
-								actionTo: "/lowongan"
-							}) : /* @__PURE__ */ jsx("div", {
-								className: "border border-[#E5EAF1] dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900 divide-y divide-[#E5EAF1] dark:divide-slate-800",
-								children: jobViews.map((v) => /* @__PURE__ */ jsxs("div", {
-									className: "p-4 flex items-center justify-between gap-4 flex-wrap",
-									children: [/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx(Link, {
-										to: `/lowongan/${v.jobSlug}`,
-										className: "text-sm font-bold text-[#182338] dark:text-white hover:text-[#082B65] dark:hover:text-blue-300",
-										children: v.jobTitle
+							}),
+							activeTab === "profil" && /* @__PURE__ */ jsxs("div", {
+								className: "border border-[#E5EAF1] dark:border-slate-800 rounded-2xl bg-white dark:bg-slate-900 p-6 space-y-6",
+								children: [/* @__PURE__ */ jsxs("div", {
+									className: "flex items-center justify-between flex-wrap gap-4 pb-5 border-b border-[#E5EAF1] dark:border-slate-800",
+									children: [/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("h2", {
+										className: "text-xl font-bold text-[#082B65] dark:text-white",
+										children: "Biodata Profil Saya"
 									}), /* @__PURE__ */ jsxs("p", {
 										className: "text-xs text-[#687386] dark:text-slate-400 mt-0.5",
 										children: [
-											v.companyName,
-											" · ",
-											v.city,
-											", ",
-											v.province,
-											" · Dilihat ",
-											formatIndonesianDate(v.updatedAt)
+											userAccount?.email,
+											" · Pendidikan ",
+											jobSeekerProfile.education
 										]
-									})] }), /* @__PURE__ */ jsx(Link, {
-										to: `/lowongan/${v.jobSlug}`,
-										className: "text-xs font-semibold text-[#FF8A00] hover:underline",
-										children: "Buka Lowongan"
+									})] }), /* @__PURE__ */ jsxs("button", {
+										type: "button",
+										onClick: () => selectTab("edit_profil"),
+										className: "inline-flex items-center gap-2 min-h-[44px] px-4 py-2 rounded-xl bg-[#082B65] text-white text-sm font-semibold hover:bg-[#06204C] whitespace-nowrap",
+										children: [/* @__PURE__ */ jsx(UserCog, { className: "w-4 h-4" }), /* @__PURE__ */ jsx("span", { children: "Edit Profil" })]
 									})]
-								}, v.id))
-							})]
-						}),
-						activeTab === "notifikasi" && /* @__PURE__ */ jsxs("div", {
-							className: "space-y-4",
-							children: [/* @__PURE__ */ jsx("h1", {
-								className: "text-xl font-bold text-[#082B65] dark:text-white",
-								children: "Notifikasi"
-							}), /* @__PURE__ */ jsx(NotificationCenter, {
-								notifications,
-								onMarkRead: handleMarkRead
-							})]
-						}),
-						activeTab === "pengaturan" && /* @__PURE__ */ jsxs("div", {
-							className: "border border-[#E5EAF1] dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900 p-6 space-y-6",
-							children: [
-								/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("h1", {
-									className: "text-xl font-bold text-[#082B65] dark:text-white",
-									children: "Pengaturan Akun"
-								}), /* @__PURE__ */ jsx("p", {
-									className: "text-sm text-[#687386] dark:text-slate-400 mt-1",
-									children: "Informasi akun Google dan kontrol penghapusan data pribadi."
-								})] }),
-								/* @__PURE__ */ jsxs("div", {
-									className: "border border-[#E5EAF1] dark:border-slate-700 rounded-xl bg-[#F3F6FA] dark:bg-slate-800 p-4 grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm",
-									children: [/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("span", {
-										className: "text-xs text-[#687386] dark:text-slate-400 block",
-										children: "Email Google"
-									}), /* @__PURE__ */ jsx("span", {
-										className: "font-medium text-[#182338] dark:text-white",
-										children: userAccount?.email
-									})] }), /* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("span", {
-										className: "text-xs text-[#687386] dark:text-slate-400 block",
-										children: "Jenis Akun (Permanen)"
-									}), /* @__PURE__ */ jsx("span", {
-										className: "font-semibold text-[#082B65] dark:text-blue-400",
-										children: "Pencari Kerja"
-									})] })]
-								}),
-								/* @__PURE__ */ jsxs("div", {
-									className: "border border-[#FECACA] dark:border-red-900 bg-[#FEF2F2] dark:bg-red-950/40 rounded-xl p-5 space-y-3",
+								}), /* @__PURE__ */ jsxs("div", {
+									className: "grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm",
 									children: [
-										/* @__PURE__ */ jsx("h2", {
-											className: "text-base font-bold text-[#B91C1C] dark:text-red-300",
-											children: "Hapus Akun Permanen"
+										/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("span", {
+											className: "text-xs text-[#687386] dark:text-slate-400 block",
+											children: "Tempat, Tanggal Lahir"
+										}), /* @__PURE__ */ jsxs("span", {
+											className: "font-medium text-[#182338] dark:text-white",
+											children: [
+												jobSeekerProfile.birthPlace,
+												", ",
+												formatIndonesianDate(jobSeekerProfile.birthDate),
+												" (",
+												calculateAge(jobSeekerProfile.birthDate),
+												" tahun)"
+											]
+										})] }),
+										/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("span", {
+											className: "text-xs text-[#687386] dark:text-slate-400 block",
+											children: "Jenis Kelamin"
+										}), /* @__PURE__ */ jsx("span", {
+											className: "font-medium text-[#182338] dark:text-white",
+											children: jobSeekerProfile.gender
+										})] }),
+										/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("span", {
+											className: "text-xs text-[#687386] dark:text-slate-400 block",
+											children: "Pendidikan Terakhir"
+										}), /* @__PURE__ */ jsx("span", {
+											className: "font-medium text-[#182338] dark:text-white",
+											children: jobSeekerProfile.education
+										})] }),
+										/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("span", {
+											className: "text-xs text-[#687386] dark:text-slate-400 block",
+											children: "Nomor WhatsApp"
+										}), /* @__PURE__ */ jsx("span", {
+											className: "font-medium text-[#182338] dark:text-white tabular-nums",
+											children: jobSeekerProfile.whatsapp
+										})] }),
+										/* @__PURE__ */ jsxs("div", {
+											className: "sm:col-span-2",
+											children: [/* @__PURE__ */ jsx("span", {
+												className: "text-xs text-[#687386] dark:text-slate-400 block",
+												children: "Alamat Domisili"
+											}), /* @__PURE__ */ jsx("span", {
+												className: "font-medium text-[#182338] dark:text-white",
+												children: jobSeekerProfile.address
+											})]
 										}),
-										/* @__PURE__ */ jsx("p", {
-											className: "text-xs text-[#182338] dark:text-slate-200 leading-relaxed",
-											children: "Menghapus akun akan menghapus seluruh data profil pencari kerja Anda dari basis data CariKerjaan.web.id dan tidak dapat dibatalkan."
+										jobSeekerProfile.skills && jobSeekerProfile.skills.length > 0 && /* @__PURE__ */ jsxs("div", {
+											className: "sm:col-span-2",
+											children: [/* @__PURE__ */ jsx("span", {
+												className: "text-xs text-[#687386] dark:text-slate-400 block mb-1",
+												children: "Keahlian"
+											}), /* @__PURE__ */ jsx("p", {
+												className: "text-sm font-medium text-[#182338] dark:text-slate-200",
+												children: jobSeekerProfile.skills.join(" · ")
+											})]
 										}),
-										/* @__PURE__ */ jsx("button", {
-											type: "button",
-											onClick: () => setDeleteConfirmOpen(true),
-											className: "px-4 py-2 rounded-lg bg-[#B91C1C] text-white text-xs font-semibold hover:bg-[#991B1B]",
-											children: "Hapus Akun Saya"
+										jobSeekerProfile.workExperience && /* @__PURE__ */ jsxs("div", {
+											className: "sm:col-span-2",
+											children: [/* @__PURE__ */ jsx("span", {
+												className: "text-xs text-[#687386] dark:text-slate-400 block mb-1",
+												children: "Pengalaman Kerja"
+											}), /* @__PURE__ */ jsx("p", {
+												className: "text-sm text-[#182338] dark:text-slate-200 whitespace-pre-line",
+												children: jobSeekerProfile.workExperience
+											})]
+										}),
+										jobSeekerProfile.internshipExperience && /* @__PURE__ */ jsxs("div", {
+											className: "sm:col-span-2",
+											children: [/* @__PURE__ */ jsx("span", {
+												className: "text-xs text-[#687386] dark:text-slate-400 block mb-1",
+												children: "Pengalaman Magang"
+											}), /* @__PURE__ */ jsx("p", {
+												className: "text-sm text-[#182338] dark:text-slate-200 whitespace-pre-line",
+												children: jobSeekerProfile.internshipExperience
+											})]
+										}),
+										jobSeekerProfile.bio && /* @__PURE__ */ jsxs("div", {
+											className: "sm:col-span-2",
+											children: [/* @__PURE__ */ jsx("span", {
+												className: "text-xs text-[#687386] dark:text-slate-400 block mb-1",
+												children: "Tentang Saya"
+											}), /* @__PURE__ */ jsx("p", {
+												className: "text-sm text-[#182338] dark:text-slate-200 whitespace-pre-line",
+												children: jobSeekerProfile.bio
+											})]
 										})
 									]
+								})]
+							}),
+							activeTab === "edit_profil" && /* @__PURE__ */ jsxs("div", {
+								className: "border border-[#E5EAF1] dark:border-slate-800 rounded-2xl bg-white dark:bg-slate-900 p-6",
+								children: [/* @__PURE__ */ jsx("h2", {
+									className: "text-xl font-bold text-[#082B65] dark:text-white mb-5",
+									children: "Edit Profil Pencari Kerja"
+								}), /* @__PURE__ */ jsx(JobSeekerProfileForm, {
+									initialProfile: jobSeekerProfile,
+									onSave: async (payload) => {
+										await saveJobSeekerProfile(firebaseUser.uid, payload);
+										await refreshProfile();
+									}
+								})]
+							}),
+							activeTab === "upload_cv" && /* @__PURE__ */ jsxs("div", {
+								className: "border border-[#E5EAF1] dark:border-slate-800 rounded-2xl bg-white dark:bg-slate-900 p-6 space-y-5",
+								children: [
+									/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("h2", {
+										className: "text-xl font-bold text-[#082B65] dark:text-white",
+										children: "Dokumen CV Saya"
+									}), /* @__PURE__ */ jsx("p", {
+										className: "text-sm text-[#687386] dark:text-slate-400 mt-1",
+										children: "CV disimpan di profil pribadi Anda (hanya dapat dilihat oleh Anda sendiri dan administrator resmi)."
+									})] }),
+									/* @__PURE__ */ jsx(CvUploadField, {
+										currentFileName: jobSeekerProfile.cvFileName,
+										onUploaded: async (res) => {
+											await saveJobSeekerProfile(firebaseUser.uid, {
+												fullName: jobSeekerProfile.fullName,
+												birthPlace: jobSeekerProfile.birthPlace,
+												birthDate: jobSeekerProfile.birthDate,
+												gender: jobSeekerProfile.gender,
+												education: jobSeekerProfile.education,
+												address: jobSeekerProfile.address,
+												whatsapp: jobSeekerProfile.whatsapp,
+												photoUrl: jobSeekerProfile.photoUrl,
+												photoPublicId: jobSeekerProfile.photoPublicId,
+												workExperience: jobSeekerProfile.workExperience,
+												internshipExperience: jobSeekerProfile.internshipExperience,
+												skills: jobSeekerProfile.skills,
+												bio: jobSeekerProfile.bio,
+												cvUrl: res.cvUrl,
+												cvPublicId: res.cvPublicId,
+												cvFileName: res.cvFileName,
+												cvResourceType: res.cvResourceType,
+												cvFormat: res.cvFormat
+											});
+											await refreshProfile();
+										}
+									}),
+									(jobSeekerProfile.cvUrl || jobSeekerProfile.cvPublicId) && /* @__PURE__ */ jsxs("div", {
+										className: "border border-[#E5EAF1] dark:border-slate-700 rounded-xl bg-[#F3F6FA] dark:bg-slate-800 p-4 flex items-center justify-between flex-wrap gap-3",
+										children: [/* @__PURE__ */ jsxs("div", {
+											className: "flex items-center gap-2.5 min-w-0",
+											children: [/* @__PURE__ */ jsx(FileText, { className: "w-5 h-5 text-[#082B65] dark:text-blue-400 shrink-0" }), /* @__PURE__ */ jsxs("div", {
+												className: "min-w-0",
+												children: [/* @__PURE__ */ jsx("p", {
+													className: "text-sm font-semibold text-[#182338] dark:text-white truncate",
+													children: jobSeekerProfile.cvFileName || "Dokumen CV"
+												}), /* @__PURE__ */ jsxs("p", {
+													className: "text-xs text-[#687386] dark:text-slate-400",
+													children: [
+														"Format: ",
+														(jobSeekerProfile.cvFormat || "pdf").toUpperCase(),
+														" · Terhubung ke Profil Pribadi"
+													]
+												})]
+											})]
+										}), jobSeekerProfile.cvUrl ? /* @__PURE__ */ jsxs("a", {
+											href: jobSeekerProfile.cvUrl,
+											target: "_blank",
+											rel: "noopener noreferrer",
+											className: "inline-flex items-center gap-1.5 min-h-[44px] px-4 py-2 rounded-xl bg-[#082B65] text-white text-xs font-semibold hover:bg-[#06204C] whitespace-nowrap",
+											children: [/* @__PURE__ */ jsx("span", { children: "Buka Dokumen CV" }), /* @__PURE__ */ jsx(ExternalLink, { className: "w-3.5 h-3.5" })]
+										}) : /* @__PURE__ */ jsx("span", {
+											className: "text-xs text-[#687386] dark:text-slate-400",
+											children: "Silakan unggah ulang CV untuk memperbarui tautan dokumen."
+										})]
+									})
+								]
+							}),
+							activeTab === "tersimpan" && /* @__PURE__ */ jsxs("div", {
+								className: "space-y-4",
+								children: [/* @__PURE__ */ jsx("h2", {
+									className: "text-xl font-bold text-[#082B65] dark:text-white",
+									children: "Lowongan Tersimpan"
+								}), dataLoading ? /* @__PURE__ */ jsx(LoadingSkeleton, {
+									variant: "jobs",
+									label: "Memuat lowongan tersimpan..."
+								}) : savedJobs.length === 0 ? /* @__PURE__ */ jsx(EmptyState, {
+									title: "Belum Ada Lowongan Tersimpan",
+									description: "Simpan lowongan yang menarik perhatian Anda agar mudah dibuka kembali.",
+									actionLabel: "Telusuri Lowongan",
+									actionTo: "/lowongan"
+								}) : /* @__PURE__ */ jsx("div", {
+									className: "space-y-3",
+									children: savedJobs.map((item) => /* @__PURE__ */ jsxs("div", {
+										className: "border border-[#E5EAF1] dark:border-slate-800 rounded-2xl bg-white dark:bg-slate-900 p-4 flex items-center justify-between gap-4 flex-wrap",
+										children: [/* @__PURE__ */ jsxs("div", {
+											className: "min-w-0",
+											children: [/* @__PURE__ */ jsx(Link, {
+												to: `/lowongan/${item.jobSlug}`,
+												className: "text-base font-bold text-[#182338] dark:text-white hover:text-[#082B65] dark:hover:text-blue-300",
+												children: item.jobTitle
+											}), /* @__PURE__ */ jsxs("p", {
+												className: "text-xs text-[#687386] dark:text-slate-400 mt-1",
+												children: [
+													item.companyName,
+													" · ",
+													item.city,
+													", ",
+													item.province,
+													" · ",
+													item.jobType,
+													" (",
+													item.workSystem,
+													")"
+												]
+											})]
+										}), /* @__PURE__ */ jsxs("div", {
+											className: "flex items-center gap-2",
+											children: [/* @__PURE__ */ jsx(Link, {
+												to: `/lowongan/${item.jobSlug}`,
+												className: "inline-flex items-center min-h-[44px] px-4 py-2 rounded-xl bg-[#082B65] text-white text-xs font-semibold hover:bg-[#06204C] whitespace-nowrap",
+												children: "Lihat Detail"
+											}), /* @__PURE__ */ jsx("button", {
+												type: "button",
+												onClick: () => handleRemoveSaved(item.id),
+												className: "inline-flex items-center min-h-[44px] px-4 py-2 rounded-xl border border-[#E5EAF1] dark:border-slate-700 text-xs font-medium text-[#B91C1C] dark:text-red-400 hover:bg-[#FEF2F2] dark:hover:bg-red-950/40 whitespace-nowrap",
+												children: "Hapus"
+											})]
+										})]
+									}, item.id))
+								})]
+							}),
+							activeTab === "riwayat" && /* @__PURE__ */ jsxs("div", {
+								className: "space-y-4",
+								children: [/* @__PURE__ */ jsx("h2", {
+									className: "text-xl font-bold text-[#082B65] dark:text-white",
+									children: "Riwayat Lowongan Dilihat"
+								}), dataLoading ? /* @__PURE__ */ jsx(LoadingSkeleton, {
+									variant: "jobs",
+									label: "Memuat riwayat lowongan..."
+								}) : jobViews.length === 0 ? /* @__PURE__ */ jsx(EmptyState, {
+									title: "Belum Ada Riwayat Penelusuran",
+									description: "Lowongan yang Anda buka saat masuk akun akan tercatat otomatis di sini.",
+									actionLabel: "Cari Lowongan",
+									actionTo: "/lowongan"
+								}) : /* @__PURE__ */ jsx("div", {
+									className: "border border-[#E5EAF1] dark:border-slate-800 rounded-2xl bg-white dark:bg-slate-900 divide-y divide-[#E5EAF1] dark:divide-slate-800 overflow-hidden",
+									children: jobViews.map((v) => /* @__PURE__ */ jsxs("div", {
+										className: "p-4 flex items-center justify-between gap-4 flex-wrap",
+										children: [/* @__PURE__ */ jsxs("div", {
+											className: "min-w-0",
+											children: [/* @__PURE__ */ jsx(Link, {
+												to: `/lowongan/${v.jobSlug}`,
+												className: "text-sm font-bold text-[#182338] dark:text-white hover:text-[#082B65] dark:hover:text-blue-300",
+												children: v.jobTitle
+											}), /* @__PURE__ */ jsxs("p", {
+												className: "text-xs text-[#687386] dark:text-slate-400 mt-0.5",
+												children: [
+													v.companyName,
+													" · ",
+													v.city,
+													", ",
+													v.province,
+													" · Dilihat ",
+													formatIndonesianDate(v.updatedAt)
+												]
+											})]
+										}), /* @__PURE__ */ jsx(Link, {
+											to: `/lowongan/${v.jobSlug}`,
+											className: "inline-flex items-center min-h-[44px] px-3 text-xs font-semibold text-[#FF8A00] hover:underline whitespace-nowrap",
+											children: "Buka Lowongan"
+										})]
+									}, v.id))
+								})]
+							}),
+							activeTab === "notifikasi" && /* @__PURE__ */ jsxs("div", {
+								className: "space-y-4",
+								children: [/* @__PURE__ */ jsx("h2", {
+									className: "text-xl font-bold text-[#082B65] dark:text-white",
+									children: "Notifikasi"
+								}), /* @__PURE__ */ jsx(NotificationCenter, {
+									notifications,
+									onMarkRead: handleMarkRead
+								})]
+							}),
+							activeTab === "pengaturan" && /* @__PURE__ */ jsxs("div", {
+								className: "space-y-5",
+								children: [/* @__PURE__ */ jsxs("div", {
+									className: "border border-[#E5EAF1] dark:border-slate-800 rounded-2xl bg-white dark:bg-slate-900 divide-y divide-[#E5EAF1] dark:divide-slate-800 overflow-hidden",
+									children: [
+										/* @__PURE__ */ jsxs("button", {
+											type: "button",
+											onClick: () => selectTab("profil"),
+											className: "w-full min-h-[60px] px-5 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-[#F8FAFC] dark:hover:bg-slate-800/70 transition-colors",
+											children: [/* @__PURE__ */ jsxs("span", {
+												className: "flex items-center gap-3",
+												children: [/* @__PURE__ */ jsx("span", {
+													className: "w-9 h-9 rounded-xl bg-[#F3F6FA] dark:bg-slate-800 text-[#082B65] dark:text-blue-300 flex items-center justify-center shrink-0",
+													children: /* @__PURE__ */ jsx(User, { className: "w-4 h-4" })
+												}), /* @__PURE__ */ jsxs("span", { children: [/* @__PURE__ */ jsx("span", {
+													className: "block text-sm font-semibold text-[#182338] dark:text-white",
+													children: "Lihat Biodata Profil"
+												}), /* @__PURE__ */ jsx("span", {
+													className: "block text-xs text-[#687386] dark:text-slate-400",
+													children: "Periksa seluruh informasi pribadi, pendidikan, dan pengalaman"
+												})] })]
+											}), /* @__PURE__ */ jsx(ChevronRight, { className: "w-4 h-4 text-[#687386] shrink-0" })]
+										}),
+										/* @__PURE__ */ jsxs("button", {
+											type: "button",
+											onClick: () => selectTab("edit_profil"),
+											className: "w-full min-h-[60px] px-5 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-[#F8FAFC] dark:hover:bg-slate-800/70 transition-colors",
+											children: [/* @__PURE__ */ jsxs("span", {
+												className: "flex items-center gap-3",
+												children: [/* @__PURE__ */ jsx("span", {
+													className: "w-9 h-9 rounded-xl bg-[#F3F6FA] dark:bg-slate-800 text-[#082B65] dark:text-blue-300 flex items-center justify-center shrink-0",
+													children: /* @__PURE__ */ jsx(UserCog, { className: "w-4 h-4" })
+												}), /* @__PURE__ */ jsxs("span", { children: [/* @__PURE__ */ jsx("span", {
+													className: "block text-sm font-semibold text-[#182338] dark:text-white",
+													children: "Edit Profil & Foto"
+												}), /* @__PURE__ */ jsx("span", {
+													className: "block text-xs text-[#687386] dark:text-slate-400",
+													children: "Perbarui nama, foto profil, WhatsApp, dan keahlian"
+												})] })]
+											}), /* @__PURE__ */ jsx(ChevronRight, { className: "w-4 h-4 text-[#687386] shrink-0" })]
+										}),
+										/* @__PURE__ */ jsxs("button", {
+											type: "button",
+											onClick: openPriorityModal,
+											className: "w-full min-h-[60px] px-5 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-[#F8FAFC] dark:hover:bg-slate-800/70 transition-colors",
+											children: [/* @__PURE__ */ jsxs("span", {
+												className: "flex items-center gap-3",
+												children: [/* @__PURE__ */ jsx("span", {
+													className: "w-9 h-9 rounded-xl bg-[#FEF3C7] dark:bg-amber-950/60 text-[#B45309] dark:text-amber-300 flex items-center justify-center shrink-0",
+													children: /* @__PURE__ */ jsx(Crown, { className: "w-4 h-4" })
+												}), /* @__PURE__ */ jsxs("span", { children: [/* @__PURE__ */ jsx("span", {
+													className: "block text-sm font-semibold text-[#182338] dark:text-white",
+													children: "CariKerjaan PRIORITY"
+												}), /* @__PURE__ */ jsx("span", {
+													className: "block text-xs text-[#687386] dark:text-slate-400",
+													children: isActivePremium ? "Paket Premium Aktif" : "Info lowongan kerja terbaru langsung via WhatsApp"
+												})] })]
+											}), /* @__PURE__ */ jsx(ChevronRight, { className: "w-4 h-4 text-[#687386] shrink-0" })]
+										})
+									]
+								}), /* @__PURE__ */ jsxs("div", {
+									className: "border border-[#E5EAF1] dark:border-slate-800 rounded-2xl bg-white dark:bg-slate-900 p-6 space-y-5",
+									children: [
+										/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("h2", {
+											className: "text-lg font-bold text-[#082B65] dark:text-white",
+											children: "Informasi Akun"
+										}), /* @__PURE__ */ jsx("p", {
+											className: "text-xs text-[#687386] dark:text-slate-400 mt-0.5",
+											children: "Informasi akun Google dan kontrol sesi Anda."
+										})] }),
+										/* @__PURE__ */ jsxs("div", {
+											className: "border border-[#E5EAF1] dark:border-slate-700 rounded-xl bg-[#F3F6FA] dark:bg-slate-800 p-4 grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm",
+											children: [/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("span", {
+												className: "text-xs text-[#687386] dark:text-slate-400 block",
+												children: "Email Google"
+											}), /* @__PURE__ */ jsx("span", {
+												className: "font-medium text-[#182338] dark:text-white break-all",
+												children: userAccount?.email
+											})] }), /* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("span", {
+												className: "text-xs text-[#687386] dark:text-slate-400 block",
+												children: "Jenis Akun (Permanen)"
+											}), /* @__PURE__ */ jsx("span", {
+												className: "font-semibold text-[#082B65] dark:text-blue-400",
+												children: "Pencari Kerja"
+											})] })]
+										}),
+										/* @__PURE__ */ jsx("div", {
+											className: "flex flex-wrap items-center justify-between gap-3 pt-1",
+											children: /* @__PURE__ */ jsxs("button", {
+												type: "button",
+												onClick: async () => {
+													await logout();
+													navigate("/beranda", { replace: true });
+												},
+												className: "inline-flex items-center gap-2 min-h-[44px] px-4 py-2 rounded-xl border border-[#E5EAF1] dark:border-slate-700 bg-white dark:bg-slate-800 text-xs sm:text-sm font-semibold text-[#182338] dark:text-slate-200 hover:bg-[#F3F6FA] dark:hover:bg-slate-700 whitespace-nowrap",
+												children: [/* @__PURE__ */ jsx(LogOut, { className: "w-4 h-4" }), /* @__PURE__ */ jsx("span", { children: "Keluar dari Akun" })]
+											})
+										}),
+										/* @__PURE__ */ jsxs("div", {
+											className: "border border-[#FECACA] dark:border-red-900 bg-[#FEF2F2] dark:bg-red-950/40 rounded-xl p-5 space-y-3",
+											children: [
+												/* @__PURE__ */ jsx("h3", {
+													className: "text-base font-bold text-[#B91C1C] dark:text-red-300",
+													children: "Hapus Akun Permanen"
+												}),
+												/* @__PURE__ */ jsx("p", {
+													className: "text-xs text-[#182338] dark:text-slate-200 leading-relaxed",
+													children: "Menghapus akun akan menghapus seluruh data profil pencari kerja Anda dari basis data CariKerjaan.web.id dan tidak dapat dibatalkan."
+												}),
+												/* @__PURE__ */ jsxs("button", {
+													type: "button",
+													onClick: () => setDeleteConfirmOpen(true),
+													className: "inline-flex items-center gap-2 min-h-[44px] px-4 py-2 rounded-xl bg-[#B91C1C] text-white text-xs font-semibold hover:bg-[#991B1B] whitespace-nowrap",
+													children: [/* @__PURE__ */ jsx(Trash2, { className: "w-4 h-4" }), /* @__PURE__ */ jsx("span", { children: "Hapus Akun Saya" })]
+												})
+											]
+										})
+									]
+								})]
+							})
+						]
+					})
+				]
+			}), /* @__PURE__ */ jsx("nav", {
+				"aria-label": "Navigasi Dashboard Pencari Kerja",
+				className: "sticky bottom-0 z-30 w-full bg-[#082B65] dark:bg-slate-900 border-t border-white/10 dark:border-slate-800 text-white shadow-[0_-4px_16px_rgba(8,43,101,0.12)]",
+				children: /* @__PURE__ */ jsx("div", {
+					className: "max-w-5xl mx-auto px-1 sm:px-6 grid grid-cols-5 items-center h-16",
+					children: bottomNavItems.map((item) => {
+						const Icon = item.Icon;
+						const isActive = activeTab === item.id;
+						return /* @__PURE__ */ jsxs("button", {
+							type: "button",
+							onClick: () => selectTab(item.id),
+							"aria-current": isActive ? "page" : void 0,
+							className: `relative min-h-[48px] min-w-[44px] flex flex-col items-center justify-center gap-1 rounded-lg px-1 transition-colors focus-visible:outline-2 focus-visible:outline-[#FF8A00] ${isActive ? "text-[#FF8A00]" : "text-white/80 hover:text-white hover:bg-white/10"}`,
+							children: [
+								isActive && /* @__PURE__ */ jsx("span", {
+									"aria-hidden": "true",
+									className: "absolute top-0.5 w-7 h-0.5 rounded-full bg-[#FF8A00]"
+								}),
+								/* @__PURE__ */ jsxs("span", {
+									className: "relative inline-flex items-center justify-center",
+									children: [/* @__PURE__ */ jsx(Icon, { className: "w-5 h-5 shrink-0" }), typeof item.badge === "number" && item.badge > 0 && /* @__PURE__ */ jsx("span", {
+										className: "absolute -top-1.5 -right-2.5 min-w-[16px] h-4 px-1 rounded-full bg-[#FF8A00] text-white text-[10px] font-bold flex items-center justify-center leading-none tabular-nums",
+										children: item.badge
+									})]
+								}),
+								/* @__PURE__ */ jsx("span", {
+									className: "text-[11px] sm:text-xs font-medium whitespace-nowrap truncate max-w-full leading-none",
+									children: item.label
 								})
 							]
-						})
-					]
-				})]
-			})
+						}, item.id);
+					})
+				})
+			})]
 		}),
 		/* @__PURE__ */ jsx(ConfirmationDialog, {
 			open: deleteConfirmOpen,
@@ -18925,6 +19576,253 @@ function CariAiAdminPanel({ adminUid, adminEmail, onToast }) {
 		]
 	});
 }
+// src/components/admin/InlinePdfPreview.tsx
+function InlinePdfPreview({ cvUrl, fileName = "Dokumen CV.pdf", applicantName = "Pelamar", heightClass = "max-h-[540px]" }) {
+	const [pdfBytes, setPdfBytes] = useState(null);
+	const [blobUrl, setBlobUrl] = useState(null);
+	const [loadingBytes, setLoadingBytes] = useState(true);
+	const [renderingPages, setRenderingPages] = useState(false);
+	const [pageCount, setPageCount] = useState(0);
+	const [zoom, setZoom] = useState(1);
+	const [mode, setMode] = useState("canvas");
+	const [errorMsg, setErrorMsg] = useState(null);
+	const pagesContainerRef = useRef(null);
+	useEffect(() => {
+		let active = true;
+		let createdObjectUrl = null;
+		const controller = new AbortController();
+		async function loadDocumentBytes() {
+			setLoadingBytes(true);
+			setErrorMsg(null);
+			setPdfBytes(null);
+			setPageCount(0);
+			try {
+				let response = null;
+				const currentUser = auth.currentUser;
+				if (currentUser && cvUrl.startsWith("https://res.cloudinary.com/")) try {
+					const idToken = await currentUser.getIdToken();
+					const proxyRes = await fetch(`/api/admin/cv-preview?url=${encodeURIComponent(cvUrl)}`, {
+						headers: { Authorization: `Bearer ${idToken}` },
+						signal: controller.signal
+					});
+					if (proxyRes.ok) response = proxyRes;
+				} catch {}
+				if (!response) response = await fetch(cvUrl, { signal: controller.signal });
+				if (!response.ok) throw new Error(`Dokumen PDF tidak dapat dimuat (HTTP ${response.status}).`);
+				const buffer = await response.arrayBuffer();
+				if (!active) return;
+				if (buffer.byteLength === 0) throw new Error("File PDF kosong atau rusak.");
+				const bytes = new Uint8Array(buffer);
+				const pdfBlob = new Blob([bytes], { type: "application/pdf" });
+				createdObjectUrl = URL.createObjectURL(pdfBlob);
+				setBlobUrl(createdObjectUrl);
+				setPdfBytes(bytes);
+			} catch (err) {
+				if (!active || controller.signal.aborted) return;
+				setErrorMsg(err instanceof Error ? err.message : "Gagal memuat pratinjau file PDF secara langsung.");
+			} finally {
+				if (active) setLoadingBytes(false);
+			}
+		}
+		loadDocumentBytes();
+		return () => {
+			active = false;
+			controller.abort();
+			if (createdObjectUrl) URL.revokeObjectURL(createdObjectUrl);
+			setBlobUrl(null);
+		};
+	}, [cvUrl]);
+	useEffect(() => {
+		if (mode !== "canvas" || !pdfBytes || !pagesContainerRef.current) return;
+		let cancelled = false;
+		const container = pagesContainerRef.current;
+		async function renderAllPages() {
+			setRenderingPages(true);
+			setErrorMsg(null);
+			container.innerHTML = "";
+			try {
+				const pdfjsLib = await import("pdfjs-dist");
+				const workerModule = await import("./assets/pdf.worker.min-Bkh8PfwT.js");
+				pdfjsLib.GlobalWorkerOptions.workerSrc = workerModule.default;
+				const loadingTask = pdfjsLib.getDocument({
+					data: pdfBytes.slice(),
+					useSystemFonts: true
+				});
+				const pdfDoc = await loadingTask.promise;
+				if (cancelled) {
+					await loadingTask.destroy();
+					return;
+				}
+				const totalPages = pdfDoc.numPages;
+				setPageCount(totalPages);
+				const containerWidth = Math.max(container.clientWidth - 24, 280);
+				const devicePixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+				for (let pageNum = 1; pageNum <= totalPages; pageNum += 1) {
+					if (cancelled) break;
+					const page = await pdfDoc.getPage(pageNum);
+					if (cancelled) break;
+					const baseViewport = page.getViewport({ scale: 1 });
+					const fitScale = Math.min(containerWidth / baseViewport.width, 1.8);
+					const renderScale = Math.max(fitScale * zoom, .5);
+					const viewport = page.getViewport({ scale: renderScale });
+					const pageWrapper = document.createElement("div");
+					pageWrapper.className = "mx-auto bg-white shadow-sm border border-[#E5EAF1] dark:border-slate-700 rounded overflow-hidden";
+					pageWrapper.style.width = `${Math.floor(viewport.width)}px`;
+					const canvas = document.createElement("canvas");
+					canvas.width = Math.floor(viewport.width * devicePixelRatio);
+					canvas.height = Math.floor(viewport.height * devicePixelRatio);
+					canvas.style.width = `${Math.floor(viewport.width)}px`;
+					canvas.style.height = `${Math.floor(viewport.height)}px`;
+					canvas.className = "block";
+					canvas.setAttribute("aria-label", `Halaman ${pageNum} dari ${totalPages}`);
+					const ctx = canvas.getContext("2d");
+					if (ctx) {
+						ctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+						await page.render({
+							canvas,
+							canvasContext: ctx,
+							viewport
+						}).promise;
+					}
+					const pageCaption = document.createElement("div");
+					pageCaption.className = "px-3 py-1 bg-[#F8FAFC] border-t border-[#E5EAF1] text-[11px] text-[#687386] text-right tabular-nums";
+					pageCaption.textContent = `Halaman ${pageNum} dari ${totalPages}`;
+					pageWrapper.appendChild(canvas);
+					pageWrapper.appendChild(pageCaption);
+					container.appendChild(pageWrapper);
+				}
+				await pdfDoc.cleanup();
+				await loadingTask.destroy();
+			} catch (err) {
+				if (cancelled) return;
+				if (blobUrl) setMode("native");
+				else setErrorMsg(err instanceof Error ? err.message : "Gagal merender halaman PDF di browser.");
+			} finally {
+				if (!cancelled) setRenderingPages(false);
+			}
+		}
+		renderAllPages();
+		return () => {
+			cancelled = true;
+		};
+	}, [
+		pdfBytes,
+		zoom,
+		mode,
+		blobUrl
+	]);
+	return /* @__PURE__ */ jsxs("div", {
+		className: "border border-[#E5EAF1] dark:border-slate-700 rounded-xl overflow-hidden bg-[#F3F6FA] dark:bg-slate-950",
+		children: [/* @__PURE__ */ jsxs("div", {
+			className: "px-3.5 py-2.5 bg-white dark:bg-slate-900 border-b border-[#E5EAF1] dark:border-slate-800 flex flex-wrap items-center justify-between gap-2",
+			children: [/* @__PURE__ */ jsxs("div", {
+				className: "flex items-center gap-2 min-w-0",
+				children: [
+					/* @__PURE__ */ jsx(FileText, { className: "w-4 h-4 text-[#082B65] dark:text-blue-400 shrink-0" }),
+					/* @__PURE__ */ jsx("span", {
+						className: "text-xs font-semibold text-[#182338] dark:text-slate-100 truncate max-w-[200px] sm:max-w-xs",
+						children: fileName
+					}),
+					pageCount > 0 && mode === "canvas" && /* @__PURE__ */ jsxs("span", {
+						className: "text-xs text-[#687386] dark:text-slate-400 tabular-nums whitespace-nowrap",
+						children: [
+							"· ",
+							pageCount,
+							" halaman"
+						]
+					})
+				]
+			}), /* @__PURE__ */ jsxs("div", {
+				className: "flex items-center gap-1.5 flex-wrap",
+				children: [
+					mode === "canvas" && !loadingBytes && !errorMsg && /* @__PURE__ */ jsxs("div", {
+						className: "inline-flex items-center border border-[#E5EAF1] dark:border-slate-700 rounded-lg bg-[#F8FAFC] dark:bg-slate-800 overflow-hidden",
+						children: [
+							/* @__PURE__ */ jsx("button", {
+								type: "button",
+								onClick: () => setZoom((z) => Math.max(.75, Number((z - .25).toFixed(2)))),
+								disabled: zoom <= .75 || renderingPages,
+								"aria-label": "Perkecil pratinjau PDF",
+								className: "px-2 py-1.5 text-[#182338] dark:text-slate-200 hover:bg-[#E5EAF1] dark:hover:bg-slate-700 disabled:opacity-40",
+								children: /* @__PURE__ */ jsx(ZoomOut, { className: "w-3.5 h-3.5" })
+							}),
+							/* @__PURE__ */ jsxs("span", {
+								className: "px-2 text-[11px] font-semibold text-[#182338] dark:text-slate-200 tabular-nums",
+								children: [Math.round(zoom * 100), "%"]
+							}),
+							/* @__PURE__ */ jsx("button", {
+								type: "button",
+								onClick: () => setZoom((z) => Math.min(2, Number((z + .25).toFixed(2)))),
+								disabled: zoom >= 2 || renderingPages,
+								"aria-label": "Perbesar pratinjau PDF",
+								className: "px-2 py-1.5 text-[#182338] dark:text-slate-200 hover:bg-[#E5EAF1] dark:hover:bg-slate-700 disabled:opacity-40",
+								children: /* @__PURE__ */ jsx(ZoomIn, { className: "w-3.5 h-3.5" })
+							})
+						]
+					}),
+					blobUrl && /* @__PURE__ */ jsx("button", {
+						type: "button",
+						onClick: () => setMode((m) => m === "canvas" ? "native" : "canvas"),
+						className: "px-2.5 py-1.5 rounded-lg border border-[#E5EAF1] dark:border-slate-700 bg-white dark:bg-slate-800 text-[11px] font-semibold text-[#082B65] dark:text-blue-300 hover:bg-[#F3F6FA] dark:hover:bg-slate-700 whitespace-nowrap",
+						children: mode === "canvas" ? "Mode Bawaan Browser" : "Mode Halaman PDF"
+					}),
+					/* @__PURE__ */ jsxs("a", {
+						href: blobUrl || cvUrl,
+						download: fileName.endsWith(".pdf") ? fileName : `${fileName}.pdf`,
+						className: "inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#E5EAF1] dark:border-slate-700 bg-white dark:bg-slate-800 text-[11px] font-semibold text-[#182338] dark:text-slate-200 hover:bg-[#F3F6FA] dark:hover:bg-slate-700 whitespace-nowrap",
+						children: [/* @__PURE__ */ jsx(Download, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ jsx("span", { children: "Unduh" })]
+					}),
+					/* @__PURE__ */ jsxs("a", {
+						href: blobUrl || cvUrl,
+						target: "_blank",
+						rel: "noopener noreferrer",
+						className: "inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#082B65] text-white text-[11px] font-semibold hover:bg-[#06204C] whitespace-nowrap",
+						children: [/* @__PURE__ */ jsx("span", { children: "Tab Baru" }), /* @__PURE__ */ jsx(ExternalLink, { className: "w-3 h-3" })]
+					})
+				]
+			})]
+		}), loadingBytes ? /* @__PURE__ */ jsxs("div", {
+			className: "h-72 flex flex-col items-center justify-center gap-2.5 text-center p-6",
+			children: [/* @__PURE__ */ jsx(Loader2, { className: "w-7 h-7 text-[#082B65] dark:text-blue-400 animate-spin" }), /* @__PURE__ */ jsxs("p", {
+				className: "text-xs font-medium text-[#687386] dark:text-slate-400",
+				children: [
+					"Memuat dokumen PDF ",
+					applicantName,
+					"..."
+				]
+			})]
+		}) : errorMsg ? /* @__PURE__ */ jsxs("div", {
+			className: "p-5 space-y-4",
+			children: [/* @__PURE__ */ jsxs("div", {
+				className: "flex items-start gap-2.5 text-xs text-[#B45309] dark:text-amber-300 bg-[#FFFBEB] dark:bg-amber-950/40 border border-[#FDE68A] dark:border-amber-800 rounded-lg p-3",
+				children: [/* @__PURE__ */ jsx(AlertCircle, { className: "w-4 h-4 shrink-0 mt-0.5" }), /* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsx("p", {
+					className: "font-semibold",
+					children: "Pratinjau langsung tidak dapat dimuat di browser ini."
+				}), /* @__PURE__ */ jsx("p", {
+					className: "mt-0.5 opacity-90",
+					children: errorMsg
+				})] })]
+			}), /* @__PURE__ */ jsx("iframe", {
+				src: `https://docs.google.com/gview?embedded=true&url=${encodeURIComponent(cvUrl)}`,
+				title: `Pratinjau Google Docs CV ${applicantName}`,
+				className: "w-full h-96 rounded-lg border border-[#E5EAF1] dark:border-slate-700 bg-white"
+			})]
+		}) : mode === "native" && blobUrl ? /* @__PURE__ */ jsx("iframe", {
+			src: blobUrl,
+			title: `Pratinjau PDF CV ${applicantName}`,
+			className: "w-full h-[520px] bg-white border-0"
+		}) : /* @__PURE__ */ jsxs("div", {
+			className: `relative ${heightClass} overflow-y-auto p-3 sm:p-4 space-y-4`,
+			children: [renderingPages && /* @__PURE__ */ jsxs("div", {
+				className: "flex items-center justify-center gap-2 py-2 text-xs text-[#082B65] dark:text-blue-300 font-medium",
+				children: [/* @__PURE__ */ jsx(Loader2, { className: "w-4 h-4 animate-spin" }), /* @__PURE__ */ jsx("span", { children: "Merender halaman PDF..." })]
+			}), /* @__PURE__ */ jsx("div", {
+				ref: pagesContainerRef,
+				className: "space-y-4"
+			})]
+		})]
+	});
+}
 // src/components/admin/JobSeekerDetailModal.tsx
 var inputCls$1 = "w-full px-3.5 py-2 rounded-lg border border-[#E5EAF1] dark:border-slate-700 bg-white dark:bg-slate-800 text-[#182338] dark:text-slate-100 text-sm focus:outline-none focus:border-[#082B65] dark:focus:border-blue-400";
 var labelCls$1 = "block text-xs font-semibold text-[#182338] dark:text-slate-200 mb-1";
@@ -18953,13 +19851,14 @@ function JobSeekerDetailModal({ user, profile, jobs, initialTab = "profile", onC
 	const waHref = profile?.whatsapp ? `https://wa.me/${normalizeWhatsappNumber(profile.whatsapp)}` : "";
 	const cvFormatLower = (profile?.cvFormat || "").toLowerCase();
 	const cvUrlLower = (profile?.cvUrl || "").toLowerCase();
+	const cvFileNameLower = (profile?.cvFileName || "").toLowerCase();
 	const isImageCv = [
 		"jpg",
 		"jpeg",
 		"png",
 		"webp"
-	].includes(cvFormatLower) || /\.(jpg|jpeg|png|webp)(\?|$)/i.test(cvUrlLower);
-	const isPdfCv = cvFormatLower === "pdf" || /\.pdf(\?|$)/i.test(cvUrlLower);
+	].includes(cvFormatLower) || /\.(jpg|jpeg|png|webp)(\?|$)/i.test(cvUrlLower) || /\.(jpg|jpeg|png|webp)$/i.test(cvFileNameLower);
+	const isPdfCv = !isImageCv && (cvFormatLower === "pdf" || /\.pdf(\?|$)/i.test(cvUrlLower) || /\.pdf$/i.test(cvFileNameLower) || (profile?.cvResourceType || "").toLowerCase() === "raw");
 	const handleSelectJob = (job) => {
 		setSelectedJobId(job.id);
 		setFormError(null);
@@ -19053,18 +19952,27 @@ function JobSeekerDetailModal({ user, profile, jobs, initialTab = "profile", onC
 					})]
 				}),
 				/* @__PURE__ */ jsxs("div", {
-					className: "px-5 pt-3 border-b border-[#E5EAF1] dark:border-slate-800 flex items-center gap-2 bg-white dark:bg-slate-900",
-					children: [/* @__PURE__ */ jsxs("button", {
-						type: "button",
-						onClick: () => setModalTab("profile"),
-						className: `inline-flex items-center gap-2 px-4 py-2.5 text-xs sm:text-sm font-semibold border-b-2 transition-colors ${modalTab === "profile" ? "border-[#082B65] text-[#082B65] dark:border-blue-400 dark:text-blue-400" : "border-transparent text-[#687386] dark:text-slate-400 hover:text-[#182338] dark:hover:text-white"}`,
-						children: [/* @__PURE__ */ jsx(FileText, { className: "w-4 h-4" }), /* @__PURE__ */ jsx("span", { children: "Profil Lengkap & CV" })]
-					}), /* @__PURE__ */ jsxs("button", {
-						type: "button",
-						onClick: () => setModalTab("recommend"),
-						className: `inline-flex items-center gap-2 px-4 py-2.5 text-xs sm:text-sm font-semibold border-b-2 transition-colors ${modalTab === "recommend" ? "border-[#FF8A00] text-[#FF8A00]" : "border-transparent text-[#687386] dark:text-slate-400 hover:text-[#182338] dark:hover:text-white"}`,
-						children: [/* @__PURE__ */ jsx(Bell, { className: "w-4 h-4" }), /* @__PURE__ */ jsx("span", { children: "Rekomendasikan Loker (Notifikasi)" })]
-					})]
+					className: "px-5 pt-3 border-b border-[#E5EAF1] dark:border-slate-800 flex items-center gap-2 overflow-x-auto bg-white dark:bg-slate-900",
+					children: [
+						/* @__PURE__ */ jsxs("button", {
+							type: "button",
+							onClick: () => setModalTab("profile"),
+							className: `inline-flex items-center gap-2 px-4 py-2.5 text-xs sm:text-sm font-semibold border-b-2 transition-colors whitespace-nowrap shrink-0 ${modalTab === "profile" ? "border-[#082B65] text-[#082B65] dark:border-blue-400 dark:text-blue-400" : "border-transparent text-[#687386] dark:text-slate-400 hover:text-[#182338] dark:hover:text-white"}`,
+							children: [/* @__PURE__ */ jsx(User, { className: "w-4 h-4" }), /* @__PURE__ */ jsx("span", { children: "Profil Lengkap" })]
+						}),
+						/* @__PURE__ */ jsxs("button", {
+							type: "button",
+							onClick: () => setModalTab("cv"),
+							className: `inline-flex items-center gap-2 px-4 py-2.5 text-xs sm:text-sm font-semibold border-b-2 transition-colors whitespace-nowrap shrink-0 ${modalTab === "cv" ? "border-[#082B65] text-[#082B65] dark:border-blue-400 dark:text-blue-400" : "border-transparent text-[#687386] dark:text-slate-400 hover:text-[#182338] dark:hover:text-white"}`,
+							children: [/* @__PURE__ */ jsx(FileText, { className: "w-4 h-4" }), /* @__PURE__ */ jsx("span", { children: "Pratinjau CV / PDF" })]
+						}),
+						/* @__PURE__ */ jsxs("button", {
+							type: "button",
+							onClick: () => setModalTab("recommend"),
+							className: `inline-flex items-center gap-2 px-4 py-2.5 text-xs sm:text-sm font-semibold border-b-2 transition-colors whitespace-nowrap shrink-0 ${modalTab === "recommend" ? "border-[#FF8A00] text-[#FF8A00]" : "border-transparent text-[#687386] dark:text-slate-400 hover:text-[#182338] dark:hover:text-white"}`,
+							children: [/* @__PURE__ */ jsx(Bell, { className: "w-4 h-4" }), /* @__PURE__ */ jsx("span", { children: "Rekomendasikan Loker (Notifikasi)" })]
+						})
+					]
 				}),
 				/* @__PURE__ */ jsx("div", {
 					className: "p-5 overflow-y-auto space-y-6",
@@ -19236,19 +20144,14 @@ function JobSeekerDetailModal({ user, profile, jobs, initialTab = "profile", onC
 								children: /* @__PURE__ */ jsx("img", {
 									src: profile.cvUrl,
 									alt: `CV ${profile.fullName}`,
-									className: "max-h-[420px] w-auto object-contain rounded",
+									className: "max-h-[460px] w-auto object-contain rounded",
 									referrerPolicy: "no-referrer"
 								})
-							}) : isPdfCv ? /* @__PURE__ */ jsxs("div", {
-								className: "space-y-2",
-								children: [/* @__PURE__ */ jsx("iframe", {
-									src: profile.cvUrl,
-									title: `Pratinjau CV ${profile.fullName}`,
-									className: "w-full h-96 rounded-lg border border-[#E5EAF1] dark:border-slate-700 bg-white"
-								}), /* @__PURE__ */ jsx("p", {
-									className: "text-[11px] text-[#687386] dark:text-slate-400",
-									children: "Jika pratinjau PDF tidak tampil karena kebijakan browser, gunakan tombol \"Buka / Unduh CV\" di atas."
-								})]
+							}) : isPdfCv ? /* @__PURE__ */ jsx(InlinePdfPreview, {
+								cvUrl: profile.cvUrl,
+								fileName: profile.cvFileName || "CV-Pelamar.pdf",
+								applicantName: displayName,
+								heightClass: "max-h-[480px]"
 							}) : /* @__PURE__ */ jsx("div", {
 								className: "border border-[#E5EAF1] dark:border-slate-700 rounded-lg bg-[#F3F6FA] dark:bg-slate-800 p-4 text-xs text-[#687386] dark:text-slate-300",
 								children: "Klik tombol \"Buka / Unduh CV\" untuk memeriksa dokumen pelamar ini di tab baru."
@@ -19257,7 +20160,49 @@ function JobSeekerDetailModal({ user, profile, jobs, initialTab = "profile", onC
 								children: "Pelamar belum mengunggah file CV di menu Upload CV."
 							})]
 						})
-					] }) }) : /* @__PURE__ */ jsxs("div", {
+					] }) }) : modalTab === "cv" ? /* @__PURE__ */ jsxs("div", {
+						className: "space-y-4",
+						children: [/* @__PURE__ */ jsxs("div", {
+							className: "flex flex-wrap items-center justify-between gap-3",
+							children: [/* @__PURE__ */ jsxs("div", { children: [/* @__PURE__ */ jsxs("h4", {
+								className: "text-base font-bold text-[#082B65] dark:text-white",
+								children: ["Pratinjau Dokumen CV — ", displayName]
+							}), /* @__PURE__ */ jsx("p", {
+								className: "text-xs text-[#687386] dark:text-slate-400",
+								children: profile?.cvUrl ? `${profile.cvFileName || "Dokumen CV"} · Format ${(profile.cvFormat || "PDF").toUpperCase()}` : "Pelamar belum mengunggah dokumen CV"
+							})] }), /* @__PURE__ */ jsx("div", {
+								className: "flex items-center gap-2",
+								children: /* @__PURE__ */ jsxs("button", {
+									type: "button",
+									onClick: () => setModalTab("recommend"),
+									className: "inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#FF8A00] text-white text-xs font-semibold hover:bg-[#E67C00]",
+									children: [/* @__PURE__ */ jsx(Send, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ jsx("span", { children: "Rekomendasikan Loker" })]
+								})
+							})]
+						}), !profile?.cvUrl ? /* @__PURE__ */ jsx("div", {
+							className: "border border-dashed border-[#E5EAF1] dark:border-slate-700 rounded-xl p-6 text-center text-sm text-[#687386] dark:text-slate-400",
+							children: "Pelamar ini belum mengunggah file CV di menu Upload CV."
+						}) : isImageCv ? /* @__PURE__ */ jsxs("div", {
+							className: "border border-[#E5EAF1] dark:border-slate-700 rounded-xl bg-[#F8FAFC] dark:bg-slate-950 p-4 flex flex-col items-center gap-3",
+							children: [/* @__PURE__ */ jsx("img", {
+								src: profile.cvUrl,
+								alt: `CV ${displayName}`,
+								className: "max-h-[560px] w-auto object-contain rounded",
+								referrerPolicy: "no-referrer"
+							}), /* @__PURE__ */ jsxs("a", {
+								href: profile.cvUrl,
+								target: "_blank",
+								rel: "noopener noreferrer",
+								className: "inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#082B65] text-white text-xs font-semibold hover:bg-[#06204C]",
+								children: [/* @__PURE__ */ jsx("span", { children: "Buka Gambar Penuh" }), /* @__PURE__ */ jsx(ExternalLink, { className: "w-3.5 h-3.5" })]
+							})]
+						}) : /* @__PURE__ */ jsx(InlinePdfPreview, {
+							cvUrl: profile.cvUrl,
+							fileName: profile.cvFileName || "CV-Pelamar.pdf",
+							applicantName: displayName,
+							heightClass: "max-h-[560px]"
+						})]
+					}) : /* @__PURE__ */ jsxs("div", {
 						className: "space-y-5",
 						children: [/* @__PURE__ */ jsxs("div", {
 							className: "border border-[#E5EAF1] dark:border-slate-800 rounded-xl p-4 bg-[#F8FAFC] dark:bg-slate-800/50 space-y-3",
@@ -21176,14 +22121,20 @@ function AdminPortalPage() {
 												key: "cv",
 												header: "Dokumen CV",
 												render: (u) => {
-													const seeker = jobSeekers.find((s) => s.uid === u.uid);
+													const seeker = jobSeekers.find((s) => s.uid === u.uid) || null;
 													if (seeker?.cvUrl) return /* @__PURE__ */ jsxs("div", {
-														className: "space-y-1",
-														children: [/* @__PURE__ */ jsxs("span", {
-															className: "inline-flex items-center gap-1 text-xs font-semibold text-[#15803D] dark:text-emerald-400",
-															children: [/* @__PURE__ */ jsx(FileText, { className: "w-3.5 h-3.5 shrink-0" }), /* @__PURE__ */ jsx("span", { children: "CV Tersedia" })]
+														className: "space-y-1.5",
+														children: [/* @__PURE__ */ jsxs("button", {
+															type: "button",
+															onClick: () => setSeekerModal({
+																user: u,
+																profile: seeker,
+																initialTab: "cv"
+															}),
+															className: "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#EFF6FF] dark:bg-blue-950/60 border border-[#BFDBFE] dark:border-blue-800 text-xs font-semibold text-[#082B65] dark:text-blue-300 hover:bg-[#DBEAFE] dark:hover:bg-blue-900/60 transition-colors",
+															children: [/* @__PURE__ */ jsx(FileText, { className: "w-3.5 h-3.5 shrink-0" }), /* @__PURE__ */ jsx("span", { children: "Preview PDF / CV" })]
 														}), /* @__PURE__ */ jsx("p", {
-															className: "text-[11px] text-[#687386] dark:text-slate-400 max-w-[160px] truncate",
+															className: "text-[11px] text-[#687386] dark:text-slate-400 max-w-[170px] truncate",
 															children: seeker.cvFileName || "Dokumen CV"
 														})]
 													});
