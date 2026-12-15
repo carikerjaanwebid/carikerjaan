@@ -25,12 +25,13 @@ import {
   normalizeWhatsappNumber,
 } from '../../utils/format';
 import { StatusBadge } from '../common/StatusBadge';
+import { InlinePdfPreview } from './InlinePdfPreview';
 
 interface JobSeekerDetailModalProps {
   user: UserAccount;
   profile: JobSeekerProfile | null;
   jobs: JobPosting[];
-  initialTab?: 'profile' | 'recommend';
+  initialTab?: 'profile' | 'cv' | 'recommend';
   onClose: () => void;
   onSendRecommendation: (params: {
     recipientUid: string;
@@ -54,7 +55,7 @@ export function JobSeekerDetailModal({
   onClose,
   onSendRecommendation,
 }: JobSeekerDetailModalProps) {
-  const [modalTab, setModalTab] = useState<'profile' | 'recommend'>(initialTab);
+  const [modalTab, setModalTab] = useState<'profile' | 'cv' | 'recommend'>(initialTab);
   const [jobSearch, setJobSearch] = useState('');
   const [selectedJobId, setSelectedJobId] = useState('');
   const [notifTitle, setNotifTitle] = useState('');
@@ -95,11 +96,17 @@ export function JobSeekerDetailModal({
 
   const cvFormatLower = (profile?.cvFormat || '').toLowerCase();
   const cvUrlLower = (profile?.cvUrl || '').toLowerCase();
+  const cvFileNameLower = (profile?.cvFileName || '').toLowerCase();
   const isImageCv =
     ['jpg', 'jpeg', 'png', 'webp'].includes(cvFormatLower) ||
-    /\.(jpg|jpeg|png|webp)(\?|$)/i.test(cvUrlLower);
+    /\.(jpg|jpeg|png|webp)(\?|$)/i.test(cvUrlLower) ||
+    /\.(jpg|jpeg|png|webp)$/i.test(cvFileNameLower);
   const isPdfCv =
-    cvFormatLower === 'pdf' || /\.pdf(\?|$)/i.test(cvUrlLower);
+    !isImageCv &&
+    (cvFormatLower === 'pdf' ||
+      /\.pdf(\?|$)/i.test(cvUrlLower) ||
+      /\.pdf$/i.test(cvFileNameLower) ||
+      (profile?.cvResourceType || '').toLowerCase() === 'raw');
 
   const handleSelectJob = (job: JobPosting) => {
     setSelectedJobId(job.id);
@@ -203,23 +210,35 @@ export function JobSeekerDetailModal({
         </div>
 
         {/* Modal Tabs */}
-        <div className="px-5 pt-3 border-b border-[#E5EAF1] dark:border-slate-800 flex items-center gap-2 bg-white dark:bg-slate-900">
+        <div className="px-5 pt-3 border-b border-[#E5EAF1] dark:border-slate-800 flex items-center gap-2 overflow-x-auto bg-white dark:bg-slate-900">
           <button
             type="button"
             onClick={() => setModalTab('profile')}
-            className={`inline-flex items-center gap-2 px-4 py-2.5 text-xs sm:text-sm font-semibold border-b-2 transition-colors ${
+            className={`inline-flex items-center gap-2 px-4 py-2.5 text-xs sm:text-sm font-semibold border-b-2 transition-colors whitespace-nowrap shrink-0 ${
               modalTab === 'profile'
                 ? 'border-[#082B65] text-[#082B65] dark:border-blue-400 dark:text-blue-400'
                 : 'border-transparent text-[#687386] dark:text-slate-400 hover:text-[#182338] dark:hover:text-white'
             }`}
           >
+            <User className="w-4 h-4" />
+            <span>Profil Lengkap</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setModalTab('cv')}
+            className={`inline-flex items-center gap-2 px-4 py-2.5 text-xs sm:text-sm font-semibold border-b-2 transition-colors whitespace-nowrap shrink-0 ${
+              modalTab === 'cv'
+                ? 'border-[#082B65] text-[#082B65] dark:border-blue-400 dark:text-blue-400'
+                : 'border-transparent text-[#687386] dark:text-slate-400 hover:text-[#182338] dark:hover:text-white'
+            }`}
+          >
             <FileText className="w-4 h-4" />
-            <span>Profil Lengkap & CV</span>
+            <span>Pratinjau CV / PDF</span>
           </button>
           <button
             type="button"
             onClick={() => setModalTab('recommend')}
-            className={`inline-flex items-center gap-2 px-4 py-2.5 text-xs sm:text-sm font-semibold border-b-2 transition-colors ${
+            className={`inline-flex items-center gap-2 px-4 py-2.5 text-xs sm:text-sm font-semibold border-b-2 transition-colors whitespace-nowrap shrink-0 ${
               modalTab === 'recommend'
                 ? 'border-[#FF8A00] text-[#FF8A00]'
                 : 'border-transparent text-[#687386] dark:text-slate-400 hover:text-[#182338] dark:hover:text-white'
@@ -407,21 +426,17 @@ export function JobSeekerDetailModal({
                           <img
                             src={profile.cvUrl}
                             alt={`CV ${profile.fullName}`}
-                            className="max-h-[420px] w-auto object-contain rounded"
+                            className="max-h-[460px] w-auto object-contain rounded"
                             referrerPolicy="no-referrer"
                           />
                         </div>
                       ) : isPdfCv ? (
-                        <div className="space-y-2">
-                          <iframe
-                            src={profile.cvUrl}
-                            title={`Pratinjau CV ${profile.fullName}`}
-                            className="w-full h-96 rounded-lg border border-[#E5EAF1] dark:border-slate-700 bg-white"
-                          />
-                          <p className="text-[11px] text-[#687386] dark:text-slate-400">
-                            Jika pratinjau PDF tidak tampil karena kebijakan browser, gunakan tombol &quot;Buka / Unduh CV&quot; di atas.
-                          </p>
-                        </div>
+                        <InlinePdfPreview
+                          cvUrl={profile.cvUrl}
+                          fileName={profile.cvFileName || 'CV-Pelamar.pdf'}
+                          applicantName={displayName}
+                          heightClass="max-h-[480px]"
+                        />
                       ) : (
                         <div className="border border-[#E5EAF1] dark:border-slate-700 rounded-lg bg-[#F3F6FA] dark:bg-slate-800 p-4 text-xs text-[#687386] dark:text-slate-300">
                           Klik tombol &quot;Buka / Unduh CV&quot; untuk memeriksa dokumen pelamar ini di tab baru.
@@ -436,6 +451,62 @@ export function JobSeekerDetailModal({
                 </>
               )}
             </>
+          ) : modalTab === 'cv' ? (
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h4 className="text-base font-bold text-[#082B65] dark:text-white">
+                    Pratinjau Dokumen CV — {displayName}
+                  </h4>
+                  <p className="text-xs text-[#687386] dark:text-slate-400">
+                    {profile?.cvUrl
+                      ? `${profile.cvFileName || 'Dokumen CV'} · Format ${(profile.cvFormat || 'PDF').toUpperCase()}`
+                      : 'Pelamar belum mengunggah dokumen CV'}
+                  </p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setModalTab('recommend')}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#FF8A00] text-white text-xs font-semibold hover:bg-[#E67C00]"
+                  >
+                    <Send className="w-3.5 h-3.5" />
+                    <span>Rekomendasikan Loker</span>
+                  </button>
+                </div>
+              </div>
+
+              {!profile?.cvUrl ? (
+                <div className="border border-dashed border-[#E5EAF1] dark:border-slate-700 rounded-xl p-6 text-center text-sm text-[#687386] dark:text-slate-400">
+                  Pelamar ini belum mengunggah file CV di menu Upload CV.
+                </div>
+              ) : isImageCv ? (
+                <div className="border border-[#E5EAF1] dark:border-slate-700 rounded-xl bg-[#F8FAFC] dark:bg-slate-950 p-4 flex flex-col items-center gap-3">
+                  <img
+                    src={profile.cvUrl}
+                    alt={`CV ${displayName}`}
+                    className="max-h-[560px] w-auto object-contain rounded"
+                    referrerPolicy="no-referrer"
+                  />
+                  <a
+                    href={profile.cvUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#082B65] text-white text-xs font-semibold hover:bg-[#06204C]"
+                  >
+                    <span>Buka Gambar Penuh</span>
+                    <ExternalLink className="w-3.5 h-3.5" />
+                  </a>
+                </div>
+              ) : (
+                <InlinePdfPreview
+                  cvUrl={profile.cvUrl}
+                  fileName={profile.cvFileName || 'CV-Pelamar.pdf'}
+                  applicantName={displayName}
+                  heightClass="max-h-[560px]"
+                />
+              )}
+            </div>
           ) : (
             <div className="space-y-5">
               <div className="border border-[#E5EAF1] dark:border-slate-800 rounded-xl p-4 bg-[#F8FAFC] dark:bg-slate-800/50 space-y-3">

@@ -380,7 +380,7 @@ export function AdminPortalPage() {
   const [seekerModal, setSeekerModal] = useState<{
     user: UserAccount;
     profile: JobSeekerProfile | null;
-    initialTab: 'profile' | 'recommend';
+    initialTab: 'profile' | 'cv' | 'recommend';
   } | null>(null);
 
   const [confirmDelete, setConfirmDelete] = useState<{
@@ -1835,15 +1835,25 @@ export function AdminPortalPage() {
                             key: 'cv',
                             header: 'Dokumen CV',
                             render: (u) => {
-                              const seeker = jobSeekers.find((s) => s.uid === u.uid);
+                              const seeker = jobSeekers.find((s) => s.uid === u.uid) || null;
                               if (seeker?.cvUrl) {
                                 return (
-                                  <div className="space-y-1">
-                                    <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#15803D] dark:text-emerald-400">
+                                  <div className="space-y-1.5">
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        setSeekerModal({
+                                          user: u,
+                                          profile: seeker,
+                                          initialTab: 'cv',
+                                        })
+                                      }
+                                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#EFF6FF] dark:bg-blue-950/60 border border-[#BFDBFE] dark:border-blue-800 text-xs font-semibold text-[#082B65] dark:text-blue-300 hover:bg-[#DBEAFE] dark:hover:bg-blue-900/60 transition-colors"
+                                    >
                                       <FileText className="w-3.5 h-3.5 shrink-0" />
-                                      <span>CV Tersedia</span>
-                                    </span>
-                                    <p className="text-[11px] text-[#687386] dark:text-slate-400 max-w-[160px] truncate">
+                                      <span>Preview PDF / CV</span>
+                                    </button>
+                                    <p className="text-[11px] text-[#687386] dark:text-slate-400 max-w-[170px] truncate">
                                       {seeker.cvFileName || 'Dokumen CV'}
                                     </p>
                                   </div>

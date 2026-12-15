@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { Briefcase, Building2, CheckCircle2, ShieldCheck } from 'lucide-react';
+import { Briefcase, Building2, CheckCircle2, Loader2, ShieldCheck } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import {
   registerOrUpdateEmployerProfile,
   saveJobSeekerProfile,
 } from '../services/firestoreService';
 import { sanitizeInternalRedirect } from '../utils/format';
+import { AuthLoadingModal } from '../components/common/AuthLoadingModal';
 import { GoogleLogo } from '../components/common/GoogleLogo';
 import { LoadingSkeleton } from '../components/common/LoadingSkeleton';
 import { SeoHead } from '../components/common/SeoHead';
@@ -32,7 +33,11 @@ function GoogleButton({
       className="w-full inline-flex items-center justify-center gap-3 px-5 py-3 rounded-lg bg-[#082B65] text-white text-sm font-semibold hover:bg-[#06204C] disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
     >
       <span className="w-6 h-6 rounded-full bg-white flex items-center justify-center shrink-0">
-        <GoogleLogo className="w-4 h-4" />
+        {loading ? (
+          <Loader2 className="w-4 h-4 text-[#082B65] animate-spin" aria-hidden="true" />
+        ) : (
+          <GoogleLogo className="w-4 h-4" />
+        )}
       </span>
       <span>{loading ? 'Menghubungkan ke Google...' : label}</span>
     </button>
@@ -43,16 +48,28 @@ export function LoginPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const redirectTarget = sanitizeInternalRedirect(searchParams.get('redirect'));
-  const { firebaseUser, userAccount, isAdmin, signInWithGoogle, authError, clearAuthError } =
-    useAuth();
+  const {
+    firebaseUser,
+    userAccount,
+    isAdmin,
+    authStage,
+    signInWithGoogle,
+    authError,
+    clearAuthError,
+    clearAuthStage,
+  } = useAuth();
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
     clearAuthError();
-  }, [clearAuthError]);
+    clearAuthStage();
+    return () => {
+      clearAuthStage();
+    };
+  }, [clearAuthError, clearAuthStage]);
 
   useEffect(() => {
-    if (!firebaseUser) return;
+    if (submitting || authStage !== 'idle' || !firebaseUser) return;
     if (isAdmin) {
       navigate('/admin', { replace: true });
     } else if (userAccount?.role === 'employer') {
@@ -72,7 +89,7 @@ export function LoginPage() {
         );
       }
     }
-  }, [firebaseUser, userAccount, isAdmin, navigate, redirectTarget]);
+  }, [submitting, authStage, firebaseUser, userAccount, isAdmin, navigate, redirectTarget]);
 
   const handleLogin = async () => {
     setSubmitting(true);
@@ -100,6 +117,7 @@ export function LoginPage() {
     } catch {
       return;
     } finally {
+      clearAuthStage();
       setSubmitting(false);
     }
   };
@@ -108,8 +126,19 @@ export function LoginPage() {
     ? `/daftar?role=job_seeker&redirect=${encodeURIComponent(redirectTarget)}`
     : '/daftar';
 
+  const showPostGooglePopup =
+    authStage === 'verifying_account' ||
+    authStage === 'creating_account' ||
+    authStage === 'loading_profile' ||
+    authStage === 'redirecting';
+
   return (
     <>
+      <AuthLoadingModal
+        open={showPostGooglePopup}
+        mode="login"
+        stage={authStage}
+      />
       <SeoHead
         title="Masuk ke Akun Anda — CariKerjaan.web.id"
         description="Masuk ke akun Pencari Kerja atau Penerbit Lowongan CariKerjaan.web.id menggunakan Google Sign-In."
@@ -164,17 +193,29 @@ export function RegisterPage() {
   const roleParam = searchParams.get('role');
   const initialRole: 'job_seeker' | 'employer' | null =
     roleParam === 'job_seeker' || roleParam === 'employer' ? roleParam : null;
-  const { firebaseUser, userAccount, isAdmin, signInWithGoogle, authError, clearAuthError } =
-    useAuth();
+  const {
+    firebaseUser,
+    userAccount,
+    isAdmin,
+    authStage,
+    signInWithGoogle,
+    authError,
+    clearAuthError,
+    clearAuthStage,
+  } = useAuth();
   const [selectedRole, setSelectedRole] = useState<'job_seeker' | 'employer' | null>(initialRole);
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
     clearAuthError();
-  }, [clearAuthError]);
+    clearAuthStage();
+    return () => {
+      clearAuthStage();
+    };
+  }, [clearAuthError, clearAuthStage]);
 
   useEffect(() => {
-    if (!firebaseUser) return;
+    if (submitting || authStage !== 'idle' || !firebaseUser) return;
     if (isAdmin) {
       navigate('/admin', { replace: true });
     } else if (userAccount?.role === 'employer') {
@@ -194,7 +235,7 @@ export function RegisterPage() {
         );
       }
     }
-  }, [firebaseUser, userAccount, isAdmin, navigate, redirectTarget]);
+  }, [submitting, authStage, firebaseUser, userAccount, isAdmin, navigate, redirectTarget]);
 
   const handleRegister = async () => {
     if (!selectedRole) return;
@@ -221,6 +262,7 @@ export function RegisterPage() {
     } catch {
       return;
     } finally {
+      clearAuthStage();
       setSubmitting(false);
     }
   };
@@ -229,8 +271,20 @@ export function RegisterPage() {
     ? `/login?redirect=${encodeURIComponent(redirectTarget)}`
     : '/login';
 
+  const showPostGooglePopup =
+    authStage === 'verifying_account' ||
+    authStage === 'creating_account' ||
+    authStage === 'loading_profile' ||
+    authStage === 'redirecting';
+
   return (
     <>
+      <AuthLoadingModal
+        open={showPostGooglePopup}
+        mode="register"
+        role={selectedRole}
+        stage={authStage}
+      />
       <SeoHead
         title="Daftar Akun Baru — CariKerjaan.web.id"
         description="Pilih peran Anda sebagai Pencari Kerja atau Penerbit Lowongan dan daftar mudah dengan Google di CariKerjaan.web.id."

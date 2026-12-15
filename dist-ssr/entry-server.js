@@ -3781,6 +3781,7 @@ function AuthProvider({ children }) {
 	const [employerProfile, setEmployerProfile] = useState(null);
 	const [isAdmin, setIsAdmin] = useState(false);
 	const [loading, setLoading] = useState(true);
+	const [authStage, setAuthStage] = useState("idle");
 	const [authError, setAuthError] = useState(null);
 	const loadUserContext = useCallback(async (user) => {
 		if (!user) {
@@ -3848,15 +3849,19 @@ function AuthProvider({ children }) {
 	}, [loadUserContext]);
 	const signInWithGoogle = useCallback(async (options) => {
 		setAuthError(null);
+		setAuthStage("google_popup");
 		try {
 			const user = (await signInWithPopup(auth, googleProvider)).user;
+			setAuthStage("verifying_account");
 			if (options?.adminMode) {
 				if (!(Boolean(user.emailVerified) && isOfficialAdminEmail(user.email))) {
 					await signOut(auth);
+					setAuthStage("idle");
 					const msg = "Akses ditolak. Portal administrator hanya dapat diakses oleh akun resmi CariKerjaan.web.id.";
 					setAuthError(msg);
 					throw new Error(msg);
 				}
+				setAuthStage("loading_profile");
 				const idToken = await user.getIdToken();
 				await fetch("/api/admin/sync-claims", {
 					method: "POST",
@@ -3864,6 +3869,7 @@ function AuthProvider({ children }) {
 				}).catch(() => {});
 				await user.getIdToken(true);
 				await loadUserContext(user);
+				setAuthStage("idle");
 				return {
 					account: null,
 					isAdmin: true,
@@ -3875,6 +3881,7 @@ function AuthProvider({ children }) {
 			if (existingAccount) {
 				if (existingAccount.status === "blocked") {
 					await signOut(auth);
+					setAuthStage("idle");
 					const blockedMsg = "Akun Anda sedang diblokir oleh administrator. Hubungi layanan bantuan untuk informasi lebih lanjut.";
 					setAuthError(blockedMsg);
 					throw new Error(blockedMsg);
@@ -3883,7 +3890,9 @@ function AuthProvider({ children }) {
 					const mismatchMsg = `Email Google ini sudah terdaftar sebagai ${existingAccount.role === "job_seeker" ? "Pencari Kerja" : "Penerbit Lowongan"}. Satu akun hanya dapat memiliki satu peran.`;
 					setAuthError(mismatchMsg);
 				}
+				setAuthStage("loading_profile");
 				await loadUserContext(user);
+				setAuthStage("redirecting");
 				return {
 					account: existingAccount,
 					isAdmin: Boolean(user.emailVerified) && isOfficialAdminEmail(user.email),
@@ -3892,7 +3901,9 @@ function AuthProvider({ children }) {
 				};
 			}
 			if (Boolean(user.emailVerified) && isOfficialAdminEmail(user.email) && !options?.selectedRole) {
+				setAuthStage("loading_profile");
 				await loadUserContext(user);
+				setAuthStage("redirecting");
 				return {
 					account: null,
 					isAdmin: true,
@@ -3902,10 +3913,12 @@ function AuthProvider({ children }) {
 			}
 			if (!options?.selectedRole) {
 				await signOut(auth);
+				setAuthStage("idle");
 				const needRoleMsg = "Akun Google ini belum terdaftar. Silakan pilih jenis akun (Pencari Kerja atau Penerbit Lowongan) di halaman Daftar terlebih dahulu.";
 				setAuthError(needRoleMsg);
 				throw new Error(needRoleMsg);
 			}
+			setAuthStage("creating_account");
 			const newAccount = await createUserAccount({
 				uid: user.uid,
 				email: user.email || "",
@@ -3913,7 +3926,9 @@ function AuthProvider({ children }) {
 				photoURL: user.photoURL || "",
 				role: options.selectedRole
 			});
+			setAuthStage("loading_profile");
 			await loadUserContext(user);
+			setAuthStage("redirecting");
 			return {
 				account: newAccount,
 				isAdmin: false,
@@ -3921,6 +3936,7 @@ function AuthProvider({ children }) {
 				role: newAccount.role
 			};
 		} catch (err) {
+			setAuthStage("idle");
 			if (err instanceof Error && err.message.includes("auth/popup-closed-by-user")) {
 				const cancelledMsg = "Proses masuk dengan Google dibatalkan.";
 				setAuthError(cancelledMsg);
@@ -3942,6 +3958,7 @@ function AuthProvider({ children }) {
 		setJobSeekerProfile(null);
 		setEmployerProfile(null);
 		setIsAdmin(false);
+		setAuthStage("idle");
 		setAuthError(null);
 	}, []);
 	const getIdToken = useCallback(async () => {
@@ -3949,6 +3966,7 @@ function AuthProvider({ children }) {
 		return auth.currentUser.getIdToken();
 	}, []);
 	const clearAuthError = useCallback(() => setAuthError(null), []);
+	const clearAuthStage = useCallback(() => setAuthStage("idle"), []);
 	return /* @__PURE__ */ jsx(AuthContext.Provider, {
 		value: {
 			firebaseUser,
@@ -3957,8 +3975,10 @@ function AuthProvider({ children }) {
 			employerProfile,
 			isAdmin,
 			loading,
+			authStage,
 			authError,
 			clearAuthError,
+			clearAuthStage,
 			signInWithGoogle,
 			logout,
 			refreshProfile,
@@ -6313,7 +6333,28 @@ function RealLoadingBar({ active = true }) {
 		children: /* @__PURE__ */ jsx("div", { className: "h-full w-1/3 bg-[#082B65] dark:bg-sky-400 animate-pulse" })
 	});
 }
-function LoadingSkeleton({ rows = 3, variant = "cards" }) {
+var JOB_LOADING_GIF_URL = "/assets/aistudio/e03f9c26-434b-4e43-b5c1-cb8176cf2a51_60ef957b.gif";
+function LoadingSkeleton({ rows = 3, variant = "cards", label }) {
+	if (variant === "jobs") {
+		const statusText = label || "Memuat lowongan pekerjaan...";
+		return /* @__PURE__ */ jsxs("div", {
+			role: "status",
+			"aria-live": "polite",
+			className: "border border-[#E5EAF1] dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900 px-6 py-10 sm:py-12 flex flex-col items-center justify-center text-center min-h-[240px]",
+			children: [/* @__PURE__ */ jsx("div", {
+				className: "bg-white rounded-xl p-2 dark:border dark:border-slate-700/80",
+				children: /* @__PURE__ */ jsx("img", {
+					src: JOB_LOADING_GIF_URL,
+					alt: statusText,
+					referrerPolicy: "no-referrer",
+					className: "w-36 h-36 sm:w-44 sm:h-44 object-contain mx-auto"
+				})
+			}), /* @__PURE__ */ jsx("p", {
+				className: "mt-3 text-sm font-medium text-[#687386] dark:text-slate-300",
+				children: statusText
+			})]
+		});
+	}
 	if (variant === "detail") return /* @__PURE__ */ jsxs("div", {
 		className: "animate-pulse space-y-5",
 		children: [
@@ -7000,8 +7041,7 @@ function HomePage() {
 							children: [/* @__PURE__ */ jsx("span", { children: "Semua Lowongan" }), /* @__PURE__ */ jsx(ChevronRight, { className: "w-4 h-4" })]
 						})]
 					}), /* @__PURE__ */ jsx(LoadingSkeleton, {
-						rows: 3,
-						variant: "cards",
+						variant: "jobs",
 						label: "Memuat lowongan kerja terbaru..."
 					})]
 				}) : jobs.length === 0 ? /* @__PURE__ */ jsx(EmptyState, {
@@ -8462,8 +8502,8 @@ function JobsPage() {
 						message: error,
 						onRetry: () => loadJobs(currentPage, cursorStack[currentPage - 1] || null, filters)
 					}) : loading ? /* @__PURE__ */ jsx(LoadingSkeleton, {
-						rows: 6,
-						variant: "cards"
+						variant: "jobs",
+						label: "Memuat daftar lowongan pekerjaan..."
 					}) : jobs.length === 0 ? /* @__PURE__ */ jsx(EmptyState, {
 						title: "Lowongan Tidak Ditemukan",
 						description: "Tidak ada lowongan aktif yang cocok dengan kriteria pencarian saat ini. Coba ubah atau atur ulang filter.",
@@ -9675,8 +9715,8 @@ function CategoryDetailPage() {
 							category: activeCategoryName
 						})
 					}) : loadingJobs ? /* @__PURE__ */ jsx(LoadingSkeleton, {
-						rows: 6,
-						variant: "cards"
+						variant: "jobs",
+						label: `Memuat lowongan ${activeCategoryName}...`
 					}) : jobs.length === 0 ? /* @__PURE__ */ jsx(EmptyState, {
 						title: `Belum Ada Lowongan ${activeCategoryName}`,
 						description: filters.subcategory ? `Belum ada lowongan aktif untuk subkategori "${filters.subcategory}". Coba tampilkan semua subkategori atau cari di kategori lainnya.` : `Saat ini belum ada lowongan aktif pada kategori ${activeCategoryName}. Coba lihat semua lowongan atau pilih kategori lain.`,
@@ -13537,6 +13577,93 @@ function FloatingCariShopButton() {
 		})
 	});
 }
+// src/components/common/AuthLoadingModal.tsx
+function AuthLoadingModal({ open, mode, role, stage }) {
+	if (!open) return null;
+	const isCreating = stage === "creating_account";
+	const isAccountStepDone = stage === "loading_profile" || stage === "redirecting";
+	const heading = mode === "register" ? role === "employer" ? "Menyiapkan Akun Penerbit" : "Menyiapkan Akun Pencari Kerja" : "Memproses Masuk Akun";
+	const description = mode === "register" ? "Akun Google Anda berhasil dipilih. Kami sedang mendaftarkan akun dan menyiapkan langkah berikutnya." : "Akun Google Anda berhasil dipilih. Kami sedang memverifikasi data akun dan memuat profil Anda.";
+	const step2Label = isAccountStepDone ? mode === "register" ? "Akun berhasil disiapkan" : "Data akun terverifikasi" : isCreating ? role === "employer" ? "Mendaftarkan akun Penerbit Lowongan..." : "Mendaftarkan akun Pencari Kerja..." : "Memeriksa data akun terdaftar...";
+	const step3Label = stage === "redirecting" ? "Mengarahkan ke halaman tujuan..." : stage === "loading_profile" ? "Memuat profil dan preferensi akun..." : "Menyiapkan halaman tujuan";
+	const isStep3Active = stage === "loading_profile" || stage === "redirecting";
+	return /* @__PURE__ */ jsx("div", {
+		role: "dialog",
+		"aria-modal": "true",
+		"aria-labelledby": "auth-loading-modal-title",
+		"aria-live": "polite",
+		className: "fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/55 dark:bg-slate-950/75 backdrop-blur-xs",
+		children: /* @__PURE__ */ jsxs("div", {
+			className: "w-full max-w-sm rounded-2xl border border-[#E5EAF1] dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xl p-6 sm:p-7 text-center space-y-5",
+			children: [
+				/* @__PURE__ */ jsxs("div", {
+					className: "relative w-16 h-16 mx-auto flex items-center justify-center",
+					children: [
+						/* @__PURE__ */ jsx("div", {
+							className: "absolute inset-0 rounded-full border-[3px] border-[#E5EAF1] dark:border-slate-800",
+							"aria-hidden": "true"
+						}),
+						/* @__PURE__ */ jsx("div", {
+							className: "absolute inset-0 rounded-full border-[3px] border-transparent border-t-[#082B65] border-r-[#FF8A00] dark:border-t-sky-400 dark:border-r-[#FF8A00] animate-spin",
+							"aria-hidden": "true"
+						}),
+						/* @__PURE__ */ jsx("div", {
+							className: "w-10 h-10 rounded-full bg-white dark:bg-slate-800 border border-[#E5EAF1] dark:border-slate-700 flex items-center justify-center shadow-xs",
+							children: /* @__PURE__ */ jsx(GoogleLogo, { className: "w-5 h-5" })
+						})
+					]
+				}),
+				/* @__PURE__ */ jsxs("div", {
+					className: "space-y-1.5",
+					children: [/* @__PURE__ */ jsx("h2", {
+						id: "auth-loading-modal-title",
+						className: "text-lg font-bold text-[#082B65] dark:text-white",
+						children: heading
+					}), /* @__PURE__ */ jsx("p", {
+						className: "text-xs sm:text-sm text-[#687386] dark:text-slate-300 leading-relaxed",
+						children: description
+					})]
+				}),
+				/* @__PURE__ */ jsxs("div", {
+					className: "rounded-xl border border-[#E5EAF1] dark:border-slate-800 bg-[#F8FAFC] dark:bg-slate-800/60 p-3.5 space-y-2.5 text-left",
+					children: [
+						/* @__PURE__ */ jsxs("div", {
+							className: "flex items-center gap-2.5 text-xs font-medium text-[#15803D] dark:text-emerald-400",
+							children: [/* @__PURE__ */ jsx(CheckCircle2, {
+								className: "w-4 h-4 shrink-0",
+								"aria-hidden": "true"
+							}), /* @__PURE__ */ jsx("span", { children: "Akun Google berhasil dipilih" })]
+						}),
+						/* @__PURE__ */ jsxs("div", {
+							className: `flex items-center gap-2.5 text-xs font-medium ${isAccountStepDone ? "text-[#15803D] dark:text-emerald-400" : "text-[#082B65] dark:text-sky-300"}`,
+							children: [isAccountStepDone ? /* @__PURE__ */ jsx(CheckCircle2, {
+								className: "w-4 h-4 shrink-0",
+								"aria-hidden": "true"
+							}) : /* @__PURE__ */ jsx(Loader2, {
+								className: "w-4 h-4 shrink-0 animate-spin text-[#FF8A00]",
+								"aria-hidden": "true"
+							}), /* @__PURE__ */ jsx("span", { children: step2Label })]
+						}),
+						/* @__PURE__ */ jsxs("div", {
+							className: `flex items-center gap-2.5 text-xs font-medium ${isStep3Active ? "text-[#082B65] dark:text-sky-300" : "text-[#687386] dark:text-slate-400"}`,
+							children: [isStep3Active ? /* @__PURE__ */ jsx(Loader2, {
+								className: "w-4 h-4 shrink-0 animate-spin text-[#FF8A00]",
+								"aria-hidden": "true"
+							}) : /* @__PURE__ */ jsx("span", {
+								className: "w-4 h-4 rounded-full border border-[#CBD5E1] dark:border-slate-600 shrink-0",
+								"aria-hidden": "true"
+							}), /* @__PURE__ */ jsx("span", { children: step3Label })]
+						})
+					]
+				}),
+				/* @__PURE__ */ jsx("p", {
+					className: "text-[11px] text-[#687386] dark:text-slate-400",
+					children: "Mohon jangan menutup halaman ini sampai proses selesai."
+				})
+			]
+		})
+	});
+}
 // src/components/forms/JobSeekerProfileForm.tsx
 var inputCls$6 = "w-full px-3.5 py-2.5 rounded-lg border border-[#E5EAF1] dark:border-slate-700 bg-white dark:bg-slate-800 text-[#182338] dark:text-slate-100 text-sm focus:outline-none focus:border-[#082B65] dark:focus:border-blue-400";
 var labelCls$6 = "block text-sm font-semibold text-[#182338] dark:text-slate-200 mb-1.5";
@@ -14227,7 +14354,10 @@ function GoogleButton({ label, disabled, loading, onClick }) {
 		className: "w-full inline-flex items-center justify-center gap-3 px-5 py-3 rounded-lg bg-[#082B65] text-white text-sm font-semibold hover:bg-[#06204C] disabled:opacity-50 disabled:cursor-not-allowed transition-colors",
 		children: [/* @__PURE__ */ jsx("span", {
 			className: "w-6 h-6 rounded-full bg-white flex items-center justify-center shrink-0",
-			children: /* @__PURE__ */ jsx(GoogleLogo, { className: "w-4 h-4" })
+			children: loading ? /* @__PURE__ */ jsx(Loader2, {
+				className: "w-4 h-4 text-[#082B65] animate-spin",
+				"aria-hidden": "true"
+			}) : /* @__PURE__ */ jsx(GoogleLogo, { className: "w-4 h-4" })
 		}), /* @__PURE__ */ jsx("span", { children: loading ? "Menghubungkan ke Google..." : label })]
 	});
 }
@@ -14235,13 +14365,17 @@ function LoginPage() {
 	const navigate = useNavigate();
 	const [searchParams] = useSearchParams();
 	const redirectTarget = sanitizeInternalRedirect(searchParams.get("redirect"));
-	const { firebaseUser, userAccount, isAdmin, signInWithGoogle, authError, clearAuthError } = useAuth();
+	const { firebaseUser, userAccount, isAdmin, authStage, signInWithGoogle, authError, clearAuthError, clearAuthStage } = useAuth();
 	const [submitting, setSubmitting] = useState(false);
 	useEffect(() => {
 		clearAuthError();
-	}, [clearAuthError]);
+		clearAuthStage();
+		return () => {
+			clearAuthStage();
+		};
+	}, [clearAuthError, clearAuthStage]);
 	useEffect(() => {
-		if (!firebaseUser) return;
+		if (submitting || authStage !== "idle" || !firebaseUser) return;
 		if (isAdmin) navigate("/admin", { replace: true });
 		else if (userAccount?.role === "employer") navigate(userAccount.profileCompleted ? "/dashboard/penerbit" : "/onboarding/penerbit", { replace: true });
 		else if (userAccount?.role === "job_seeker") {
@@ -14249,6 +14383,8 @@ function LoginPage() {
 			else navigate(redirectTarget ? `/onboarding/pencari-kerja?redirect=${encodeURIComponent(redirectTarget)}` : "/onboarding/pencari-kerja", { replace: true });
 		}
 	}, [
+		submitting,
+		authStage,
 		firebaseUser,
 		userAccount,
 		isAdmin,
@@ -14268,57 +14404,66 @@ function LoginPage() {
 		} catch {
 			return;
 		} finally {
+			clearAuthStage();
 			setSubmitting(false);
 		}
 	};
 	const registerHref = redirectTarget ? `/daftar?role=job_seeker&redirect=${encodeURIComponent(redirectTarget)}` : "/daftar";
-	return /* @__PURE__ */ jsxs(Fragment, { children: [/* @__PURE__ */ jsx(SeoHead, {
-		title: "Masuk ke Akun Anda — CariKerjaan.web.id",
-		description: "Masuk ke akun Pencari Kerja atau Penerbit Lowongan CariKerjaan.web.id menggunakan Google Sign-In.",
-		canonicalPath: "/login",
-		noindex: true
-	}), /* @__PURE__ */ jsx("section", {
-		className: "max-w-lg mx-auto px-4 sm:px-6 py-14",
-		children: /* @__PURE__ */ jsxs("div", {
-			className: "border border-[#E5EAF1] dark:border-slate-800 rounded-2xl bg-white dark:bg-slate-900 p-6 sm:p-8 space-y-6",
-			children: [
-				/* @__PURE__ */ jsxs("div", {
-					className: "space-y-2",
-					children: [/* @__PURE__ */ jsx("h1", {
-						className: "text-2xl font-bold text-[#082B65] dark:text-white",
-						children: "Masuk ke CariKerjaan.web.id"
-					}), /* @__PURE__ */ jsx("p", {
-						className: "text-sm text-[#687386] dark:text-slate-400 leading-relaxed",
-						children: "Masuk menggunakan akun Google yang sudah terdaftar sebagai Pencari Kerja atau Penerbit Lowongan."
-					})]
-				}),
-				/* @__PURE__ */ jsx(GoogleButton, {
-					label: "Masuk dengan Google",
-					loading: submitting,
-					onClick: handleLogin
-				}),
-				authError && /* @__PURE__ */ jsx("div", {
-					className: "border border-[#FECACA] dark:border-red-900 bg-[#FEF2F2] dark:bg-red-950/60 rounded-lg p-4 text-sm text-[#B91C1C] dark:text-red-300",
-					children: authError
-				}),
-				/* @__PURE__ */ jsxs("div", {
-					className: "border-t border-[#E5EAF1] dark:border-slate-800 pt-5 space-y-3 text-sm text-[#687386] dark:text-slate-400",
-					children: [/* @__PURE__ */ jsxs("p", { children: [
-						"Belum punya akun?",
-						" ",
-						/* @__PURE__ */ jsx(Link, {
-							to: registerHref,
-							className: "font-semibold text-[#FF8A00] hover:underline",
-							children: "Daftar dan pilih jenis akun terlebih dahulu"
-						})
-					] }), /* @__PURE__ */ jsx("p", {
-						className: "text-xs leading-relaxed",
-						children: "Peran Pencari Kerja dan Penerbit Lowongan terpisah secara permanen demi keamanan data pelamar dan validitas perusahaan."
-					})]
-				})
-			]
+	return /* @__PURE__ */ jsxs(Fragment, { children: [
+		/* @__PURE__ */ jsx(AuthLoadingModal, {
+			open: authStage === "verifying_account" || authStage === "creating_account" || authStage === "loading_profile" || authStage === "redirecting",
+			mode: "login",
+			stage: authStage
+		}),
+		/* @__PURE__ */ jsx(SeoHead, {
+			title: "Masuk ke Akun Anda — CariKerjaan.web.id",
+			description: "Masuk ke akun Pencari Kerja atau Penerbit Lowongan CariKerjaan.web.id menggunakan Google Sign-In.",
+			canonicalPath: "/login",
+			noindex: true
+		}),
+		/* @__PURE__ */ jsx("section", {
+			className: "max-w-lg mx-auto px-4 sm:px-6 py-14",
+			children: /* @__PURE__ */ jsxs("div", {
+				className: "border border-[#E5EAF1] dark:border-slate-800 rounded-2xl bg-white dark:bg-slate-900 p-6 sm:p-8 space-y-6",
+				children: [
+					/* @__PURE__ */ jsxs("div", {
+						className: "space-y-2",
+						children: [/* @__PURE__ */ jsx("h1", {
+							className: "text-2xl font-bold text-[#082B65] dark:text-white",
+							children: "Masuk ke CariKerjaan.web.id"
+						}), /* @__PURE__ */ jsx("p", {
+							className: "text-sm text-[#687386] dark:text-slate-400 leading-relaxed",
+							children: "Masuk menggunakan akun Google yang sudah terdaftar sebagai Pencari Kerja atau Penerbit Lowongan."
+						})]
+					}),
+					/* @__PURE__ */ jsx(GoogleButton, {
+						label: "Masuk dengan Google",
+						loading: submitting,
+						onClick: handleLogin
+					}),
+					authError && /* @__PURE__ */ jsx("div", {
+						className: "border border-[#FECACA] dark:border-red-900 bg-[#FEF2F2] dark:bg-red-950/60 rounded-lg p-4 text-sm text-[#B91C1C] dark:text-red-300",
+						children: authError
+					}),
+					/* @__PURE__ */ jsxs("div", {
+						className: "border-t border-[#E5EAF1] dark:border-slate-800 pt-5 space-y-3 text-sm text-[#687386] dark:text-slate-400",
+						children: [/* @__PURE__ */ jsxs("p", { children: [
+							"Belum punya akun?",
+							" ",
+							/* @__PURE__ */ jsx(Link, {
+								to: registerHref,
+								className: "font-semibold text-[#FF8A00] hover:underline",
+								children: "Daftar dan pilih jenis akun terlebih dahulu"
+							})
+						] }), /* @__PURE__ */ jsx("p", {
+							className: "text-xs leading-relaxed",
+							children: "Peran Pencari Kerja dan Penerbit Lowongan terpisah secara permanen demi keamanan data pelamar dan validitas perusahaan."
+						})]
+					})
+				]
+			})
 		})
-	})] });
+	] });
 }
 function RegisterPage() {
 	const navigate = useNavigate();
@@ -14326,14 +14471,18 @@ function RegisterPage() {
 	const redirectTarget = sanitizeInternalRedirect(searchParams.get("redirect"));
 	const roleParam = searchParams.get("role");
 	const initialRole = roleParam === "job_seeker" || roleParam === "employer" ? roleParam : null;
-	const { firebaseUser, userAccount, isAdmin, signInWithGoogle, authError, clearAuthError } = useAuth();
+	const { firebaseUser, userAccount, isAdmin, authStage, signInWithGoogle, authError, clearAuthError, clearAuthStage } = useAuth();
 	const [selectedRole, setSelectedRole] = useState(initialRole);
 	const [submitting, setSubmitting] = useState(false);
 	useEffect(() => {
 		clearAuthError();
-	}, [clearAuthError]);
+		clearAuthStage();
+		return () => {
+			clearAuthStage();
+		};
+	}, [clearAuthError, clearAuthStage]);
 	useEffect(() => {
-		if (!firebaseUser) return;
+		if (submitting || authStage !== "idle" || !firebaseUser) return;
 		if (isAdmin) navigate("/admin", { replace: true });
 		else if (userAccount?.role === "employer") navigate(userAccount.profileCompleted ? "/dashboard/penerbit" : "/onboarding/penerbit", { replace: true });
 		else if (userAccount?.role === "job_seeker") {
@@ -14341,6 +14490,8 @@ function RegisterPage() {
 			else navigate(redirectTarget ? `/onboarding/pencari-kerja?redirect=${encodeURIComponent(redirectTarget)}` : "/onboarding/pencari-kerja", { replace: true });
 		}
 	}, [
+		submitting,
+		authStage,
 		firebaseUser,
 		userAccount,
 		isAdmin,
@@ -14360,111 +14511,121 @@ function RegisterPage() {
 		} catch {
 			return;
 		} finally {
+			clearAuthStage();
 			setSubmitting(false);
 		}
 	};
 	const loginHref = redirectTarget ? `/login?redirect=${encodeURIComponent(redirectTarget)}` : "/login";
-	return /* @__PURE__ */ jsxs(Fragment, { children: [/* @__PURE__ */ jsx(SeoHead, {
-		title: "Daftar Akun Baru — CariKerjaan.web.id",
-		description: "Pilih peran Anda sebagai Pencari Kerja atau Penerbit Lowongan dan daftar mudah dengan Google di CariKerjaan.web.id.",
-		canonicalPath: "/daftar"
-	}), /* @__PURE__ */ jsx("section", {
-		className: "max-w-2xl mx-auto px-4 sm:px-6 py-12",
-		children: /* @__PURE__ */ jsxs("div", {
-			className: "border border-[#E5EAF1] dark:border-slate-800 rounded-2xl bg-white dark:bg-slate-900 p-6 sm:p-8 space-y-6",
-			children: [
-				/* @__PURE__ */ jsxs("div", {
-					className: "space-y-2",
-					children: [/* @__PURE__ */ jsx("h1", {
-						className: "text-2xl sm:text-3xl font-bold text-[#082B65] dark:text-white",
-						children: "Daftar Akun CariKerjaan.web.id"
-					}), /* @__PURE__ */ jsx("p", {
-						className: "text-sm text-[#687386] dark:text-slate-400 leading-relaxed",
-						children: "Langkah 1: Pilih peran akun Anda terlebih dahulu. Satu email Google hanya dapat terdaftar untuk satu peran secara permanen."
-					})]
-				}),
-				/* @__PURE__ */ jsxs("div", {
-					className: "grid grid-cols-1 sm:grid-cols-2 gap-4",
-					role: "radiogroup",
-					"aria-label": "Pilih jenis akun",
-					children: [/* @__PURE__ */ jsxs("button", {
-						type: "button",
-						role: "radio",
-						"aria-checked": selectedRole === "job_seeker",
-						onClick: () => setSelectedRole("job_seeker"),
-						className: `text-left border rounded-xl p-5 transition-colors ${selectedRole === "job_seeker" ? "border-[#082B65] bg-[#F3F6FA] dark:bg-slate-800 ring-2 ring-[#082B65]/20" : "border-[#E5EAF1] dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-[#082B65]/40"}`,
-						children: [
-							/* @__PURE__ */ jsxs("div", {
-								className: "flex items-center justify-between mb-3",
-								children: [/* @__PURE__ */ jsx("div", {
-									className: "w-10 h-10 rounded-lg bg-white dark:bg-slate-800 border border-[#E5EAF1] dark:border-slate-700 text-[#082B65] dark:text-blue-400 flex items-center justify-center",
-									children: /* @__PURE__ */ jsx(Briefcase, { className: "w-5 h-5" })
-								}), selectedRole === "job_seeker" && /* @__PURE__ */ jsx(CheckCircle2, { className: "w-5 h-5 text-[#082B65] dark:text-blue-400" })]
-							}),
-							/* @__PURE__ */ jsx("h2", {
-								className: "text-base font-bold text-[#182338] dark:text-white",
-								children: "Pencari Kerja"
-							}),
-							/* @__PURE__ */ jsx("p", {
-								className: "text-xs text-[#687386] dark:text-slate-400 mt-1.5 leading-relaxed",
-								children: "Lengkapi profil pribadi, unggah CV privat, dan lamar lowongan kerja melalui WhatsApp, Email, maupun tautan resmi perusahaan."
-							})
-						]
-					}), /* @__PURE__ */ jsxs("button", {
-						type: "button",
-						role: "radio",
-						"aria-checked": selectedRole === "employer",
-						onClick: () => setSelectedRole("employer"),
-						className: `text-left border rounded-xl p-5 transition-colors ${selectedRole === "employer" ? "border-[#FF8A00] bg-[#FFF8F0] dark:bg-amber-950/30 ring-2 ring-[#FF8A00]/20" : "border-[#E5EAF1] dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-[#FF8A00]/50"}`,
-						children: [
-							/* @__PURE__ */ jsxs("div", {
-								className: "flex items-center justify-between mb-3",
-								children: [/* @__PURE__ */ jsx("div", {
-									className: "w-10 h-10 rounded-lg bg-white dark:bg-slate-800 border border-[#E5EAF1] dark:border-slate-700 text-[#FF8A00] flex items-center justify-center",
-									children: /* @__PURE__ */ jsx(Building2, { className: "w-5 h-5" })
-								}), selectedRole === "employer" && /* @__PURE__ */ jsx(CheckCircle2, { className: "w-5 h-5 text-[#FF8A00]" })]
-							}),
-							/* @__PURE__ */ jsx("h2", {
-								className: "text-base font-bold text-[#182338] dark:text-white",
-								children: "Penerbit Lowongan"
-							}),
-							/* @__PURE__ */ jsx("p", {
-								className: "text-xs text-[#687386] dark:text-slate-400 mt-1.5 leading-relaxed",
-								children: "Dapatkan ID perusahaan unik CKWI, pasang lowongan kerja, dan kelola pelamar."
-							})
-						]
-					})]
-				}),
-				/* @__PURE__ */ jsxs("div", {
-					className: "space-y-3 pt-2",
-					children: [/* @__PURE__ */ jsx("p", {
-						className: "text-xs font-semibold text-[#182338] dark:text-slate-200",
-						children: "Langkah 2: Lanjutkan otentikasi Google"
-					}), /* @__PURE__ */ jsx(GoogleButton, {
-						label: selectedRole === "job_seeker" ? "Daftar Pencari Kerja dengan Google" : selectedRole === "employer" ? "Daftar Penerbit Lowongan dengan Google" : "Pilih Jenis Akun Terlebih Dahulu",
-						disabled: !selectedRole,
-						loading: submitting,
-						onClick: handleRegister
-					})]
-				}),
-				authError && /* @__PURE__ */ jsx("div", {
-					className: "border border-[#FECACA] dark:border-red-900 bg-[#FEF2F2] dark:bg-red-950/60 rounded-lg p-4 text-sm text-[#B91C1C] dark:text-red-300",
-					children: authError
-				}),
-				/* @__PURE__ */ jsxs("div", {
-					className: "border-t border-[#E5EAF1] dark:border-slate-800 pt-4 flex items-center justify-between flex-wrap gap-2 text-xs text-[#687386] dark:text-slate-400",
-					children: [/* @__PURE__ */ jsxs("span", {
-						className: "inline-flex items-center gap-1.5",
-						children: [/* @__PURE__ */ jsx(ShieldCheck, { className: "w-4 h-4 text-[#082B65] dark:text-blue-400" }), "Login aman menggunakan Google OAuth"]
-					}), /* @__PURE__ */ jsx(Link, {
-						to: loginHref,
-						className: "text-[#082B65] dark:text-blue-400 font-semibold hover:underline",
-						children: "Sudah punya akun? Masuk di sini"
-					})]
-				})
-			]
+	return /* @__PURE__ */ jsxs(Fragment, { children: [
+		/* @__PURE__ */ jsx(AuthLoadingModal, {
+			open: authStage === "verifying_account" || authStage === "creating_account" || authStage === "loading_profile" || authStage === "redirecting",
+			mode: "register",
+			role: selectedRole,
+			stage: authStage
+		}),
+		/* @__PURE__ */ jsx(SeoHead, {
+			title: "Daftar Akun Baru — CariKerjaan.web.id",
+			description: "Pilih peran Anda sebagai Pencari Kerja atau Penerbit Lowongan dan daftar mudah dengan Google di CariKerjaan.web.id.",
+			canonicalPath: "/daftar"
+		}),
+		/* @__PURE__ */ jsx("section", {
+			className: "max-w-2xl mx-auto px-4 sm:px-6 py-12",
+			children: /* @__PURE__ */ jsxs("div", {
+				className: "border border-[#E5EAF1] dark:border-slate-800 rounded-2xl bg-white dark:bg-slate-900 p-6 sm:p-8 space-y-6",
+				children: [
+					/* @__PURE__ */ jsxs("div", {
+						className: "space-y-2",
+						children: [/* @__PURE__ */ jsx("h1", {
+							className: "text-2xl sm:text-3xl font-bold text-[#082B65] dark:text-white",
+							children: "Daftar Akun CariKerjaan.web.id"
+						}), /* @__PURE__ */ jsx("p", {
+							className: "text-sm text-[#687386] dark:text-slate-400 leading-relaxed",
+							children: "Langkah 1: Pilih peran akun Anda terlebih dahulu. Satu email Google hanya dapat terdaftar untuk satu peran secara permanen."
+						})]
+					}),
+					/* @__PURE__ */ jsxs("div", {
+						className: "grid grid-cols-1 sm:grid-cols-2 gap-4",
+						role: "radiogroup",
+						"aria-label": "Pilih jenis akun",
+						children: [/* @__PURE__ */ jsxs("button", {
+							type: "button",
+							role: "radio",
+							"aria-checked": selectedRole === "job_seeker",
+							onClick: () => setSelectedRole("job_seeker"),
+							className: `text-left border rounded-xl p-5 transition-colors ${selectedRole === "job_seeker" ? "border-[#082B65] bg-[#F3F6FA] dark:bg-slate-800 ring-2 ring-[#082B65]/20" : "border-[#E5EAF1] dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-[#082B65]/40"}`,
+							children: [
+								/* @__PURE__ */ jsxs("div", {
+									className: "flex items-center justify-between mb-3",
+									children: [/* @__PURE__ */ jsx("div", {
+										className: "w-10 h-10 rounded-lg bg-white dark:bg-slate-800 border border-[#E5EAF1] dark:border-slate-700 text-[#082B65] dark:text-blue-400 flex items-center justify-center",
+										children: /* @__PURE__ */ jsx(Briefcase, { className: "w-5 h-5" })
+									}), selectedRole === "job_seeker" && /* @__PURE__ */ jsx(CheckCircle2, { className: "w-5 h-5 text-[#082B65] dark:text-blue-400" })]
+								}),
+								/* @__PURE__ */ jsx("h2", {
+									className: "text-base font-bold text-[#182338] dark:text-white",
+									children: "Pencari Kerja"
+								}),
+								/* @__PURE__ */ jsx("p", {
+									className: "text-xs text-[#687386] dark:text-slate-400 mt-1.5 leading-relaxed",
+									children: "Lengkapi profil pribadi, unggah CV privat, dan lamar lowongan kerja melalui WhatsApp, Email, maupun tautan resmi perusahaan."
+								})
+							]
+						}), /* @__PURE__ */ jsxs("button", {
+							type: "button",
+							role: "radio",
+							"aria-checked": selectedRole === "employer",
+							onClick: () => setSelectedRole("employer"),
+							className: `text-left border rounded-xl p-5 transition-colors ${selectedRole === "employer" ? "border-[#FF8A00] bg-[#FFF8F0] dark:bg-amber-950/30 ring-2 ring-[#FF8A00]/20" : "border-[#E5EAF1] dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-[#FF8A00]/50"}`,
+							children: [
+								/* @__PURE__ */ jsxs("div", {
+									className: "flex items-center justify-between mb-3",
+									children: [/* @__PURE__ */ jsx("div", {
+										className: "w-10 h-10 rounded-lg bg-white dark:bg-slate-800 border border-[#E5EAF1] dark:border-slate-700 text-[#FF8A00] flex items-center justify-center",
+										children: /* @__PURE__ */ jsx(Building2, { className: "w-5 h-5" })
+									}), selectedRole === "employer" && /* @__PURE__ */ jsx(CheckCircle2, { className: "w-5 h-5 text-[#FF8A00]" })]
+								}),
+								/* @__PURE__ */ jsx("h2", {
+									className: "text-base font-bold text-[#182338] dark:text-white",
+									children: "Penerbit Lowongan"
+								}),
+								/* @__PURE__ */ jsx("p", {
+									className: "text-xs text-[#687386] dark:text-slate-400 mt-1.5 leading-relaxed",
+									children: "Dapatkan ID perusahaan unik CKWI, pasang lowongan kerja, dan kelola pelamar."
+								})
+							]
+						})]
+					}),
+					/* @__PURE__ */ jsxs("div", {
+						className: "space-y-3 pt-2",
+						children: [/* @__PURE__ */ jsx("p", {
+							className: "text-xs font-semibold text-[#182338] dark:text-slate-200",
+							children: "Langkah 2: Lanjutkan otentikasi Google"
+						}), /* @__PURE__ */ jsx(GoogleButton, {
+							label: selectedRole === "job_seeker" ? "Daftar Pencari Kerja dengan Google" : selectedRole === "employer" ? "Daftar Penerbit Lowongan dengan Google" : "Pilih Jenis Akun Terlebih Dahulu",
+							disabled: !selectedRole,
+							loading: submitting,
+							onClick: handleRegister
+						})]
+					}),
+					authError && /* @__PURE__ */ jsx("div", {
+						className: "border border-[#FECACA] dark:border-red-900 bg-[#FEF2F2] dark:bg-red-950/60 rounded-lg p-4 text-sm text-[#B91C1C] dark:text-red-300",
+						children: authError
+					}),
+					/* @__PURE__ */ jsxs("div", {
+						className: "border-t border-[#E5EAF1] dark:border-slate-800 pt-4 flex items-center justify-between flex-wrap gap-2 text-xs text-[#687386] dark:text-slate-400",
+						children: [/* @__PURE__ */ jsxs("span", {
+							className: "inline-flex items-center gap-1.5",
+							children: [/* @__PURE__ */ jsx(ShieldCheck, { className: "w-4 h-4 text-[#082B65] dark:text-blue-400" }), "Login aman menggunakan Google OAuth"]
+						}), /* @__PURE__ */ jsx(Link, {
+							to: loginHref,
+							className: "text-[#082B65] dark:text-blue-400 font-semibold hover:underline",
+							children: "Sudah punya akun? Masuk di sini"
+						})]
+					})
+				]
+			})
 		})
-	})] });
+	] });
 }
 function JobSeekerOnboardingPage() {
 	const navigate = useNavigate();
@@ -15272,7 +15433,10 @@ function JobSeekerDashboard() {
 							children: [/* @__PURE__ */ jsx("h1", {
 								className: "text-xl font-bold text-[#082B65] dark:text-white",
 								children: "Lowongan Tersimpan"
-							}), dataLoading ? /* @__PURE__ */ jsx(LoadingSkeleton, { rows: 3 }) : savedJobs.length === 0 ? /* @__PURE__ */ jsx(EmptyState, {
+							}), dataLoading ? /* @__PURE__ */ jsx(LoadingSkeleton, {
+								variant: "jobs",
+								label: "Memuat lowongan tersimpan..."
+							}) : savedJobs.length === 0 ? /* @__PURE__ */ jsx(EmptyState, {
 								title: "Belum Ada Lowongan Tersimpan",
 								description: "Simpan lowongan yang menarik perhatian Anda agar mudah dibuka kembali.",
 								actionLabel: "Telusuri Lowongan",
@@ -15320,7 +15484,10 @@ function JobSeekerDashboard() {
 							children: [/* @__PURE__ */ jsx("h1", {
 								className: "text-xl font-bold text-[#082B65] dark:text-white",
 								children: "Riwayat Lowongan Dilihat"
-							}), dataLoading ? /* @__PURE__ */ jsx(LoadingSkeleton, { rows: 3 }) : jobViews.length === 0 ? /* @__PURE__ */ jsx(EmptyState, {
+							}), dataLoading ? /* @__PURE__ */ jsx(LoadingSkeleton, {
+								variant: "jobs",
+								label: "Memuat riwayat lowongan..."
+							}) : jobViews.length === 0 ? /* @__PURE__ */ jsx(EmptyState, {
 								title: "Belum Ada Riwayat Penelusuran",
 								description: "Lowongan yang Anda buka saat masuk akun akan tercatat otomatis di sini.",
 								actionLabel: "Cari Lowongan",
@@ -16622,7 +16789,10 @@ function EmployerDashboard() {
 									className: "px-4 py-2 rounded-lg bg-[#FF8A00] text-white text-xs font-semibold hover:bg-[#E67C00]",
 									children: "Tambah Lowongan"
 								})]
-							}), dataLoading ? /* @__PURE__ */ jsx(LoadingSkeleton, { rows: 4 }) : filteredJobs.length === 0 ? /* @__PURE__ */ jsx(EmptyState, {
+							}), dataLoading ? /* @__PURE__ */ jsx(LoadingSkeleton, {
+								variant: "jobs",
+								label: "Memuat daftar lowongan perusahaan..."
+							}) : filteredJobs.length === 0 ? /* @__PURE__ */ jsx(EmptyState, {
 								title: "Belum Ada Lowongan di Kategori Ini",
 								description: "Buat lowongan baru dan kirim ke antrean moderasi agar dapat dilihat pelamar di seluruh Indonesia.",
 								actionLabel: "Tambah Lowongan",

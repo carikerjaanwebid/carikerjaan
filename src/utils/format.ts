@@ -162,7 +162,7 @@ export function formatRupiah(amount?: number): string {
 }
 
 export function formatSalaryRange(min?: number, max?: number, hideSalary?: boolean): string {
-  if (hideSalary) return 'Gaji dirahasiakan perusahaan';
+  if (hideSalary) return 'Kompetitif';
   const hasMin = typeof min === 'number' && min > 0;
   const hasMax = typeof max === 'number' && max > 0;
   if (hasMin && hasMax) {

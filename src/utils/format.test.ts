@@ -115,7 +115,7 @@ test('generateSlug normalizes Indonesian titles to clean URL slugs', () => {
 });
 
 test('formatSalaryRange respects hideSalary flag and numeric bounds', () => {
-  assert.equal(formatSalaryRange(4000000, 6000000, true), 'Gaji dirahasiakan perusahaan');
+  assert.equal(formatSalaryRange(4000000, 6000000, true), 'Kompetitif');
   assert.match(formatSalaryRange(4000000, 6000000, false), /4\.000\.000/);
 });
 

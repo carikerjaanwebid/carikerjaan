@@ -141,6 +141,94 @@ export async function createServerApp() {
     }
   );
 
+  app.get(
+    '/api/admin/cv-preview',
+    createRateLimiter(40, 60_000),
+    async (req, res) => {
+      try {
+        await authenticateOfficialAdminRequest(req);
+      } catch (err) {
+        const status = err instanceof AdminHttpAuthError ? err.status : 401;
+        res.status(status).json({
+          error: err instanceof Error ? err.message : 'Autentikasi admin gagal.',
+        });
+        return;
+      }
+
+      const rawUrl = typeof req.query.url === 'string' ? req.query.url.trim() : '';
+      if (!rawUrl || rawUrl.length > 1500) {
+        res.status(400).json({ error: 'URL dokumen CV tidak valid.' });
+        return;
+      }
+
+      let parsed: URL;
+      try {
+        parsed = new URL(rawUrl);
+      } catch {
+        res.status(400).json({ error: 'Format URL dokumen CV tidak valid.' });
+        return;
+      }
+
+      if (
+        parsed.protocol !== 'https:' ||
+        parsed.hostname !== 'res.cloudinary.com' ||
+        Boolean(parsed.username) ||
+        Boolean(parsed.password)
+      ) {
+        res.status(400).json({ error: 'Sumber dokumen CV tidak diizinkan untuk pratinjau.' });
+        return;
+      }
+
+      try {
+        const upstream = await fetch(parsed.toString(), {
+          signal: AbortSignal.timeout(15_000),
+          redirect: 'error',
+        });
+        if (!upstream.ok) {
+          res.status(502).json({
+            error: `Gagal mengambil dokumen CV (status ${upstream.status}).`,
+          });
+          return;
+        }
+
+        const contentLengthHeader = Number(upstream.headers.get('content-length') || 0);
+        if (contentLengthHeader > 15 * 1024 * 1024) {
+          res.status(413).json({ error: 'Ukuran dokumen CV melebihi batas pratinjau 15 MB.' });
+          return;
+        }
+
+        const arrayBuffer = await upstream.arrayBuffer();
+        if (arrayBuffer.byteLength > 15 * 1024 * 1024) {
+          res.status(413).json({ error: 'Ukuran dokumen CV melebihi batas pratinjau 15 MB.' });
+          return;
+        }
+
+        const upstreamType = (upstream.headers.get('content-type') || '').toLowerCase();
+        const isImage =
+          upstreamType.startsWith('image/jpeg') ||
+          upstreamType.startsWith('image/png') ||
+          upstreamType.startsWith('image/webp');
+        const contentType = isImage ? upstreamType.split(';')[0] : 'application/pdf';
+
+        res.setHeader('Content-Type', contentType);
+        res.setHeader(
+          'Content-Disposition',
+          isImage ? 'inline' : 'inline; filename="cv-pelamar.pdf"'
+        );
+        res.setHeader('Cache-Control', 'private, max-age=300');
+        res.setHeader('X-Content-Type-Options', 'nosniff');
+        res.send(Buffer.from(arrayBuffer));
+      } catch (err) {
+        res.status(502).json({
+          error:
+            err instanceof Error
+              ? err.message
+              : 'Gagal memuat dokumen CV dari penyimpanan.',
+        });
+      }
+    }
+  );
+
   app.post(
     '/api/reports/verify',
     createRateLimiter(10, 60_000),
