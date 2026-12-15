@@ -30,13 +30,13 @@ export function MobileNav({
         onClick={onClose}
         aria-hidden="true"
       />
-      <aside className="fixed top-0 right-0 bottom-0 w-72 max-w-[85vw] bg-white dark:bg-slate-900 border-l border-[#E5EAF1] dark:border-slate-800 flex flex-col justify-between p-5 overflow-y-auto">
+      <aside className="fixed top-0 right-0 bottom-0 w-72 max-w-[85vw] bg-white dark:bg-[#0B1220] border-l border-[#E5EAF1] dark:border-slate-800 flex flex-col justify-between p-5 overflow-y-auto">
         <div>
           <div className="flex items-center justify-between pb-4 border-b border-[#E5EAF1] dark:border-slate-800">
             <img
-              src={SITE_CONFIG.logoHorizontal}
+              src={isDark ? SITE_CONFIG.headerLogoGifDark : SITE_CONFIG.headerLogoGif}
               alt="CariKerjaan.web.id"
-              className="h-8 w-auto object-contain"
+              className="h-8 w-auto object-contain rounded-none"
               referrerPolicy="no-referrer"
             />
             <div className="flex items-center gap-2">

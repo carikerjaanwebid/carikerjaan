@@ -21,6 +21,8 @@ export const SITE_CONFIG = {
     'muflihalnadhie@gmail.com',
   ] as const,
   logoHorizontal: '/assets/aistudio/file_00000000f5148211b6616dd5919ff6bb_f745941b.png',
+  headerLogoGif: '/assets/aistudio/carikerjaan-header-logo.gif',
+  headerLogoGifDark: '/assets/aistudio/carikerjaan-header-logo-dark.gif',
   faviconPath: '/assets/aistudio/file_000000001c9c82119d28e210a74d1711_3f924a7a.png',
 };
 

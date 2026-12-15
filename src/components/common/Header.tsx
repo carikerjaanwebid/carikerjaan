@@ -39,17 +39,17 @@ export function Header() {
 
   return (
     <>
-      <header className="sticky top-0 z-40 bg-white dark:bg-slate-950 border-b border-[#E5EAF1] dark:border-slate-800 transition-colors">
+      <header className="sticky top-0 z-40 bg-white dark:bg-[#0B1220] border-b border-[#E5EAF1] dark:border-slate-800 transition-colors">
         <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between gap-3 sm:gap-6">
           <Link
             to="/beranda"
-            className="flex items-center shrink-0 focus-visible:outline-2 focus-visible:outline-[#082B65] rounded"
+            className="flex items-center shrink-0 focus-visible:outline-2 focus-visible:outline-[#082B65] rounded-none"
             aria-label="Beranda CariKerjaan.web.id"
           >
             <img
-              src={SITE_CONFIG.logoHorizontal}
+              src={isDark ? SITE_CONFIG.headerLogoGifDark : SITE_CONFIG.headerLogoGif}
               alt="CariKerjaan.web.id"
-              className="h-11 sm:h-14 lg:h-16 w-auto object-contain"
+              className="h-10 sm:h-12 lg:h-14 w-auto object-contain rounded-none"
               referrerPolicy="no-referrer"
             />
           </Link>
