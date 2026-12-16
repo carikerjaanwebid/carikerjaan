@@ -73,6 +73,7 @@ export function Footer() {
           <div>
             <h3 className="text-sm font-bold text-[#082B65] dark:text-white mb-4">Layanan & Informasi</h3>
             <ul className="space-y-2.5 text-sm text-[#687386] dark:text-slate-400">
+              <li><Link to="/login" className="hover:text-[#082B65] dark:hover:text-white transition-colors">Masuk Akun (Login)</Link></li>
               <li><Link to="/daftar" className="hover:text-[#082B65] dark:hover:text-white transition-colors">Daftar Pencari Kerja</Link></li>
               <li><Link to="/daftar" className="hover:text-[#082B65] dark:hover:text-white transition-colors">Pasang Lowongan Perusahaan</Link></li>
               <li><Link to="/laporan" className="hover:text-[#082B65] dark:hover:text-white transition-colors">Laporkan Penipuan Lowongan</Link></li>

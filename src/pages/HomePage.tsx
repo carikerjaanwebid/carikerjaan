@@ -14,8 +14,11 @@ import {
 } from 'lucide-react';
 import {
   DEFAULT_JOB_CATEGORIES,
+  INDONESIAN_LOCATION_ENTRIES,
+  POPULAR_LOCATION_SLUGS,
   SITE_CONFIG,
   normalizeCategoryKey,
+  type ClientLocationEntry,
 } from '../config/site';
 import {
   getActiveCategories,
@@ -258,8 +261,8 @@ export function HomePage() {
   return (
     <>
       <SeoHead
-        title="CariKerjaan.web.id — Info Loker Terbaru & Lowongan Kerja Indonesia"
-        description="Cari loker terbaru 2026–2027 di seluruh Indonesia: kerjaan online WFH, loker lulusan SMA/SMK, fresh graduate, dan profesional. Lamar langsung tanpa perantara."
+        title="CariKerjaan.web.id — Info Loker Terbaru 2026–2027 di Indonesia"
+        description="Temukan loker terbaru hari ini di seluruh Indonesia. Cari lowongan kerja SMA/SMK, fresh graduate, kerja online, WFH, dan berbagai posisi pekerjaan di CariKerjaan.web.id."
         canonicalPath="/beranda"
         structuredData={[organizationLd, webSiteLd]}
       />
@@ -437,6 +440,35 @@ export function HomePage() {
               )}
             </>
           )}
+
+          <div className="mt-8 pt-6 border-t border-[#E5EAF1] dark:border-slate-800">
+            <div className="flex items-center justify-between gap-4 mb-3">
+              <h3 className="text-sm font-bold text-[#082B65] dark:text-white">
+                Cari Loker Berdasarkan Lokasi Populer
+              </h3>
+              <Link
+                to="/lowongan"
+                className="text-xs font-semibold text-[#082B65] dark:text-blue-400 hover:text-[#FF8A00] whitespace-nowrap"
+              >
+                Semua Lokasi
+              </Link>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              {POPULAR_LOCATION_SLUGS.map((locSlug) =>
+                INDONESIAN_LOCATION_ENTRIES.find((entry) => entry.slug === locSlug)
+              )
+                .filter((entry): entry is ClientLocationEntry => Boolean(entry))
+                .map((loc) => (
+                  <Link
+                    key={loc.slug}
+                    to={`/lokasi/${loc.slug}`}
+                    className="px-3 py-1.5 rounded-full border border-[#E5EAF1] dark:border-slate-700 bg-white dark:bg-slate-800/90 text-xs font-medium text-[#182338] dark:text-slate-100 hover:bg-[#082B65] hover:text-white hover:border-[#082B65] dark:hover:bg-blue-600 dark:hover:border-blue-600 transition-colors"
+                  >
+                    Loker {loc.displayName}
+                  </Link>
+                ))}
+            </div>
+          </div>
         </div>
       </section>
 

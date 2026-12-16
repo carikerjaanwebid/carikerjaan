@@ -1,10 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  buildClientJobPostingJsonLd,
   buildContactAdminWhatsappUrl,
   buildJobApplicationMailtoUrl,
   buildJobApplicationMessage,
   buildJobApplicationWhatsappUrl,
+  buildJobDetailSeoDescription,
+  buildJobDetailSeoTitle,
   calculateAge,
   calculateProfileCompleteness,
   formatRelativeUploadTime,
@@ -16,6 +19,7 @@ import {
   isValidEmail,
   mergeCompaniesWithAdminJobs,
   normalizeWhatsappNumber,
+  parseIndonesianWorkAddress,
   sanitizeInternalRedirect,
   sanitizeRichHtml,
   validateJobSeekerApplyEligibility,
@@ -316,4 +320,102 @@ test('mergeCompaniesWithAdminJobs includes admin-published companies equally as 
   assert.equal(merged[0].verificationStatus, 'verified');
   assert.equal(merged[0].slug, 'resmi-pt-nusantara-logistik');
   assert.equal(merged[1].companyName, 'PT Mandiri Jaya');
+});
+
+test('parseIndonesianWorkAddress extracts valid 5-digit Indonesian postalCode cleanly without false positives', () => {
+  const withExplicitKodePos = parseIndonesianWorkAddress(
+    'Jl. Raya Kujang Jaya, Desa Lamarantarung Blok Krupak, Kec. Cantigi, Kab. Indramayu, Kode Pos 45211',
+    'Kab. Indramayu',
+    'Jawa Barat'
+  );
+  assert.equal(withExplicitKodePos.postalCode, '45211');
+  assert.equal(
+    withExplicitKodePos.streetAddress,
+    'Jl. Raya Kujang Jaya, Desa Lamarantarung Blok Krupak, Kec. Cantigi'
+  );
+  assert.equal(withExplicitKodePos.addressLocality, 'Kab. Indramayu');
+  assert.equal(withExplicitKodePos.addressRegion, 'Jawa Barat');
+  assert.equal(withExplicitKodePos.isPureRemote, false);
+
+  const withTrailingZip = parseIndonesianWorkAddress(
+    'Jl. Asia Afrika No. 12, Bandung, Jawa Barat 40111',
+    'Bandung',
+    'Jawa Barat'
+  );
+  assert.equal(withTrailingZip.postalCode, '40111');
+
+  const streetNumberOnly = parseIndonesianWorkAddress(
+    'Jl. Sudirman No. 12345, RT 00123, Jakarta Pusat',
+    'Jakarta Pusat',
+    'DKI Jakarta'
+  );
+  assert.equal(streetNumberOnly.postalCode, undefined);
+
+  const pureRemote = parseIndonesianWorkAddress('Remote / Work From Home', 'Jakarta', 'DKI Jakarta');
+  assert.equal(pureRemote.isPureRemote, false);
+  const exactRemote = parseIndonesianWorkAddress('WFH', 'Jakarta', 'DKI Jakarta');
+  assert.equal(exactRemote.isPureRemote, true);
+});
+
+test('buildClientJobPostingJsonLd and SEO title builders produce Google-compliant JobPosting data', () => {
+  const physicalSchema = buildClientJobPostingJsonLd({
+    title: 'Staff Administrasi',
+    description: 'Mengelola dokumen perusahaan.',
+    requirements: 'Minimal SMA/SMK.',
+    publishedAt: '2026-12-01T08:00:00Z',
+    deadline: '2026-12-31',
+    jobType: 'Full Time',
+    workSystem: 'WFO',
+    companyName: 'PT Cantigi Jaya',
+    companySlug: 'pt-cantigi-jaya',
+    workAddress:
+      'Jl. Raya Kujang Jaya, Desa Lamarantarung Blok Krupak, Kec. Cantigi, Kab. Indramayu, Kode Pos 45211',
+    city: 'Indramayu',
+    province: 'Jawa Barat',
+    hideSalary: true,
+  });
+  const addr = (physicalSchema.jobLocation as { address: Record<string, unknown> }).address;
+  assert.equal(addr.postalCode, '45211');
+  assert.equal(addr.addressCountry, 'ID');
+  assert.equal(addr.addressLocality, 'Indramayu');
+
+  const remoteSchema = buildClientJobPostingJsonLd({
+    title: 'Content Writer',
+    description: 'Menulis artikel karir.',
+    deadline: '2026-12-31',
+    jobType: 'Freelance',
+    workSystem: 'WFH',
+    companyName: 'CariKerjaan Media',
+    workAddress: 'Remote',
+    city: 'Jakarta',
+    province: 'DKI Jakarta',
+  });
+  assert.equal(remoteSchema.jobLocationType, 'TELECOMMUTE');
+  assert.deepEqual(remoteSchema.applicantLocationRequirements, {
+    '@type': 'Country',
+    name: 'Indonesia',
+  });
+  assert.equal(remoteSchema.jobLocation, undefined);
+
+  assert.equal(
+    buildJobDetailSeoTitle({ title: 'Staff Administrasi', city: 'Indramayu' }),
+    'Lowongan Kerja Staff Administrasi Indramayu — CariKerjaan.web.id'
+  );
+  assert.equal(
+    buildJobDetailSeoTitle({
+      title: 'Lowongan Kerja Operator Produksi Indramayu',
+      city: 'Indramayu',
+    }),
+    'Lowongan Kerja Operator Produksi Indramayu — CariKerjaan.web.id'
+  );
+  assert.match(
+    buildJobDetailSeoDescription({
+      position: 'Staff Administrasi',
+      companyName: 'PT Cantigi Jaya',
+      city: 'Indramayu',
+      province: 'Jawa Barat',
+      minEducation: 'SMA / SMK / Sederajat',
+    }),
+    /Indramayu, Jawa Barat/
+  );
 });

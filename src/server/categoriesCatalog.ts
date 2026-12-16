@@ -522,3 +522,252 @@ export const SERVER_PROVINCE_ENTRIES = SERVER_INDONESIAN_PROVINCES.map((name) =>
   slug: slugifyServer(name),
 }));
 
+export interface ServerLocationEntry {
+  slug: string;
+  name: string;
+  displayName: string;
+  type: 'province' | 'city';
+  provinceName: string;
+  provinceSlug: string;
+  aliases: string[];
+}
+
+export function normalizeLocationBase(raw: string): string {
+  return String(raw || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/\b(kabupaten|kab\.?|kota\s+administrasi|kota\s+adm\.?|kota|daerah\s+khusus\s+ibukota|daerah\s+istimewa)\b/gi, ' ')
+    .replace(/[^a-z0-9\s-]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+const SERVER_CITY_SEEDS: Array<{
+  name: string;
+  displayName?: string;
+  provinceName: string;
+  aliases?: string[];
+}> = [
+  // DKI Jakarta & Jabodetabek
+  {
+    name: 'Jakarta',
+    displayName: 'Jakarta',
+    provinceName: 'DKI Jakarta',
+    aliases: [
+      'jakarta',
+      'dki jakarta',
+      'jakarta pusat',
+      'jakarta selatan',
+      'jakarta barat',
+      'jakarta timur',
+      'jakarta utara',
+      'kepulauan seribu',
+    ],
+  },
+  { name: 'Bogor', provinceName: 'Jawa Barat' },
+  { name: 'Depok', provinceName: 'Jawa Barat' },
+  {
+    name: 'Tangerang',
+    provinceName: 'Banten',
+    aliases: ['tangerang', 'tangerang selatan', 'tangsel'],
+  },
+  { name: 'Tangerang Selatan', provinceName: 'Banten', aliases: ['tangerang selatan', 'tangsel'] },
+  { name: 'Bekasi', provinceName: 'Jawa Barat', aliases: ['bekasi', 'cikarang'] },
+  { name: 'Cikarang', provinceName: 'Jawa Barat', aliases: ['cikarang', 'bekasi'] },
+
+  // Jawa Barat
+  { name: 'Bandung', provinceName: 'Jawa Barat', aliases: ['bandung', 'bandung barat'] },
+  { name: 'Cimahi', provinceName: 'Jawa Barat' },
+  { name: 'Karawang', provinceName: 'Jawa Barat' },
+  { name: 'Purwakarta', provinceName: 'Jawa Barat' },
+  { name: 'Subang', provinceName: 'Jawa Barat' },
+  { name: 'Indramayu', provinceName: 'Jawa Barat' },
+  { name: 'Cirebon', provinceName: 'Jawa Barat' },
+  { name: 'Majalengka', provinceName: 'Jawa Barat' },
+  { name: 'Kuningan', provinceName: 'Jawa Barat' },
+  { name: 'Sumedang', provinceName: 'Jawa Barat' },
+  { name: 'Garut', provinceName: 'Jawa Barat' },
+  { name: 'Tasikmalaya', provinceName: 'Jawa Barat' },
+  { name: 'Ciamis', provinceName: 'Jawa Barat' },
+  { name: 'Sukabumi', provinceName: 'Jawa Barat' },
+  { name: 'Cianjur', provinceName: 'Jawa Barat' },
+
+  // Banten
+  { name: 'Serang', provinceName: 'Banten' },
+  { name: 'Cilegon', provinceName: 'Banten' },
+  { name: 'Lebak', provinceName: 'Banten', aliases: ['lebak', 'rangkasbitung'] },
+  { name: 'Pandeglang', provinceName: 'Banten' },
+
+  // Jawa Tengah & DI Yogyakarta
+  { name: 'Semarang', provinceName: 'Jawa Tengah' },
+  { name: 'Solo', displayName: 'Solo (Surakarta)', provinceName: 'Jawa Tengah', aliases: ['solo', 'surakarta'] },
+  { name: 'Yogyakarta', displayName: 'Yogyakarta', provinceName: 'DI Yogyakarta', aliases: ['yogyakarta', 'jogja', 'sleman', 'bantul'] },
+  { name: 'Magelang', provinceName: 'Jawa Tengah' },
+  { name: 'Tegal', provinceName: 'Jawa Tengah' },
+  { name: 'Brebes', provinceName: 'Jawa Tengah' },
+  { name: 'Pemalang', provinceName: 'Jawa Tengah' },
+  { name: 'Pekalongan', provinceName: 'Jawa Tengah' },
+  { name: 'Batang', provinceName: 'Jawa Tengah' },
+  { name: 'Cilacap', provinceName: 'Jawa Tengah' },
+  { name: 'Purwokerto', provinceName: 'Jawa Tengah', aliases: ['purwokerto', 'banyumas'] },
+  { name: 'Banyumas', provinceName: 'Jawa Tengah', aliases: ['banyumas', 'purwokerto'] },
+  { name: 'Kudus', provinceName: 'Jawa Tengah' },
+  { name: 'Jepara', provinceName: 'Jawa Tengah' },
+  { name: 'Pati', provinceName: 'Jawa Tengah' },
+  { name: 'Klaten', provinceName: 'Jawa Tengah' },
+  { name: 'Sragen', provinceName: 'Jawa Tengah' },
+  { name: 'Kebumen', provinceName: 'Jawa Tengah' },
+  { name: 'Salatiga', provinceName: 'Jawa Tengah' },
+
+  // Jawa Timur
+  { name: 'Surabaya', provinceName: 'Jawa Timur' },
+  { name: 'Sidoarjo', provinceName: 'Jawa Timur' },
+  { name: 'Gresik', provinceName: 'Jawa Timur' },
+  { name: 'Mojokerto', provinceName: 'Jawa Timur' },
+  { name: 'Pasuruan', provinceName: 'Jawa Timur' },
+  { name: 'Malang', provinceName: 'Jawa Timur' },
+  { name: 'Batu', provinceName: 'Jawa Timur' },
+  { name: 'Kediri', provinceName: 'Jawa Timur' },
+  { name: 'Jombang', provinceName: 'Jawa Timur' },
+  { name: 'Madiun', provinceName: 'Jawa Timur' },
+  { name: 'Jember', provinceName: 'Jawa Timur' },
+  { name: 'Banyuwangi', provinceName: 'Jawa Timur' },
+  { name: 'Probolinggo', provinceName: 'Jawa Timur' },
+  { name: 'Tuban', provinceName: 'Jawa Timur' },
+  { name: 'Lamongan', provinceName: 'Jawa Timur' },
+  { name: 'Blitar', provinceName: 'Jawa Timur' },
+
+  // Sumatera
+  { name: 'Medan', provinceName: 'Sumatera Utara' },
+  { name: 'Deli Serdang', provinceName: 'Sumatera Utara' },
+  { name: 'Batam', provinceName: 'Kepulauan Riau' },
+  { name: 'Tanjung Pinang', provinceName: 'Kepulauan Riau' },
+  { name: 'Pekanbaru', provinceName: 'Riau' },
+  { name: 'Dumai', provinceName: 'Riau' },
+  { name: 'Padang', provinceName: 'Sumatera Barat' },
+  { name: 'Palembang', provinceName: 'Sumatera Selatan' },
+  { name: 'Bandar Lampung', provinceName: 'Lampung', aliases: ['bandar lampung', 'lampung'] },
+  { name: 'Banda Aceh', provinceName: 'Aceh' },
+  { name: 'Pangkalpinang', provinceName: 'Kepulauan Bangka Belitung', aliases: ['pangkalpinang', 'pangkal pinang'] },
+
+  // Bali & Nusa Tenggara
+  { name: 'Denpasar', provinceName: 'Bali' },
+  { name: 'Badung', provinceName: 'Bali', aliases: ['badung', 'kuta', 'seminyak', 'canggu'] },
+  { name: 'Gianyar', provinceName: 'Bali', aliases: ['gianyar', 'ubud'] },
+  { name: 'Mataram', provinceName: 'Nusa Tenggara Barat' },
+  { name: 'Kupang', provinceName: 'Nusa Tenggara Timur' },
+
+  // Kalimantan
+  { name: 'Pontianak', provinceName: 'Kalimantan Barat' },
+  { name: 'Palangka Raya', provinceName: 'Kalimantan Tengah' },
+  { name: 'Banjarmasin', provinceName: 'Kalimantan Selatan' },
+  { name: 'Banjarbaru', provinceName: 'Kalimantan Selatan' },
+  { name: 'Balikpapan', provinceName: 'Kalimantan Timur' },
+  { name: 'Samarinda', provinceName: 'Kalimantan Timur' },
+  { name: 'Tarakan', provinceName: 'Kalimantan Utara' },
+
+  // Sulawesi, Maluku & Papua
+  { name: 'Makassar', provinceName: 'Sulawesi Selatan' },
+  { name: 'Manado', provinceName: 'Sulawesi Utara' },
+  { name: 'Palu', provinceName: 'Sulawesi Tengah' },
+  { name: 'Kendari', provinceName: 'Sulawesi Tenggara' },
+  { name: 'Ambon', provinceName: 'Maluku' },
+  { name: 'Jayapura', provinceName: 'Papua' },
+  { name: 'Sorong', provinceName: 'Papua Barat Daya' },
+];
+
+export const SERVER_LOCATION_ENTRIES: ServerLocationEntry[] = [
+  ...SERVER_PROVINCE_ENTRIES.map((p) => ({
+    slug: p.slug,
+    name: p.name,
+    displayName: p.name,
+    type: 'province' as const,
+    provinceName: p.name,
+    provinceSlug: p.slug,
+    aliases: [p.name.toLowerCase(), normalizeLocationBase(p.name)].filter(Boolean),
+  })),
+  ...SERVER_CITY_SEEDS.map((c) => {
+    const citySlug = slugifyServer(c.name);
+    const provSlug = slugifyServer(c.provinceName);
+    const rawAliases = c.aliases && c.aliases.length > 0 ? c.aliases : [c.name.toLowerCase()];
+    return {
+      slug: citySlug,
+      name: c.name,
+      displayName: c.displayName || c.name,
+      type: 'city' as const,
+      provinceName: c.provinceName,
+      provinceSlug: provSlug,
+      aliases: Array.from(new Set(rawAliases.map((a) => normalizeLocationBase(a)).filter(Boolean))),
+    };
+  }),
+];
+
+export function findServerLocationBySlug(rawSlug: string): ServerLocationEntry | null {
+  const clean = decodeURIComponent(String(rawSlug || '')).trim().toLowerCase();
+  if (!clean) return null;
+  const direct = SERVER_LOCATION_ENTRIES.find((entry) => entry.slug === clean);
+  if (direct) return direct;
+  if (clean === 'surakarta') {
+    return SERVER_LOCATION_ENTRIES.find((entry) => entry.slug === 'solo') || null;
+  }
+  if (clean === 'jogja') {
+    return SERVER_LOCATION_ENTRIES.find((entry) => entry.slug === 'yogyakarta') || null;
+  }
+  return null;
+}
+
+export function findServerCitySlug(city: string, province?: string): { name: string; slug: string } | null {
+  const normCity = normalizeLocationBase(city);
+  if (!normCity) return null;
+  const matchedCity = SERVER_LOCATION_ENTRIES.find(
+    (entry) =>
+      entry.type === 'city' &&
+      (entry.slug === slugifyServer(normCity) ||
+        entry.aliases.some((alias) => alias === normCity || normCity.includes(alias)))
+  );
+  if (matchedCity) {
+    return { name: matchedCity.name, slug: matchedCity.slug };
+  }
+  const normProv = normalizeLocationBase(province || '');
+  const fallbackSlug = slugifyServer(normCity);
+  if (!fallbackSlug || fallbackSlug === 'item' || fallbackSlug === slugifyServer(normProv)) {
+    return null;
+  }
+  const pretty = city
+    .replace(/\b(kabupaten|kab\.?|kota\s+administrasi|kota\s+adm\.?|kota)\b/gi, '')
+    .trim() || city.trim();
+  return { name: pretty, slug: fallbackSlug };
+}
+
+export function doesServerJobMatchLocation(
+  job: { province?: unknown; city?: unknown; district?: unknown; workAddress?: unknown },
+  location: ServerLocationEntry
+): boolean {
+  const jobProv = String(job.province || '').trim().toLowerCase();
+  const jobCityRaw = String(job.city || '').trim();
+  const jobCityNorm = normalizeLocationBase(jobCityRaw);
+
+  if (location.type === 'province') {
+    if (jobProv === location.name.toLowerCase()) return true;
+    const targetProvNorm = normalizeLocationBase(location.name);
+    if (normalizeLocationBase(jobProv) === targetProvNorm) return true;
+    return location.slug === 'dki-jakarta' && jobCityNorm.includes('jakarta');
+  }
+
+  if (location.slug === 'jakarta' && jobProv === 'dki jakarta') {
+    return true;
+  }
+
+  for (const alias of location.aliases) {
+    if (!alias) continue;
+    if (
+      jobCityNorm === alias ||
+      jobCityNorm.includes(alias) ||
+      jobCityRaw.toLowerCase() === alias
+    ) {
+      return true;
+    }
+  }
+  return false;
+}

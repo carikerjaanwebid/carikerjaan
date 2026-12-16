@@ -222,6 +222,243 @@ export function mapSchemaJobType(
   }
 }
 
+export interface ParsedWorkAddress {
+  streetAddress: string;
+  addressLocality: string;
+  addressRegion: string;
+  postalCode?: string;
+  isPureRemote: boolean;
+}
+
+const REMOTE_ONLY_ADDRESS_REGEX =
+  /^(?:remote|wfh|work\s+from\s+home|kerja\s+remote|kerja\s+online|online|fleksibel|flexible|di\s+rumah|dari\s+rumah|mana\s+saja|anywhere|seluruh\s+indonesia|wherever)[.,\s\-/()]*$/i;
+
+const NON_POSTAL_PREFIX_REGEX =
+  /\b(?:no\.?|nomor|rt\.?|rw\.?|km\.?|blok|kav\.?|kavling|lt\.?|lantai|unit|gedung|gang|gg\.?|telp\.?|hp\.?|wa\.?|kode|ext\.?|room|kamar|ruang|jl\.?|jalan)\s*[:.\-#]?\s*$/i;
+
+function normalizeLocSegment(value: string): string {
+  return value
+    .toLowerCase()
+    .replace(/\b(kabupaten|kab\.?|kota\s+administrasi|kota\s+adm\.?|kota|provinsi|prov\.?)\b/gi, ' ')
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+export function parseIndonesianWorkAddress(
+  workAddress?: string,
+  city?: string,
+  province?: string
+): ParsedWorkAddress {
+  const rawAddress = String(workAddress || '').trim();
+  const cleanCity = String(city || '').trim();
+  const cleanProvince = String(province || '').trim();
+  const isPureRemote = !rawAddress || REMOTE_ONLY_ADDRESS_REGEX.test(rawAddress);
+
+  if (isPureRemote) {
+    return {
+      streetAddress: rawAddress,
+      addressLocality: cleanCity,
+      addressRegion: cleanProvince,
+      isPureRemote: true,
+    };
+  }
+
+  let working = rawAddress;
+  let postalCode: string | undefined;
+
+  // Priority 1: explicit "Kode Pos 45211", "Kodepos: 45211", "K. Pos 45211", "KP 45211"
+  const explicitMatch = working.match(
+    /(?:,|\s|^)\b(?:kode\s*pos|kodepos|k\.?\s*pos|kp\.?)\s*[:.\-]?\s*([1-9]\d{4})\b/i
+  );
+  if (explicitMatch && explicitMatch[1]) {
+    postalCode = explicitMatch[1];
+    working = working.replace(explicitMatch[0], ' ');
+  } else {
+    // Priority 2: trailing 5-digit Indonesian postal code (10000-99999) not preceded by street/RT/RW/KM number prefixes
+    const trailingMatches = Array.from(working.matchAll(/(?:,|\s|^)([1-9]\d{4})(?=\s*(?:,|$))/g));
+    for (let i = trailingMatches.length - 1; i >= 0; i -= 1) {
+      const m = trailingMatches[i];
+      const fullIdx = m.index ?? 0;
+      const beforeText = working.slice(0, fullIdx).trim();
+      if (!NON_POSTAL_PREFIX_REGEX.test(beforeText)) {
+        postalCode = m[1];
+        working = working.slice(0, fullIdx) + working.slice(fullIdx + m[0].length);
+        break;
+      }
+    }
+  }
+
+  let segments = working
+    .split(',')
+    .map((s) => s.replace(/\s+/g, ' ').trim())
+    .filter(Boolean);
+
+  // Strip redundant trailing province or city segments so PostalAddress fields stay clean and non-duplicative
+  const normCity = normalizeLocSegment(cleanCity);
+  const normProvince = normalizeLocSegment(cleanProvince);
+  while (segments.length > 1) {
+    const lastNorm = normalizeLocSegment(segments[segments.length - 1]);
+    if (
+      (normProvince && lastNorm === normProvince) ||
+      (normCity && lastNorm === normCity)
+    ) {
+      segments = segments.slice(0, -1);
+    } else {
+      break;
+    }
+  }
+
+  const streetAddress = segments.join(', ').replace(/^[,\s-]+|[,\s-]+$/g, '') || rawAddress;
+
+  return {
+    streetAddress,
+    addressLocality: cleanCity,
+    addressRegion: cleanProvince,
+    ...(postalCode ? { postalCode } : {}),
+    isPureRemote: false,
+  };
+}
+
+export function buildJobDetailSeoTitle(job: {
+  title?: string;
+  position?: string;
+  city?: string;
+}): string {
+  const baseTitle = String(job.title || job.position || 'Lowongan Kerja').trim();
+  const cityRaw = String(job.city || '').trim();
+  const hasPrefix = /^lowongan(\s+kerja)?\b/i.test(baseTitle);
+  const titleWithPrefix = hasPrefix ? baseTitle : `Lowongan Kerja ${baseTitle}`;
+
+  const normTitle = normalizeLocSegment(titleWithPrefix);
+  const normCity = normalizeLocSegment(cityRaw);
+  const alreadyHasCity = Boolean(normCity && normTitle.includes(normCity));
+  const fullCore =
+    cityRaw && !alreadyHasCity ? `${titleWithPrefix} ${cityRaw}` : titleWithPrefix;
+
+  return fullCore.includes('CariKerjaan.web.id')
+    ? fullCore
+    : `${fullCore} — CariKerjaan.web.id`;
+}
+
+export function buildJobDetailSeoDescription(job: {
+  position?: string;
+  title?: string;
+  companyName?: string;
+  city?: string;
+  province?: string;
+  minEducation?: string;
+  workSystem?: string;
+  jobType?: string;
+  deadline?: string;
+}): string {
+  const pos = String(job.position || job.title || 'Pekerjaan').trim();
+  const company = String(job.companyName || 'Perusahaan').trim();
+  const locParts = [String(job.city || '').trim(), String(job.province || '').trim()].filter(Boolean);
+  const locText = locParts.length > 0 ? ` di ${locParts.join(', ')}` : '';
+  const eduText = job.minEducation ? ` Pendidikan minimal ${job.minEducation}.` : '';
+  const modeParts = [job.jobType, job.workSystem].filter(Boolean);
+  const modeText = modeParts.length > 0 ? ` (${modeParts.join(' · ')})` : '';
+  const cleanDeadline = String(job.deadline || '').trim().slice(0, 10);
+  const deadlineText = cleanDeadline ? ` Batas lamaran ${cleanDeadline}.` : '';
+  return `Lowongan kerja ${pos} di ${company}${locText}${modeText}.${eduText}${deadlineText} Lamar langsung via CariKerjaan.web.id.`;
+}
+
+export function buildClientJobPostingJsonLd(
+  job: {
+    title: string;
+    description: string;
+    requirements?: string;
+    publishedAt?: string;
+    createdAt?: string;
+    deadline?: string;
+    jobType: string;
+    workSystem: string;
+    companyName: string;
+    companyLogoUrl?: string;
+    companySlug?: string;
+    workAddress: string;
+    city: string;
+    province: string;
+    salaryMin?: number;
+    salaryMax?: number;
+    hideSalary?: boolean;
+  },
+  siteDomain = 'https://carikerjaan.web.id'
+): Record<string, unknown> {
+  const cleanDeadline = String(job.deadline || '').trim().slice(0, 10);
+  const hiringOrg: Record<string, unknown> = {
+    '@type': 'Organization',
+    name: job.companyName,
+  };
+  if (job.companyLogoUrl) {
+    hiringOrg.logo = job.companyLogoUrl;
+  }
+  if (job.companySlug) {
+    hiringOrg.sameAs = `${siteDomain}/perusahaan/${job.companySlug}`;
+  }
+
+  const parsedAddr = parseIndonesianWorkAddress(job.workAddress, job.city, job.province);
+  const isRemote = job.workSystem === 'WFH';
+  const fullDesc = job.requirements
+    ? `${job.description}\n\nPersyaratan:\n${job.requirements}`
+    : job.description;
+
+  const payload: Record<string, unknown> = {
+    '@context': 'https://schema.org',
+    '@type': 'JobPosting',
+    title: job.title,
+    description: fullDesc,
+    datePosted: (job.publishedAt || job.createdAt || new Date().toISOString()).slice(0, 10),
+    employmentType: mapSchemaJobType(job.jobType),
+    hiringOrganization: hiringOrg,
+  };
+
+  if (cleanDeadline) {
+    payload.validThrough = `${cleanDeadline}T23:59:59+07:00`;
+  }
+
+  if (isRemote) {
+    payload.jobLocationType = 'TELECOMMUTE';
+    payload.applicantLocationRequirements = {
+      '@type': 'Country',
+      name: 'Indonesia',
+    };
+  }
+
+  if (!isRemote || !parsedAddr.isPureRemote) {
+    const postalAddress: Record<string, unknown> = {
+      '@type': 'PostalAddress',
+      streetAddress: parsedAddr.streetAddress,
+      addressLocality: parsedAddr.addressLocality,
+      addressRegion: parsedAddr.addressRegion,
+      addressCountry: 'ID',
+    };
+    if (parsedAddr.postalCode) {
+      postalAddress.postalCode = parsedAddr.postalCode;
+    }
+    payload.jobLocation = {
+      '@type': 'Place',
+      address: postalAddress,
+    };
+  }
+
+  if (!job.hideSalary && (job.salaryMin || job.salaryMax)) {
+    payload.baseSalary = {
+      '@type': 'MonetaryAmount',
+      currency: 'IDR',
+      value: {
+        '@type': 'QuantitativeValue',
+        minValue: job.salaryMin || job.salaryMax,
+        maxValue: job.salaryMax || job.salaryMin,
+        unitText: 'MONTH',
+      },
+    };
+  }
+
+  return payload;
+}
+
 export function formatIndonesianDate(value?: string): string {
   if (!value) return '-';
   const parsed = new Date(value);

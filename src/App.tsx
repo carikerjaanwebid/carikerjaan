@@ -16,6 +16,7 @@ import { Header } from './components/common/Header';
 import { HomePage } from './pages/HomePage';
 import { JobsPage } from './pages/JobsPage';
 import { JobDetailPage } from './pages/JobDetailPage';
+import { LocationPage } from './pages/LocationPage';
 import { CategoriesPage, CategoryDetailPage } from './pages/CategoriesPage';
 import { CompaniesPage, CompanyDetailPage } from './pages/CompaniesPage';
 import { ArticleDetailPage, ArticlesPage } from './pages/ArticlesPage';
@@ -76,6 +77,7 @@ export function AppShell({ initialSsrData }: { initialSsrData?: SsrRouteData | n
                     <Route path="/" element={<HomePage />} />
                     <Route path="/beranda" element={<HomePage />} />
                     <Route path="/lowongan" element={<JobsPage />} />
+                    <Route path="/lokasi/:slug" element={<LocationPage />} />
                     <Route path="/lowongan/lokasi/:slug" element={<JobsPage />} />
                     <Route path="/lowongan/:slug" element={<JobDetailPage />} />
                   <Route path="/kategori" element={<CategoriesPage />} />

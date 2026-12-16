@@ -2,7 +2,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import type { DocumentData, QueryDocumentSnapshot } from 'firebase/firestore';
 import { ChevronRight } from 'lucide-react';
-import { INDONESIAN_PROVINCES, SITE_CONFIG } from '../config/site';
+import {
+  INDONESIAN_LOCATION_ENTRIES,
+  INDONESIAN_PROVINCES,
+  POPULAR_LOCATION_SLUGS,
+  SITE_CONFIG,
+  type ClientLocationEntry,
+} from '../config/site';
 import { getActiveCategories, getPublicJobs } from '../services/firestoreService';
 import type {
   CategoryItem,
@@ -276,15 +282,15 @@ export function JobsPage() {
   }
 
   const canonicalPath = matchedLocationProvince
-    ? `/lowongan/lokasi/${generateSlug(matchedLocationProvince)}`
+    ? `/lokasi/${generateSlug(matchedLocationProvince)}`
     : '/lowongan';
 
   const seoTitle = matchedLocationProvince
-    ? `Info Loker ${matchedLocationProvince} Terbaru — CariKerjaan.web.id`
+    ? `Info Loker ${matchedLocationProvince} Terbaru 2026–2027 — CariKerjaan.web.id`
     : 'Info Loker Terbaru 2026–2027 SMA/SMK, S1 & Kerja Online — CariKerjaan.web.id';
 
   const seoDescription = matchedLocationProvince
-    ? `Daftar lowongan kerja terbaru di ${matchedLocationProvince} untuk lulusan SMA/SMK, D3/S1, part time, hingga kerja online WFH di CariKerjaan.web.id.`
+    ? `Temukan informasi lowongan kerja terbaru di ${matchedLocationProvince} melalui CariKerjaan.web.id. Jelajahi berbagai posisi pekerjaan berdasarkan pendidikan, pengalaman, dan jenis pekerjaan.`
     : 'Daftar lowongan kerja terbaru di Indonesia untuk lulusan SMA/SMK, D3/S1, usia minimal 18 tahun, part time, hingga kerja online WFH dari perusahaan terkurasi.';
 
   const structuredData = [
@@ -445,28 +451,51 @@ export function JobsPage() {
           )}
         </div>
 
-        <div className="mt-12 pt-8 border-t border-[#E5EAF1] dark:border-slate-800">
-          <h2 className="text-base font-bold text-[#082B65] dark:text-white mb-3">
-            Jelajahi Lowongan Berdasarkan Provinsi
-          </h2>
-          <div className="flex flex-wrap gap-2">
-            {INDONESIAN_PROVINCES.map((prov) => {
-              const provSlug = generateSlug(prov);
-              const isCurrent = matchedLocationProvince === prov;
-              return (
-                <Link
-                  key={prov}
-                  to={`/lowongan/lokasi/${provSlug}`}
-                  className={`px-3 py-1.5 rounded-lg border text-xs font-medium transition-colors ${
-                    isCurrent
-                      ? 'bg-[#082B65] text-white border-[#082B65]'
-                      : 'border-[#E5EAF1] dark:border-slate-800 bg-[#F8FAFC] dark:bg-slate-900 text-[#182338] dark:text-slate-300 hover:border-[#082B65] hover:text-[#082B65] dark:hover:text-blue-300'
-                  }`}
-                >
-                  {prov}
-                </Link>
-              );
-            })}
+        <div className="mt-12 pt-8 border-t border-[#E5EAF1] dark:border-slate-800 space-y-6">
+          <div>
+            <h2 className="text-base font-bold text-[#082B65] dark:text-white mb-3">
+              Jelajahi Lowongan Berdasarkan Kota & Kabupaten Populer
+            </h2>
+            <div className="flex flex-wrap gap-2">
+              {POPULAR_LOCATION_SLUGS.map((locSlug) =>
+                INDONESIAN_LOCATION_ENTRIES.find((entry) => entry.slug === locSlug)
+              )
+                .filter((entry): entry is ClientLocationEntry => Boolean(entry))
+                .map((loc) => (
+                  <Link
+                    key={loc.slug}
+                    to={`/lokasi/${loc.slug}`}
+                    className="px-3 py-1.5 rounded-lg border border-[#E5EAF1] dark:border-slate-800 bg-[#F8FAFC] dark:bg-slate-900 text-xs font-medium text-[#182338] dark:text-slate-300 hover:border-[#082B65] hover:text-[#082B65] dark:hover:text-blue-300 transition-colors"
+                  >
+                    Loker {loc.displayName}
+                  </Link>
+                ))}
+            </div>
+          </div>
+
+          <div>
+            <h2 className="text-base font-bold text-[#082B65] dark:text-white mb-3">
+              Jelajahi Lowongan Berdasarkan Provinsi
+            </h2>
+            <div className="flex flex-wrap gap-2">
+              {INDONESIAN_PROVINCES.map((prov) => {
+                const provSlug = generateSlug(prov);
+                const isCurrent = matchedLocationProvince === prov;
+                return (
+                  <Link
+                    key={prov}
+                    to={`/lokasi/${provSlug}`}
+                    className={`px-3 py-1.5 rounded-lg border text-xs font-medium transition-colors ${
+                      isCurrent
+                        ? 'bg-[#082B65] text-white border-[#082B65]'
+                        : 'border-[#E5EAF1] dark:border-slate-800 bg-[#F8FAFC] dark:bg-slate-900 text-[#182338] dark:text-slate-300 hover:border-[#082B65] hover:text-[#082B65] dark:hover:text-blue-300'
+                    }`}
+                  >
+                    {prov}
+                  </Link>
+                );
+              })}
+            </div>
           </div>
         </div>
       </section>

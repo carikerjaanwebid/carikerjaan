@@ -1,4 +1,7 @@
-import { SERVER_PROVINCE_ENTRIES } from './categoriesCatalog.ts';
+import {
+  SERVER_PROVINCE_ENTRIES,
+  findServerLocationBySlug,
+} from './categoriesCatalog.ts';
 
 export interface SeoMetadataPayload {
   title: string;
@@ -293,6 +296,200 @@ export function buildEmployerOrganizationJsonLd(company: {
   return payload;
 }
 
+export interface ParsedServerWorkAddress {
+  streetAddress: string;
+  addressLocality: string;
+  addressRegion: string;
+  postalCode?: string;
+  isPureRemote: boolean;
+}
+
+const SERVER_REMOTE_ONLY_REGEX =
+  /^(?:remote|wfh|work\s+from\s+home|kerja\s+remote|kerja\s+online|online|fleksibel|flexible|di\s+rumah|dari\s+rumah|mana\s+saja|anywhere|seluruh\s+indonesia|wherever)[.,\s\-/()]*$/i;
+
+const SERVER_NON_POSTAL_PREFIX_REGEX =
+  /\b(?:no\.?|nomor|rt\.?|rw\.?|km\.?|blok|kav\.?|kavling|lt\.?|lantai|unit|gedung|gang|gg\.?|telp\.?|hp\.?|wa\.?|kode|ext\.?|room|kamar|ruang|jl\.?|jalan)\s*[:.\-#]?\s*$/i;
+
+function normalizeServerAddressSegment(value: string): string {
+  return value
+    .toLowerCase()
+    .replace(/\b(kabupaten|kab\.?|kota\s+administrasi|kota\s+adm\.?|kota|provinsi|prov\.?)\b/gi, ' ')
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+export function parseServerIndonesianWorkAddress(
+  workAddress?: string,
+  city?: string,
+  province?: string
+): ParsedServerWorkAddress {
+  const rawAddress = String(workAddress || '').trim();
+  const cleanCity = String(city || '').trim();
+  const cleanProvince = String(province || '').trim();
+  const isPureRemote = !rawAddress || SERVER_REMOTE_ONLY_REGEX.test(rawAddress);
+
+  if (isPureRemote) {
+    return {
+      streetAddress: rawAddress,
+      addressLocality: cleanCity,
+      addressRegion: cleanProvince,
+      isPureRemote: true,
+    };
+  }
+
+  let working = rawAddress;
+  let postalCode: string | undefined;
+
+  const explicitMatch = working.match(
+    /(?:,|\s|^)\b(?:kode\s*pos|kodepos|k\.?\s*pos|kp\.?)\s*[:.\-]?\s*([1-9]\d{4})\b/i
+  );
+  if (explicitMatch && explicitMatch[1]) {
+    postalCode = explicitMatch[1];
+    working = working.replace(explicitMatch[0], ' ');
+  } else {
+    const trailingMatches = Array.from(working.matchAll(/(?:,|\s|^)([1-9]\d{4})(?=\s*(?:,|$))/g));
+    for (let i = trailingMatches.length - 1; i >= 0; i -= 1) {
+      const m = trailingMatches[i];
+      const fullIdx = m.index ?? 0;
+      const beforeText = working.slice(0, fullIdx).trim();
+      if (!SERVER_NON_POSTAL_PREFIX_REGEX.test(beforeText)) {
+        postalCode = m[1];
+        working = working.slice(0, fullIdx) + working.slice(fullIdx + m[0].length);
+        break;
+      }
+    }
+  }
+
+  let segments = working
+    .split(',')
+    .map((s) => s.replace(/\s+/g, ' ').trim())
+    .filter(Boolean);
+
+  const normCity = normalizeServerAddressSegment(cleanCity);
+  const normProvince = normalizeServerAddressSegment(cleanProvince);
+  while (segments.length > 1) {
+    const lastNorm = normalizeServerAddressSegment(segments[segments.length - 1]);
+    if (
+      (normProvince && lastNorm === normProvince) ||
+      (normCity && lastNorm === normCity)
+    ) {
+      segments = segments.slice(0, -1);
+    } else {
+      break;
+    }
+  }
+
+  const streetAddress = segments.join(', ').replace(/^[,\s-]+|[,\s-]+$/g, '') || rawAddress;
+
+  return {
+    streetAddress,
+    addressLocality: cleanCity,
+    addressRegion: cleanProvince,
+    ...(postalCode ? { postalCode } : {}),
+    isPureRemote: false,
+  };
+}
+
+export function buildServerJobDetailSeoTitle(job: {
+  title?: string;
+  position?: string;
+  city?: string;
+}): string {
+  const baseTitle = String(job.title || job.position || 'Lowongan Kerja').trim();
+  const cityRaw = String(job.city || '').trim();
+  const hasPrefix = /^lowongan(\s+kerja)?\b/i.test(baseTitle);
+  const titleWithPrefix = hasPrefix ? baseTitle : `Lowongan Kerja ${baseTitle}`;
+
+  const normTitle = normalizeServerAddressSegment(titleWithPrefix);
+  const normCity = normalizeServerAddressSegment(cityRaw);
+  const alreadyHasCity = Boolean(normCity && normTitle.includes(normCity));
+  const fullCore =
+    cityRaw && !alreadyHasCity ? `${titleWithPrefix} ${cityRaw}` : titleWithPrefix;
+
+  return fullCore.includes(SITE_NAME) ? fullCore : `${fullCore} — ${SITE_NAME}`;
+}
+
+export function buildServerJobDetailSeoDescription(job: {
+  position?: string;
+  title?: string;
+  companyName?: string;
+  city?: string;
+  province?: string;
+  minEducation?: string;
+  workSystem?: string;
+  jobType?: string;
+  deadline?: string;
+}): string {
+  const pos = String(job.position || job.title || 'Pekerjaan').trim();
+  const company = String(job.companyName || 'Perusahaan').trim();
+  const locParts = [String(job.city || '').trim(), String(job.province || '').trim()].filter(Boolean);
+  const locText = locParts.length > 0 ? ` di ${locParts.join(', ')}` : '';
+  const eduText = job.minEducation ? ` Pendidikan minimal ${job.minEducation}.` : '';
+  const modeParts = [job.jobType, job.workSystem].filter(Boolean);
+  const modeText = modeParts.length > 0 ? ` (${modeParts.join(' · ')})` : '';
+  const cleanDeadline = String(job.deadline || '').trim().slice(0, 10);
+  const deadlineText = cleanDeadline ? ` Batas lamaran ${cleanDeadline}.` : '';
+  return `Lowongan kerja ${pos} di ${company}${locText}${modeText}.${eduText}${deadlineText} Lamar langsung via CariKerjaan.web.id.`;
+}
+
+export function buildLocationSeoPayload(location: {
+  slug: string;
+  displayName: string;
+  type: 'province' | 'city';
+  provinceName: string;
+  provinceSlug: string;
+}, options?: { hasFilterParams?: boolean; googleVerification?: string; isEmpty?: boolean }): SeoMetadataPayload {
+  const canonicalPath = `/lokasi/${location.slug}`;
+  const title = `Info Loker ${location.displayName} Terbaru 2026–2027 — CariKerjaan.web.id`;
+  const description = `Temukan informasi lowongan kerja terbaru di ${location.displayName} melalui CariKerjaan.web.id. Jelajahi berbagai posisi pekerjaan berdasarkan pendidikan, pengalaman, dan jenis pekerjaan.`;
+  const breadcrumbItems: Array<{ name: string; path: string }> = [
+    { name: 'Beranda', path: '/beranda' },
+    { name: 'Lowongan Kerja', path: '/lowongan' },
+  ];
+  if (location.type === 'city' && location.provinceSlug && location.provinceSlug !== location.slug) {
+    breadcrumbItems.push({
+      name: location.provinceName,
+      path: `/lokasi/${location.provinceSlug}`,
+    });
+  }
+  breadcrumbItems.push({ name: location.displayName, path: canonicalPath });
+
+  return {
+    title,
+    description,
+    keywords: [
+      `loker ${location.displayName}`.toLowerCase(),
+      `lowongan kerja ${location.displayName}`.toLowerCase(),
+      `info loker ${location.displayName} terbaru`.toLowerCase(),
+      `kerja di ${location.displayName}`.toLowerCase(),
+      location.provinceName && location.provinceName !== location.displayName
+        ? `loker ${location.provinceName}`.toLowerCase()
+        : '',
+      'loker 2026',
+      'loker 2027',
+      'carikerjaan',
+    ]
+      .filter(Boolean)
+      .join(', '),
+    canonicalPath,
+    ogType: 'website',
+    ogImage: DEFAULT_OG_IMAGE,
+    noindex: Boolean(options?.hasFilterParams) || Boolean(options?.isEmpty),
+    googleVerification: options?.googleVerification,
+    matchedRoute: true,
+    structuredData: [
+      buildOrganizationJsonLd(),
+      buildCollectionPageJsonLd({
+        name: `Lowongan Kerja Terbaru di ${location.displayName}`,
+        path: canonicalPath,
+        description,
+      }),
+      buildBreadcrumbJsonLd(breadcrumbItems),
+    ],
+  };
+}
+
 export function buildJobPostingJsonLd(job: {
   title: string;
   description: string;
@@ -329,6 +526,8 @@ export function buildJobPostingJsonLd(job: {
   }
 
   const normalizedDeadline = normalizeIsoDateString(job.deadline)?.slice(0, 10);
+  const parsedAddr = parseServerIndonesianWorkAddress(job.workAddress, job.city, job.province);
+  const isRemote = job.workSystem === 'WFH';
 
   const payload: Record<string, unknown> = {
     '@context': 'https://schema.org',
@@ -338,24 +537,35 @@ export function buildJobPostingJsonLd(job: {
     datePosted: job.publishedAt || job.createdAt || new Date().toISOString(),
     employmentType: empTypeMap[job.jobType] || 'OTHER',
     hiringOrganization: hiringOrg,
-    jobLocation: {
-      '@type': 'Place',
-      address: {
-        '@type': 'PostalAddress',
-        streetAddress: job.workAddress,
-        addressLocality: job.city,
-        addressRegion: job.province,
-        addressCountry: 'ID',
-      },
-    },
   };
 
   if (normalizedDeadline) {
     payload.validThrough = `${normalizedDeadline}T23:59:59+07:00`;
   }
 
-  if (job.workSystem === 'WFH') {
+  if (isRemote) {
     payload.jobLocationType = 'TELECOMMUTE';
+    payload.applicantLocationRequirements = {
+      '@type': 'Country',
+      name: 'Indonesia',
+    };
+  }
+
+  if (!isRemote || !parsedAddr.isPureRemote) {
+    const postalAddress: Record<string, unknown> = {
+      '@type': 'PostalAddress',
+      streetAddress: parsedAddr.streetAddress,
+      addressLocality: parsedAddr.addressLocality,
+      addressRegion: parsedAddr.addressRegion,
+      addressCountry: 'ID',
+    };
+    if (parsedAddr.postalCode) {
+      postalAddress.postalCode = parsedAddr.postalCode;
+    }
+    payload.jobLocation = {
+      '@type': 'Place',
+      address: postalAddress,
+    };
   }
 
   if (!job.hideSalary && (job.salaryMin || job.salaryMax)) {
@@ -545,15 +755,15 @@ export function resolveStaticRouteSeo(rawUrl: string): SeoMetadataPayload {
     }
   > = {
     '/': {
-      title: 'CariKerjaan.web.id — Info Loker Terbaru & Lowongan Kerja Indonesia',
+      title: 'CariKerjaan.web.id — Info Loker Terbaru 2026–2027 di Indonesia',
       description:
-        'Cari loker terbaru 2026–2027 di seluruh Indonesia: kerjaan online WFH, loker lulusan SMA/SMK, fresh graduate, dan profesional. Lamar langsung tanpa perantara.',
+        'Temukan loker terbaru hari ini di seluruh Indonesia. Cari lowongan kerja SMA/SMK, fresh graduate, kerja online, WFH, dan berbagai posisi pekerjaan di CariKerjaan.web.id.',
       keywords: DEFAULT_SEO_KEYWORDS,
     },
     '/beranda': {
-      title: 'CariKerjaan.web.id — Info Loker Terbaru & Lowongan Kerja Indonesia',
+      title: 'CariKerjaan.web.id — Info Loker Terbaru 2026–2027 di Indonesia',
       description:
-        'Cari loker terbaru 2026–2027 di seluruh Indonesia: kerjaan online WFH, loker lulusan SMA/SMK, fresh graduate, dan profesional. Lamar langsung tanpa perantara.',
+        'Temukan loker terbaru hari ini di seluruh Indonesia. Cari lowongan kerja SMA/SMK, fresh graduate, kerja online, WFH, dan berbagai posisi pekerjaan di CariKerjaan.web.id.',
       keywords: DEFAULT_SEO_KEYWORDS,
     },
     '/lowongan': {
@@ -678,9 +888,12 @@ export function resolveStaticRouteSeo(rawUrl: string): SeoMetadataPayload {
       breadcrumbLabel: 'Kebijakan Pelaporan',
     },
     '/login': {
-      title: 'Masuk Akun — CariKerjaan.web.id',
-      description: 'Masuk ke akun Pencari Kerja atau Penerbit Lowongan CariKerjaan.web.id.',
-      noindex: true,
+      title: 'Login CariKerjaan.web.id — Masuk ke Akun Pencari Kerja',
+      description:
+        'Login ke CariKerjaan.web.id untuk mengakses akun pencari kerja, menemukan lowongan terbaru, mengelola profil, dan mendapatkan informasi pekerjaan di Indonesia.',
+      keywords:
+        'carikerjaan web id login, carikerjaan login, login carikerjaan, masuk akun carikerjaan, carikerjaan web id masuk, login pencari kerja',
+      breadcrumbLabel: 'Login Akun',
     },
     '/daftar': {
       title: 'Daftar Akun Baru — CariKerjaan.web.id',
@@ -713,14 +926,22 @@ export function resolveStaticRouteSeo(rawUrl: string): SeoMetadataPayload {
     };
   }
 
+  if (cleanPath.startsWith('/lokasi/')) {
+    const locSlug = decodeURIComponent(cleanPath.slice('/lokasi/'.length)).toLowerCase();
+    const matchedLocation = findServerLocationBySlug(locSlug);
+    if (matchedLocation) {
+      return buildLocationSeoPayload(matchedLocation, { hasFilterParams });
+    }
+  }
+
   if (cleanPath.startsWith('/lowongan/lokasi/')) {
     const provSlug = decodeURIComponent(cleanPath.slice('/lowongan/lokasi/'.length)).toLowerCase();
     const matchedProvince = SERVER_PROVINCE_ENTRIES.find((p) => p.slug === provSlug);
     if (matchedProvince) {
-      const canonical = `/lowongan/lokasi/${matchedProvince.slug}`;
-      const description = `Daftar lowongan kerja terbaru di ${matchedProvince.name} untuk lulusan SMA/SMK, D3/S1, part time, hingga kerja online WFH di CariKerjaan.web.id.`;
+      const canonical = `/lokasi/${matchedProvince.slug}`;
+      const description = `Temukan informasi lowongan kerja terbaru di ${matchedProvince.name} melalui CariKerjaan.web.id. Jelajahi berbagai posisi pekerjaan berdasarkan pendidikan, pengalaman, dan jenis pekerjaan.`;
       return {
-        title: `Info Loker ${matchedProvince.name} Terbaru — CariKerjaan.web.id`,
+        title: `Info Loker ${matchedProvince.name} Terbaru 2026–2027 — CariKerjaan.web.id`,
         description,
         keywords: `loker ${matchedProvince.name}, lowongan kerja ${matchedProvince.name}, loker terbaru ${matchedProvince.name}, kerja di ${matchedProvince.name}, carikerjaan`,
         canonicalPath: canonical,
@@ -731,7 +952,7 @@ export function resolveStaticRouteSeo(rawUrl: string): SeoMetadataPayload {
         structuredData: [
           baseOrg,
           buildCollectionPageJsonLd({
-            name: `Lowongan Kerja di ${matchedProvince.name}`,
+            name: `Lowongan Kerja Terbaru di ${matchedProvince.name}`,
             path: canonical,
             description,
           }),
@@ -754,6 +975,22 @@ export function resolveStaticRouteSeo(rawUrl: string): SeoMetadataPayload {
         : cleanPath === '/founder'
           ? [baseOrg, buildFounderJsonLd()]
           : [baseOrg];
+
+    if (cleanPath === '/login') {
+      structuredData.push({
+        '@context': 'https://schema.org',
+        '@type': 'WebPage',
+        name: matched.title,
+        url: `${SITE_DOMAIN}/login`,
+        description: matched.description,
+        inLanguage: 'id-ID',
+        isPartOf: {
+          '@type': 'WebSite',
+          name: SITE_NAME,
+          url: SITE_DOMAIN,
+        },
+      });
+    }
 
     if (matched.collectionName) {
       structuredData.push(
@@ -942,7 +1179,6 @@ function isBlockedSitemapPath(locUrl: string): boolean {
     pathOnly.startsWith('/admin') ||
     pathOnly.startsWith('/dashboard') ||
     pathOnly.startsWith('/onboarding') ||
-    pathOnly === '/login' ||
     pathOnly.startsWith('/api') ||
     pathOnly === '/404'
   );
@@ -981,7 +1217,6 @@ export function buildRobotsTxt(): string {
     'Disallow: /admin',
     'Disallow: /dashboard/',
     'Disallow: /onboarding/',
-    'Disallow: /login',
     'Disallow: /api/',
     '',
     'User-agent: Googlebot-Image',
@@ -993,7 +1228,6 @@ export function buildRobotsTxt(): string {
     'Disallow: /admin',
     'Disallow: /dashboard/',
     'Disallow: /onboarding/',
-    'Disallow: /login',
     'Disallow: /api/',
     '',
     `Sitemap: ${SITE_DOMAIN}/sitemap.xml`,

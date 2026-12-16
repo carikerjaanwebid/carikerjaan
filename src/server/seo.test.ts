@@ -23,16 +23,27 @@ import { DEFAULT_JOB_CATEGORIES, INDONESIAN_PROVINCES } from '../config/site.ts'
 import { getTodayIsoDate, isJobExpired, mapSchemaJobType } from '../utils/format.ts';
 import { createServerApp } from '../../server.ts';
 
-test('resolveStaticRouteSeo assigns noindex to admin, dashboards, filter params, and 404 routes', () => {
+test('resolveStaticRouteSeo handles indexable /login, Home keywords, /lokasi/:slug, and noindex private routes', () => {
   assert.equal(resolveStaticRouteSeo('/admin').noindex, true);
   assert.equal(resolveStaticRouteSeo('/dashboard/pencari-kerja').noindex, true);
   assert.equal(resolveStaticRouteSeo('/onboarding/penerbit').noindex, true);
-  assert.equal(resolveStaticRouteSeo('/login').noindex, true);
   assert.equal(resolveStaticRouteSeo('/404').noindex, true);
   assert.equal(resolveStaticRouteSeo('/halaman-palsu-xyz').noindex, true);
   assert.equal(resolveStaticRouteSeo('/halaman-palsu-xyz').matchedRoute, false);
 
-  assert.equal(resolveStaticRouteSeo('/beranda').noindex, false);
+  const loginSeo = resolveStaticRouteSeo('/login');
+  assert.equal(loginSeo.noindex, false);
+  assert.equal(loginSeo.canonicalPath, '/login');
+  assert.equal(loginSeo.title, 'Login CariKerjaan.web.id — Masuk ke Akun Pencari Kerja');
+  assert.ok(loginSeo.description.includes('Login ke CariKerjaan.web.id'));
+  assert.ok(loginSeo.structuredData.some((d) => d['@type'] === 'WebPage'));
+  assert.ok(loginSeo.structuredData.some((d) => d['@type'] === 'BreadcrumbList'));
+
+  const homeSeo = resolveStaticRouteSeo('/beranda');
+  assert.equal(homeSeo.noindex, false);
+  assert.equal(homeSeo.title, 'CariKerjaan.web.id — Info Loker Terbaru 2026–2027 di Indonesia');
+  assert.ok(homeSeo.description.includes('SMA/SMK'));
+
   assert.equal(resolveStaticRouteSeo('/lowongan/').canonicalPath, '/lowongan');
   assert.equal(resolveStaticRouteSeo('/lowongan/').noindex, false);
 
@@ -43,14 +54,25 @@ test('resolveStaticRouteSeo assigns noindex to admin, dashboards, filter params,
   const trackedJobs = resolveStaticRouteSeo('/lowongan?utm_source=google');
   assert.equal(trackedJobs.noindex, false);
 
-  const provSeo = resolveStaticRouteSeo('/lowongan/lokasi/jawa-barat');
-  assert.equal(provSeo.noindex, false);
-  assert.equal(provSeo.matchedRoute, true);
-  assert.equal(provSeo.canonicalPath, '/lowongan/lokasi/jawa-barat');
+  const locProvSeo = resolveStaticRouteSeo('/lokasi/jawa-barat');
+  assert.equal(locProvSeo.noindex, false);
+  assert.equal(locProvSeo.matchedRoute, true);
+  assert.equal(locProvSeo.canonicalPath, '/lokasi/jawa-barat');
+  assert.equal(locProvSeo.title, 'Info Loker Jawa Barat Terbaru 2026–2027 — CariKerjaan.web.id');
 
-  const provFilteredSeo = resolveStaticRouteSeo('/lowongan/lokasi/jawa-barat?q=admin');
+  const locCitySeo = resolveStaticRouteSeo('/lokasi/indramayu');
+  assert.equal(locCitySeo.noindex, false);
+  assert.equal(locCitySeo.canonicalPath, '/lokasi/indramayu');
+  assert.equal(locCitySeo.title, 'Info Loker Indramayu Terbaru 2026–2027 — CariKerjaan.web.id');
+
+  const legacyProvSeo = resolveStaticRouteSeo('/lowongan/lokasi/jawa-barat');
+  assert.equal(legacyProvSeo.noindex, false);
+  assert.equal(legacyProvSeo.matchedRoute, true);
+  assert.equal(legacyProvSeo.canonicalPath, '/lokasi/jawa-barat');
+
+  const provFilteredSeo = resolveStaticRouteSeo('/lokasi/jawa-barat?q=admin');
   assert.equal(provFilteredSeo.noindex, true);
-  assert.equal(provFilteredSeo.canonicalPath, '/lowongan/lokasi/jawa-barat');
+  assert.equal(provFilteredSeo.canonicalPath, '/lokasi/jawa-barat');
 
   const founderSeo = resolveStaticRouteSeo('/founder');
   assert.equal(founderSeo.noindex, false);
@@ -64,7 +86,7 @@ test('hasSearchFilterQuery detects filter params while ignoring harmless trackin
   assert.equal(hasSearchFilterQuery('/lowongan?utm_medium=social&fbclid=123'), false);
 });
 
-test('buildJobPostingJsonLd and mapSchemaJobType generate valid Schema.org JobPosting', () => {
+test('buildJobPostingJsonLd and mapSchemaJobType generate valid Schema.org JobPosting with postalCode & remote support', () => {
   const schema = buildJobPostingJsonLd({
     title: 'Staff Administrasi',
     description: 'Mengelola arsip kantor.',
@@ -73,7 +95,8 @@ test('buildJobPostingJsonLd and mapSchemaJobType generate valid Schema.org JobPo
     workSystem: 'WFO',
     companyName: 'PT Maju Bersama',
     companySlug: 'pt-maju-bersama',
-    workAddress: 'Jl. Sudirman No 10',
+    workAddress:
+      'Jl. Raya Kujang Jaya, Desa Lamarantarung Blok Krupak, Kec. Cantigi, Kab. Indramayu, Kode Pos 45211',
     city: 'Indramayu',
     province: 'Jawa Barat',
     salaryMin: 3500000,
@@ -87,6 +110,11 @@ test('buildJobPostingJsonLd and mapSchemaJobType generate valid Schema.org JobPo
   assert.equal(mapSchemaJobType('Magang'), 'INTERN');
   assert.ok(schema.baseSalary);
   assert.ok(String(schema.validThrough).includes('2026-12-31T23:59:59+07:00'));
+  const postalAddr = (schema.jobLocation as { address: Record<string, unknown> }).address;
+  assert.equal(postalAddr.postalCode, '45211');
+  assert.equal(postalAddr.addressLocality, 'Indramayu');
+  assert.equal(postalAddr.addressRegion, 'Jawa Barat');
+  assert.equal(postalAddr.addressCountry, 'ID');
 
   const noDeadlineSchema = buildJobPostingJsonLd({
     title: 'Desainer Grafis',
@@ -101,6 +129,11 @@ test('buildJobPostingJsonLd and mapSchemaJobType generate valid Schema.org JobPo
   });
   assert.equal(noDeadlineSchema.validThrough, undefined);
   assert.equal(noDeadlineSchema.jobLocationType, 'TELECOMMUTE');
+  assert.deepEqual(noDeadlineSchema.applicantLocationRequirements, {
+    '@type': 'Country',
+    name: 'Indonesia',
+  });
+  assert.equal(noDeadlineSchema.jobLocation, undefined);
 });
 
 test('Jakarta WIB date parity holds between client format.ts and server seo.ts', () => {
@@ -133,18 +166,20 @@ test('injectSsrMetadataIntoHtml escapes values, embeds SSR data safely, and rend
   assert.ok(!html.includes('</script><script>alert(1)</script>'));
 });
 
-test('buildSitemapXml deduplicates & filters private paths and buildRobotsTxt covers Googlebot', () => {
+test('buildSitemapXml allows /login, deduplicates & filters private paths, and buildRobotsTxt allows /login', () => {
   const xml = buildSitemapXml([
     { loc: '/beranda', priority: '1.0', changefreq: 'daily' },
     { loc: '/beranda/', priority: '1.0', changefreq: 'daily' },
     { loc: '/admin', priority: '0.1' },
-    { loc: '/login', priority: '0.1' },
+    { loc: '/dashboard/pencari-kerja', priority: '0.1' },
+    { loc: '/login', priority: '0.5' },
     { loc: '/lowongan/staff-admin-123', lastmod: '2026-11-27' },
     { loc: '/perusahaan/invalid-date-test', lastmod: '[object Ob' },
   ]);
   assert.equal((xml.match(/https:\/\/carikerjaan\.web\.id\/beranda<\/loc>/g) || []).length, 1);
   assert.ok(!xml.includes('/admin</loc>'));
-  assert.ok(!xml.includes('/login</loc>'));
+  assert.ok(!xml.includes('/dashboard/pencari-kerja</loc>'));
+  assert.ok(xml.includes('<loc>https://carikerjaan.web.id/login</loc>'));
   assert.ok(xml.includes('<loc>https://carikerjaan.web.id/lowongan/staff-admin-123</loc>'));
   assert.ok(xml.includes('<lastmod>2026-11-27</lastmod>'));
   assert.ok(!xml.includes('[object Ob'));
@@ -154,7 +189,8 @@ test('buildSitemapXml deduplicates & filters private paths and buildRobotsTxt co
   assert.ok(googlebotSection.includes('User-agent: Googlebot'));
   assert.ok(googlebotSection.includes('Disallow: /admin'));
   assert.ok(googlebotSection.includes('Disallow: /dashboard/'));
-  assert.ok(googlebotSection.includes('Disallow: /login'));
+  assert.ok(googlebotSection.includes('Disallow: /onboarding/'));
+  assert.ok(!googlebotSection.includes('Disallow: /login'));
   assert.ok(googlebotSection.includes('Disallow: /api/'));
   assert.ok(robots.includes('Sitemap: https://carikerjaan.web.id/sitemap.xml'));
 });
@@ -183,7 +219,12 @@ test('SERVER_JOB_CATEGORIES and SERVER_INDONESIAN_PROVINCES match client constan
   assert.deepEqual(SERVER_INDONESIAN_PROVINCES, INDONESIAN_PROVINCES);
 });
 
-test('resolveSsrRouteContext handles categories with query params and unknown routes accurately', async () => {
+test('resolveSsrRouteContext handles /login, /lokasi/:slug, categories with query params, and unknown routes accurately', async () => {
+  const loginRes = await resolveSsrRouteContext('/login');
+  assert.equal(loginRes.httpStatus, 200);
+  assert.equal(loginRes.seo.noindex, false);
+  assert.equal(loginRes.seo.canonicalPath, '/login');
+
   const catSub = await resolveSsrRouteContext('/kategori/it-software-development?sub=Backend');
   assert.equal(catSub.httpStatus, 200);
   assert.equal(catSub.seo.noindex, true);
@@ -193,9 +234,24 @@ test('resolveSsrRouteContext handles categories with query params and unknown ro
   assert.equal(unknown.httpStatus, 404);
   assert.equal(unknown.seo.noindex, true);
 
-  const provLoc = await resolveSsrRouteContext('/lowongan/lokasi/jawa-barat');
+  const cityLoc = await resolveSsrRouteContext('/lokasi/indramayu');
+  assert.equal(cityLoc.httpStatus, 200);
+  assert.equal(cityLoc.seo.canonicalPath, '/lokasi/indramayu');
+  const cityJobCount = Array.isArray(cityLoc.ssrData.jobs) ? cityLoc.ssrData.jobs.length : 0;
+  if (!cityLoc.fetchFailed && cityJobCount === 0) {
+    assert.equal(cityLoc.seo.noindex, true);
+  } else {
+    assert.equal(cityLoc.seo.noindex, false);
+  }
+
+  const unknownLoc = await resolveSsrRouteContext('/lokasi/kota-fiktif-xyz-999');
+  if (!unknownLoc.fetchFailed) {
+    assert.equal(unknownLoc.httpStatus, 404);
+    assert.equal(unknownLoc.seo.noindex, true);
+  }
+
+  const provLoc = await resolveSsrRouteContext('/lokasi/jawa-barat');
   assert.equal(provLoc.httpStatus, 200);
-  assert.equal(provLoc.seo.noindex, false);
   assert.equal(provLoc.ssrData.locationProvince, 'Jawa Barat');
 });
 
@@ -243,8 +299,8 @@ test('production Vercel Express server serves SSR HTML, HTTP status codes, X-Rob
 
       for (const route of [
         '/',
+        '/login',
         '/lowongan',
-        '/lowongan/lokasi/jawa-barat',
         '/kategori',
         '/kategori/it-software-development',
         '/founder',
@@ -260,7 +316,15 @@ test('production Vercel Express server serves SSR HTML, HTTP status codes, X-Rob
         assert.ok(!body.includes('<div id="root"></div>'), `Route ${route} rendered empty SSR root`);
       }
 
-      for (const noindexRoute of ['/admin', '/login', '/lowongan?q=operator']) {
+      const locRes = await fetch(`${base}/lokasi/indramayu`, {
+        headers: { Connection: 'close' },
+      });
+      const locBody = await locRes.text();
+      assert.equal(locRes.status, 200);
+      assert.ok(locBody.includes('Lowongan Kerja Terbaru di Indramayu'));
+      assert.ok(locBody.includes('id="ckwi-ssr-data"'));
+
+      for (const noindexRoute of ['/admin', '/dashboard/pencari-kerja', '/lowongan?q=operator']) {
         const res = await fetch(`${base}${noindexRoute}`, {
           headers: { Connection: 'close' },
         });
@@ -280,6 +344,50 @@ test('production Vercel Express server serves SSR HTML, HTTP status codes, X-Rob
         assert.ok(body.includes('<meta name="robots" content="noindex, nofollow" />'));
       }
 
+      const sendRawHttpGet = (
+        pathWithQuery: string,
+        headers: Record<string, string>
+      ): Promise<{ status: number; location: string | undefined }> =>
+        new Promise((resolve, reject) => {
+          const req = http.request(
+            {
+              hostname: '127.0.0.1',
+              port: addr.port,
+              path: pathWithQuery,
+              method: 'GET',
+              headers: { Connection: 'close', ...headers },
+            },
+            (res) => {
+              res.resume();
+              resolve({
+                status: res.statusCode || 0,
+                location:
+                  typeof res.headers.location === 'string'
+                    ? res.headers.location
+                    : undefined,
+              });
+            }
+          );
+          req.on('error', reject);
+          req.end();
+        });
+
+      const wwwRedirect = await sendRawHttpGet('/lowongan?q=admin', {
+        Host: 'www.carikerjaan.web.id',
+      });
+      assert.equal(wwwRedirect.status, 301);
+      assert.equal(
+        wwwRedirect.location,
+        'https://carikerjaan.web.id/lowongan?q=admin'
+      );
+
+      const httpRedirect = await sendRawHttpGet('/login', {
+        Host: 'carikerjaan.web.id',
+        'X-Forwarded-Proto': 'http',
+      });
+      assert.equal(httpRedirect.status, 301);
+      assert.equal(httpRedirect.location, 'https://carikerjaan.web.id/login');
+
       const apiRes = await fetch(`${base}/api/health`, { headers: { Connection: 'close' } });
       assert.equal(apiRes.status, 200);
       assert.equal(apiRes.headers.get('x-robots-tag'), 'noindex, nofollow');
@@ -288,11 +396,12 @@ test('production Vercel Express server serves SSR HTML, HTTP status codes, X-Rob
       const robotsTxt = await robotsRes.text();
       assert.equal(robotsRes.status, 200);
       assert.ok(robotsTxt.includes('User-agent: Googlebot'));
+      assert.ok(!robotsTxt.includes('Disallow: /login'));
 
       const sitemapRes = await fetch(`${base}/sitemap.xml`, { headers: { Connection: 'close' } });
       const sitemapXml = await sitemapRes.text();
       assert.equal(sitemapRes.status, 200);
-      assert.ok(sitemapXml.includes('https://carikerjaan.web.id/lowongan/lokasi/jawa-barat'));
+      assert.ok(sitemapXml.includes('https://carikerjaan.web.id/login'));
       assert.ok(sitemapXml.includes('https://carikerjaan.web.id/kategori/it-software-development'));
       assert.ok(!sitemapXml.includes('/admin</loc>'));
     } finally {

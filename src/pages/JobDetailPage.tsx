@@ -21,6 +21,7 @@ import {
 import {
   DEFAULT_JOB_CATEGORIES,
   SITE_CONFIG,
+  findClientCitySlug,
   normalizeCategoryKey,
 } from '../config/site';
 import { optimizeCloudinaryUrl } from '../config/cloudinary';
@@ -34,14 +35,16 @@ import {
 } from '../services/firestoreService';
 import type { ApplyMethod, JobPosting } from '../types/models';
 import {
+  buildClientJobPostingJsonLd,
   buildJobApplicationMailtoUrl,
   buildJobApplicationWhatsappUrl,
+  buildJobDetailSeoDescription,
+  buildJobDetailSeoTitle,
   formatIndonesianDate,
   formatSalaryRange,
   generateSlug,
   isSafeHttpUrl,
   isValidEmail,
-  mapSchemaJobType,
   validateJobSeekerApplyEligibility,
 } from '../utils/format';
 import { InlineAdSlot } from '../components/common/AdManager';
@@ -323,83 +326,85 @@ export function JobDetailPage() {
   });
 
   const cleanDeadline = (job.deadline || '').trim().slice(0, 10);
-  const hiringOrg: Record<string, unknown> = {
-    '@type': 'Organization',
-    name: job.companyName,
-  };
-  if (job.companyLogoUrl) {
-    hiringOrg.logo = job.companyLogoUrl;
-  }
-  if (job.companySlug) {
-    hiringOrg.sameAs = `${SITE_CONFIG.domain}/perusahaan/${job.companySlug}`;
-  }
-
-  const jobPostingSchema: Record<string, unknown> = {
-    '@context': 'https://schema.org',
-    '@type': 'JobPosting',
-    title: job.title,
-    description: `${job.description}\n\nPersyaratan:\n${job.requirements}`,
-    datePosted: (job.publishedAt || job.createdAt).slice(0, 10),
-    ...(cleanDeadline ? { validThrough: `${cleanDeadline}T23:59:59+07:00` } : {}),
-    employmentType: mapSchemaJobType(job.jobType),
-    hiringOrganization: hiringOrg,
-    jobLocation: {
-      '@type': 'Place',
-      address: {
-        '@type': 'PostalAddress',
-        streetAddress: job.workAddress,
-        addressLocality: job.city,
-        addressRegion: job.province,
-        addressCountry: 'ID',
-      },
+  const jobPostingSchema = buildClientJobPostingJsonLd(
+    {
+      title: job.title,
+      description: job.description,
+      requirements: job.requirements,
+      publishedAt: job.publishedAt,
+      createdAt: job.createdAt,
+      deadline: cleanDeadline,
+      jobType: job.jobType,
+      workSystem: job.workSystem,
+      companyName: job.companyName,
+      companyLogoUrl: job.companyLogoUrl,
+      companySlug: job.companySlug,
+      workAddress: job.workAddress,
+      city: job.city,
+      province: job.province,
+      salaryMin: job.salaryMin,
+      salaryMax: job.salaryMax,
+      hideSalary: job.hideSalary,
     },
-    ...(job.workSystem === 'WFH' ? { jobLocationType: 'TELECOMMUTE' } : {}),
-    ...(!job.hideSalary && (job.salaryMin || job.salaryMax)
-      ? {
-          baseSalary: {
-            '@type': 'MonetaryAmount',
-            currency: 'IDR',
-            value: {
-              '@type': 'QuantitativeValue',
-              minValue: job.salaryMin || job.salaryMax,
-              maxValue: job.salaryMax || job.salaryMin,
-              unitText: 'MONTH',
-            },
-          },
-        }
-      : {}),
-  };
+    SITE_CONFIG.domain
+  );
+
+  const provName = (job.province || '').trim();
+  const provSlug = provName ? generateSlug(provName) : '';
+  const cityMeta = findClientCitySlug(job.city || '', provName);
+
+  const visibleBreadcrumbItems: Array<{ label: string; to?: string }> = [
+    { label: 'Beranda', to: '/beranda' },
+    { label: 'Lowongan Kerja', to: '/lowongan' },
+  ];
+  const schemaBreadcrumbRaw: Array<{ name: string; path: string }> = [
+    { name: 'Beranda', path: '/beranda' },
+    { name: 'Lowongan Kerja', path: '/lowongan' },
+  ];
+
+  if (provName && provSlug) {
+    visibleBreadcrumbItems.push({ label: provName, to: `/lokasi/${provSlug}` });
+    schemaBreadcrumbRaw.push({ name: provName, path: `/lokasi/${provSlug}` });
+  }
+  if (cityMeta && cityMeta.slug !== provSlug) {
+    visibleBreadcrumbItems.push({ label: cityMeta.name, to: `/lokasi/${cityMeta.slug}` });
+    schemaBreadcrumbRaw.push({ name: cityMeta.name, path: `/lokasi/${cityMeta.slug}` });
+  }
+  visibleBreadcrumbItems.push({ label: job.title });
+  schemaBreadcrumbRaw.push({ name: job.title, path: `/lowongan/${job.slug}` });
 
   const breadcrumbSchema: Record<string, unknown> = {
     '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',
-    itemListElement: [
-      {
-        '@type': 'ListItem',
-        position: 1,
-        name: 'Beranda',
-        item: `${SITE_CONFIG.domain}/beranda`,
-      },
-      {
-        '@type': 'ListItem',
-        position: 2,
-        name: 'Lowongan Kerja',
-        item: `${SITE_CONFIG.domain}/lowongan`,
-      },
-      {
-        '@type': 'ListItem',
-        position: 3,
-        name: job.title,
-        item: `${SITE_CONFIG.domain}/lowongan/${job.slug}`,
-      },
-    ],
+    itemListElement: schemaBreadcrumbRaw.map((item, idx) => ({
+      '@type': 'ListItem',
+      position: idx + 1,
+      name: item.name,
+      item: `${SITE_CONFIG.domain}${item.path}`,
+    })),
   };
+
+  const seoTitle = buildJobDetailSeoTitle(job);
+  const seoDesc = buildJobDetailSeoDescription(job);
 
   return (
     <>
       <SeoHead
-        title={`${job.title} di ${job.companyName}`}
-        description={`Lowongan ${job.position} di ${job.companyName}, ${job.city}, ${job.province}. Pendidikan minimal ${job.minEducation}.${cleanDeadline ? ` Batas lamaran ${formatIndonesianDate(cleanDeadline)}.` : ''}`}
+        title={seoTitle}
+        description={seoDesc}
+        keywords={[
+          `loker ${job.city}`.trim(),
+          `lowongan kerja ${job.position}`.trim(),
+          `loker ${job.province}`.trim(),
+          job.minEducation ? `loker lulusan ${job.minEducation}` : '',
+          job.workSystem,
+          job.companyName,
+          'loker terbaru',
+          'loker 2026',
+          'loker 2027',
+        ]
+          .filter(Boolean)
+          .join(', ')}
         canonicalPath={`/lowongan/${job.slug}`}
         ogType="article"
         image={job.companyLogoUrl || undefined}
@@ -409,13 +414,7 @@ export function JobDetailPage() {
       <InlineAdSlot placement="inline_top" pageKey="job_detail" />
 
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 lg:py-12">
-        <Breadcrumb
-          items={[
-            { label: 'Beranda', to: '/beranda' },
-            { label: 'Lowongan', to: '/lowongan' },
-            { label: job.title },
-          ]}
-        />
+        <Breadcrumb items={visibleBreadcrumbItems} />
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           <div className="lg:col-span-8 space-y-6">
@@ -490,9 +489,32 @@ export function JobDetailPage() {
                   <MapPin className="w-4 h-4 text-[#082B65] dark:text-blue-400 mt-1 shrink-0" />
                   <div>
                     <span className="text-xs text-[#687386] dark:text-slate-400 block">Lokasi Kerja</span>
-                    <span className="font-semibold text-[#182338] dark:text-white">
-                      {job.district}, {job.city}, {job.province}
-                    </span>
+                    <div className="font-semibold text-[#182338] dark:text-white flex flex-wrap items-center gap-x-1">
+                      {job.district && <span>{job.district},</span>}
+                      {cityMeta ? (
+                        <Link
+                          to={`/lokasi/${cityMeta.slug}`}
+                          className="text-[#082B65] dark:text-blue-300 hover:underline"
+                        >
+                          {job.city}
+                        </Link>
+                      ) : (
+                        <span>{job.city}</span>
+                      )}
+                      {provSlug ? (
+                        <>
+                          <span>,</span>
+                          <Link
+                            to={`/lokasi/${provSlug}`}
+                            className="text-[#082B65] dark:text-blue-300 hover:underline"
+                          >
+                            {job.province}
+                          </Link>
+                        </>
+                      ) : (
+                        job.province && <span>, {job.province}</span>
+                      )}
+                    </div>
                     <p className="text-xs text-[#687386] dark:text-slate-400 mt-0.5">{job.workAddress}</p>
                   </div>
                 </div>

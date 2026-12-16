@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Briefcase, Building2, CheckCircle2, Loader2, ShieldCheck } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
+import { SITE_CONFIG } from '../config/site';
 import {
   registerOrUpdateEmployerProfile,
   saveJobSeekerProfile,
@@ -140,20 +141,49 @@ export function LoginPage() {
         stage={authStage}
       />
       <SeoHead
-        title="Masuk ke Akun Anda — CariKerjaan.web.id"
-        description="Masuk ke akun Pencari Kerja atau Penerbit Lowongan CariKerjaan.web.id menggunakan Google Sign-In."
+        title="Login CariKerjaan.web.id — Masuk ke Akun Pencari Kerja"
+        description="Login ke CariKerjaan.web.id untuk mengakses akun pencari kerja, menemukan lowongan terbaru, mengelola profil, dan mendapatkan informasi pekerjaan di Indonesia."
+        keywords="carikerjaan web id login, carikerjaan login, login carikerjaan, masuk akun carikerjaan, carikerjaan web id masuk, login pencari kerja"
         canonicalPath="/login"
-        noindex
+        structuredData={[
+          {
+            '@context': 'https://schema.org',
+            '@type': 'WebPage',
+            name: 'Login CariKerjaan.web.id — Masuk ke Akun Pencari Kerja',
+            url: `${SITE_CONFIG.domain}/login`,
+            description:
+              'Login ke CariKerjaan.web.id untuk mengakses akun pencari kerja, menemukan lowongan terbaru, mengelola profil, dan mendapatkan informasi pekerjaan di Indonesia.',
+            inLanguage: 'id-ID',
+          },
+          {
+            '@context': 'https://schema.org',
+            '@type': 'BreadcrumbList',
+            itemListElement: [
+              {
+                '@type': 'ListItem',
+                position: 1,
+                name: 'Beranda',
+                item: `${SITE_CONFIG.domain}/beranda`,
+              },
+              {
+                '@type': 'ListItem',
+                position: 2,
+                name: 'Login Akun',
+                item: `${SITE_CONFIG.domain}/login`,
+              },
+            ],
+          },
+        ]}
       />
 
       <section className="max-w-lg mx-auto px-4 sm:px-6 py-14">
         <div className="border border-[#E5EAF1] dark:border-slate-800 rounded-2xl bg-white dark:bg-slate-900 p-6 sm:p-8 space-y-6">
           <div className="space-y-2">
             <h1 className="text-2xl font-bold text-[#082B65] dark:text-white">
-              Masuk ke CariKerjaan.web.id
+              Login Akun CariKerjaan.web.id
             </h1>
             <p className="text-sm text-[#687386] dark:text-slate-400 leading-relaxed">
-              Masuk menggunakan akun Google yang sudah terdaftar sebagai Pencari Kerja atau Penerbit Lowongan.
+              Masuk ke akun CariKerjaan.web.id untuk menemukan informasi lowongan kerja terbaru di Indonesia, mengelola profil pencari kerja, dan mendapatkan akses ke berbagai fitur pencarian pekerjaan.
             </p>
           </div>
 
@@ -179,6 +209,23 @@ export function LoginPage() {
             <p className="text-xs leading-relaxed">
               Peran Pencari Kerja dan Penerbit Lowongan terpisah secara permanen demi keamanan data pelamar dan validitas perusahaan.
             </p>
+            <nav
+              aria-label="Navigasi bantuan halaman login"
+              className="pt-2 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs font-medium"
+            >
+              <Link to="/beranda" className="text-[#082B65] dark:text-blue-400 hover:underline">
+                Beranda
+              </Link>
+              <Link to="/lowongan" className="text-[#082B65] dark:text-blue-400 hover:underline">
+                Daftar Lowongan
+              </Link>
+              <Link to={registerHref} className="text-[#082B65] dark:text-blue-400 hover:underline">
+                Registrasi Akun
+              </Link>
+              <Link to="/kontak" className="text-[#082B65] dark:text-blue-400 hover:underline">
+                Bantuan & Kontak
+              </Link>
+            </nav>
           </div>
         </div>
       </section>

@@ -41,6 +41,19 @@ export interface SsrRouteData {
   categoryCounts?: Record<string, number>;
   totalActiveJobs?: number;
   locationProvince?: string | null;
+  locationData?: {
+    slug: string;
+    name: string;
+    displayName: string;
+    type: 'province' | 'city';
+    provinceName: string;
+    provinceSlug: string;
+    relatedLocations?: Array<{
+      slug: string;
+      displayName: string;
+      type: 'province' | 'city';
+    }>;
+  } | null;
 }
 
 declare global {

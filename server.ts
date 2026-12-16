@@ -104,6 +104,31 @@ export async function createServerApp() {
   const app = express();
   const isProd = process.env.NODE_ENV === 'production' || Boolean(process.env.VERCEL);
 
+  app.use((req, res, next) => {
+    if (!isProd) {
+      next();
+      return;
+    }
+    const rawHost = String(req.headers['x-forwarded-host'] || req.headers.host || '')
+      .split(',')[0]
+      .trim()
+      .toLowerCase();
+    const hostWithoutPort = rawHost.split(':')[0];
+    const proto = String(req.headers['x-forwarded-proto'] || '')
+      .split(',')[0]
+      .trim()
+      .toLowerCase();
+
+    if (
+      hostWithoutPort === 'www.carikerjaan.web.id' ||
+      (hostWithoutPort === 'carikerjaan.web.id' && proto === 'http')
+    ) {
+      res.redirect(301, `https://carikerjaan.web.id${req.originalUrl || '/'}`);
+      return;
+    }
+    next();
+  });
+
   app.use(express.json({ limit: '1mb' }));
 
   app.use('/api', (_req, res, next) => {

@@ -19,7 +19,14 @@ import {
   type QueryDocumentSnapshot,
 } from 'firebase/firestore';
 import { auth, db, handleFirestoreError, OperationType } from '../lib/firebase';
-import { DEFAULT_JOB_CATEGORIES, normalizeCategoryKey, SITE_CONFIG } from '../config/site';
+import {
+  DEFAULT_JOB_CATEGORIES,
+  SITE_CONFIG,
+  doesClientJobMatchLocation,
+  findClientLocationBySlug,
+  normalizeCategoryKey,
+  normalizeClientLocationBase,
+} from '../config/site';
 import type {
   AdDeliveryMode,
   AdItem,
@@ -649,7 +656,11 @@ export async function getPublicJobs(options?: {
   const path = 'jobs';
   const pageSize = options?.pageSize || 12;
   const hasNarrowFilter = Boolean(
-    options?.filters?.category || options?.filters?.subcategory || options?.filters?.query
+    options?.filters?.category ||
+      options?.filters?.subcategory ||
+      options?.filters?.query ||
+      options?.filters?.province ||
+      options?.filters?.city
   );
   const fetchLimit = hasNarrowFilter ? Math.min(Math.max(pageSize * 8, 120), 250) : Math.min(pageSize * 3, 45);
   try {
@@ -665,17 +676,37 @@ export async function getPublicJobs(options?: {
 
     const activeOnly = allFetched.filter((job) => !isJobExpired(job.deadline));
     const f = options?.filters;
+    const matchedProvinceFilter = f?.province
+      ? findClientLocationBySlug(generateSlug(f.province))
+      : null;
+    const matchedCityFilter = f?.city ? findClientLocationBySlug(generateSlug(f.city)) : null;
+
     const filtered = activeOnly.filter((job) => {
       if (f?.query) {
         const needle = f.query.toLowerCase();
         const hay = `${job.title} ${job.position} ${job.companyName} ${job.city} ${job.province} ${job.category} ${job.subcategory || ''}`.toLowerCase();
         if (!hay.includes(needle)) return false;
       }
-      if (f?.province && job.province.toLowerCase() !== f.province.toLowerCase()) {
-        return false;
+      if (f?.province) {
+        if (matchedProvinceFilter) {
+          if (!doesClientJobMatchLocation(job, matchedProvinceFilter)) return false;
+        } else if (job.province.toLowerCase() !== f.province.toLowerCase()) {
+          return false;
+        }
       }
-      if (f?.city && !job.city.toLowerCase().includes(f.city.toLowerCase())) {
-        return false;
+      if (f?.city) {
+        if (matchedCityFilter) {
+          if (!doesClientJobMatchLocation(job, matchedCityFilter)) return false;
+        } else {
+          const normJobCity = normalizeClientLocationBase(job.city);
+          const normFilterCity = normalizeClientLocationBase(f.city);
+          if (
+            !job.city.toLowerCase().includes(f.city.toLowerCase()) &&
+            (!normFilterCity || !normJobCity.includes(normFilterCity))
+          ) {
+            return false;
+          }
+        }
       }
       if (f?.education && job.minEducation !== f.education) {
         return false;

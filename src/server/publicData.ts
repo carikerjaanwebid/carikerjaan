@@ -2,9 +2,15 @@ import { FieldPath } from 'firebase-admin/firestore';
 import { getAdminFirestore, loadFirebaseAppletConfig } from './firebaseAdmin.ts';
 import {
   SERVER_JOB_CATEGORIES,
+  SERVER_LOCATION_ENTRIES,
   SERVER_PROVINCE_ENTRIES,
+  doesServerJobMatchLocation,
+  findServerCitySlug,
+  findServerLocationBySlug,
   normalizeCategoryKey,
+  normalizeLocationBase,
   slugifyServer,
+  type ServerLocationEntry,
 } from './categoriesCatalog.ts';
 import {
   CARISHOP_OG_IMAGE,
@@ -15,8 +21,11 @@ import {
   buildCollectionPageJsonLd,
   buildEmployerOrganizationJsonLd,
   buildJobPostingJsonLd,
+  buildLocationSeoPayload,
   buildNewsArticleJsonLd,
   buildOrganizationJsonLd,
+  buildServerJobDetailSeoDescription,
+  buildServerJobDetailSeoTitle,
   hasSearchFilterQuery,
   isActiveJobDeadline,
   normalizeIsoDateString,
@@ -774,7 +783,141 @@ export async function resolveSsrRouteContext(rawUrl: string): Promise<SsrRouteRe
       };
     }
 
-    // 3. Location landing route (/lowongan/lokasi/:slug)
+    // 3. Dedicated Local SEO route (/lokasi/:slug) — provinces & kabupaten/kota
+    if (cleanPath.startsWith('/lokasi/')) {
+      const locSlug = decodeURIComponent(cleanPath.slice('/lokasi/'.length)).toLowerCase();
+      const [jobsRes, categories] = await Promise.all([
+        fetchPublicCollectionBatch('jobs', [], 250),
+        getActiveCategoriesWithFallback(),
+      ]);
+
+      const allActiveJobs = sortByCreatedDesc(
+        jobsRes.items.map(mapServerJobRecord).filter((j) => isActiveJobDeadline(j.deadline))
+      );
+
+      let matchedLocation: ServerLocationEntry | null = findServerLocationBySlug(locSlug);
+
+      // Dynamically support Indonesian cities present in Firestore jobs even if not seeded
+      if (!matchedLocation) {
+        const dynamicMatchJob = allActiveJobs.find((j) => {
+          const cityMeta = findServerCitySlug(String(j.city || ''), String(j.province || ''));
+          return cityMeta?.slug === locSlug;
+        });
+        if (dynamicMatchJob) {
+          const cityRaw = String(dynamicMatchJob.city || '').trim();
+          const provRaw = String(dynamicMatchJob.province || '').trim();
+          const cityMeta = findServerCitySlug(cityRaw, provRaw);
+          if (cityMeta) {
+            matchedLocation = {
+              slug: cityMeta.slug,
+              name: cityMeta.name,
+              displayName: cityMeta.name,
+              type: 'city',
+              provinceName: provRaw || cityMeta.name,
+              provinceSlug: slugifyServer(provRaw || cityMeta.name),
+              aliases: [normalizeLocationBase(cityRaw), normalizeLocationBase(cityMeta.name)].filter(Boolean),
+            };
+          }
+        }
+      }
+
+      if (!matchedLocation) {
+        if (!jobsRes.ok) {
+          return {
+            seo: {
+              ...baseSeo,
+              title: 'Info Lowongan Berdasarkan Lokasi — CariKerjaan.web.id',
+              description:
+                'Informasi lowongan kerja terbaru berdasarkan kota dan provinsi di CariKerjaan.web.id.',
+              canonicalPath: cleanPath,
+              noindex: false,
+              googleVerification,
+              matchedRoute: true,
+            },
+            ssrData: {
+              path: cleanPath,
+              matchedRoute: true,
+              fetchFailed: true,
+              categories,
+              siteSettings,
+            },
+            httpStatus: 200,
+            fetchFailed: true,
+          };
+        }
+
+        return {
+          seo: {
+            ...seoWithVerification,
+            title: 'Lokasi Lowongan Tidak Ditemukan (404) — CariKerjaan.web.id',
+            description: 'Halaman lokasi lowongan yang Anda cari tidak tersedia di CariKerjaan.web.id.',
+            noindex: true,
+            matchedRoute: false,
+          },
+          ssrData: {
+            path: cleanPath,
+            matchedRoute: false,
+            notFound: true,
+            siteSettings,
+          },
+          httpStatus: 404,
+          fetchFailed: false,
+        };
+      }
+
+      const matchingJobs = allActiveJobs
+        .filter((j) => doesServerJobMatchLocation(j, matchedLocation as ServerLocationEntry))
+        .slice(0, 24);
+
+      const relatedLocations = SERVER_LOCATION_ENTRIES.filter((entry) => {
+        if (entry.slug === matchedLocation?.slug) return false;
+        if (matchedLocation?.type === 'province') {
+          return entry.type === 'city' && entry.provinceSlug === matchedLocation.slug;
+        }
+        return (
+          (entry.type === 'province' && entry.slug === matchedLocation?.provinceSlug) ||
+          (entry.type === 'city' && entry.provinceSlug === matchedLocation?.provinceSlug)
+        );
+      })
+        .slice(0, 12)
+        .map((entry) => ({
+          slug: entry.slug,
+          displayName: entry.displayName,
+          type: entry.type,
+        }));
+
+      const locationSeo = buildLocationSeoPayload(matchedLocation, {
+        hasFilterParams: hasSearchFilterQuery(rawUrl),
+        googleVerification,
+        isEmpty: jobsRes.ok && matchingJobs.length === 0,
+      });
+
+      return {
+        seo: locationSeo,
+        ssrData: {
+          path: cleanPath,
+          matchedRoute: true,
+          locationProvince:
+            matchedLocation.type === 'province' ? matchedLocation.provinceName : null,
+          locationData: {
+            slug: matchedLocation.slug,
+            name: matchedLocation.name,
+            displayName: matchedLocation.displayName,
+            type: matchedLocation.type,
+            provinceName: matchedLocation.provinceName,
+            provinceSlug: matchedLocation.provinceSlug,
+            relatedLocations,
+          },
+          jobs: matchingJobs,
+          categories,
+          siteSettings,
+        },
+        httpStatus: 200,
+        fetchFailed: !jobsRes.ok,
+      };
+    }
+
+    // 3b. Legacy Location landing route (/lowongan/lokasi/:slug) — kept for backwards compatibility
     if (cleanPath.startsWith('/lowongan/lokasi/')) {
       const provSlug = decodeURIComponent(cleanPath.slice('/lowongan/lokasi/'.length)).toLowerCase();
       const matchedProvince = SERVER_PROVINCE_ENTRIES.find((p) => p.slug === provSlug);
@@ -807,7 +950,10 @@ export async function resolveSsrRouteContext(rawUrl: string): Promise<SsrRouteRe
       ).slice(0, 24);
 
       return {
-        seo: seoWithVerification,
+        seo: {
+          ...seoWithVerification,
+          noindex: seoWithVerification.noindex || (jobsRes.ok && activeJobs.length === 0),
+        },
         ssrData: {
           path: cleanPath,
           matchedRoute: true,
@@ -914,8 +1060,41 @@ export async function resolveSsrRouteContext(rawUrl: string): Promise<SsrRouteRe
           .filter((r) => r.id !== job.id && isActiveJobDeadline(r.deadline))
       ).slice(0, 3);
 
-      const title = `${String(job.title)} — ${String(job.companyName)} (${String(job.city)})`;
-      const desc = `Lowongan ${String(job.position)} di ${String(job.companyName)}, ${String(job.city)}, ${String(job.province)}. Sistem ${String(job.workSystem)}, ${String(job.jobType)}.${job.deadline ? ` Batas lamaran ${String(job.deadline)}.` : ''}`;
+      const title = buildServerJobDetailSeoTitle({
+        title: String(job.title || ''),
+        position: String(job.position || ''),
+        city: String(job.city || ''),
+      });
+      const desc = buildServerJobDetailSeoDescription({
+        title: String(job.title || ''),
+        position: String(job.position || ''),
+        companyName: String(job.companyName || ''),
+        city: String(job.city || ''),
+        province: String(job.province || ''),
+        minEducation: String(job.minEducation || ''),
+        workSystem: String(job.workSystem || ''),
+        jobType: String(job.jobType || ''),
+        deadline: job.deadline ? String(job.deadline) : '',
+      });
+
+      const jobProvName = String(job.province || '').trim();
+      const jobProvSlug = jobProvName ? slugifyServer(jobProvName) : '';
+      const jobCityInfo = findServerCitySlug(String(job.city || ''), jobProvName);
+
+      const jobBreadcrumbItems: Array<{ name: string; path: string }> = [
+        { name: 'Beranda', path: '/beranda' },
+        { name: 'Lowongan Kerja', path: '/lowongan' },
+      ];
+      if (jobProvName && jobProvSlug) {
+        jobBreadcrumbItems.push({ name: jobProvName, path: `/lokasi/${jobProvSlug}` });
+      }
+      if (jobCityInfo && jobCityInfo.slug !== jobProvSlug) {
+        jobBreadcrumbItems.push({
+          name: jobCityInfo.name,
+          path: `/lokasi/${jobCityInfo.slug}`,
+        });
+      }
+      jobBreadcrumbItems.push({ name: String(job.title || 'Detail Lowongan'), path: cleanPath });
 
       return {
         seo: {
@@ -923,13 +1102,14 @@ export async function resolveSsrRouteContext(rawUrl: string): Promise<SsrRouteRe
           description: desc,
           keywords: [
             `loker ${String(job.city || '')}`.trim(),
-            `lowongan ${String(job.position || '')}`.trim(),
+            `lowongan kerja ${String(job.position || '')}`.trim(),
             `loker ${String(job.province || '')}`.trim(),
             job.minEducation ? `loker lulusan ${String(job.minEducation)}` : '',
             String(job.workSystem || ''),
             String(job.companyName || ''),
             'loker terbaru',
             'loker 2026',
+            'loker 2027',
           ]
             .filter(Boolean)
             .join(', '),
@@ -959,11 +1139,7 @@ export async function resolveSsrRouteContext(rawUrl: string): Promise<SsrRouteRe
               salaryMax: typeof job.salaryMax === 'number' ? job.salaryMax : undefined,
               hideSalary: Boolean(job.hideSalary),
             }),
-            buildBreadcrumbJsonLd([
-              { name: 'Beranda', path: '/beranda' },
-              { name: 'Lowongan Kerja', path: '/lowongan' },
-              { name: String(job.title || 'Detail Lowongan'), path: cleanPath },
-            ]),
+            buildBreadcrumbJsonLd(jobBreadcrumbItems),
           ],
         },
         ssrData: {
@@ -1760,6 +1936,7 @@ export async function resolveSsrRouteContext(rawUrl: string): Promise<SsrRouteRe
     };
   } catch {
     const isDynamicDetail =
+      cleanPath.startsWith('/lokasi/') ||
       cleanPath.startsWith('/lowongan/') ||
       cleanPath.startsWith('/perusahaan/') ||
       cleanPath.startsWith('/artikel/') ||
@@ -1824,6 +2001,8 @@ export async function generateDynamicSitemapEntries(): Promise<SitemapEntry[]> {
     { loc: '/cariai', changefreq: 'weekly', priority: '0.9' },
     { loc: '/carishop', changefreq: 'daily', priority: '0.8' },
     { loc: '/pengumuman', changefreq: 'weekly', priority: '0.7' },
+    { loc: '/login', changefreq: 'monthly', priority: '0.5' },
+    { loc: '/daftar', changefreq: 'monthly', priority: '0.5' },
     { loc: '/laporan', changefreq: 'monthly', priority: '0.6' },
     { loc: '/tentang-kami', changefreq: 'monthly', priority: '0.6' },
     { loc: '/founder', changefreq: 'monthly', priority: '0.8' },
@@ -1832,16 +2011,7 @@ export async function generateDynamicSitemapEntries(): Promise<SitemapEntry[]> {
     { loc: '/terms-and-conditions', changefreq: 'monthly', priority: '0.4' },
     { loc: '/disclaimer', changefreq: 'monthly', priority: '0.4' },
     { loc: '/kebijakan-pelaporan', changefreq: 'monthly', priority: '0.4' },
-    { loc: '/daftar', changefreq: 'monthly', priority: '0.5' },
   ];
-
-  for (const prov of SERVER_PROVINCE_ENTRIES) {
-    entries.push({
-      loc: `/lowongan/lokasi/${prov.slug}`,
-      changefreq: 'daily',
-      priority: '0.8',
-    });
-  }
 
   try {
     const [jobs, employers, articles, newsList, announcements, dbCategories, carishopProducts] =
@@ -1854,6 +2024,51 @@ export async function generateDynamicSitemapEntries(): Promise<SitemapEntry[]> {
         fetchAllPublicCollection('categories'),
         fetchAllPublicCollection('carishop_products'),
       ]);
+
+    const activeJobs = jobs.filter(
+      (job) => job.status === 'approved' && isActiveJobDeadline(job.deadline)
+    );
+
+    // Emit ONLY non-empty local SEO pages (/lokasi/:slug) — both provinces & kabupaten/kota
+    const seenLocationSlugs = new Set<string>();
+    for (const locEntry of SERVER_LOCATION_ENTRIES) {
+      const matchedForLoc = activeJobs.filter((job) => doesServerJobMatchLocation(job, locEntry));
+      if (matchedForLoc.length > 0 && !seenLocationSlugs.has(locEntry.slug)) {
+        seenLocationSlugs.add(locEntry.slug);
+        const latestLastmod = matchedForLoc
+          .map((j) => resolveSitemapLastmod(j.updatedAt, j.publishedAt, j.createdAt) || '')
+          .filter(Boolean)
+          .sort()
+          .pop();
+        entries.push({
+          loc: `/lokasi/${locEntry.slug}`,
+          lastmod: latestLastmod,
+          changefreq: 'daily',
+          priority: locEntry.type === 'province' ? '0.85' : '0.8',
+        });
+      }
+    }
+
+    // Also emit dynamic cities from active jobs not yet in SERVER_LOCATION_ENTRIES
+    const dynamicCityLastmod = new Map<string, string>();
+    for (const job of activeJobs) {
+      const cityInfo = findServerCitySlug(String(job.city || ''), String(job.province || ''));
+      if (cityInfo && !seenLocationSlugs.has(cityInfo.slug)) {
+        const mod = resolveSitemapLastmod(job.updatedAt, job.publishedAt, job.createdAt) || '';
+        const prev = dynamicCityLastmod.get(cityInfo.slug) || '';
+        if (mod > prev || !dynamicCityLastmod.has(cityInfo.slug)) {
+          dynamicCityLastmod.set(cityInfo.slug, mod);
+        }
+      }
+    }
+    for (const [citySlug, lastmod] of dynamicCityLastmod.entries()) {
+      entries.push({
+        loc: `/lokasi/${citySlug}`,
+        lastmod: lastmod || undefined,
+        changefreq: 'daily',
+        priority: '0.8',
+      });
+    }
 
     const seenCategorySlugs = new Set<string>();
     for (const cat of dbCategories) {
@@ -1894,8 +2109,8 @@ export async function generateDynamicSitemapEntries(): Promise<SitemapEntry[]> {
       }
     }
 
-    for (const job of jobs) {
-      if (job.status === 'approved' && isActiveJobDeadline(job.deadline) && job.slug) {
+    for (const job of activeJobs) {
+      if (job.slug) {
         entries.push({
           loc: `/lowongan/${String(job.slug)}`,
           lastmod: resolveSitemapLastmod(job.updatedAt, job.publishedAt, job.createdAt),
