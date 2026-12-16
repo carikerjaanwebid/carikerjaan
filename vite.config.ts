@@ -4,7 +4,7 @@ import fs from 'fs';
 import path from 'path';
 import {defineConfig} from 'vite';
 
-export default defineConfig(() => {
+export default defineConfig(({ isSsrBuild }) => {
   return {
     plugins: [
       react(),
@@ -33,6 +33,13 @@ export default defineConfig(() => {
         '@': path.resolve(__dirname, '.'),
       },
     },
+    ...(isSsrBuild
+      ? {
+          ssr: {
+            noExternal: true as const,
+          },
+        }
+      : {}),
     server: {
       host: '0.0.0.0',
       port: 3000,

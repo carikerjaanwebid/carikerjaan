@@ -366,6 +366,7 @@ export async function createServerApp() {
   });
 
   app.get('/robots.txt', (_req, res) => {
+    res.set('Cache-Control', 'public, max-age=0, s-maxage=0, must-revalidate');
     res.type('text/plain').send(buildRobotsTxt());
   });
 
