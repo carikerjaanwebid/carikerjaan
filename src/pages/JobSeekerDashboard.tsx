@@ -4,12 +4,11 @@ import {
   ArrowLeft,
   Bell,
   Bookmark,
-  CheckCircle2,
   ChevronRight,
-  Crown,
   ExternalLink,
   FileText,
   History,
+  Home,
   LayoutDashboard,
   LogOut,
   Settings,
@@ -19,7 +18,6 @@ import {
   UserCog,
 } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
-import { usePriority } from '../components/priority/PriorityContext';
 import {
   deleteUserAccountData,
   getJobViews,
@@ -71,12 +69,6 @@ export function JobSeekerDashboard() {
     refreshProfile,
     logout,
   } = useAuth();
-  const {
-    isActivePremium,
-    subscription: prioritySubscription,
-    activeInvoice: priorityActiveInvoice,
-    openModal: openPriorityModal,
-  } = usePriority();
 
   const initialTabParam = searchParams.get('tab') as SeekerTab | null;
   const [activeTab, setActiveTab] = useState<SeekerTab>(
@@ -345,6 +337,14 @@ export function JobSeekerDashboard() {
                 Cari Lowongan
               </Link>
             </div>
+
+            <Link
+              to="/beranda"
+              className="mt-5 w-full max-w-md min-h-[54px] px-6 py-3.5 rounded-2xl bg-[#082B65] hover:bg-[#06204C] dark:bg-blue-700 dark:hover:bg-blue-600 text-white text-sm sm:text-base font-bold inline-flex items-center justify-center gap-2.5 shadow-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FF8A00]"
+            >
+              <Home className="w-5 h-5 shrink-0" />
+              <span>Kembali ke Beranda</span>
+            </Link>
           </header>
 
           {/* Active Workspace Content */}
@@ -402,79 +402,6 @@ export function JobSeekerDashboard() {
                     <p className="text-xs text-[#687386] dark:text-slate-400 mt-1 truncate">
                       {jobSeekerProfile.cvFileName || 'Ketuk untuk unggah CV PDF/JPG/PNG'}
                     </p>
-                  </button>
-                </div>
-
-                <div
-                  className={`border rounded-2xl p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 ${
-                    isActivePremium
-                      ? 'border-[#FDE68A] dark:border-amber-700/80 bg-[#FFFBEB] dark:bg-amber-950/30'
-                      : 'border-[#E5EAF1] dark:border-slate-800 bg-white dark:bg-slate-900'
-                  }`}
-                >
-                  <div className="flex items-start gap-3">
-                    <span
-                      className={`inline-flex items-center justify-center w-10 h-10 rounded-xl shrink-0 ${
-                        isActivePremium
-                          ? 'bg-[#082B65] text-[#FCD34D]'
-                          : 'bg-[#FEF3C7] dark:bg-amber-950/60 text-[#B45309] dark:text-amber-300'
-                      }`}
-                    >
-                      <Crown className="w-5 h-5" />
-                    </span>
-                    <div>
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <h2 className="text-base font-bold text-[#082B65] dark:text-white">
-                          CariKerjaan PRIORITY
-                        </h2>
-                        <span className="text-xs text-[#687386] dark:text-slate-400">·</span>
-                        {isActivePremium ? (
-                          <span className="inline-flex items-center gap-1 text-xs font-bold text-[#15803D] dark:text-emerald-300">
-                            <CheckCircle2 className="w-3.5 h-3.5" />
-                            PREMIUM AKTIF
-                          </span>
-                        ) : priorityActiveInvoice?.status === 'WP' ? (
-                          <span className="text-xs font-bold text-[#B45309] dark:text-amber-300">
-                            Menunggu Pembayaran QRIS
-                          </span>
-                        ) : (
-                          <span className="text-xs font-medium text-[#687386] dark:text-slate-400">
-                            Belum Aktif
-                          </span>
-                        )}
-                      </div>
-                      {isActivePremium && prioritySubscription ? (
-                        <p className="text-xs text-[#182338] dark:text-slate-200 mt-1">
-                          Masa aktif {formatIndonesianDate(prioritySubscription.startDate)} –{' '}
-                          {formatIndonesianDate(prioritySubscription.endDate)} · Notifikasi WhatsApp ke{' '}
-                          <span className="font-semibold tabular-nums">
-                            {prioritySubscription.whatsapp || jobSeekerProfile.whatsapp}
-                          </span>
-                        </p>
-                      ) : (
-                        <p className="text-xs text-[#687386] dark:text-slate-400 mt-1">
-                          {priorityActiveInvoice?.status === 'WP'
-                            ? 'Tagihan QRIS Force Pay Anda masih menunggu pembayaran Rp12.700 (berlaku 3 bulan).'
-                            : 'Dapatkan info lowongan kerja terbaru langsung via WhatsApp dari admin CariKerjaan selama 3 bulan (Rp12.700).'}
-                        </p>
-                      )}
-                    </div>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={openPriorityModal}
-                    className={`shrink-0 min-h-[44px] px-4 py-2 rounded-xl text-xs font-bold transition-colors whitespace-nowrap ${
-                      isActivePremium
-                        ? 'bg-[#082B65] text-white hover:bg-[#06204C]'
-                        : 'bg-[#D97706] hover:bg-[#B45309] text-white'
-                    }`}
-                  >
-                    {isActivePremium
-                      ? 'Lihat Detail Paket'
-                      : priorityActiveInvoice?.status === 'WP'
-                        ? 'Lanjutkan Pembayaran QRIS'
-                        : 'Aktifkan PRIORITY'}
                   </button>
                 </div>
 
@@ -821,29 +748,6 @@ export function JobSeekerDashboard() {
                         </span>
                         <span className="block text-xs text-[#687386] dark:text-slate-400">
                           Perbarui nama, foto profil, WhatsApp, dan keahlian
-                        </span>
-                      </span>
-                    </span>
-                    <ChevronRight className="w-4 h-4 text-[#687386] shrink-0" />
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={openPriorityModal}
-                    className="w-full min-h-[60px] px-5 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-[#F8FAFC] dark:hover:bg-slate-800/70 transition-colors"
-                  >
-                    <span className="flex items-center gap-3">
-                      <span className="w-9 h-9 rounded-xl bg-[#FEF3C7] dark:bg-amber-950/60 text-[#B45309] dark:text-amber-300 flex items-center justify-center shrink-0">
-                        <Crown className="w-4 h-4" />
-                      </span>
-                      <span>
-                        <span className="block text-sm font-semibold text-[#182338] dark:text-white">
-                          CariKerjaan PRIORITY
-                        </span>
-                        <span className="block text-xs text-[#687386] dark:text-slate-400">
-                          {isActivePremium
-                            ? 'Paket Premium Aktif'
-                            : 'Info lowongan kerja terbaru langsung via WhatsApp'}
                         </span>
                       </span>
                     </span>

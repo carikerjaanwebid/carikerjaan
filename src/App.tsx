@@ -8,8 +8,6 @@ import {
   HeaderAdIdentityBar,
   TopScrollDisplayAd,
 } from './components/common/AdManager';
-import { PriorityProvider } from './components/priority/PriorityContext';
-import { PriorityOfferModal } from './components/priority/PriorityOfferModal';
 import { ErrorBoundary } from './components/common/ErrorBoundary';
 import { Footer } from './components/common/Footer';
 import { Header } from './components/common/Header';
@@ -27,7 +25,6 @@ import { CariShopPage } from './pages/CariShopPage';
 import { AnnouncementDetailPage, AnnouncementsPage } from './pages/AnnouncementsPage';
 import { ReportPage } from './pages/ReportPage';
 import { FounderPage } from './pages/FounderPage';
-import { FloatingCariShopButton } from './components/common/FloatingCariShopButton';
 import {
   AboutPage,
   ContactPage,
@@ -65,7 +62,6 @@ export function AppShell({ initialSsrData }: { initialSsrData?: SsrRouteData | n
       <ThemeProvider>
         <AuthProvider>
           <SsrDataProvider initialData={initialSsrData}>
-            <PriorityProvider>
               <AdProvider>
                 <ScrollToTop />
                 <div className="min-h-screen flex flex-col bg-white dark:bg-[#0B1220] text-[#182338] dark:text-[#F1F5F9] transition-colors">
@@ -112,12 +108,9 @@ export function AppShell({ initialSsrData }: { initialSsrData?: SsrRouteData | n
                   <Route path="*" element={<NotFoundPage />} />
                 </Routes>
               </div>
-                <FloatingCariShopButton />
-                <PriorityOfferModal />
                 <Footer />
               </div>
               </AdProvider>
-            </PriorityProvider>
           </SsrDataProvider>
         </AuthProvider>
       </ThemeProvider>
