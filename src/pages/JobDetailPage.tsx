@@ -7,13 +7,11 @@ import {
   Calendar,
   Clock,
   Copy,
-  ExternalLink,
   Flag,
   FolderTree,
   GraduationCap,
-  Mail,
   MapPin,
-  MessageCircle,
+  Send,
   Share2,
   ShieldCheck,
   Users,
@@ -635,21 +633,10 @@ export function JobDetailPage() {
               </div>
             </div>
 
-            {related.length > 0 && (
-              <div className="space-y-4">
-                <h2 className="text-xl font-bold text-[#082B65] dark:text-white">Lowongan Terkait</h2>
-                <div className="flex items-stretch gap-3 sm:gap-4 overflow-x-auto snap-x snap-mandatory scroll-smooth no-scrollbar pb-1 -mx-4 px-4 sm:mx-0 sm:px-0">
-                  {related.map((relJob) => (
-                    <JobCard key={relJob.id} job={relJob} layout="row" />
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
-
-          <aside className="lg:col-span-4 space-y-5 lg:sticky lg:top-24">
             <div className="border border-[#E5EAF1] dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900 p-6 space-y-4">
-              <h2 className="text-base font-bold text-[#082B65] dark:text-white">Lamar Pekerjaan Ini</h2>
+              <h2 className="text-base sm:text-lg font-bold text-[#082B65] dark:text-white">
+                Lamar Pekerjaan Ini
+              </h2>
               {(() => {
                 const activeMethod = resolveApplyMethod(job);
                 const applyEligibility = firebaseUser
@@ -657,11 +644,11 @@ export function JobDetailPage() {
                   : null;
                 const canUseDirectCopy = Boolean(applyEligibility?.eligible);
 
-                if (activeMethod === 'email') {
-                  return (
-                    <>
-                      <p className="text-xs text-[#687386] dark:text-slate-300 leading-relaxed">
-                        {canUseDirectCopy ? (
+                return (
+                  <>
+                    <p className="text-xs sm:text-sm text-[#687386] dark:text-slate-300 leading-relaxed">
+                      {activeMethod === 'email' ? (
+                        canUseDirectCopy ? (
                           <>
                             Lamaran dikirim langsung ke email resmi perusahaan (
                             <span className="font-semibold text-[#182338] dark:text-white break-all">
@@ -670,60 +657,32 @@ export function JobDetailPage() {
                             ) dengan format biodata otomatis dari profil CariKerjaan.web.id Anda.
                           </>
                         ) : (
-                          'Daftar dan lengkapi profil Pencari Kerja terlebih dahulu untuk mengirim lamaran ke email resmi perusahaan dengan biodata terstruktur.'
-                        )}
-                      </p>
-                      <button
-                        type="button"
-                        onClick={handleApply}
-                        className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-lg bg-[#FF8A00] text-white text-sm font-semibold hover:bg-[#E67C00] transition-colors"
-                      >
-                        <Mail className="w-4 h-4" />
-                        <span>Lamar Sekarang via Email</span>
-                      </button>
-                      {canUseDirectCopy && job.applyEmail && (
-                        <button
-                          type="button"
-                          onClick={() => handleCopyEmail(job.applyEmail || '')}
-                          className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg border border-[#E5EAF1] dark:border-slate-700 text-xs font-semibold text-[#082B65] dark:text-blue-300 hover:bg-[#F3F6FA] dark:hover:bg-slate-800 transition-colors"
-                        >
-                          <Copy className="w-3.5 h-3.5" />
-                          <span>Salin Alamat Email</span>
-                        </button>
+                          'Daftar dan lengkapi profil Pencari Kerja terlebih dahulu untuk mengirim lamaran dengan biodata terstruktur.'
+                        )
+                      ) : activeMethod === 'link' ? (
+                        'Daftar dan lengkapi profil Pencari Kerja terlebih dahulu sebelum melanjutkan ke halaman rekrutmen resmi perusahaan.'
+                      ) : (
+                        'Lamaran dikirim langsung ke kontak resmi perusahaan dengan format biodata otomatis dari profil CariKerjaan.web.id Anda.'
                       )}
-                    </>
-                  );
-                }
-                if (activeMethod === 'link') {
-                  return (
-                    <>
-                      <p className="text-xs text-[#687386] dark:text-slate-300 leading-relaxed">
-                        Daftar dan lengkapi profil Pencari Kerja terlebih dahulu sebelum melanjutkan ke tautan formulir atau halaman rekrutmen resmi perusahaan.
-                      </p>
-                      <button
-                        type="button"
-                        onClick={handleApply}
-                        className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-lg bg-[#FF8A00] text-white text-sm font-semibold hover:bg-[#E67C00] transition-colors"
-                      >
-                        <ExternalLink className="w-4 h-4" />
-                        <span>Lamar Sekarang via Link</span>
-                      </button>
-                    </>
-                  );
-                }
-                return (
-                  <>
-                    <p className="text-xs text-[#687386] dark:text-slate-300 leading-relaxed">
-                      Lamaran dikirim langsung ke WhatsApp resmi perusahaan dengan format biodata otomatis dari profil CariKerjaan.web.id Anda.
                     </p>
                     <button
                       type="button"
                       onClick={handleApply}
-                      className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-lg bg-[#FF8A00] text-white text-sm font-semibold hover:bg-[#E67C00] transition-colors"
+                      className="w-full inline-flex items-center justify-center gap-2.5 px-6 py-4 rounded-xl bg-[#DC2626] hover:bg-[#B91C1C] active:bg-[#991B1B] text-white text-base font-extrabold tracking-wide shadow-md shadow-red-600/25 transition-colors cursor-pointer"
                     >
-                      <MessageCircle className="w-4 h-4" />
-                      <span>Lamar Sekarang via WhatsApp</span>
+                      <Send className="w-5 h-5 shrink-0" />
+                      <span>LAMAR SEKARANG</span>
                     </button>
+                    {activeMethod === 'email' && canUseDirectCopy && job.applyEmail && (
+                      <button
+                        type="button"
+                        onClick={() => handleCopyEmail(job.applyEmail || '')}
+                        className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-lg border border-[#E5EAF1] dark:border-slate-700 text-xs font-semibold text-[#082B65] dark:text-blue-300 hover:bg-[#F3F6FA] dark:hover:bg-slate-800 transition-colors"
+                      >
+                        <Copy className="w-3.5 h-3.5" />
+                        <span>Salin Alamat Email</span>
+                      </button>
+                    )}
                   </>
                 );
               })()}
@@ -763,6 +722,19 @@ export function JobDetailPage() {
               </Link>
             </div>
 
+            {related.length > 0 && (
+              <div className="space-y-4">
+                <h2 className="text-xl font-bold text-[#082B65] dark:text-white">Lowongan Terkait</h2>
+                <div className="flex items-stretch gap-3 sm:gap-4 overflow-x-auto snap-x snap-mandatory scroll-smooth no-scrollbar pb-1 -mx-4 px-4 sm:mx-0 sm:px-0">
+                  {related.map((relJob) => (
+                    <JobCard key={relJob.id} job={relJob} layout="row" />
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+
+          <aside className="lg:col-span-4 space-y-5 lg:sticky lg:top-24">
             <div className="border border-[#E5EAF1] dark:border-slate-800 rounded-xl bg-[#F3F6FA] dark:bg-slate-900 p-5 space-y-3">
               <h3 className="text-sm font-bold text-[#182338] dark:text-white">Informasi Perusahaan</h3>
               <p className="text-sm font-semibold text-[#082B65] dark:text-blue-300">{job.companyName}</p>
