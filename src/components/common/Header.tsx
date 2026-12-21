@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Menu, Moon, Sun, User } from 'lucide-react';
+import { Loader2, MapPin, Menu, Moon, RefreshCw, Sun, User, X } from 'lucide-react';
 import { SITE_CONFIG } from '../../config/site';
 import { useAuth } from '../../hooks/useAuth';
 import { useTheme } from '../../hooks/useTheme';
+import { useUserLocation } from '../../hooks/useUserLocation';
 import { GoogleLogo } from './GoogleLogo';
 import { MobileNav } from './MobileNav';
 
@@ -29,8 +30,18 @@ export function Header() {
   const location = useLocation();
   const { firebaseUser, userAccount, jobSeekerProfile, employerProfile, isAdmin } = useAuth();
   const { isDark, toggleTheme } = useTheme();
+  const {
+    city: userCity,
+    slug: userCitySlug,
+    loading: locLoading,
+    error: locError,
+    detectLocation,
+    clearLocation,
+  } = useUserLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [avatarFailed, setAvatarFailed] = useState(false);
+  const [locPopoverOpen, setLocPopoverOpen] = useState(false);
+  const locWrapperRef = useRef<HTMLDivElement>(null);
 
   const userPhotoUrl =
     jobSeekerProfile?.photoUrl ||
@@ -49,6 +60,33 @@ export function Header() {
   useEffect(() => {
     setAvatarFailed(false);
   }, [userPhotoUrl]);
+
+  useEffect(() => {
+    if (!locPopoverOpen) return;
+    const handleOutside = (event: MouseEvent) => {
+      if (locWrapperRef.current && !locWrapperRef.current.contains(event.target as Node)) {
+        setLocPopoverOpen(false);
+      }
+    };
+    const handleKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setLocPopoverOpen(false);
+    };
+    document.addEventListener('mousedown', handleOutside);
+    document.addEventListener('keydown', handleKey);
+    return () => {
+      document.removeEventListener('mousedown', handleOutside);
+      document.removeEventListener('keydown', handleKey);
+    };
+  }, [locPopoverOpen]);
+
+  const handleLocationClick = async () => {
+    if (!userCity) {
+      setLocPopoverOpen(true);
+      await detectLocation();
+      return;
+    }
+    setLocPopoverOpen((prev) => !prev);
+  };
 
   const dashboardPath = isAdmin
     ? '/admin'
@@ -105,6 +143,122 @@ export function Header() {
           </nav>
 
           <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+            <div ref={locWrapperRef} className="relative shrink-0">
+              <button
+                type="button"
+                onClick={handleLocationClick}
+                aria-label={userCity ? `Lokasi terdeteksi: ${userCity}` : 'Deteksi lokasi perangkat'}
+                aria-expanded={locPopoverOpen}
+                title={userCity || 'Deteksi Lokasi'}
+                className={`relative inline-flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 rounded-lg border transition-colors shrink-0 ${
+                  userCity
+                    ? 'border-[#FF8A00]/60 bg-[#FFF7ED] dark:bg-amber-950/40 text-[#EA580C] dark:text-amber-300 hover:bg-[#FFEDD5] dark:hover:bg-amber-900/50'
+                    : 'border-[#E5EAF1] dark:border-slate-700 bg-white dark:bg-slate-900 text-[#082B65] dark:text-slate-200 hover:bg-[#F3F6FA] dark:hover:bg-slate-800'
+                }`}
+              >
+                {locLoading ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <MapPin className="w-4 h-4" />
+                )}
+                {userCity && !locLoading && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[#FF8A00] ring-2 ring-white dark:ring-slate-900"
+                  />
+                )}
+              </button>
+
+              {locPopoverOpen && (
+                <div
+                  role="dialog"
+                  aria-label="Informasi lokasi perangkat"
+                  className="absolute right-0 mt-2 w-64 rounded-xl border border-[#E5EAF1] dark:border-slate-700 bg-white dark:bg-slate-900 shadow-lg p-3.5 z-50 text-left"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="w-8 h-8 rounded-lg bg-[#FFF7ED] dark:bg-amber-950/50 text-[#EA580C] dark:text-amber-300 inline-flex items-center justify-center shrink-0">
+                        {locLoading ? (
+                          <Loader2 className="w-4 h-4 animate-spin" />
+                        ) : (
+                          <MapPin className="w-4 h-4" />
+                        )}
+                      </span>
+                      <div className="min-w-0">
+                        <p className="text-[11px] font-medium text-[#687386] dark:text-slate-400">
+                          {locLoading ? 'Mendeteksi...' : 'Lokasi Anda'}
+                        </p>
+                        <p className="text-sm font-bold text-[#082B65] dark:text-white truncate">
+                          {locLoading
+                            ? 'Meminta izin lokasi'
+                            : userCity || 'Belum terdeteksi'}
+                        </p>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setLocPopoverOpen(false)}
+                      aria-label="Tutup panel lokasi"
+                      className="text-[#687386] hover:text-[#182338] dark:text-slate-400 dark:hover:text-white p-0.5 shrink-0"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
+
+                  {locError && (
+                    <p className="mt-2.5 text-xs text-[#B91C1C] dark:text-red-300 bg-[#FEF2F2] dark:bg-red-950/40 border border-[#FECACA] dark:border-red-900 rounded-lg px-2.5 py-2 leading-snug">
+                      {locError}
+                    </p>
+                  )}
+
+                  {userCity && !locLoading && (
+                    <p className="mt-2 text-xs text-[#687386] dark:text-slate-400 leading-snug">
+                      Lowongan di <span className="font-semibold text-[#182338] dark:text-slate-200">{userCity}</span> diprioritaskan untuk Anda.
+                    </p>
+                  )}
+
+                  <div className="mt-3 flex flex-col gap-1.5">
+                    {userCity && userCitySlug && (
+                      <Link
+                        to={`/lokasi/${userCitySlug}`}
+                        onClick={() => setLocPopoverOpen(false)}
+                        className="w-full py-2 px-3 rounded-lg bg-[#082B65] hover:bg-[#06204C] text-white text-xs font-semibold text-center transition-colors"
+                      >
+                        Lihat Loker di {userCity}
+                      </Link>
+                    )}
+
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        disabled={locLoading}
+                        onClick={async () => {
+                          await detectLocation();
+                        }}
+                        className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-lg border border-[#E5EAF1] dark:border-slate-700 text-xs font-semibold text-[#182338] dark:text-slate-200 hover:bg-[#F3F6FA] dark:hover:bg-slate-800 disabled:opacity-60 transition-colors"
+                      >
+                        <RefreshCw className={`w-3.5 h-3.5 ${locLoading ? 'animate-spin' : ''}`} />
+                        <span>{userCity ? 'Perbarui' : 'Deteksi'}</span>
+                      </button>
+
+                      {userCity && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            clearLocation();
+                            setLocPopoverOpen(false);
+                          }}
+                          className="py-2 px-2.5 rounded-lg border border-[#E5EAF1] dark:border-slate-700 text-xs font-semibold text-[#B91C1C] dark:text-red-400 hover:bg-[#FEF2F2] dark:hover:bg-red-950/40 transition-colors"
+                        >
+                          Hapus
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+
             <button
               type="button"
               onClick={toggleTheme}

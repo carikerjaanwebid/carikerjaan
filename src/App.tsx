@@ -3,6 +3,7 @@ import { Route, Routes, useLocation } from 'react-router-dom';
 import { SsrDataProvider, type SsrRouteData } from './ssr/SsrDataContext';
 import { AuthProvider } from './hooks/useAuth';
 import { ThemeProvider } from './hooks/useTheme';
+import { LocationProvider } from './hooks/useUserLocation';
 import {
   AdProvider,
   HeaderAdIdentityBar,
@@ -62,6 +63,7 @@ export function AppShell({ initialSsrData }: { initialSsrData?: SsrRouteData | n
       <ThemeProvider>
         <AuthProvider>
           <SsrDataProvider initialData={initialSsrData}>
+            <LocationProvider>
               <AdProvider>
                 <ScrollToTop />
                 <div className="min-h-screen flex flex-col bg-white dark:bg-[#0B1220] text-[#182338] dark:text-[#F1F5F9] transition-colors">
@@ -111,6 +113,7 @@ export function AppShell({ initialSsrData }: { initialSsrData?: SsrRouteData | n
                 <Footer />
               </div>
               </AdProvider>
+            </LocationProvider>
           </SsrDataProvider>
         </AuthProvider>
       </ThemeProvider>

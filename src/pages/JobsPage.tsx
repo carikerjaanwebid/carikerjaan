@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import type { DocumentData, QueryDocumentSnapshot } from 'firebase/firestore';
-import { ChevronRight } from 'lucide-react';
+import { ChevronRight, MapPin } from 'lucide-react';
 import {
   INDONESIAN_LOCATION_ENTRIES,
   INDONESIAN_PROVINCES,
@@ -27,6 +27,7 @@ import { Pagination } from '../components/common/Pagination';
 import { SeoHead } from '../components/common/SeoHead';
 import { HorizontalJobSection } from '../components/jobs/HorizontalJobSection';
 import { JobsCollapsibleFilter } from '../components/jobs/JobsCollapsibleFilter';
+import { doesJobMatchUserCity, useUserLocation } from '../hooks/useUserLocation';
 import { useSsrData } from '../ssr/SsrDataContext';
 import { NotFoundPage } from './StaticAndLegalPages';
 
@@ -48,6 +49,7 @@ export function JobsPage() {
   const { slug: locationSlug } = useParams<{ slug?: string }>();
   const [searchParams, setSearchParams] = useSearchParams();
   const ssrData = useSsrData();
+  const { city: userCity } = useUserLocation();
 
   const matchedLocationProvince = useMemo(() => {
     if (!locationSlug) return null;
@@ -219,6 +221,10 @@ export function JobsPage() {
     loadJobs(prevPage, prevCursor, filters);
   };
 
+  const shouldPrioritizeUserCity = Boolean(
+    userCity && !matchedLocationProvince && !filters.province && !filters.city
+  );
+
   const groupedJobRows = useMemo(() => {
     if (jobs.length === 0) return [];
     const rows: Array<{
@@ -229,9 +235,25 @@ export function JobsPage() {
       actionLabel?: string;
     }> = [];
 
+    let pool = jobs;
+    if (shouldPrioritizeUserCity && userCity) {
+      const localMatches = jobs.filter((j) => doesJobMatchUserCity(j, userCity));
+      if (localMatches.length > 0) {
+        const localIds = new Set(localMatches.map((j) => j.id));
+        rows.push({
+          id: 'user-city-priority',
+          title: `Prioritas di ${userCity}`,
+          items: localMatches.slice(0, 6),
+        });
+        pool = jobs.filter((j) => !localIds.has(j.id));
+      }
+    }
+
+    if (pool.length === 0) return rows;
+
     if (!filters.category) {
       const byCat = new Map<string, JobPosting[]>();
-      for (const job of jobs) {
+      for (const job of pool) {
         const key = job.category || 'Lainnya';
         const list = byCat.get(key) || [];
         list.push(job);
@@ -267,15 +289,15 @@ export function JobsPage() {
       return rows;
     }
 
-    for (let i = 0; i < jobs.length; i += 6) {
+    for (let i = 0; i < pool.length; i += 6) {
       rows.push({
         id: `filtered-${i}`,
         title: i === 0 ? filters.category : `${filters.category} (Lainnya)`,
-        items: jobs.slice(i, i + 6),
+        items: pool.slice(i, i + 6),
       });
     }
     return rows;
-  }, [jobs, filters.category]);
+  }, [jobs, filters.category, shouldPrioritizeUserCity, userCity]);
 
   if (isInvalidLocationSlug) {
     return <NotFoundPage />;
@@ -400,8 +422,14 @@ export function JobsPage() {
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10">
         <div className="space-y-6">
           <div className="flex items-center justify-between flex-wrap gap-2">
-              <p className="text-sm text-[#687386] dark:text-slate-400 tabular-nums">
-                Menampilkan {jobs.length} lowongan aktif terverifikasi moderasi
+              <p className="text-sm text-[#687386] dark:text-slate-400 tabular-nums flex items-center gap-2 flex-wrap">
+                <span>Menampilkan {jobs.length} lowongan aktif terverifikasi moderasi</span>
+                {shouldPrioritizeUserCity && userCity && (
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#FFF7ED] dark:bg-amber-950/40 border border-[#FF8A00]/40 text-xs font-semibold text-[#EA580C] dark:text-amber-300">
+                    <MapPin className="w-3 h-3 shrink-0" />
+                    Prioritas: {userCity}
+                  </span>
+                )}
               </p>
               <Link
                 to="/kategori"

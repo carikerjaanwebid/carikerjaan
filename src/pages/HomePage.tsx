@@ -4,6 +4,7 @@ import {
   Building2,
   ChevronDown,
   ChevronRight,
+  MapPin,
   Megaphone,
   Newspaper,
   Search,
@@ -48,6 +49,7 @@ import { SeoHead } from '../components/common/SeoHead';
 import { CompanyCard } from '../components/jobs/CompanyCard';
 import { HorizontalJobSection } from '../components/jobs/HorizontalJobSection';
 import { SearchBar } from '../components/jobs/SearchBar';
+import { doesJobMatchUserCity, useUserLocation } from '../hooks/useUserLocation';
 import { useSsrData } from '../ssr/SsrDataContext';
 
 const sectionActionBtnCls =
@@ -87,6 +89,8 @@ export function HomePage() {
     () => ssrData?.announcements || []
   );
   const [settings, setSettings] = useState<SiteSettings | null>(() => ssrData?.siteSettings ?? null);
+  const { city: userCity, slug: userCitySlug } = useUserLocation();
+  const [cityPriorityJobs, setCityPriorityJobs] = useState<JobPosting[]>([]);
 
   useEffect(() => {
     let active = true;
@@ -119,6 +123,24 @@ export function HomePage() {
       active = false;
     };
   }, []);
+
+  useEffect(() => {
+    if (!userCity) {
+      setCityPriorityJobs([]);
+      return;
+    }
+    let active = true;
+    getPublicJobs({ pageSize: 12, filters: { city: userCity } })
+      .then((res) => {
+        if (active) setCityPriorityJobs(res.jobs);
+      })
+      .catch(() => {
+        if (active) setCityPriorityJobs([]);
+      });
+    return () => {
+      active = false;
+    };
+  }, [userCity]);
 
   const getHomeCategoryCount = (cat: CategoryItem) => {
     const normKey = normalizeCategoryKey(cat.name);
@@ -155,10 +177,46 @@ export function HomePage() {
       ? filteredHomeCategories
       : filteredHomeCategories.slice(0, 8);
 
-  const jobSections = useMemo(() => {
-    if (jobs.length === 0) return [];
+  const prioritizedJobs = useMemo(() => {
+    if (!userCity || jobs.length === 0) return jobs;
+    const matchedIds = new Set<string>();
+    const localFromExtra = cityPriorityJobs.filter((j) => {
+      if (matchedIds.has(j.id)) return false;
+      matchedIds.add(j.id);
+      return true;
+    });
+    const localFromMain = jobs.filter((j) => {
+      if (!doesJobMatchUserCity(j, userCity) || matchedIds.has(j.id)) return false;
+      matchedIds.add(j.id);
+      return true;
+    });
+    const others = jobs.filter((j) => !matchedIds.has(j.id));
+    return [...localFromExtra, ...localFromMain, ...others];
+  }, [jobs, cityPriorityJobs, userCity]);
 
-    const flexibleJobs = jobs
+  const localPriorityList = useMemo(() => {
+    if (!userCity) return [];
+    const seen = new Set<string>();
+    const result: JobPosting[] = [];
+    for (const j of cityPriorityJobs) {
+      if (!seen.has(j.id)) {
+        seen.add(j.id);
+        result.push(j);
+      }
+    }
+    for (const j of jobs) {
+      if (!seen.has(j.id) && doesJobMatchUserCity(j, userCity)) {
+        seen.add(j.id);
+        result.push(j);
+      }
+    }
+    return result.slice(0, 8);
+  }, [jobs, cityPriorityJobs, userCity]);
+
+  const jobSections = useMemo(() => {
+    if (prioritizedJobs.length === 0) return [];
+
+    const flexibleJobs = prioritizedJobs
       .filter(
         (j) =>
           j.workSystem === 'WFH' ||
@@ -168,12 +226,17 @@ export function HomePage() {
       )
       .slice(0, 8);
 
-    const entryLevelJobs = jobs
+    const entryLevelJobs = prioritizedJobs
       .filter((j) => /sma|smk|smp/i.test(j.minEducation))
       .slice(0, 8);
 
     const hasThematicRows = flexibleJobs.length > 0 || entryLevelJobs.length > 0;
-    const primaryCount = jobs.length > 6 ? 6 : !hasThematicRows && jobs.length >= 4 ? Math.ceil(jobs.length / 2) : jobs.length;
+    const primaryCount =
+      prioritizedJobs.length > 6
+        ? 6
+        : !hasThematicRows && prioritizedJobs.length >= 4
+          ? Math.ceil(prioritizedJobs.length / 2)
+          : prioritizedJobs.length;
 
     const sections: Array<{
       id: string;
@@ -182,16 +245,27 @@ export function HomePage() {
       items: JobPosting[];
       actionTo: string;
       actionLabel: string;
-    }> = [
-      {
-        id: 'latest',
-        title: 'Lowongan Terbaru',
-        subtitle: 'Lowongan aktif terbaru yang telah melalui proses moderasi.',
-        items: jobs.slice(0, primaryCount),
-        actionTo: '/lowongan',
-        actionLabel: 'Semua Lowongan',
-      },
-    ];
+    }> = [];
+
+    if (userCity && localPriorityList.length > 0) {
+      sections.push({
+        id: 'local-priority',
+        title: `Lowongan di ${userCity}`,
+        subtitle: `Prioritas loker sesuai lokasi perangkat Anda di ${userCity}.`,
+        items: localPriorityList,
+        actionTo: userCitySlug ? `/lokasi/${userCitySlug}` : `/lowongan?kota=${encodeURIComponent(userCity)}`,
+        actionLabel: `Semua Loker ${userCity}`,
+      });
+    }
+
+    sections.push({
+      id: 'latest',
+      title: 'Lowongan Terbaru',
+      subtitle: 'Lowongan aktif terbaru yang telah melalui proses moderasi.',
+      items: prioritizedJobs.slice(0, primaryCount),
+      actionTo: '/lowongan',
+      actionLabel: 'Semua Lowongan',
+    });
 
     if (flexibleJobs.length > 0) {
       sections.push({
@@ -215,7 +289,7 @@ export function HomePage() {
       });
     }
 
-    const remainingJobs = jobs.slice(primaryCount, primaryCount + 10);
+    const remainingJobs = prioritizedJobs.slice(primaryCount, primaryCount + 10);
     if (remainingJobs.length > 0) {
       sections.push({
         id: 'more-jobs',
@@ -228,7 +302,7 @@ export function HomePage() {
     }
 
     return sections;
-  }, [jobs]);
+  }, [prioritizedJobs, localPriorityList, userCity, userCitySlug]);
 
   const organizationLd = {
     '@context': 'https://schema.org',
@@ -282,7 +356,7 @@ export function HomePage() {
             </span>
           </h1>
           <p className="mt-4 sm:mt-5 font-display text-base sm:text-[1.125rem] font-medium text-[#526077] dark:text-slate-300 leading-relaxed max-w-2xl mx-auto">
-            Jelajahi berbagai peluang pekerjaan dari perusahaan dan penerbit lowongan di seluruh Indonesia melalui CariKerjaan.web.id secara transparan dan langsung terhubung ke tim rekrutmen.
+            Temukan lowongan kerja terbaru dari berbagai perusahaan di seluruh Indonesia.
           </p>
 
           <div className="mt-8 max-w-3xl mx-auto text-left">
@@ -328,16 +402,26 @@ export function HomePage() {
               actionTo="/daftar"
             />
           ) : (
-            jobSections.map((section) => (
-              <HorizontalJobSection
-                key={section.id}
-                title={section.title}
-                subtitle={section.subtitle}
-                jobs={section.items}
-                actionTo={section.actionTo}
-                actionLabel={section.actionLabel}
-              />
-            ))
+            <>
+              {userCity && localPriorityList.length === 0 && (
+                <div className="flex items-center gap-2.5 px-4 py-3 rounded-xl border border-[#E5EAF1] dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-900 text-xs sm:text-sm text-[#526077] dark:text-slate-300">
+                  <MapPin className="w-4 h-4 text-[#FF8A00] shrink-0" />
+                  <span>
+                    Lokasi terdeteksi: <strong className="text-[#082B65] dark:text-white">{userCity}</strong>. Saat ini belum ada lowongan khusus di {userCity}, menampilkan lowongan terbaru lainnya.
+                  </span>
+                </div>
+              )}
+              {jobSections.map((section) => (
+                <HorizontalJobSection
+                  key={section.id}
+                  title={section.title}
+                  subtitle={section.subtitle}
+                  jobs={section.items}
+                  actionTo={section.actionTo}
+                  actionLabel={section.actionLabel}
+                />
+              ))}
+            </>
           )}
         </div>
       </section>
