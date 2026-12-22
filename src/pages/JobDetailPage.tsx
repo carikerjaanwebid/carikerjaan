@@ -418,35 +418,35 @@ export function JobDetailPage() {
           <div className="lg:col-span-8 space-y-6">
             <div className="border border-[#E5EAF1] dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900 p-6 sm:p-8">
               <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 pb-6 border-b border-[#E5EAF1] dark:border-slate-800">
-                <div className="flex items-start gap-4">
+                <div className="flex items-start gap-3 sm:gap-4 min-w-0">
                   {logoSrc ? (
                     <img
                       src={logoSrc}
                       alt={`Logo ${job.companyName}`}
-                      className="w-16 h-16 rounded-xl object-contain border border-[#E5EAF1] dark:border-slate-700 bg-white p-1.5 shrink-0"
+                      className="w-14 h-14 sm:w-16 sm:h-16 rounded-xl object-contain border border-[#E5EAF1] dark:border-slate-700 bg-white p-1.5 shrink-0"
                       referrerPolicy="no-referrer"
                     />
                   ) : (
-                    <div className="w-16 h-16 rounded-xl border border-[#E5EAF1] dark:border-slate-700 bg-[#F3F6FA] dark:bg-slate-800 flex items-center justify-center text-[#082B65] dark:text-blue-400 shrink-0">
+                    <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-xl border border-[#E5EAF1] dark:border-slate-700 bg-[#F3F6FA] dark:bg-slate-800 flex items-center justify-center text-[#082B65] dark:text-blue-400 shrink-0">
                       <Building2 className="w-7 h-7" />
                     </div>
                   )}
-                  <div>
-                    <h1 className="text-2xl sm:text-3xl font-bold text-[#082B65] dark:text-white leading-snug">
+                  <div className="min-w-0 flex-1">
+                    <h1 className="text-xl sm:text-3xl font-bold text-[#082B65] dark:text-white leading-snug break-words">
                       {job.title}
                     </h1>
                     <div className="mt-1.5 flex items-center flex-wrap gap-x-2 gap-y-1 text-sm">
                       <Link
                         to={`/perusahaan/${job.companySlug}`}
-                        className="font-semibold text-[#182338] dark:text-slate-100 hover:text-[#082B65] dark:hover:text-blue-300 inline-flex items-center gap-1"
+                        className="font-semibold text-[#182338] dark:text-slate-100 hover:text-[#082B65] dark:hover:text-blue-300 inline-flex items-center gap-1 break-words"
                       >
                         <span>{job.companyName}</span>
                         {job.companyVerified && (
-                          <ShieldCheck className="w-4 h-4 text-[#082B65] dark:text-blue-400" />
+                          <ShieldCheck className="w-4 h-4 text-[#082B65] dark:text-blue-400 shrink-0" />
                         )}
                       </Link>
                       <span className="text-[#687386] dark:text-slate-500" aria-hidden="true">·</span>
-                      <span className="font-mono text-xs text-[#687386] dark:text-slate-400">{job.companyId}</span>
+                      <span className="font-mono text-xs text-[#687386] dark:text-slate-400 break-all">{job.companyId}</span>
                     </div>
                   </div>
                 </div>

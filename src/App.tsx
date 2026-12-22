@@ -9,6 +9,7 @@ import {
   HeaderAdIdentityBar,
   TopScrollDisplayAd,
 } from './components/common/AdManager';
+import { ButtonBurstEffects } from './components/common/ButtonBurstEffects';
 import { ErrorBoundary } from './components/common/ErrorBoundary';
 import { Footer } from './components/common/Footer';
 import { Header } from './components/common/Header';
@@ -66,6 +67,7 @@ export function AppShell({ initialSsrData }: { initialSsrData?: SsrRouteData | n
             <LocationProvider>
               <AdProvider>
                 <ScrollToTop />
+                <ButtonBurstEffects />
                 <div className="min-h-screen flex flex-col bg-white dark:bg-[#0B1220] text-[#182338] dark:text-[#F1F5F9] transition-colors">
                   <TopScrollDisplayAd />
                   <Header />
