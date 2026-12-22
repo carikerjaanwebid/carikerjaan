@@ -21,6 +21,8 @@ import {
 import { fetchExternalProductMetadata } from './src/server/carishopMetadata.ts';
 import { registerPriorityRoutes } from './src/server/priority.ts';
 import { registerCariAiRoutes } from './src/server/cariai.ts';
+import { registerDualDbRoutes } from './src/server/dualDbRoutes.ts';
+import { enqueueSyncUpsert } from './src/server/dualDbSync.ts';
 
 interface RateBucket {
   count: number;
@@ -282,6 +284,7 @@ export async function createServerApp() {
         await db.collection('jobs').doc(jobId).update({
           viewsCount: FieldValue.increment(1),
         });
+        enqueueSyncUpsert('jobs', jobId);
       } catch {
         res.json({ ok: false });
         return;
@@ -350,6 +353,7 @@ export async function createServerApp() {
         await ref.update({
           clickCount: FieldValue.increment(1),
         });
+        enqueueSyncUpsert('carishop_products', productId);
       } catch {
         res.json({ ok: false });
         return;
@@ -360,6 +364,7 @@ export async function createServerApp() {
 
   registerPriorityRoutes(app, createRateLimiter, authenticateOfficialAdminRequest);
   registerCariAiRoutes(app, createRateLimiter, authenticateOfficialAdminRequest);
+  registerDualDbRoutes(app, createRateLimiter, authenticateOfficialAdminRequest);
 
   app.get('/ads.txt', (_req, res) => {
     res.type('text/plain').send('google.com, pub-8960792304511896, DIRECT, f08c47fec0942fa0\n');

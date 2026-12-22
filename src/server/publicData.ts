@@ -1,5 +1,5 @@
-import { FieldPath } from 'firebase-admin/firestore';
-import { getAdminFirestore, loadFirebaseAppletConfig } from './firebaseAdmin.ts';
+import { isPublicCollection } from './dualDbConfig.ts';
+import { readAllPublicCollection, readPublicCollection } from './centralDataAccess.ts';
 import {
   SERVER_JOB_CATEGORIES,
   SERVER_LOCATION_ENTRIES,
@@ -35,21 +35,6 @@ import {
   type SitemapEntry,
 } from './seo.ts';
 
-interface FirestoreRestValue {
-  stringValue?: string;
-  integerValue?: string;
-  doubleValue?: number;
-  booleanValue?: boolean;
-  timestampValue?: string;
-  arrayValue?: { values?: FirestoreRestValue[] };
-}
-
-interface FirestoreRestDoc {
-  name: string;
-  fields?: Record<string, FirestoreRestValue>;
-  updateTime?: string;
-}
-
 export interface SsrRouteResolution {
   seo: SeoMetadataPayload;
   ssrData: Record<string, unknown>;
@@ -79,232 +64,24 @@ function setCachedValue<T>(key: string, value: T, ttlMs: number): T {
   return value;
 }
 
-function readRestField(fields: Record<string, FirestoreRestValue> | undefined, key: string): unknown {
-  const v = fields?.[key];
-  if (!v) return undefined;
-  if (v.stringValue !== undefined) return v.stringValue;
-  if (v.integerValue !== undefined) return Number(v.integerValue);
-  if (v.doubleValue !== undefined) return Number(v.doubleValue);
-  if (v.booleanValue !== undefined) return v.booleanValue;
-  if (v.timestampValue !== undefined) return v.timestampValue;
-  if (v.arrayValue?.values) {
-    return v.arrayValue.values
-      .map((item) => item.stringValue ?? item.integerValue ?? item.doubleValue ?? item.booleanValue ?? '')
-      .filter((item) => item !== '');
-  }
-  return undefined;
-}
-
-function restDocToRecord(doc: FirestoreRestDoc): Record<string, unknown> {
-  const result: Record<string, unknown> = {
-    id: doc.name.split('/').pop() || '',
-    _docName: doc.name,
-  };
-  if (!doc.fields) return result;
-  for (const key of Object.keys(doc.fields)) {
-    result[key] = readRestField(doc.fields, key);
-  }
-  return result;
-}
-
-type PublicFilterSpec =
-  | { field: string; stringValue: string }
-  | { field: string; booleanValue: boolean };
-
-const PUBLIC_COLLECTION_FILTERS: Record<string, PublicFilterSpec> = {
-  jobs: { field: 'status', stringValue: 'approved' },
-  employers: { field: 'isActive', booleanValue: true },
-  articles: { field: 'status', stringValue: 'published' },
-  news: { field: 'status', stringValue: 'published' },
-  newsCategories: { field: 'isActive', booleanValue: true },
-  announcements: { field: 'status', stringValue: 'published' },
-  categories: { field: 'isActive', booleanValue: true },
-  carishop_products: { field: 'isPublished', booleanValue: true },
-};
-
-function toRestFieldFilter(field: string, value: string | boolean) {
-  return {
-    fieldFilter: {
-      field: { fieldPath: field },
-      op: 'EQUAL',
-      value: typeof value === 'string' ? { stringValue: value } : { booleanValue: value },
-    },
-  };
-}
-
-async function fetchPublicRestQuery(
-  collectionName: string,
-  extraFilters: Array<{ field: string; value: string | boolean }> = [],
-  limitCount = 1000,
-  startAfterDocName?: string
-): Promise<Array<Record<string, unknown>>> {
-  const cfg = loadFirebaseAppletConfig();
-  const dbId = cfg.firestoreDatabaseId || '(default)';
-
-  if (collectionName === 'siteSettings') {
-    const docUrl = `https://firestore.googleapis.com/v1/projects/${cfg.projectId}/databases/${dbId}/documents/siteSettings/general`;
-    const resp = await fetch(docUrl);
-    if (resp.status === 404) return [];
-    if (!resp.ok) throw new Error(`REST status ${resp.status}`);
-    const doc = (await resp.json()) as FirestoreRestDoc;
-    return doc?.name ? [restDocToRecord(doc)] : [];
-  }
-
-  const baseFilter = PUBLIC_COLLECTION_FILTERS[collectionName];
-  const allFilters: Array<{ field: string; value: string | boolean }> = [];
-  if (baseFilter) {
-    allFilters.push({
-      field: baseFilter.field,
-      value: 'stringValue' in baseFilter ? baseFilter.stringValue : baseFilter.booleanValue,
-    });
-  }
-  for (const extra of extraFilters) {
-    allFilters.push(extra);
-  }
-
-  const structuredQuery: Record<string, unknown> = {
-    from: [{ collectionId: collectionName }],
-    limit: limitCount,
-  };
-
-  if (allFilters.length === 1) {
-    structuredQuery.where = toRestFieldFilter(allFilters[0].field, allFilters[0].value);
-  } else if (allFilters.length > 1) {
-    structuredQuery.where = {
-      compositeFilter: {
-        op: 'AND',
-        filters: allFilters.map((f) => toRestFieldFilter(f.field, f.value)),
-      },
-    };
-  }
-
-  if (startAfterDocName) {
-    structuredQuery.orderBy = [{ field: { fieldPath: '__name__' }, direction: 'ASCENDING' }];
-    structuredQuery.startAt = {
-      values: [{ referenceValue: startAfterDocName }],
-      before: false,
-    };
-  }
-
-  const queryUrl = `https://firestore.googleapis.com/v1/projects/${cfg.projectId}/databases/${dbId}/documents:runQuery`;
-  const resp = await fetch(queryUrl, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ structuredQuery }),
-  });
-  if (!resp.ok) {
-    throw new Error(`REST runQuery ${collectionName} failed: ${resp.status}`);
-  }
-  const rows = (await resp.json()) as Array<{ document?: FirestoreRestDoc }>;
-  return rows
-    .map((row) => row.document)
-    .filter((doc): doc is FirestoreRestDoc => Boolean(doc && doc.name))
-    .map(restDocToRecord);
-}
-
 async function fetchPublicCollectionBatch(
   collectionName: string,
   extraFilters: Array<{ field: string; value: string | boolean }> = [],
   limitCount = 1000
 ): Promise<{ items: Array<Record<string, unknown>>; ok: boolean }> {
-  try {
-    const db = getAdminFirestore();
-    if (collectionName === 'siteSettings') {
-      const snap = await db.collection('siteSettings').doc('general').get();
-      return { items: snap.exists ? [{ id: snap.id, ...snap.data() }] : [], ok: true };
-    }
-    let ref: FirebaseFirestore.Query = db.collection(collectionName);
-    const baseFilter = PUBLIC_COLLECTION_FILTERS[collectionName];
-    if (baseFilter) {
-      const val = 'stringValue' in baseFilter ? baseFilter.stringValue : baseFilter.booleanValue;
-      ref = ref.where(baseFilter.field, '==', val);
-    }
-    for (const extra of extraFilters) {
-      ref = ref.where(extra.field, '==', extra.value);
-    }
-    const snap = await ref.limit(limitCount).get();
-    return {
-      items: snap.docs.map((d) => ({ id: d.id, ...d.data() })),
-      ok: true,
-    };
-  } catch {
-    try {
-      const items = await fetchPublicRestQuery(collectionName, extraFilters, limitCount);
-      return { items, ok: true };
-    } catch {
-      return { items: [], ok: false };
-    }
+  if (!isPublicCollection(collectionName)) {
+    return { items: [], ok: false };
   }
+  const res = await readPublicCollection(collectionName, extraFilters, limitCount);
+  return { items: res.items, ok: res.ok };
 }
 
 async function fetchAllPublicCollection(collectionName: string): Promise<Array<Record<string, unknown>>> {
-  const pageSize = 1000;
-  try {
-    const db = getAdminFirestore();
-    if (collectionName === 'siteSettings') {
-      const snap = await db.collection('siteSettings').doc('general').get();
-      return snap.exists ? [{ id: snap.id, ...snap.data() }] : [];
-    }
-    let baseRef: FirebaseFirestore.Query = db.collection(collectionName);
-    const filter = PUBLIC_COLLECTION_FILTERS[collectionName];
-    if (filter) {
-      const val = 'stringValue' in filter ? filter.stringValue : filter.booleanValue;
-      baseRef = baseRef.where(filter.field, '==', val);
-    }
-
-    const firstSnap = await baseRef.limit(pageSize).get();
-    const collected = firstSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
-    if (firstSnap.docs.length < pageSize) {
-      return collected;
-    }
-
-    // Paginate beyond 1000 using documentId cursor if needed
-    const seenIds = new Set(collected.map((d) => String(d.id)));
-    let lastId = String(firstSnap.docs[firstSnap.docs.length - 1].id);
-    for (let page = 0; page < 10; page += 1) {
-      const nextSnap = await baseRef
-        .orderBy(FieldPath.documentId())
-        .startAfter(lastId)
-        .limit(pageSize)
-        .get();
-      if (nextSnap.empty) break;
-      for (const doc of nextSnap.docs) {
-        if (!seenIds.has(doc.id)) {
-          seenIds.add(doc.id);
-          collected.push({ id: doc.id, ...doc.data() });
-        }
-      }
-      if (nextSnap.docs.length < pageSize) break;
-      lastId = nextSnap.docs[nextSnap.docs.length - 1].id;
-    }
-    return collected;
-  } catch {
-    try {
-      const firstBatch = await fetchPublicRestQuery(collectionName, [], pageSize);
-      if (firstBatch.length < pageSize) {
-        return firstBatch;
-      }
-      const seenIds = new Set(firstBatch.map((d) => String(d.id)));
-      const all = [...firstBatch];
-      let cursorName = String(firstBatch[firstBatch.length - 1]._docName || '');
-      for (let page = 0; page < 10 && cursorName; page += 1) {
-        const nextBatch = await fetchPublicRestQuery(collectionName, [], pageSize, cursorName);
-        if (nextBatch.length === 0) break;
-        for (const item of nextBatch) {
-          const id = String(item.id || '');
-          if (!seenIds.has(id)) {
-            seenIds.add(id);
-            all.push(item);
-          }
-        }
-        if (nextBatch.length < pageSize) break;
-        cursorName = String(nextBatch[nextBatch.length - 1]._docName || '');
-      }
-      return all;
-    } catch {
-      return [];
-    }
+  if (!isPublicCollection(collectionName)) {
+    return [];
   }
+  const res = await readAllPublicCollection(collectionName);
+  return res.items;
 }
 
 async function fetchPublicBySlug(

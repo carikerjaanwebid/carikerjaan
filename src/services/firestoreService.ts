@@ -68,8 +68,86 @@ import {
   mergeCompaniesWithAdminJobs,
   sanitizeRichHtml,
 } from '../utils/format';
+import {
+  executeClientPublicReadWithFallback,
+  notifyServerSync,
+} from './dualDbClient';
 
 export { mergeCompaniesWithAdminJobs };
+
+function toBackupSnap(item: Record<string, unknown>): { id: string; data: () => DocumentData } {
+  return {
+    id: String(item.id || ''),
+    data: () => item as DocumentData,
+  };
+}
+
+function filterActiveJobsByParams(activeOnly: JobPosting[], f?: JobFilterParams): JobPosting[] {
+  const matchedProvinceFilter = f?.province
+    ? findClientLocationBySlug(generateSlug(f.province))
+    : null;
+  const matchedCityFilter = f?.city ? findClientLocationBySlug(generateSlug(f.city)) : null;
+
+  return activeOnly.filter((job) => {
+    if (f?.query) {
+      const needle = f.query.toLowerCase();
+      const hay = `${job.title} ${job.position} ${job.companyName} ${job.city} ${job.province} ${job.category} ${job.subcategory || ''}`.toLowerCase();
+      if (!hay.includes(needle)) return false;
+    }
+    if (f?.province) {
+      if (matchedProvinceFilter) {
+        if (!doesClientJobMatchLocation(job, matchedProvinceFilter)) return false;
+      } else if (job.province.toLowerCase() !== f.province.toLowerCase()) {
+        return false;
+      }
+    }
+    if (f?.city) {
+      if (matchedCityFilter) {
+        if (!doesClientJobMatchLocation(job, matchedCityFilter)) return false;
+      } else {
+        const normJobCity = normalizeClientLocationBase(job.city);
+        const normFilterCity = normalizeClientLocationBase(f.city);
+        if (
+          !job.city.toLowerCase().includes(f.city.toLowerCase()) &&
+          (!normFilterCity || !normJobCity.includes(normFilterCity))
+        ) {
+          return false;
+        }
+      }
+    }
+    if (f?.education && job.minEducation !== f.education) return false;
+    if (f?.jobType && job.jobType !== f.jobType) return false;
+    if (f?.workSystem && job.workSystem !== f.workSystem) return false;
+    if (f?.category) {
+      const targetNorm = normalizeCategoryKey(f.category);
+      const jobNorm = normalizeCategoryKey(job.category);
+      const targetSlug = generateSlug(f.category);
+      const jobSlug = generateSlug(jobNorm);
+      if (jobNorm !== targetNorm && jobSlug !== targetSlug && job.category.toLowerCase() !== f.category.toLowerCase()) {
+        return false;
+      }
+    }
+    if (f?.subcategory) {
+      const subNeedle = f.subcategory.trim().toLowerCase();
+      if (job.subcategory) {
+        if (job.subcategory.trim().toLowerCase() !== subNeedle) return false;
+      } else {
+        const textHay = `${job.title} ${job.position} ${job.description}`.toLowerCase();
+        if (!textHay.includes(subNeedle)) return false;
+      }
+    }
+    if (f?.minSalary && f.minSalary > 0) {
+      const jobTop = job.salaryMax || job.salaryMin || 0;
+      if (job.hideSalary || jobTop < f.minSalary) return false;
+    }
+    if (f?.publishedWithinDays && f.publishedWithinDays > 0) {
+      const refDate = new Date(job.publishedAt || job.createdAt);
+      const cutoff = Date.now() - f.publishedWithinDays * 86400000;
+      if (refDate.getTime() < cutoff) return false;
+    }
+    return true;
+  });
+}
 
 function toIsoString(value: unknown): string {
   if (!value) return '';
@@ -639,6 +717,7 @@ export async function deleteEmployerJob(jobId: string): Promise<void> {
   const path = `jobs/${jobId}`;
   try {
     await deleteDoc(doc(db, 'jobs', jobId));
+    notifyServerSync('jobs', jobId, 'delete');
   } catch (error) {
     handleFirestoreError(error, OperationType.DELETE, path);
   }
@@ -664,94 +743,39 @@ export async function getPublicJobs(options?: {
   );
   const fetchLimit = hasNarrowFilter ? Math.min(Math.max(pageSize * 8, 120), 250) : Math.min(pageSize * 3, 45);
   try {
-    const constraints = [
-      where('status', '==', 'approved'),
-      orderBy('createdAt', 'desc'),
-      ...(options?.cursor ? [startAfter(options.cursor)] : []),
-      limit(fetchLimit),
-    ];
-    const q = query(collection(db, 'jobs'), ...constraints);
-    const snap = await getDocs(q);
-    const allFetched = snap.docs.map(mapJobDoc);
-
-    const activeOnly = allFetched.filter((job) => !isJobExpired(job.deadline));
-    const f = options?.filters;
-    const matchedProvinceFilter = f?.province
-      ? findClientLocationBySlug(generateSlug(f.province))
-      : null;
-    const matchedCityFilter = f?.city ? findClientLocationBySlug(generateSlug(f.city)) : null;
-
-    const filtered = activeOnly.filter((job) => {
-      if (f?.query) {
-        const needle = f.query.toLowerCase();
-        const hay = `${job.title} ${job.position} ${job.companyName} ${job.city} ${job.province} ${job.category} ${job.subcategory || ''}`.toLowerCase();
-        if (!hay.includes(needle)) return false;
-      }
-      if (f?.province) {
-        if (matchedProvinceFilter) {
-          if (!doesClientJobMatchLocation(job, matchedProvinceFilter)) return false;
-        } else if (job.province.toLowerCase() !== f.province.toLowerCase()) {
-          return false;
-        }
-      }
-      if (f?.city) {
-        if (matchedCityFilter) {
-          if (!doesClientJobMatchLocation(job, matchedCityFilter)) return false;
-        } else {
-          const normJobCity = normalizeClientLocationBase(job.city);
-          const normFilterCity = normalizeClientLocationBase(f.city);
-          if (
-            !job.city.toLowerCase().includes(f.city.toLowerCase()) &&
-            (!normFilterCity || !normJobCity.includes(normFilterCity))
-          ) {
-            return false;
-          }
-        }
-      }
-      if (f?.education && job.minEducation !== f.education) {
-        return false;
-      }
-      if (f?.jobType && job.jobType !== f.jobType) {
-        return false;
-      }
-      if (f?.workSystem && job.workSystem !== f.workSystem) {
-        return false;
-      }
-      if (f?.category) {
-        const targetNorm = normalizeCategoryKey(f.category);
-        const jobNorm = normalizeCategoryKey(job.category);
-        const targetSlug = generateSlug(f.category);
-        const jobSlug = generateSlug(jobNorm);
-        if (jobNorm !== targetNorm && jobSlug !== targetSlug && job.category.toLowerCase() !== f.category.toLowerCase()) {
-          return false;
-        }
-      }
-      if (f?.subcategory) {
-        const subNeedle = f.subcategory.trim().toLowerCase();
-        if (job.subcategory) {
-          if (job.subcategory.trim().toLowerCase() !== subNeedle) return false;
-        } else {
-          const textHay = `${job.title} ${job.position} ${job.description}`.toLowerCase();
-          if (!textHay.includes(subNeedle)) return false;
-        }
-      }
-      if (f?.minSalary && f.minSalary > 0) {
-        const jobTop = job.salaryMax || job.salaryMin || 0;
-        if (job.hideSalary || jobTop < f.minSalary) return false;
-      }
-      if (f?.publishedWithinDays && f.publishedWithinDays > 0) {
-        const refDate = new Date(job.publishedAt || job.createdAt);
-        const cutoff = Date.now() - f.publishedWithinDays * 86400000;
-        if (refDate.getTime() < cutoff) return false;
-      }
-      return true;
+    return await executeClientPublicReadWithFallback({
+      collection: 'jobs',
+      limit: Math.max(fetchLimit, 120),
+      primaryFn: async () => {
+        const constraints = [
+          where('status', '==', 'approved'),
+          orderBy('createdAt', 'desc'),
+          ...(options?.cursor ? [startAfter(options.cursor)] : []),
+          limit(fetchLimit),
+        ];
+        const q = query(collection(db, 'jobs'), ...constraints);
+        const snap = await getDocs(q);
+        const activeOnly = snap.docs.map(mapJobDoc).filter((job) => !isJobExpired(job.deadline));
+        const filtered = filterActiveJobsByParams(activeOnly, options?.filters);
+        return {
+          jobs: filtered.slice(0, pageSize),
+          lastCursor: snap.docs.length > 0 ? snap.docs[snap.docs.length - 1] : null,
+          hasMore: snap.docs.length === fetchLimit || filtered.length > pageSize,
+        };
+      },
+      mapBackupItems: (items) => {
+        const activeOnly = items
+          .map((item) => mapJobDoc(toBackupSnap(item)))
+          .filter((job) => !isJobExpired(job.deadline))
+          .sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+        const filtered = filterActiveJobsByParams(activeOnly, options?.filters);
+        return {
+          jobs: filtered.slice(0, pageSize),
+          lastCursor: null,
+          hasMore: filtered.length > pageSize,
+        };
+      },
     });
-
-    return {
-      jobs: filtered.slice(0, pageSize),
-      lastCursor: snap.docs.length > 0 ? snap.docs[snap.docs.length - 1] : null,
-      hasMore: snap.docs.length === fetchLimit || filtered.length > pageSize,
-    };
   } catch (error) {
     handleFirestoreError(error, OperationType.LIST, path);
   }
@@ -760,17 +784,28 @@ export async function getPublicJobs(options?: {
 export async function getJobBySlug(slug: string): Promise<JobPosting | null> {
   const path = `jobs?slug=${slug}`;
   try {
-    const q = query(
-      collection(db, 'jobs'),
-      where('status', '==', 'approved'),
-      where('slug', '==', slug),
-      limit(1)
-    );
-    const snap = await getDocs(q);
-    if (snap.empty) return null;
-    const job = mapJobDoc(snap.docs[0]);
-    if (isJobExpired(job.deadline)) return null;
-    return job;
+    return await executeClientPublicReadWithFallback({
+      collection: 'jobs',
+      filters: { slug },
+      limit: 5,
+      primaryFn: async () => {
+        const q = query(
+          collection(db, 'jobs'),
+          where('status', '==', 'approved'),
+          where('slug', '==', slug),
+          limit(1)
+        );
+        const snap = await getDocs(q);
+        if (snap.empty) return null;
+        const job = mapJobDoc(snap.docs[0]);
+        if (isJobExpired(job.deadline)) return null;
+        return job;
+      },
+      mapBackupItems: (items) => {
+        const matched = items.map((item) => mapJobDoc(toBackupSnap(item))).find((j) => !isJobExpired(j.deadline));
+        return matched || null;
+      },
+    });
   } catch (error) {
     handleFirestoreError(error, OperationType.LIST, path);
   }
@@ -779,18 +814,30 @@ export async function getJobBySlug(slug: string): Promise<JobPosting | null> {
 export async function getRelatedJobs(category: string, excludeJobId: string): Promise<JobPosting[]> {
   const path = 'jobs';
   try {
-    const q = query(
-      collection(db, 'jobs'),
-      where('status', '==', 'approved'),
-      where('category', '==', category),
-      orderBy('createdAt', 'desc'),
-      limit(5)
-    );
-    const snap = await getDocs(q);
-    return snap.docs
-      .map(mapJobDoc)
-      .filter((job) => job.id !== excludeJobId && !isJobExpired(job.deadline))
-      .slice(0, 3);
+    return await executeClientPublicReadWithFallback({
+      collection: 'jobs',
+      filters: { category },
+      limit: 12,
+      primaryFn: async () => {
+        const q = query(
+          collection(db, 'jobs'),
+          where('status', '==', 'approved'),
+          where('category', '==', category),
+          orderBy('createdAt', 'desc'),
+          limit(5)
+        );
+        const snap = await getDocs(q);
+        return snap.docs
+          .map(mapJobDoc)
+          .filter((job) => job.id !== excludeJobId && !isJobExpired(job.deadline))
+          .slice(0, 3);
+      },
+      mapBackupItems: (items) =>
+        items
+          .map((item) => mapJobDoc(toBackupSnap(item)))
+          .filter((job) => job.id !== excludeJobId && !isJobExpired(job.deadline))
+          .slice(0, 3),
+    });
   } catch (error) {
     handleFirestoreError(error, OperationType.LIST, path);
   }
@@ -803,44 +850,57 @@ export async function getPublicCompanies(options?: {
   pageLimit?: number;
 }): Promise<EmployerProfile[]> {
   const path = 'employers';
-  try {
-    const [empSnap, jobsSnap] = await Promise.all([
-      getDocs(
-        query(
-          collection(db, 'employers'),
-          where('isActive', '==', true),
-          limit(100)
-        )
-      ),
-      getDocs(
-        query(
-          collection(db, 'jobs'),
-          where('status', '==', 'approved'),
-          limit(150)
-        )
-      ),
-    ]);
-    const employerRows = empSnap.docs.map((d) => mapEmployerDoc(d.id, d.data()));
-    const approvedJobs = jobsSnap.docs
-      .map(mapJobDoc)
-      .filter((job) => !isJobExpired(job.deadline));
-
-    let companies = mergeCompaniesWithAdminJobs(employerRows, approvedJobs);
+  const filterAndSliceCompanies = (companies: EmployerProfile[]) => {
+    let result = companies;
     if (options?.verifiedOnly) {
-      companies = companies.filter((c) => c.verificationStatus === 'verified');
+      result = result.filter((c) => c.verificationStatus === 'verified');
     }
     if (options?.province) {
-      companies = companies.filter(
+      result = result.filter(
         (c) => c.province.toLowerCase() === options.province?.toLowerCase()
       );
     }
     if (options?.queryText) {
       const needle = options.queryText.toLowerCase();
-      companies = companies.filter((c) =>
+      result = result.filter((c) =>
         `${c.companyName} ${c.companyId} ${c.city} ${c.province}`.toLowerCase().includes(needle)
       );
     }
-    return companies.slice(0, options?.pageLimit || 60);
+    return result.slice(0, options?.pageLimit || 60);
+  };
+
+  try {
+    return await executeClientPublicReadWithFallback({
+      collection: 'employers',
+      limit: 100,
+      primaryFn: async () => {
+        const [empSnap, jobsSnap] = await Promise.all([
+          getDocs(
+            query(
+              collection(db, 'employers'),
+              where('isActive', '==', true),
+              limit(100)
+            )
+          ),
+          getDocs(
+            query(
+              collection(db, 'jobs'),
+              where('status', '==', 'approved'),
+              limit(150)
+            )
+          ),
+        ]);
+        const employerRows = empSnap.docs.map((d) => mapEmployerDoc(d.id, d.data()));
+        const approvedJobs = jobsSnap.docs
+          .map(mapJobDoc)
+          .filter((job) => !isJobExpired(job.deadline));
+        return filterAndSliceCompanies(mergeCompaniesWithAdminJobs(employerRows, approvedJobs));
+      },
+      mapBackupItems: (items) => {
+        const employerRows = items.map((item) => mapEmployerDoc(String(item.id || ''), item as DocumentData));
+        return filterAndSliceCompanies(employerRows);
+      },
+    });
   } catch (error) {
     handleFirestoreError(error, OperationType.LIST, path);
   }
@@ -1147,32 +1207,41 @@ export async function markNotificationAsRead(notificationId: string): Promise<vo
 }
 
 export async function getPublishedArticles(pageLimit = 20): Promise<ArticleItem[]> {
+  const mapArticle = (id: string, data: DocumentData): ArticleItem => ({
+    id,
+    title: String(data.title || ''),
+    slug: String(data.slug || ''),
+    thumbnailUrl: data.thumbnailUrl ? String(data.thumbnailUrl) : '',
+    summary: String(data.summary || ''),
+    content: String(data.content || ''),
+    metaTitle: data.metaTitle ? String(data.metaTitle) : '',
+    metaDescription: data.metaDescription ? String(data.metaDescription) : '',
+    keywords: data.keywords ? String(data.keywords) : '',
+    author: String(data.author || 'Denis'),
+    status: data.status,
+    publishedAt: toIsoString(data.publishedAt),
+    createdAt: toIsoString(data.createdAt),
+    updatedAt: toIsoString(data.updatedAt),
+  });
   try {
-    const q = query(
-      collection(db, 'articles'),
-      where('status', '==', 'published'),
-      orderBy('publishedAt', 'desc'),
-      limit(pageLimit)
-    );
-    const snap = await getDocs(q);
-    return snap.docs.map((d) => {
-      const data = d.data();
-      return {
-        id: d.id,
-        title: String(data.title),
-        slug: String(data.slug),
-        thumbnailUrl: data.thumbnailUrl ? String(data.thumbnailUrl) : '',
-        summary: String(data.summary),
-        content: String(data.content),
-        metaTitle: data.metaTitle ? String(data.metaTitle) : '',
-        metaDescription: data.metaDescription ? String(data.metaDescription) : '',
-        keywords: data.keywords ? String(data.keywords) : '',
-        author: String(data.author),
-        status: data.status,
-        publishedAt: toIsoString(data.publishedAt),
-        createdAt: toIsoString(data.createdAt),
-        updatedAt: toIsoString(data.updatedAt),
-      };
+    return await executeClientPublicReadWithFallback({
+      collection: 'articles',
+      limit: pageLimit,
+      primaryFn: async () => {
+        const q = query(
+          collection(db, 'articles'),
+          where('status', '==', 'published'),
+          orderBy('publishedAt', 'desc'),
+          limit(pageLimit)
+        );
+        const snap = await getDocs(q);
+        return snap.docs.map((d) => mapArticle(d.id, d.data()));
+      },
+      mapBackupItems: (items) =>
+        items
+          .map((item) => mapArticle(String(item.id || ''), item as DocumentData))
+          .sort((a, b) => (b.publishedAt || b.createdAt || '').localeCompare(a.publishedAt || a.createdAt || ''))
+          .slice(0, pageLimit),
     });
   } catch (error) {
     handleFirestoreError(error, OperationType.LIST, 'articles');
@@ -1180,62 +1249,79 @@ export async function getPublishedArticles(pageLimit = 20): Promise<ArticleItem[
 }
 
 export async function getArticleBySlug(slug: string): Promise<ArticleItem | null> {
+  const mapArticle = (id: string, data: DocumentData): ArticleItem => ({
+    id,
+    title: String(data.title || ''),
+    slug: String(data.slug || ''),
+    thumbnailUrl: data.thumbnailUrl ? String(data.thumbnailUrl) : '',
+    summary: String(data.summary || ''),
+    content: String(data.content || ''),
+    metaTitle: data.metaTitle ? String(data.metaTitle) : '',
+    metaDescription: data.metaDescription ? String(data.metaDescription) : '',
+    keywords: data.keywords ? String(data.keywords) : '',
+    author: String(data.author || 'Denis'),
+    status: data.status,
+    publishedAt: toIsoString(data.publishedAt),
+    createdAt: toIsoString(data.createdAt),
+    updatedAt: toIsoString(data.updatedAt),
+  });
   try {
-    const q = query(
-      collection(db, 'articles'),
-      where('status', '==', 'published'),
-      where('slug', '==', slug),
-      limit(1)
-    );
-    const snap = await getDocs(q);
-    if (snap.empty) return null;
-    const d = snap.docs[0];
-    const data = d.data();
-    return {
-      id: d.id,
-      title: String(data.title),
-      slug: String(data.slug),
-      thumbnailUrl: data.thumbnailUrl ? String(data.thumbnailUrl) : '',
-      summary: String(data.summary),
-      content: String(data.content),
-      metaTitle: data.metaTitle ? String(data.metaTitle) : '',
-      metaDescription: data.metaDescription ? String(data.metaDescription) : '',
-      keywords: data.keywords ? String(data.keywords) : '',
-      author: String(data.author),
-      status: data.status,
-      publishedAt: toIsoString(data.publishedAt),
-      createdAt: toIsoString(data.createdAt),
-      updatedAt: toIsoString(data.updatedAt),
-    };
+    return await executeClientPublicReadWithFallback({
+      collection: 'articles',
+      filters: { slug },
+      limit: 3,
+      primaryFn: async () => {
+        const q = query(
+          collection(db, 'articles'),
+          where('status', '==', 'published'),
+          where('slug', '==', slug),
+          limit(1)
+        );
+        const snap = await getDocs(q);
+        if (snap.empty) return null;
+        return mapArticle(snap.docs[0].id, snap.docs[0].data());
+      },
+      mapBackupItems: (items) =>
+        items.length > 0 ? mapArticle(String(items[0].id || ''), items[0] as DocumentData) : null,
+    });
   } catch (error) {
     handleFirestoreError(error, OperationType.LIST, `articles?slug=${slug}`);
   }
 }
 
 export async function getPublishedAnnouncements(pageLimit = 10): Promise<AnnouncementItem[]> {
+  const mapAnn = (id: string, data: DocumentData): AnnouncementItem => ({
+    id,
+    title: String(data.title || ''),
+    slug: String(data.slug || ''),
+    content: String(data.content || ''),
+    imageUrl: data.imageUrl ? String(data.imageUrl) : '',
+    priority: data.priority || 'normal',
+    status: data.status,
+    publishedAt: toIsoString(data.publishedAt),
+    expiresAt: data.expiresAt ? String(data.expiresAt) : '',
+    createdAt: toIsoString(data.createdAt),
+    updatedAt: toIsoString(data.updatedAt),
+  });
   try {
-    const q = query(
-      collection(db, 'announcements'),
-      where('status', '==', 'published'),
-      orderBy('publishedAt', 'desc'),
-      limit(pageLimit)
-    );
-    const snap = await getDocs(q);
-    return snap.docs.map((d) => {
-      const data = d.data();
-      return {
-        id: d.id,
-        title: String(data.title),
-        slug: String(data.slug),
-        content: String(data.content),
-        imageUrl: data.imageUrl ? String(data.imageUrl) : '',
-        priority: data.priority || 'normal',
-        status: data.status,
-        publishedAt: toIsoString(data.publishedAt),
-        expiresAt: data.expiresAt ? String(data.expiresAt) : '',
-        createdAt: toIsoString(data.createdAt),
-        updatedAt: toIsoString(data.updatedAt),
-      };
+    return await executeClientPublicReadWithFallback({
+      collection: 'announcements',
+      limit: pageLimit,
+      primaryFn: async () => {
+        const q = query(
+          collection(db, 'announcements'),
+          where('status', '==', 'published'),
+          orderBy('publishedAt', 'desc'),
+          limit(pageLimit)
+        );
+        const snap = await getDocs(q);
+        return snap.docs.map((d) => mapAnn(d.id, d.data()));
+      },
+      mapBackupItems: (items) =>
+        items
+          .map((item) => mapAnn(String(item.id || ''), item as DocumentData))
+          .sort((a, b) => (b.publishedAt || b.createdAt || '').localeCompare(a.publishedAt || a.createdAt || ''))
+          .slice(0, pageLimit),
     });
   } catch (error) {
     handleFirestoreError(error, OperationType.LIST, 'announcements');
@@ -1243,30 +1329,38 @@ export async function getPublishedAnnouncements(pageLimit = 10): Promise<Announc
 }
 
 export async function getAnnouncementBySlug(slug: string): Promise<AnnouncementItem | null> {
+  const mapAnn = (id: string, data: DocumentData): AnnouncementItem => ({
+    id,
+    title: String(data.title || ''),
+    slug: String(data.slug || ''),
+    content: String(data.content || ''),
+    imageUrl: data.imageUrl ? String(data.imageUrl) : '',
+    priority: data.priority || 'normal',
+    status: data.status,
+    publishedAt: toIsoString(data.publishedAt),
+    expiresAt: data.expiresAt ? String(data.expiresAt) : '',
+    createdAt: toIsoString(data.createdAt),
+    updatedAt: toIsoString(data.updatedAt),
+  });
   try {
-    const q = query(
-      collection(db, 'announcements'),
-      where('status', '==', 'published'),
-      where('slug', '==', slug),
-      limit(1)
-    );
-    const snap = await getDocs(q);
-    if (snap.empty) return null;
-    const d = snap.docs[0];
-    const data = d.data();
-    return {
-      id: d.id,
-      title: String(data.title),
-      slug: String(data.slug),
-      content: String(data.content),
-      imageUrl: data.imageUrl ? String(data.imageUrl) : '',
-      priority: data.priority || 'normal',
-      status: data.status,
-      publishedAt: toIsoString(data.publishedAt),
-      expiresAt: data.expiresAt ? String(data.expiresAt) : '',
-      createdAt: toIsoString(data.createdAt),
-      updatedAt: toIsoString(data.updatedAt),
-    };
+    return await executeClientPublicReadWithFallback({
+      collection: 'announcements',
+      filters: { slug },
+      limit: 3,
+      primaryFn: async () => {
+        const q = query(
+          collection(db, 'announcements'),
+          where('status', '==', 'published'),
+          where('slug', '==', slug),
+          limit(1)
+        );
+        const snap = await getDocs(q);
+        if (snap.empty) return null;
+        return mapAnn(snap.docs[0].id, snap.docs[0].data());
+      },
+      mapBackupItems: (items) =>
+        items.length > 0 ? mapAnn(String(items[0].id || ''), items[0] as DocumentData) : null,
+    });
   } catch (error) {
     handleFirestoreError(error, OperationType.LIST, `announcements?slug=${slug}`);
   }
@@ -1297,20 +1391,13 @@ function resolveDefaultSubcategories(name: string, slug: string): string[] {
 }
 
 export async function getActiveCategories(): Promise<CategoryItem[]> {
-  try {
-    const q = query(
-      collection(db, 'categories'),
-      where('isActive', '==', true),
-      limit(150)
-    );
-    const snap = await getDocs(q);
-    if (snap.empty) {
+  const mergeWithDefaults = (rawItems: Array<{ id: string; data: DocumentData }>): CategoryItem[] => {
+    if (rawItems.length === 0) {
       return DEFAULT_JOB_CATEGORIES.map(mapDefaultCategoryItem);
     }
-
-    const dbItems: CategoryItem[] = snap.docs
+    const dbItems: CategoryItem[] = rawItems
       .map((d) => {
-        const data = d.data();
+        const data = d.data;
         const name = String(data.name || '');
         const slug = String(data.slug || generateSlug(name));
         const rawSubs = Array.isArray(data.subcategories)
@@ -1330,7 +1417,6 @@ export async function getActiveCategories(): Promise<CategoryItem[]> {
       })
       .sort((a, b) => a.order - b.order);
 
-    // Ensure all 40 default categories remain available if Firestore only holds partial custom entries
     if (dbItems.length < 30) {
       const existingKeys = new Set<string>();
       for (const item of dbItems) {
@@ -1344,8 +1430,25 @@ export async function getActiveCategories(): Promise<CategoryItem[]> {
       );
       return [...dbItems, ...missingDefaults].sort((a, b) => a.order - b.order);
     }
-
     return dbItems;
+  };
+
+  try {
+    return await executeClientPublicReadWithFallback({
+      collection: 'categories',
+      limit: 150,
+      primaryFn: async () => {
+        const q = query(
+          collection(db, 'categories'),
+          where('isActive', '==', true),
+          limit(150)
+        );
+        const snap = await getDocs(q);
+        return mergeWithDefaults(snap.docs.map((d) => ({ id: d.id, data: d.data() })));
+      },
+      mapBackupItems: (items) =>
+        mergeWithDefaults(items.map((item) => ({ id: String(item.id || ''), data: item as DocumentData }))),
+    });
   } catch (error) {
     handleFirestoreError(error, OperationType.LIST, 'categories');
   }
@@ -1402,35 +1505,43 @@ export async function getCategoryJobCounts(): Promise<{
 }
 
 export async function getSiteSettings(): Promise<SiteSettings> {
+  const defaultSettings: SiteSettings = {
+    siteName: SITE_CONFIG.name,
+    slogan: SITE_CONFIG.slogan,
+    contactEmail: SITE_CONFIG.email,
+    contactWhatsapp: SITE_CONFIG.whatsappLocal,
+    location: SITE_CONFIG.location,
+    announcementBanner: '',
+    maintenanceMode: false,
+    googleSearchConsoleVerification: '',
+    updatedAt: '',
+  };
+  const mapSettings = (d: DocumentData): SiteSettings => ({
+    siteName: String(d.siteName || SITE_CONFIG.name),
+    slogan: String(d.slogan || SITE_CONFIG.slogan),
+    contactEmail: String(d.contactEmail || SITE_CONFIG.email),
+    contactWhatsapp: String(d.contactWhatsapp || SITE_CONFIG.whatsappLocal),
+    location: String(d.location || SITE_CONFIG.location),
+    announcementBanner: d.announcementBanner ? String(d.announcementBanner) : '',
+    maintenanceMode: Boolean(d.maintenanceMode),
+    googleSearchConsoleVerification: d.googleSearchConsoleVerification
+      ? String(d.googleSearchConsoleVerification)
+      : '',
+    updatedAt: toIsoString(d.updatedAt),
+  });
   try {
-    const snap = await getDoc(doc(db, 'siteSettings', 'general'));
-    if (!snap.exists()) {
-      return {
-        siteName: SITE_CONFIG.name,
-        slogan: SITE_CONFIG.slogan,
-        contactEmail: SITE_CONFIG.email,
-        contactWhatsapp: SITE_CONFIG.whatsappLocal,
-        location: SITE_CONFIG.location,
-        announcementBanner: '',
-        maintenanceMode: false,
-        googleSearchConsoleVerification: '',
-        updatedAt: '',
-      };
-    }
-    const d = snap.data();
-    return {
-      siteName: String(d.siteName || SITE_CONFIG.name),
-      slogan: String(d.slogan || SITE_CONFIG.slogan),
-      contactEmail: String(d.contactEmail || SITE_CONFIG.email),
-      contactWhatsapp: String(d.contactWhatsapp || SITE_CONFIG.whatsappLocal),
-      location: String(d.location || SITE_CONFIG.location),
-      announcementBanner: d.announcementBanner ? String(d.announcementBanner) : '',
-      maintenanceMode: Boolean(d.maintenanceMode),
-      googleSearchConsoleVerification: d.googleSearchConsoleVerification
-        ? String(d.googleSearchConsoleVerification)
-        : '',
-      updatedAt: toIsoString(d.updatedAt),
-    };
+    return await executeClientPublicReadWithFallback({
+      collection: 'siteSettings',
+      limit: 1,
+      primaryFn: async () => {
+        const snap = await getDoc(doc(db, 'siteSettings', 'general'));
+        return snap.exists() ? mapSettings(snap.data()) : defaultSettings;
+      },
+      mapBackupItems: (items) => {
+        const found = items.find((item) => item.id === 'general') || items[0];
+        return found ? mapSettings(found as DocumentData) : defaultSettings;
+      },
+    });
   } catch (error) {
     handleFirestoreError(error, OperationType.GET, 'siteSettings/general');
   }
@@ -1773,6 +1884,7 @@ export async function adminModerateJob(params: {
       updatePayload.publishedAt = serverTimestamp();
     }
     await updateDoc(doc(db, 'jobs', params.job.id), updatePayload);
+    notifyServerSync('jobs', params.job.id, 'upsert');
     await writeAdminLog({
       adminUid: params.adminUid,
       adminEmail: params.adminEmail,
@@ -1808,6 +1920,7 @@ export async function adminDeleteJob(params: {
   const path = `jobs/${job.id}`;
   try {
     await deleteDoc(doc(db, 'jobs', job.id));
+    notifyServerSync('jobs', job.id, 'delete');
     await writeAdminLog({
       adminUid,
       adminEmail,
@@ -1936,9 +2049,11 @@ export async function adminSaveArticle(params: {
     }
     if (a.id) {
       await updateDoc(doc(db, 'articles', a.id), payload);
+      notifyServerSync('articles', a.id, 'upsert');
     } else {
       const ref = doc(collection(db, 'articles'));
       await setDoc(ref, { ...payload, createdAt: serverTimestamp() });
+      notifyServerSync('articles', ref.id, 'upsert');
     }
     await writeAdminLog({
       adminUid: params.adminUid,
@@ -1960,6 +2075,7 @@ export async function adminDeleteArticle(
 ): Promise<void> {
   try {
     await deleteDoc(doc(db, 'articles', article.id));
+    notifyServerSync('articles', article.id, 'delete');
     await writeAdminLog({
       adminUid,
       adminEmail,
@@ -1999,9 +2115,11 @@ export async function adminSaveAnnouncement(params: {
     }
     if (item.id) {
       await updateDoc(doc(db, 'announcements', item.id), payload);
+      notifyServerSync('announcements', item.id, 'upsert');
     } else {
       const ref = doc(collection(db, 'announcements'));
       await setDoc(ref, { ...payload, createdAt: serverTimestamp() });
+      notifyServerSync('announcements', ref.id, 'upsert');
     }
     await writeAdminLog({
       adminUid: params.adminUid,
@@ -2023,6 +2141,7 @@ export async function adminDeleteAnnouncement(
 ): Promise<void> {
   try {
     await deleteDoc(doc(db, 'announcements', announcement.id));
+    notifyServerSync('announcements', announcement.id, 'delete');
     await writeAdminLog({
       adminUid,
       adminEmail,
@@ -2199,6 +2318,7 @@ export async function adminSaveSiteSettings(params: {
         .slice(0, 200),
       updatedAt: serverTimestamp(),
     });
+    notifyServerSync('siteSettings', 'general', 'upsert');
     await writeAdminLog({
       adminUid: params.adminUid,
       adminEmail: params.adminEmail,
@@ -2682,27 +2802,33 @@ export async function adminCreateOrUpdateDirectJob(params: {
 }
 
 export async function getActiveNewsCategories(): Promise<NewsCategoryItem[]> {
+  const mapNewsCat = (id: string, data: DocumentData): NewsCategoryItem => ({
+    id,
+    name: String(data.name || ''),
+    slug: String(data.slug || ''),
+    isActive: Boolean(data.isActive),
+    order: Number(data.order || 0),
+    createdAt: toIsoString(data.createdAt),
+    updatedAt: toIsoString(data.updatedAt),
+  });
   try {
-    const q = query(
-      collection(db, 'newsCategories'),
-      where('isActive', '==', true),
-      limit(40)
-    );
-    const snap = await getDocs(q);
-    return snap.docs
-      .map((d) => {
-        const data = d.data();
-        return {
-          id: d.id,
-          name: String(data.name || ''),
-          slug: String(data.slug || ''),
-          isActive: Boolean(data.isActive),
-          order: Number(data.order || 0),
-          createdAt: toIsoString(data.createdAt),
-          updatedAt: toIsoString(data.updatedAt),
-        };
-      })
-      .sort((a, b) => a.order - b.order);
+    return await executeClientPublicReadWithFallback({
+      collection: 'newsCategories',
+      limit: 40,
+      primaryFn: async () => {
+        const q = query(
+          collection(db, 'newsCategories'),
+          where('isActive', '==', true),
+          limit(40)
+        );
+        const snap = await getDocs(q);
+        return snap.docs.map((d) => mapNewsCat(d.id, d.data())).sort((a, b) => a.order - b.order);
+      },
+      mapBackupItems: (items) =>
+        items
+          .map((item) => mapNewsCat(String(item.id || ''), item as DocumentData))
+          .sort((a, b) => a.order - b.order),
+    });
   } catch (error) {
     handleFirestoreError(error, OperationType.LIST, 'newsCategories');
   }
@@ -2725,9 +2851,11 @@ export async function adminSaveNewsCategory(params: {
     };
     if (c.id) {
       await updateDoc(doc(db, 'newsCategories', c.id), payload);
+      notifyServerSync('newsCategories', c.id, 'upsert');
     } else {
       const ref = doc(collection(db, 'newsCategories'));
       await setDoc(ref, { ...payload, createdAt: serverTimestamp() });
+      notifyServerSync('newsCategories', ref.id, 'upsert');
     }
     await writeAdminLog({
       adminUid: params.adminUid,
@@ -2749,6 +2877,7 @@ export async function adminDeleteNewsCategory(
 ): Promise<void> {
   try {
     await deleteDoc(doc(db, 'newsCategories', category.id));
+    notifyServerSync('newsCategories', category.id, 'delete');
     await writeAdminLog({
       adminUid,
       adminEmail,
@@ -2786,68 +2915,89 @@ export async function getPublishedNews(pageLimit = 30): Promise<NewsItem[]> {
   };
 
   try {
-    const q = query(
-      collection(db, 'news'),
-      where('status', '==', 'published'),
-      orderBy('publishedAt', 'desc'),
-      limit(pageLimit)
-    );
-    const snap = await getDocs(q);
-    return snap.docs.map(mapNews);
-  } catch (error) {
-    const message = error instanceof Error ? error.message.toLowerCase() : String(error).toLowerCase();
-    if (message.includes('index') || message.includes('failed-precondition')) {
-      try {
-        const fallbackQ = query(
-          collection(db, 'news'),
-          where('status', '==', 'published'),
-          limit(Math.max(pageLimit, 100))
-        );
-        const snap = await getDocs(fallbackQ);
-        return snap.docs
-          .map(mapNews)
+    return await executeClientPublicReadWithFallback({
+      collection: 'news',
+      limit: pageLimit,
+      primaryFn: async () => {
+        try {
+          const q = query(
+            collection(db, 'news'),
+            where('status', '==', 'published'),
+            orderBy('publishedAt', 'desc'),
+            limit(pageLimit)
+          );
+          const snap = await getDocs(q);
+          return snap.docs.map(mapNews);
+        } catch (error) {
+          const message = error instanceof Error ? error.message.toLowerCase() : String(error).toLowerCase();
+          if (message.includes('index') || message.includes('failed-precondition')) {
+            const fallbackQ = query(
+              collection(db, 'news'),
+              where('status', '==', 'published'),
+              limit(Math.max(pageLimit, 100))
+            );
+            const snap = await getDocs(fallbackQ);
+            return snap.docs
+              .map(mapNews)
+              .sort((a, b) =>
+                (b.publishedAt || b.createdAt || '').localeCompare(a.publishedAt || a.createdAt || '')
+              )
+              .slice(0, pageLimit);
+          }
+          throw error;
+        }
+      },
+      mapBackupItems: (items) =>
+        items
+          .map((item) => mapNews(toBackupSnap(item)))
           .sort((a, b) =>
             (b.publishedAt || b.createdAt || '').localeCompare(a.publishedAt || a.createdAt || '')
           )
-          .slice(0, pageLimit);
-      } catch (fallbackErr) {
-        handleFirestoreError(fallbackErr, OperationType.LIST, 'news');
-      }
-    }
+          .slice(0, pageLimit),
+    });
+  } catch (error) {
     handleFirestoreError(error, OperationType.LIST, 'news');
   }
 }
 
 export async function getNewsBySlug(slug: string): Promise<NewsItem | null> {
+  const mapNewsItem = (id: string, data: DocumentData): NewsItem => ({
+    id,
+    title: String(data.title || ''),
+    slug: String(data.slug || ''),
+    categoryId: String(data.categoryId || ''),
+    categoryName: String(data.categoryName || ''),
+    imageUrl: data.imageUrl ? String(data.imageUrl) : '',
+    summary: String(data.summary || ''),
+    content: String(data.content || ''),
+    metaTitle: data.metaTitle ? String(data.metaTitle) : '',
+    metaDescription: data.metaDescription ? String(data.metaDescription) : '',
+    keywords: data.keywords ? String(data.keywords) : '',
+    author: String(data.author || 'Redaksi CariKerjaan'),
+    status: data.status,
+    publishedAt: toIsoString(data.publishedAt),
+    createdAt: toIsoString(data.createdAt),
+    updatedAt: toIsoString(data.updatedAt),
+  });
   try {
-    const q = query(
-      collection(db, 'news'),
-      where('status', '==', 'published'),
-      where('slug', '==', slug),
-      limit(1)
-    );
-    const snap = await getDocs(q);
-    if (snap.empty) return null;
-    const d = snap.docs[0];
-    const data = d.data();
-    return {
-      id: d.id,
-      title: String(data.title || ''),
-      slug: String(data.slug || ''),
-      categoryId: String(data.categoryId || ''),
-      categoryName: String(data.categoryName || ''),
-      imageUrl: data.imageUrl ? String(data.imageUrl) : '',
-      summary: String(data.summary || ''),
-      content: String(data.content || ''),
-      metaTitle: data.metaTitle ? String(data.metaTitle) : '',
-      metaDescription: data.metaDescription ? String(data.metaDescription) : '',
-      keywords: data.keywords ? String(data.keywords) : '',
-      author: String(data.author || 'Redaksi CariKerjaan'),
-      status: data.status,
-      publishedAt: toIsoString(data.publishedAt),
-      createdAt: toIsoString(data.createdAt),
-      updatedAt: toIsoString(data.updatedAt),
-    };
+    return await executeClientPublicReadWithFallback({
+      collection: 'news',
+      filters: { slug },
+      limit: 3,
+      primaryFn: async () => {
+        const q = query(
+          collection(db, 'news'),
+          where('status', '==', 'published'),
+          where('slug', '==', slug),
+          limit(1)
+        );
+        const snap = await getDocs(q);
+        if (snap.empty) return null;
+        return mapNewsItem(snap.docs[0].id, snap.docs[0].data());
+      },
+      mapBackupItems: (items) =>
+        items.length > 0 ? mapNewsItem(String(items[0].id || ''), items[0] as DocumentData) : null,
+    });
   } catch (error) {
     handleFirestoreError(error, OperationType.LIST, `news?slug=${slug}`);
   }
@@ -2883,9 +3033,11 @@ export async function adminSaveNews(params: {
     }
     if (n.id) {
       await updateDoc(doc(db, 'news', n.id), payload);
+      notifyServerSync('news', n.id, 'upsert');
     } else {
       const ref = doc(collection(db, 'news'));
       await setDoc(ref, { ...payload, createdAt: serverTimestamp() });
+      notifyServerSync('news', ref.id, 'upsert');
     }
     await writeAdminLog({
       adminUid: params.adminUid,
@@ -2907,6 +3059,7 @@ export async function adminDeleteNews(
 ): Promise<void> {
   try {
     await deleteDoc(doc(db, 'news', newsItem.id));
+    notifyServerSync('news', newsItem.id, 'delete');
     await writeAdminLog({
       adminUid,
       adminEmail,
@@ -2921,40 +3074,46 @@ export async function adminDeleteNews(
 }
 
 export async function getActiveAds(): Promise<AdItem[]> {
+  const mapAd = (id: string, data: DocumentData): AdItem => ({
+    id,
+    title: String(data.title || ''),
+    adType: (data.adType || 'poster') as AdType,
+    imageUrl: data.imageUrl ? String(data.imageUrl) : '',
+    videoUrl: data.videoUrl ? String(data.videoUrl) : '',
+    headline: data.headline ? String(data.headline) : '',
+    bodyText: data.bodyText ? String(data.bodyText) : '',
+    ctaLabel: data.ctaLabel ? String(data.ctaLabel) : '',
+    targetUrl: data.targetUrl ? String(data.targetUrl) : '',
+    backgroundColor: data.backgroundColor ? String(data.backgroundColor) : '',
+    placementPages: Array.isArray(data.placementPages)
+      ? (data.placementPages.map(String) as AdPlacementPage[])
+      : (['all'] as AdPlacementPage[]),
+    deliveryMode: (data.deliveryMode || 'inline_top') as AdDeliveryMode,
+    priority: Number(data.priority || 1),
+    isActive: Boolean(data.isActive),
+    startAt: data.startAt ? String(data.startAt) : '',
+    endAt: data.endAt ? String(data.endAt) : '',
+    createdAt: toIsoString(data.createdAt),
+    updatedAt: toIsoString(data.updatedAt),
+  });
   try {
-    const q = query(
-      collection(db, 'ads'),
-      where('isActive', '==', true),
-      limit(50)
-    );
-    const snap = await getDocs(q);
-    return snap.docs
-      .map((d) => {
-        const data = d.data();
-        return {
-          id: d.id,
-          title: String(data.title || ''),
-          adType: (data.adType || 'poster') as AdType,
-          imageUrl: data.imageUrl ? String(data.imageUrl) : '',
-          videoUrl: data.videoUrl ? String(data.videoUrl) : '',
-          headline: data.headline ? String(data.headline) : '',
-          bodyText: data.bodyText ? String(data.bodyText) : '',
-          ctaLabel: data.ctaLabel ? String(data.ctaLabel) : '',
-          targetUrl: data.targetUrl ? String(data.targetUrl) : '',
-          backgroundColor: data.backgroundColor ? String(data.backgroundColor) : '',
-          placementPages: Array.isArray(data.placementPages)
-            ? (data.placementPages.map(String) as AdPlacementPage[])
-            : (['all'] as AdPlacementPage[]),
-          deliveryMode: (data.deliveryMode || 'inline_top') as AdDeliveryMode,
-          priority: Number(data.priority || 1),
-          isActive: Boolean(data.isActive),
-          startAt: data.startAt ? String(data.startAt) : '',
-          endAt: data.endAt ? String(data.endAt) : '',
-          createdAt: toIsoString(data.createdAt),
-          updatedAt: toIsoString(data.updatedAt),
-        };
-      })
-      .sort((a, b) => a.priority - b.priority);
+    return await executeClientPublicReadWithFallback({
+      collection: 'ads',
+      limit: 50,
+      primaryFn: async () => {
+        const q = query(
+          collection(db, 'ads'),
+          where('isActive', '==', true),
+          limit(50)
+        );
+        const snap = await getDocs(q);
+        return snap.docs.map((d) => mapAd(d.id, d.data())).sort((a, b) => a.priority - b.priority);
+      },
+      mapBackupItems: (items) =>
+        items
+          .map((item) => mapAd(String(item.id || ''), item as DocumentData))
+          .sort((a, b) => a.priority - b.priority),
+    });
   } catch (error) {
     handleFirestoreError(error, OperationType.LIST, 'ads');
   }
@@ -3102,10 +3261,20 @@ function mapCarishopProductDoc(d: {
 
 export async function getPublicCarishopCategories(): Promise<CarishopCategory[]> {
   try {
-    const snap = await getDocs(query(collection(db, 'carishop_categories'), limit(100)));
-    return snap.docs
-      .map(mapCarishopCategoryDoc)
-      .sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name, 'id'));
+    return await executeClientPublicReadWithFallback({
+      collection: 'carishop_categories',
+      limit: 100,
+      primaryFn: async () => {
+        const snap = await getDocs(query(collection(db, 'carishop_categories'), limit(100)));
+        return snap.docs
+          .map(mapCarishopCategoryDoc)
+          .sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name, 'id'));
+      },
+      mapBackupItems: (items) =>
+        items
+          .map((item) => mapCarishopCategoryDoc(toBackupSnap(item)))
+          .sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name, 'id')),
+    });
   } catch (error) {
     handleFirestoreError(error, OperationType.LIST, 'carishop_categories');
   }
@@ -3113,46 +3282,66 @@ export async function getPublicCarishopCategories(): Promise<CarishopCategory[]>
 
 export async function getPublicCarishopProducts(maxRows = 200): Promise<CarishopProduct[]> {
   try {
-    const q = query(
-      collection(db, 'carishop_products'),
-      where('isPublished', '==', true),
-      orderBy('createdAt', 'desc'),
-      limit(maxRows)
-    );
-    const snap = await getDocs(q);
-    return snap.docs.map(mapCarishopProductDoc);
+    return await executeClientPublicReadWithFallback({
+      collection: 'carishop_products',
+      limit: maxRows,
+      primaryFn: async () => {
+        try {
+          const q = query(
+            collection(db, 'carishop_products'),
+            where('isPublished', '==', true),
+            orderBy('createdAt', 'desc'),
+            limit(maxRows)
+          );
+          const snap = await getDocs(q);
+          return snap.docs.map(mapCarishopProductDoc);
+        } catch (error) {
+          const message = error instanceof Error ? error.message.toLowerCase() : String(error).toLowerCase();
+          if (message.includes('index') || message.includes('failed-precondition')) {
+            const fallbackQ = query(
+              collection(db, 'carishop_products'),
+              where('isPublished', '==', true),
+              limit(maxRows)
+            );
+            const snap = await getDocs(fallbackQ);
+            return snap.docs
+              .map(mapCarishopProductDoc)
+              .sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+          }
+          throw error;
+        }
+      },
+      mapBackupItems: (items) =>
+        items
+          .map((item) => mapCarishopProductDoc(toBackupSnap(item)))
+          .sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''))
+          .slice(0, maxRows),
+    });
   } catch (error) {
-    const message = error instanceof Error ? error.message.toLowerCase() : String(error).toLowerCase();
-    if (message.includes('index') || message.includes('failed-precondition')) {
-      try {
-        const fallbackQ = query(
-          collection(db, 'carishop_products'),
-          where('isPublished', '==', true),
-          limit(maxRows)
-        );
-        const snap = await getDocs(fallbackQ);
-        return snap.docs
-          .map(mapCarishopProductDoc)
-          .sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
-      } catch (fallbackErr) {
-        handleFirestoreError(fallbackErr, OperationType.LIST, 'carishop_products');
-      }
-    }
     handleFirestoreError(error, OperationType.LIST, 'carishop_products');
   }
 }
 
 export async function getCarishopProductBySlug(slug: string): Promise<CarishopProduct | null> {
   try {
-    const q = query(
-      collection(db, 'carishop_products'),
-      where('isPublished', '==', true),
-      where('slug', '==', slug),
-      limit(1)
-    );
-    const snap = await getDocs(q);
-    if (snap.empty) return null;
-    return mapCarishopProductDoc(snap.docs[0]);
+    return await executeClientPublicReadWithFallback({
+      collection: 'carishop_products',
+      filters: { slug },
+      limit: 3,
+      primaryFn: async () => {
+        const q = query(
+          collection(db, 'carishop_products'),
+          where('isPublished', '==', true),
+          where('slug', '==', slug),
+          limit(1)
+        );
+        const snap = await getDocs(q);
+        if (snap.empty) return null;
+        return mapCarishopProductDoc(snap.docs[0]);
+      },
+      mapBackupItems: (items) =>
+        items.length > 0 ? mapCarishopProductDoc(toBackupSnap(items[0])) : null,
+    });
   } catch (error) {
     handleFirestoreError(error, OperationType.LIST, `carishop_products?slug=${slug}`);
   }

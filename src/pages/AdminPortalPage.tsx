@@ -9,6 +9,7 @@ import {
   CheckCircle2,
   Copy,
   Crown,
+  Database,
   Edit3,
   Eye,
   FilePlus2,
@@ -123,6 +124,7 @@ import {
 } from '../components/admin/CariShopAdminPanel';
 import { PriorityAdminPanel } from '../components/admin/PriorityAdminPanel';
 import { CariAiAdminPanel } from '../components/admin/CariAiAdminPanel';
+import { DatabaseMonitoringPanel } from '../components/admin/DatabaseMonitoringPanel';
 import { JobSeekerDetailModal } from '../components/admin/JobSeekerDetailModal';
 import { ScrollDisplayAdPreview, useAds } from '../components/common/AdManager';
 import { ConfirmationDialog } from '../components/common/ConfirmationDialog';
@@ -156,6 +158,7 @@ type AdminTab =
   | 'categories'
   | 'notifications'
   | 'logs'
+  | 'database'
   | 'settings';
 
 const AD_PAGE_OPTIONS: Array<{ value: AdPlacementPage; label: string }> = [
@@ -605,6 +608,7 @@ export function AdminPortalPage() {
     { id: 'categories', label: 'Kategori Pekerjaan', Icon: FolderTree },
     { id: 'notifications', label: 'Kirim Notifikasi', Icon: Bell },
     { id: 'logs', label: 'Riwayat Aktivitas', Icon: Activity },
+    { id: 'database', label: 'Status Dual Database', Icon: Database },
     { id: 'settings', label: 'Pengaturan Website', Icon: Settings },
   ];
 
@@ -4366,6 +4370,10 @@ export function AdminPortalPage() {
                     adminEmail={adminEmail}
                     onToast={showToast}
                   />
+                )}
+
+                {activeTab === 'database' && (
+                  <DatabaseMonitoringPanel onToast={showToast} />
                 )}
               </>
             )}
