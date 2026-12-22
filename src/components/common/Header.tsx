@@ -6,7 +6,7 @@ import { useAuth } from '../../hooks/useAuth';
 import { useTheme } from '../../hooks/useTheme';
 import { useUserLocation } from '../../hooks/useUserLocation';
 import { GoogleLogo } from './GoogleLogo';
-import { MobileNav } from './MobileNav';
+import { AppSidebar } from './AppSidebar';
 
 function WhatsAppIcon({ className = 'w-4 h-4' }: { className?: string }) {
   return (
@@ -18,12 +18,9 @@ function WhatsAppIcon({ className = 'w-4 h-4' }: { className?: string }) {
 
 const NAV_ITEMS = [
   { label: 'Beranda', to: '/beranda' },
-  { label: 'Lowongan', to: '/lowongan' },
+  { label: 'Cari Lowongan', to: '/lowongan' },
+  { label: 'Kategori', to: '/kategori' },
   { label: 'Perusahaan', to: '/perusahaan' },
-  { label: 'CariKabar', to: '/carikabar' },
-  { label: 'CariAI', to: '/cariai' },
-  { label: 'Artikel', to: '/artikel' },
-  { label: 'Laporkan', to: '/laporan' },
 ];
 
 export function Header() {
@@ -104,18 +101,31 @@ export function Header() {
     <>
       <header className="sticky top-0 z-40 bg-white dark:bg-[#0B1220] border-b border-[#E5EAF1] dark:border-slate-800 transition-colors">
         <div className="max-w-7xl mx-auto px-2.5 sm:px-6 lg:px-8 h-14 sm:h-20 flex items-center justify-between gap-2 sm:gap-4 w-full min-w-0">
-          <Link
-            to="/beranda"
-            className="flex items-center min-w-0 shrink focus-visible:outline-2 focus-visible:outline-[#082B65] rounded-none"
-            aria-label="Beranda CariKerjaan.web.id"
-          >
-            <img
-              src={isDark ? SITE_CONFIG.headerLogoGifDark : SITE_CONFIG.headerLogoGif}
-              alt="CariKerjaan.web.id"
-              className="h-8 max-w-[116px] sm:max-w-none sm:h-12 lg:h-14 w-auto object-contain object-left rounded-none"
-              referrerPolicy="no-referrer"
-            />
-          </Link>
+          <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0 shrink">
+            <button
+              type="button"
+              onClick={() => setMobileOpen((prev) => !prev)}
+              className="inline-flex items-center justify-center w-8 h-8 sm:w-9 sm:h-9 rounded-lg border border-[#E5EAF1] dark:border-slate-700 bg-white dark:bg-slate-900 text-[#082B65] dark:text-slate-200 hover:bg-[#F3F6FA] dark:hover:bg-slate-800 transition-colors shrink-0"
+              aria-label="Buka atau tutup sidebar menu"
+              aria-expanded={mobileOpen}
+              title="Menu Sidebar"
+            >
+              <Menu className="w-5 h-5" />
+            </button>
+
+            <Link
+              to="/beranda"
+              className="flex items-center min-w-0 shrink focus-visible:outline-2 focus-visible:outline-[#082B65] rounded-none"
+              aria-label="Beranda CariKerjaan.web.id"
+            >
+              <img
+                src={isDark ? SITE_CONFIG.headerLogoGifDark : SITE_CONFIG.headerLogoGif}
+                alt="CariKerjaan.web.id"
+                className="h-8 max-w-[116px] sm:max-w-none sm:h-11 lg:h-12 w-auto object-contain object-left rounded-none"
+                referrerPolicy="no-referrer"
+              />
+            </Link>
+          </div>
 
           <nav
             aria-label="Navigasi utama"
@@ -317,24 +327,14 @@ export function Header() {
               </Link>
             )}
 
-            <button
-              type="button"
-              onClick={() => setMobileOpen(true)}
-              className="md:hidden inline-flex items-center justify-center w-8 h-8 sm:w-10 sm:h-10 rounded-lg border border-[#E5EAF1] dark:border-slate-700 bg-white dark:bg-slate-900 text-[#082B65] dark:text-slate-200 hover:bg-[#F3F6FA] dark:hover:bg-slate-800 transition-colors shrink-0"
-              aria-label="Buka menu navigasi"
-            >
-              <Menu className="w-5 h-5" />
-            </button>
           </div>
         </div>
       </header>
 
-      <MobileNav
+      <AppSidebar
         open={mobileOpen}
         onClose={() => setMobileOpen(false)}
-        navItems={NAV_ITEMS}
         dashboardPath={dashboardPath}
-        isAuthenticated={Boolean(firebaseUser)}
       />
     </>
   );

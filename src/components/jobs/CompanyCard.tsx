@@ -24,6 +24,7 @@ export function CompanyCard({
             <img
               src={logoSrc}
               alt={`Logo ${company.companyName}`}
+              loading="lazy"
               className="w-12 h-12 rounded-lg object-contain border border-[#E5EAF1] dark:border-slate-700 bg-white p-1 shrink-0"
               referrerPolicy="no-referrer"
             />

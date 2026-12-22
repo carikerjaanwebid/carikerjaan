@@ -1,46 +1,36 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
+  Briefcase,
   Building2,
-  ChevronDown,
   ChevronRight,
+  GraduationCap,
+  Laptop,
   MapPin,
-  Megaphone,
-  Newspaper,
-  Search,
-  Send,
-  ShieldCheck,
-  UserCheck,
-  X,
 } from 'lucide-react';
 import {
   DEFAULT_JOB_CATEGORIES,
   INDONESIAN_LOCATION_ENTRIES,
   POPULAR_LOCATION_SLUGS,
   SITE_CONFIG,
+  doesClientJobMatchLocation,
   normalizeCategoryKey,
   type ClientLocationEntry,
 } from '../config/site';
 import {
   getActiveCategories,
   getCategoryJobCounts,
-  getPublishedAnnouncements,
-  getPublishedArticles,
-  getPublishedNews,
   getPublicCompanies,
   getPublicJobs,
   getSiteSettings,
 } from '../services/firestoreService';
 import type {
-  AnnouncementItem,
-  ArticleItem,
   CategoryItem,
   EmployerProfile,
   JobPosting,
-  NewsItem,
   SiteSettings,
 } from '../types/models';
-import { formatIndonesianDate } from '../utils/format';
+import { isJobExpired } from '../utils/format';
 import { InlineAdSlot } from '../components/common/AdManager';
 import { EmptyState } from '../components/common/EmptyState';
 import { GoogleLogo } from '../components/common/GoogleLogo';
@@ -53,7 +43,7 @@ import { doesJobMatchUserCity, useUserLocation } from '../hooks/useUserLocation'
 import { useSsrData } from '../ssr/SsrDataContext';
 
 const sectionActionBtnCls =
-  'inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg border border-[#E5EAF1] dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-800 text-xs sm:text-sm font-semibold text-[#082B65] dark:text-slate-100 hover:bg-[#082B65] hover:text-white hover:border-[#082B65] dark:hover:bg-blue-600 dark:hover:border-blue-600 transition-colors whitespace-nowrap shrink-0';
+  'inline-flex items-center justify-center gap-1.5 px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-lg border border-[#E5EAF1] dark:border-slate-700 bg-white dark:bg-slate-800 text-xs sm:text-sm font-semibold text-[#082B65] dark:text-slate-100 hover:bg-[#082B65] hover:text-white hover:border-[#082B65] dark:hover:bg-blue-600 dark:hover:border-blue-600 transition-colors whitespace-nowrap shrink-0';
 
 const FALLBACK_CATEGORIES: CategoryItem[] = DEFAULT_JOB_CATEGORIES.map((c, idx) => ({
   id: c.slug,
@@ -67,13 +57,55 @@ const FALLBACK_CATEGORIES: CategoryItem[] = DEFAULT_JOB_CATEGORIES.map((c, idx) 
   updatedAt: '',
 }));
 
+const POPULAR_LOCATIONS: ClientLocationEntry[] = POPULAR_LOCATION_SLUGS.map((locSlug) =>
+  INDONESIAN_LOCATION_ENTRIES.find((entry) => entry.slug === locSlug)
+)
+  .filter((entry): entry is ClientLocationEntry => Boolean(entry))
+  .slice(0, 10);
+
+function SectionEmptyBox({
+  icon: Icon,
+  title,
+  description,
+  actionLabel,
+  actionTo,
+}: {
+  icon: typeof Briefcase;
+  title: string;
+  description: string;
+  actionLabel: string;
+  actionTo: string;
+}) {
+  return (
+    <div className="rounded-xl border border-[#E5EAF1] dark:border-slate-800 bg-[#F8FAFC] dark:bg-slate-900/70 px-5 py-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="flex items-start gap-3 min-w-0">
+        <span className="w-9 h-9 rounded-lg bg-white dark:bg-slate-800 border border-[#E5EAF1] dark:border-slate-700 text-[#082B65] dark:text-[#FF8A00] flex items-center justify-center shrink-0">
+          <Icon className="w-4 h-4" aria-hidden="true" />
+        </span>
+        <div className="min-w-0">
+          <h4 className="text-sm font-bold text-[#182338] dark:text-white">{title}</h4>
+          <p className="text-xs sm:text-sm text-[#687386] dark:text-slate-400 mt-0.5 leading-relaxed">
+            {description}
+          </p>
+        </div>
+      </div>
+      <Link to={actionTo} className={sectionActionBtnCls}>
+        <span>{actionLabel}</span>
+        <ChevronRight className="w-3.5 h-3.5" />
+      </Link>
+    </div>
+  );
+}
+
 export function HomePage() {
   const navigate = useNavigate();
   const ssrData = useSsrData();
   const hasSsrHome = Boolean(ssrData && Array.isArray(ssrData.jobs));
 
   const [loading, setLoading] = useState(!hasSsrHome);
-  const [jobs, setJobs] = useState<JobPosting[]>(() => ssrData?.jobs || []);
+  const [jobs, setJobs] = useState<JobPosting[]>(() =>
+    (ssrData?.jobs || []).filter((j) => !isJobExpired(j.deadline))
+  );
   const [companies, setCompanies] = useState<EmployerProfile[]>(() => ssrData?.companies || []);
   const [categories, setCategories] = useState<CategoryItem[]>(() =>
     ssrData?.categories && ssrData.categories.length > 0 ? ssrData.categories : FALLBACK_CATEGORIES
@@ -81,41 +113,38 @@ export function HomePage() {
   const [categoryCounts, setCategoryCounts] = useState<Record<string, number>>(
     () => ssrData?.categoryCounts || {}
   );
-  const [categorySearch, setCategorySearch] = useState('');
-  const [showAllCategories, setShowAllCategories] = useState(false);
-  const [articles, setArticles] = useState<ArticleItem[]>(() => ssrData?.articles || []);
-  const [newsList, setNewsList] = useState<NewsItem[]>(() => ssrData?.newsList || []);
-  const [announcements, setAnnouncements] = useState<AnnouncementItem[]>(
-    () => ssrData?.announcements || []
-  );
   const [settings, setSettings] = useState<SiteSettings | null>(() => ssrData?.siteSettings ?? null);
-  const { city: userCity, slug: userCitySlug } = useUserLocation();
+  const { city: userCity, slug: userCitySlug, detectLocation, loading: locLoading } = useUserLocation();
   const [cityPriorityJobs, setCityPriorityJobs] = useState<JobPosting[]>([]);
+  const [selectedPopularLoc, setSelectedPopularLoc] = useState<string>('all');
 
   useEffect(() => {
     let active = true;
     async function loadHomeData() {
+      // Single focused job fetch + categories + counts + verified employers + settings
       const results = await Promise.allSettled([
-        getPublicJobs({ pageSize: 36 }),
+        getPublicJobs({ pageSize: 48 }),
         getPublicCompanies({ verifiedOnly: true, pageLimit: 6 }),
         getActiveCategories(),
-        getPublishedArticles(3),
-        getPublishedAnnouncements(3),
         getSiteSettings(),
-        getPublishedNews(4),
         getCategoryJobCounts(),
       ]);
       if (!active) return;
-      if (results[0].status === 'fulfilled') setJobs(results[0].value.jobs);
-      if (results[1].status === 'fulfilled') setCompanies(results[1].value);
+      if (results[0].status === 'fulfilled') {
+        setJobs(results[0].value.jobs.filter((j) => !isJobExpired(j.deadline)));
+      }
+      if (results[1].status === 'fulfilled') {
+        setCompanies(results[1].value);
+      }
       if (results[2].status === 'fulfilled' && results[2].value.length > 0) {
         setCategories(results[2].value);
       }
-      if (results[3].status === 'fulfilled') setArticles(results[3].value);
-      if (results[4].status === 'fulfilled') setAnnouncements(results[4].value);
-      if (results[5].status === 'fulfilled') setSettings(results[5].value);
-      if (results[6].status === 'fulfilled') setNewsList(results[6].value);
-      if (results[7].status === 'fulfilled') setCategoryCounts(results[7].value.counts);
+      if (results[3].status === 'fulfilled') {
+        setSettings(results[3].value);
+      }
+      if (results[4].status === 'fulfilled') {
+        setCategoryCounts(results[4].value.counts);
+      }
       setLoading(false);
     }
     loadHomeData();
@@ -132,7 +161,7 @@ export function HomePage() {
     let active = true;
     getPublicJobs({ pageSize: 12, filters: { city: userCity } })
       .then((res) => {
-        if (active) setCityPriorityJobs(res.jobs);
+        if (active) setCityPriorityJobs(res.jobs.filter((j) => !isJobExpired(j.deadline)));
       })
       .catch(() => {
         if (active) setCityPriorityJobs([]);
@@ -152,157 +181,123 @@ export function HomePage() {
     );
   };
 
-  const sortedHomeCategories = useMemo(() => {
-    return [...categories].sort((a, b) => {
-      const countDiff = getHomeCategoryCount(b) - getHomeCategoryCount(a);
-      if (countDiff !== 0) return countDiff;
-      return (a.order ?? 0) - (b.order ?? 0);
-    });
+  // Top 6 categories dynamically ordered by active (non-expired) job count
+  const topSixCategories = useMemo(() => {
+    return [...categories]
+      .sort((a, b) => {
+        const countDiff = getHomeCategoryCount(b) - getHomeCategoryCount(a);
+        if (countDiff !== 0) return countDiff;
+        return (a.order ?? 0) - (b.order ?? 0);
+      })
+      .slice(0, 6);
   }, [categories, categoryCounts]);
 
-  const filteredHomeCategories = useMemo(() => {
-    const q = categorySearch.trim().toLowerCase();
-    if (!q) return sortedHomeCategories;
-    return sortedHomeCategories.filter((cat) => {
-      if (cat.name.toLowerCase().includes(q) || cat.slug.toLowerCase().includes(q)) {
-        return true;
-      }
-      return (cat.subcategories || []).some((sub) => sub.toLowerCase().includes(q));
-    });
-  }, [sortedHomeCategories, categorySearch]);
-
-  const isSearchingCategories = categorySearch.trim().length > 0;
-  const visibleHomeCategories =
-    isSearchingCategories || showAllCategories
-      ? filteredHomeCategories
-      : filteredHomeCategories.slice(0, 8);
-
-  const prioritizedJobs = useMemo(() => {
-    if (!userCity || jobs.length === 0) return jobs;
-    const matchedIds = new Set<string>();
-    const localFromExtra = cityPriorityJobs.filter((j) => {
-      if (matchedIds.has(j.id)) return false;
-      matchedIds.add(j.id);
-      return true;
-    });
-    const localFromMain = jobs.filter((j) => {
-      if (!doesJobMatchUserCity(j, userCity) || matchedIds.has(j.id)) return false;
-      matchedIds.add(j.id);
-      return true;
-    });
-    const others = jobs.filter((j) => !matchedIds.has(j.id));
-    return [...localFromExtra, ...localFromMain, ...others];
-  }, [jobs, cityPriorityJobs, userCity]);
-
-  const localPriorityList = useMemo(() => {
-    if (!userCity) return [];
+  // Deduplicated job pool prioritizing user's detected device location
+  const allActiveJobs = useMemo(() => {
     const seen = new Set<string>();
-    const result: JobPosting[] = [];
+    const combined: JobPosting[] = [];
     for (const j of cityPriorityJobs) {
-      if (!seen.has(j.id)) {
+      if (!isJobExpired(j.deadline) && !seen.has(j.id)) {
         seen.add(j.id);
-        result.push(j);
+        combined.push(j);
       }
     }
     for (const j of jobs) {
-      if (!seen.has(j.id) && doesJobMatchUserCity(j, userCity)) {
+      if (!isJobExpired(j.deadline) && !seen.has(j.id)) {
         seen.add(j.id);
-        result.push(j);
+        combined.push(j);
       }
     }
-    return result.slice(0, 8);
-  }, [jobs, cityPriorityJobs, userCity]);
+    return combined;
+  }, [jobs, cityPriorityJobs]);
 
-  const jobSections = useMemo(() => {
-    if (prioritizedJobs.length === 0) return [];
+  // Dynamic active counts per popular location from loaded active jobs
+  const popularLocationTabs = useMemo(() => {
+    return POPULAR_LOCATIONS.map((loc) => ({
+      ...loc,
+      count: allActiveJobs.filter((j) => doesClientJobMatchLocation(j, loc)).length,
+    })).sort((a, b) => {
+      if (b.count !== a.count) return b.count - a.count;
+      return 0;
+    });
+  }, [allActiveJobs]);
 
-    const flexibleJobs = prioritizedJobs
-      .filter(
+  // Partition jobs across homepage sections without repeating the same card
+  const partitioned = useMemo(() => {
+    const usedIds = new Set<string>();
+    const takeUnique = (candidates: JobPosting[], max: number) => {
+      const out: JobPosting[] = [];
+      for (const job of candidates) {
+        if (usedIds.has(job.id)) continue;
+        usedIds.add(job.id);
+        out.push(job);
+        if (out.length >= max) break;
+      }
+      return out;
+    };
+
+    // Optional local priority row when device location is granted
+    const localPriorityJobs = userCity
+      ? takeUnique(
+          allActiveJobs.filter((j) => doesJobMatchUserCity(j, userCity)),
+          6
+        )
+      : [];
+
+    // 1. Lowongan Terbaru
+    const latestJobs = takeUnique(allActiveJobs, 6);
+
+    // 2. Lowongan Berdasarkan Lokasi Populer
+    const selectedLocEntry =
+      selectedPopularLoc === 'all'
+        ? null
+        : POPULAR_LOCATIONS.find((l) => l.slug === selectedPopularLoc) || null;
+
+    const locationSectionCandidates = selectedLocEntry
+      ? allActiveJobs.filter((j) => doesClientJobMatchLocation(j, selectedLocEntry))
+      : allActiveJobs.filter((j) =>
+          POPULAR_LOCATIONS.some((loc) => doesClientJobMatchLocation(j, loc))
+        );
+
+    const popularLocationJobs = selectedLocEntry
+      ? locationSectionCandidates.slice(0, 6)
+      : takeUnique(locationSectionCandidates, 6);
+
+    if (selectedLocEntry) {
+      for (const j of popularLocationJobs) usedIds.add(j.id);
+    }
+
+    // 3. Lowongan untuk Lulusan SMA/SMK
+    const smaJobs = takeUnique(
+      allActiveJobs.filter((j) => /sma|smk|smp|sederajat/i.test(j.minEducation || '')),
+      6
+    );
+
+    // 4. Lowongan Kerja Online, WFH, dan Hybrid
+    const remoteHybridJobs = takeUnique(
+      allActiveJobs.filter(
         (j) =>
           j.workSystem === 'WFH' ||
           j.workSystem === 'Hybrid' ||
           j.jobType === 'Freelance' ||
           j.jobType === 'Part Time'
-      )
-      .slice(0, 8);
+      ),
+      6
+    );
 
-    const entryLevelJobs = prioritizedJobs
-      .filter((j) => /sma|smk|smp/i.test(j.minEducation))
-      .slice(0, 8);
+    // 5. Rekomendasi Lowongan Lainnya
+    const recommendedJobs = takeUnique(allActiveJobs, 8);
 
-    const hasThematicRows = flexibleJobs.length > 0 || entryLevelJobs.length > 0;
-    const primaryCount =
-      prioritizedJobs.length > 6
-        ? 6
-        : !hasThematicRows && prioritizedJobs.length >= 4
-          ? Math.ceil(prioritizedJobs.length / 2)
-          : prioritizedJobs.length;
-
-    const sections: Array<{
-      id: string;
-      title: string;
-      subtitle: string;
-      items: JobPosting[];
-      actionTo: string;
-      actionLabel: string;
-    }> = [];
-
-    if (userCity && localPriorityList.length > 0) {
-      sections.push({
-        id: 'local-priority',
-        title: `Lowongan di ${userCity}`,
-        subtitle: `Prioritas loker sesuai lokasi perangkat Anda di ${userCity}.`,
-        items: localPriorityList,
-        actionTo: userCitySlug ? `/lokasi/${userCitySlug}` : `/lowongan?kota=${encodeURIComponent(userCity)}`,
-        actionLabel: `Semua Loker ${userCity}`,
-      });
-    }
-
-    sections.push({
-      id: 'latest',
-      title: 'Lowongan Terbaru',
-      subtitle: 'Lowongan aktif terbaru yang telah melalui proses moderasi.',
-      items: prioritizedJobs.slice(0, primaryCount),
-      actionTo: '/lowongan',
-      actionLabel: 'Semua Lowongan',
-    });
-
-    if (flexibleJobs.length > 0) {
-      sections.push({
-        id: 'flexible',
-        title: 'Kerja Online, WFH & Fleksibel',
-        subtitle: 'Peluang kerja remote, hybrid, part time, dan freelance.',
-        items: flexibleJobs,
-        actionTo: '/lowongan',
-        actionLabel: 'Lihat Semua',
-      });
-    }
-
-    if (entryLevelJobs.length > 0) {
-      sections.push({
-        id: 'entry-level',
-        title: 'Lulusan SMA/SMK & Umum',
-        subtitle: 'Lowongan kerja terbuka untuk lulusan SMA, SMK, maupun sederajat.',
-        items: entryLevelJobs,
-        actionTo: '/lowongan',
-        actionLabel: 'Lihat Semua',
-      });
-    }
-
-    const remainingJobs = prioritizedJobs.slice(primaryCount, primaryCount + 10);
-    if (remainingJobs.length > 0) {
-      sections.push({
-        id: 'more-jobs',
-        title: 'Peluang Karir Lainnya',
-        subtitle: 'Pilihan lowongan kerja aktif lainnya dari berbagai bidang dan kota.',
-        items: remainingJobs,
-        actionTo: '/lowongan',
-        actionLabel: 'Buka Semua Loker',
-      });
-    }
-
-    return sections;
-  }, [prioritizedJobs, localPriorityList, userCity, userCitySlug]);
+    return {
+      localPriorityJobs,
+      latestJobs,
+      popularLocationJobs,
+      smaJobs,
+      remoteHybridJobs,
+      recommendedJobs,
+      selectedLocEntry,
+    };
+  }, [allActiveJobs, userCity, selectedPopularLoc]);
 
   const organizationLd = {
     '@context': 'https://schema.org',
@@ -335,31 +330,30 @@ export function HomePage() {
   return (
     <>
       <SeoHead
-        title="CariKerjaan.web.id — Info Loker Terbaru 2026–2027 di Indonesia"
-        description="Temukan loker terbaru hari ini di seluruh Indonesia. Cari lowongan kerja SMA/SMK, fresh graduate, kerja online, WFH, dan berbagai posisi pekerjaan di CariKerjaan.web.id."
+        title="CariKerjaan.web.id — Portal Lowongan Kerja Terbaru di Indonesia"
+        description="Temukan lowongan kerja terbaru dari berbagai perusahaan di seluruh Indonesia. Cari loker SMA/SMK, fresh graduate, kerja online, WFH, hybrid, dan berbagai kategori karir."
         canonicalPath="/beranda"
         structuredData={[organizationLd, webSiteLd]}
       />
 
       {settings?.announcementBanner && (
-        <div className="bg-[#082B65] text-white text-xs sm:text-sm py-2.5 px-4 text-center">
+        <div className="bg-[#082B65] text-white text-xs sm:text-sm py-2 px-4 text-center">
           <p className="max-w-7xl mx-auto font-medium">{settings.announcementBanner}</p>
         </div>
       )}
 
+      {/* 1. Hero + Pencarian + Filter Lokasi + 6 Kategori Utama (Glints-inspired compact capsules) */}
       <section className="bg-white dark:bg-[#0B1220] border-b border-[#E5EAF1] dark:border-slate-800 transition-colors">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 lg:py-20 text-center">
-          <h1 className="font-hero text-[2.125rem] sm:text-5xl lg:text-[3.375rem] font-extrabold text-[#082B65] dark:text-white tracking-[-0.025em] leading-[1.12] max-w-3xl mx-auto">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 lg:py-14 text-center">
+          <h1 className="font-hero text-[1.85rem] sm:text-4xl lg:text-[2.85rem] font-extrabold text-[#082B65] dark:text-white tracking-[-0.025em] leading-[1.15] max-w-3xl mx-auto">
             Temukan Peluang Kerja, Bangun{' '}
-            <span className="bg-gradient-to-r from-[#FF8A00] via-[#FF6B00] to-[#F59E0B] bg-clip-text text-transparent">
-              Masa Depan.
-            </span>
+            <span className="text-[#FF8A00]">Masa Depan.</span>
           </h1>
-          <p className="mt-4 sm:mt-5 font-display text-base sm:text-[1.125rem] font-medium text-[#526077] dark:text-slate-300 leading-relaxed max-w-2xl mx-auto">
+          <p className="mt-2.5 sm:mt-3.5 text-sm sm:text-base font-medium text-[#526077] dark:text-slate-300 leading-relaxed max-w-2xl mx-auto">
             Temukan lowongan kerja terbaru dari berbagai perusahaan di seluruh Indonesia.
           </p>
 
-          <div className="mt-8 max-w-3xl mx-auto text-left">
+          <div className="mt-5 sm:mt-7 max-w-3xl mx-auto text-left">
             <SearchBar
               onSearch={({ query, province }) => {
                 const params = new URLSearchParams();
@@ -368,376 +362,353 @@ export function HomePage() {
                 navigate(`/lowongan${params.toString() ? `?${params.toString()}` : ''}`);
               }}
             />
+
+            {/* Quick Location Filter Hint */}
+            <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-[#687386] dark:text-slate-400 px-1">
+              {userCity ? (
+                <div className="inline-flex items-center gap-1.5">
+                  <MapPin className="w-3.5 h-3.5 text-[#FF8A00] shrink-0" aria-hidden="true" />
+                  <span>
+                    Lokasi aktif:{' '}
+                    <strong className="text-[#082B65] dark:text-white">{userCity}</strong>
+                  </span>
+                  {userCitySlug && (
+                    <Link
+                      to={`/lokasi/${userCitySlug}`}
+                      className="font-semibold text-[#082B65] dark:text-blue-400 hover:text-[#FF8A00] underline-offset-2 hover:underline ml-1"
+                    >
+                      Lihat semua loker {userCity}
+                    </Link>
+                  )}
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => void detectLocation()}
+                  disabled={locLoading}
+                  className="inline-flex items-center gap-1.5 text-[#082B65] dark:text-slate-300 hover:text-[#FF8A00] dark:hover:text-[#FF8A00] font-medium transition-colors"
+                >
+                  <MapPin className="w-3.5 h-3.5 text-[#FF8A00] shrink-0" aria-hidden="true" />
+                  <span>
+                    {locLoading ? 'Mendeteksi lokasi...' : 'Gunakan lokasi saya untuk memprioritaskan loker terdekat'}
+                  </span>
+                </button>
+              )}
+
+              <Link
+                to="/lowongan"
+                className="font-semibold text-[#082B65] dark:text-blue-400 hover:text-[#FF8A00] transition-colors whitespace-nowrap"
+              >
+                Filter Lengkap →
+              </Link>
+            </div>
+          </div>
+
+          {/* 5. Kategori Pekerjaan — 6 Kapsul Utama Dinamis (tepat di bawah pencarian) */}
+          <div className="mt-6 sm:mt-8 max-w-4xl mx-auto">
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              {topSixCategories.map((cat) => {
+                const count = getHomeCategoryCount(cat);
+                return (
+                  <Link
+                    key={cat.id}
+                    to={`/kategori/${cat.slug}`}
+                    className="group inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-[#E5EAF1] dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-800/90 text-xs font-medium text-[#182338] dark:text-slate-100 hover:bg-[#082B65] hover:text-white hover:border-[#082B65] dark:hover:bg-[#FF8A00] dark:hover:border-[#FF8A00] dark:hover:text-white transition-colors whitespace-nowrap max-w-full"
+                  >
+                    <span className="truncate max-w-[170px] sm:max-w-none">{cat.name}</span>
+                    {count > 0 && (
+                      <span className="text-[11px] text-[#687386] dark:text-slate-400 group-hover:text-white/90 tabular-nums shrink-0">
+                        {count}
+                      </span>
+                    )}
+                  </Link>
+                );
+              })}
+
+              <Link
+                to="/kategori"
+                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full border border-[#082B65]/25 dark:border-[#FF8A00]/50 bg-white dark:bg-slate-900 text-xs font-semibold text-[#082B65] dark:text-[#FF8A00] hover:bg-[#FFF7ED] hover:border-[#FF8A00] hover:text-[#EA580C] dark:hover:bg-slate-800 transition-colors whitespace-nowrap"
+              >
+                <span>Lihat Semua Kategori</span>
+                <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
+              </Link>
+            </div>
           </div>
         </div>
       </section>
 
       <InlineAdSlot placement="inline_top" pageKey="home" />
 
-      <section className="bg-white dark:bg-[#0B1220] border-b border-[#E5EAF1] dark:border-slate-800 transition-colors">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-14 space-y-10">
-          {loading ? (
-            <div className="space-y-4">
-              <div className="flex items-end justify-between gap-4">
-                <div>
-                  <h2 className="text-2xl font-bold text-[#082B65] dark:text-white">
-                    Lowongan Terbaru
-                  </h2>
-                  <p className="text-sm text-[#687386] dark:text-slate-400 mt-1">
-                    Daftar lowongan aktif yang telah melalui proses moderasi.
-                  </p>
-                </div>
-                <Link to="/lowongan" className={sectionActionBtnCls}>
-                  <span>Semua Lowongan</span>
-                  <ChevronRight className="w-4 h-4" />
-                </Link>
-              </div>
-              <LoadingSkeleton variant="jobs" label="Memuat lowongan kerja terbaru..." />
-            </div>
-          ) : jobs.length === 0 ? (
+      {loading ? (
+        <section className="bg-white dark:bg-[#0B1220] border-b border-[#E5EAF1] dark:border-slate-800">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-4">
+            <h2 className="text-xl sm:text-2xl font-bold text-[#082B65] dark:text-white">
+              Lowongan Terbaru
+            </h2>
+            <LoadingSkeleton variant="jobs" label="Memuat lowongan kerja terbaru..." />
+          </div>
+        </section>
+      ) : allActiveJobs.length === 0 ? (
+        <section className="bg-white dark:bg-[#0B1220] border-b border-[#E5EAF1] dark:border-slate-800">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
             <EmptyState
               title="Belum Ada Lowongan Tersedia"
-              description="Saat ini belum ada lowongan aktif yang diterbitkan. Perusahaan dapat mendaftar dan mempublikasikan lowongan baru melalui portal penerbit."
-              actionLabel="Pasang Lowongan Perusahaan"
+              description="Saat ini belum ada lowongan aktif yang diterbitkan. Perusahaan dan UMKM dapat mendaftar untuk mempublikasikan lowongan baru."
+              actionLabel="Pasang Lowongan Sekarang"
               actionTo="/daftar"
             />
-          ) : (
-            <>
-              {userCity && localPriorityList.length === 0 && (
-                <div className="flex items-center gap-2.5 px-4 py-3 rounded-xl border border-[#E5EAF1] dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-900 text-xs sm:text-sm text-[#526077] dark:text-slate-300">
-                  <MapPin className="w-4 h-4 text-[#FF8A00] shrink-0" />
-                  <span>
-                    Lokasi terdeteksi: <strong className="text-[#082B65] dark:text-white">{userCity}</strong>. Saat ini belum ada lowongan khusus di {userCity}, menampilkan lowongan terbaru lainnya.
-                  </span>
-                </div>
-              )}
-              {jobSections.map((section) => (
-                <HorizontalJobSection
-                  key={section.id}
-                  title={section.title}
-                  subtitle={section.subtitle}
-                  jobs={section.items}
-                  actionTo={section.actionTo}
-                  actionLabel={section.actionLabel}
-                />
-              ))}
-            </>
-          )}
-        </div>
-      </section>
-
-      <section className="bg-[#F3F6FA] dark:bg-slate-900 border-b border-[#E5EAF1] dark:border-slate-800 transition-colors">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-14">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
-            <div>
-              <h2 className="text-2xl font-bold text-[#082B65] dark:text-white">
-                Kategori Pekerjaan
-              </h2>
-              <p className="text-sm text-[#687386] dark:text-slate-400 mt-1">
-                Pilih atau cari dari {categories.length} bidang karir yang sesuai dengan keahlian Anda.
-              </p>
-            </div>
-            <div className="flex items-center gap-3 flex-wrap">
-              <div className="relative w-full sm:w-72">
-                <Search
-                  className="w-4 h-4 text-[#687386] dark:text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
-                  aria-hidden="true"
-                />
-                <input
-                  type="text"
-                  value={categorySearch}
-                  onChange={(e) => setCategorySearch(e.target.value)}
-                  placeholder="Cari kategori atau bidang..."
-                  aria-label="Cari kategori pekerjaan"
-                  className="w-full pl-9 pr-8 py-2 rounded-lg border border-[#E5EAF1] dark:border-slate-700 bg-white dark:bg-slate-800 text-xs sm:text-sm text-[#182338] dark:text-slate-100 placeholder:text-[#687386] dark:placeholder:text-slate-400 focus:outline-none focus:border-[#082B65] dark:focus:border-blue-400"
-                />
-                {categorySearch && (
-                  <button
-                    type="button"
-                    onClick={() => setCategorySearch('')}
-                    aria-label="Hapus pencarian kategori"
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#687386] hover:text-[#182338] dark:text-slate-400 dark:hover:text-white"
-                  >
-                    <X className="w-3.5 h-3.5" />
-                  </button>
-                )}
-              </div>
-              <Link to="/kategori" className={sectionActionBtnCls}>
-                <span>Semua Kategori</span>
-                <ChevronRight className="w-4 h-4" />
-              </Link>
-            </div>
           </div>
+        </section>
+      ) : (
+        <>
+          {/* Optional Prioritas Lokasi Perangkat */}
+          {userCity && partitioned.localPriorityJobs.length > 0 && (
+            <section className="bg-[#FFF9F2] dark:bg-slate-900/80 border-b border-[#E5EAF1] dark:border-slate-800 transition-colors">
+              <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10">
+                <HorizontalJobSection
+                  title={`Lowongan di ${userCity}`}
+                  subtitle={`Diprioritaskan sesuai lokasi perangkat Anda di ${userCity}.`}
+                  jobs={partitioned.localPriorityJobs}
+                  actionTo={
+                    userCitySlug
+                      ? `/lokasi/${userCitySlug}`
+                      : `/lowongan?kota=${encodeURIComponent(userCity)}`
+                  }
+                  actionLabel={`Loker ${userCity}`}
+                />
+              </div>
+            </section>
+          )}
 
-          {visibleHomeCategories.length === 0 ? (
-            <p className="py-4 text-sm text-[#687386] dark:text-slate-400">
-              Tidak ditemukan kategori yang cocok dengan "{categorySearch}".{' '}
-              <button
-                type="button"
-                onClick={() => setCategorySearch('')}
-                className="font-semibold text-[#082B65] dark:text-blue-400 hover:underline"
-              >
-                Reset pencarian
-              </button>
-            </p>
-          ) : (
-            <>
-              <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
-                {visibleHomeCategories.map((cat) => {
-                  const count = getHomeCategoryCount(cat);
+          {/* 6. Lowongan Terbaru */}
+          <section className="bg-white dark:bg-[#0B1220] border-b border-[#E5EAF1] dark:border-slate-800 transition-colors">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-11">
+              <HorizontalJobSection
+                title="Lowongan Terbaru"
+                subtitle="Peluang kerja aktif terbaru dari perusahaan terpercaya di seluruh Indonesia."
+                jobs={partitioned.latestJobs}
+                actionTo="/lowongan"
+                actionLabel="Semua Lowongan"
+              />
+            </div>
+          </section>
+
+          {/* 7. Lowongan Berdasarkan Lokasi Populer */}
+          <section className="bg-[#F8FAFC] dark:bg-slate-900/60 border-b border-[#E5EAF1] dark:border-slate-800 transition-colors">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-11 space-y-5">
+              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+                <div>
+                  <h2 className="text-lg sm:text-xl font-bold text-[#082B65] dark:text-white leading-snug">
+                    Lowongan Berdasarkan Lokasi Populer
+                  </h2>
+                  <p className="text-xs sm:text-sm text-[#687386] dark:text-slate-400 mt-0.5">
+                    Pilih kota atau kabupaten populer untuk melihat lowongan aktif di wilayah tersebut.
+                  </p>
+                </div>
+                <Link
+                  to={
+                    partitioned.selectedLocEntry
+                      ? `/lokasi/${partitioned.selectedLocEntry.slug}`
+                      : '/lowongan'
+                  }
+                  className={sectionActionBtnCls}
+                >
+                  <span>
+                    {partitioned.selectedLocEntry
+                      ? `Semua di ${partitioned.selectedLocEntry.displayName}`
+                      : 'Semua Lokasi'}
+                  </span>
+                  <ChevronRight className="w-3.5 h-3.5" />
+                </Link>
+              </div>
+
+              <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 -mx-4 px-4 sm:mx-0 sm:px-0">
+                <button
+                  type="button"
+                  onClick={() => setSelectedPopularLoc('all')}
+                  className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors whitespace-nowrap shrink-0 ${
+                    selectedPopularLoc === 'all'
+                      ? 'bg-[#082B65] text-white border-[#082B65] dark:bg-[#FF8A00] dark:border-[#FF8A00]'
+                      : 'bg-white dark:bg-slate-800 text-[#182338] dark:text-slate-200 border-[#E5EAF1] dark:border-slate-700 hover:border-[#082B65]'
+                  }`}
+                >
+                  Semua Populer
+                </button>
+                {popularLocationTabs.map((loc) => {
+                  const active = selectedPopularLoc === loc.slug;
                   return (
-                    <Link
-                      key={cat.id}
-                      to={`/kategori/${cat.slug}`}
-                      className="group inline-flex items-center gap-1.5 min-h-[38px] sm:min-h-[36px] px-3.5 py-1.5 rounded-full border border-[#E5EAF1] dark:border-slate-700 bg-white dark:bg-slate-800/90 text-xs sm:text-[13px] font-medium text-[#182338] dark:text-slate-100 hover:bg-[#082B65] hover:text-white hover:border-[#082B65] dark:hover:bg-blue-600 dark:hover:border-blue-600 transition-colors max-w-full"
+                    <button
+                      key={loc.slug}
+                      type="button"
+                      onClick={() => setSelectedPopularLoc(loc.slug)}
+                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border transition-colors whitespace-nowrap shrink-0 ${
+                        active
+                          ? 'bg-[#082B65] text-white border-[#082B65] dark:bg-[#FF8A00] dark:border-[#FF8A00]'
+                          : 'bg-white dark:bg-slate-800 text-[#182338] dark:text-slate-200 border-[#E5EAF1] dark:border-slate-700 hover:border-[#082B65]'
+                      }`}
                     >
-                      <span className="truncate">{cat.name}</span>
-                      <span className="text-[#687386] dark:text-slate-400 group-hover:text-white/90 tabular-nums shrink-0">
-                        ({count})
-                      </span>
-                    </Link>
+                      <span>{loc.displayName}</span>
+                      {loc.count > 0 && (
+                        <span
+                          className={`text-[11px] tabular-nums ${
+                            active ? 'text-white/90' : 'text-[#687386] dark:text-slate-400'
+                          }`}
+                        >
+                          {loc.count}
+                        </span>
+                      )}
+                    </button>
                   );
                 })}
               </div>
 
-              {!isSearchingCategories && filteredHomeCategories.length > 8 && (
-                <div className="mt-5">
-                  <button
-                    type="button"
-                    onClick={() => setShowAllCategories((prev) => !prev)}
-                    aria-expanded={showAllCategories}
-                    className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-4 py-2 rounded-lg border border-[#E5EAF1] dark:border-slate-700 bg-white dark:bg-slate-800 text-xs sm:text-sm font-semibold text-[#082B65] dark:text-slate-100 hover:bg-[#082B65] hover:text-white hover:border-[#082B65] dark:hover:bg-blue-600 dark:hover:border-blue-600 transition-colors whitespace-nowrap"
-                  >
-                    <span>
-                      {showAllCategories
-                        ? 'Tampilkan Lebih Sedikit'
-                        : `Lihat Semua ${filteredHomeCategories.length} Kategori`}
-                    </span>
-                    <ChevronDown
-                      className={`w-4 h-4 transition-transform duration-200 ${
-                        showAllCategories ? 'rotate-180' : ''
-                      }`}
-                      aria-hidden="true"
-                    />
-                  </button>
+              {partitioned.popularLocationJobs.length > 0 ? (
+                <HorizontalJobSection jobs={partitioned.popularLocationJobs} />
+              ) : (
+                <SectionEmptyBox
+                  icon={MapPin}
+                  title={
+                    partitioned.selectedLocEntry
+                      ? `Belum Ada Lowongan Baru di ${partitioned.selectedLocEntry.displayName}`
+                      : 'Belum Ada Lowongan Lainnya di Lokasi Populer'
+                  }
+                  description="Coba pilih kota populer lain atau telusuri seluruh daftar lowongan kerja aktif."
+                  actionLabel={
+                    partitioned.selectedLocEntry
+                      ? `Cek Halaman ${partitioned.selectedLocEntry.displayName}`
+                      : 'Jelajahi Semua'
+                  }
+                  actionTo={
+                    partitioned.selectedLocEntry
+                      ? `/lokasi/${partitioned.selectedLocEntry.slug}`
+                      : '/lowongan'
+                  }
+                />
+              )}
+            </div>
+          </section>
+
+          {/* 8. Lowongan untuk Lulusan SMA/SMK */}
+          <section className="bg-white dark:bg-[#0B1220] border-b border-[#E5EAF1] dark:border-slate-800 transition-colors">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-11">
+              {partitioned.smaJobs.length > 0 ? (
+                <HorizontalJobSection
+                  title="Lowongan untuk Lulusan SMA/SMK"
+                  subtitle="Peluang kerja terbuka untuk lulusan SMA, SMK, maupun sederajat."
+                  jobs={partitioned.smaJobs}
+                  actionTo="/lowongan?pendidikan=SMA+%2F+SMK+%2F+Sederajat"
+                  actionLabel="Lihat Semua"
+                />
+              ) : (
+                <div className="space-y-4">
+                  <h2 className="text-lg sm:text-xl font-bold text-[#082B65] dark:text-white leading-snug">
+                    Lowongan untuk Lulusan SMA/SMK
+                  </h2>
+                  <SectionEmptyBox
+                    icon={GraduationCap}
+                    title="Belum Ada Lowongan Tambahan untuk Lulusan SMA/SMK"
+                    description="Seluruh lowongan SMA/SMK yang tersedia telah ditampilkan di bagian atas atau dapat dicari langsung di halaman pencarian."
+                    actionLabel="Cari Loker SMA/SMK"
+                    actionTo="/lowongan?pendidikan=SMA+%2F+SMK+%2F+Sederajat"
+                  />
                 </div>
               )}
-            </>
-          )}
-
-          <div className="mt-8 pt-6 border-t border-[#E5EAF1] dark:border-slate-800">
-            <div className="flex items-center justify-between gap-4 mb-3">
-              <h3 className="text-sm font-bold text-[#082B65] dark:text-white">
-                Cari Loker Berdasarkan Lokasi Populer
-              </h3>
-              <Link
-                to="/lowongan"
-                className="text-xs font-semibold text-[#082B65] dark:text-blue-400 hover:text-[#FF8A00] whitespace-nowrap"
-              >
-                Semua Lokasi
-              </Link>
             </div>
-            <div className="flex flex-wrap items-center gap-2">
-              {POPULAR_LOCATION_SLUGS.map((locSlug) =>
-                INDONESIAN_LOCATION_ENTRIES.find((entry) => entry.slug === locSlug)
-              )
-                .filter((entry): entry is ClientLocationEntry => Boolean(entry))
-                .map((loc) => (
-                  <Link
-                    key={loc.slug}
-                    to={`/lokasi/${loc.slug}`}
-                    className="px-3 py-1.5 rounded-full border border-[#E5EAF1] dark:border-slate-700 bg-white dark:bg-slate-800/90 text-xs font-medium text-[#182338] dark:text-slate-100 hover:bg-[#082B65] hover:text-white hover:border-[#082B65] dark:hover:bg-blue-600 dark:hover:border-blue-600 transition-colors"
-                  >
-                    Loker {loc.displayName}
-                  </Link>
-                ))}
-            </div>
-          </div>
-        </div>
-      </section>
+          </section>
 
-      {newsList.length > 0 && (
-        <section className="bg-white dark:bg-[#0B1220] border-b border-[#E5EAF1] dark:border-slate-800 transition-colors">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-14">
-            <div className="flex items-end justify-between gap-4 mb-6 sm:mb-8">
-              <div>
-                <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#FF8A00] mb-1">
-                  <Newspaper className="w-4 h-4" />
-                  <span>CariKabar</span>
+          {/* 9. Lowongan Kerja Online, WFH, dan Hybrid */}
+          <section className="bg-[#F8FAFC] dark:bg-slate-900/60 border-b border-[#E5EAF1] dark:border-slate-800 transition-colors">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-11">
+              {partitioned.remoteHybridJobs.length > 0 ? (
+                <HorizontalJobSection
+                  title="Lowongan Kerja Online, WFH, dan Hybrid"
+                  subtitle="Peluang kerja jarak jauh, hybrid, part time, dan freelance fleksibel."
+                  jobs={partitioned.remoteHybridJobs}
+                  actionTo="/lowongan?sistem=WFH"
+                  actionLabel="Lihat Semua"
+                />
+              ) : (
+                <div className="space-y-4">
+                  <h2 className="text-lg sm:text-xl font-bold text-[#082B65] dark:text-white leading-snug">
+                    Lowongan Kerja Online, WFH, dan Hybrid
+                  </h2>
+                  <SectionEmptyBox
+                    icon={Laptop}
+                    title="Belum Ada Lowongan WFH atau Hybrid Tambahan"
+                    description="Gunakan filter sistem kerja di halaman Lowongan untuk memeriksa peluang kerja jarak jauh, part time, atau freelance terbaru."
+                    actionLabel="Filter WFH & Hybrid"
+                    actionTo="/lowongan?sistem=WFH"
+                  />
                 </div>
-                <h2 className="text-xl sm:text-2xl font-bold text-[#082B65] dark:text-white">
-                  Berita & Kabar Terkini
-                </h2>
+              )}
+            </div>
+          </section>
+
+          {/* 10. Rekomendasi Lowongan Lainnya */}
+          {partitioned.recommendedJobs.length > 0 && (
+            <section className="bg-white dark:bg-[#0B1220] border-b border-[#E5EAF1] dark:border-slate-800 transition-colors">
+              <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-11">
+                <HorizontalJobSection
+                  title="Rekomendasi Lowongan Lainnya"
+                  subtitle="Pilihan lowongan aktif lainnya dari berbagai bidang dan wilayah di Indonesia."
+                  jobs={partitioned.recommendedJobs}
+                  actionTo="/lowongan"
+                  actionLabel="Lihat Semua Loker"
+                />
               </div>
-              <Link to="/carikabar" className={sectionActionBtnCls}>
-                <span>Semua Berita</span>
-                <ChevronRight className="w-4 h-4" />
+            </section>
+          )}
+        </>
+      )}
+
+      {/* Informasi Perusahaan Penerbit Lowongan */}
+      {companies.length > 0 && (
+        <section className="bg-[#F8FAFC] dark:bg-slate-900/60 border-b border-[#E5EAF1] dark:border-slate-800 transition-colors">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-9 sm:py-12">
+            <div className="flex items-end justify-between gap-4 mb-5 sm:mb-6">
+              <div>
+                <h2 className="text-lg sm:text-xl font-bold text-[#082B65] dark:text-white">
+                  Perusahaan Penerbit Terverifikasi
+                </h2>
+                <p className="text-xs sm:text-sm text-[#687386] dark:text-slate-400 mt-0.5">
+                  Perusahaan dan instansi resmi yang aktif membuka lowongan melalui CariKerjaan.web.id.
+                </p>
+              </div>
+              <Link to="/perusahaan" className={sectionActionBtnCls}>
+                <span>Semua Perusahaan</span>
+                <ChevronRight className="w-3.5 h-3.5" />
               </Link>
             </div>
-            <div className="grid grid-cols-2 gap-3 sm:gap-5 items-stretch">
-              {newsList.map((n) => (
-                <article key={n.id} className="min-w-0 h-full">
-                  <Link
-                    to={`/carikabar/${n.slug}`}
-                    className="group h-full border border-[#E5EAF1] dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900 overflow-hidden flex flex-col hover:border-[#082B65] dark:hover:border-blue-500 transition-colors"
-                  >
-                    <div className="aspect-[16/10] w-full overflow-hidden bg-[#F3F6FA] dark:bg-slate-800 border-b border-[#E5EAF1] dark:border-slate-800 shrink-0">
-                      {n.imageUrl ? (
-                        <img
-                          src={n.imageUrl}
-                          alt={n.title}
-                          className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-200"
-                          referrerPolicy="no-referrer"
-                        />
-                      ) : (
-                        <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-[#EFF4FB] to-[#E2EAF5] dark:from-slate-800 dark:to-slate-900 text-[#082B65]/40 dark:text-slate-500">
-                          <Newspaper className="w-7 h-7 sm:w-9 sm:h-9" aria-hidden="true" />
-                        </div>
-                      )}
-                    </div>
-                    <div className="p-2.5 sm:p-4 flex flex-col flex-1 min-w-0">
-                      {(n.categoryName || n.publishedAt || n.createdAt) && (
-                        <p className="text-[11px] sm:text-xs text-[#687386] dark:text-slate-400 leading-snug truncate">
-                          {n.categoryName && (
-                            <span className="font-semibold text-[#082B65] dark:text-blue-300">
-                              {n.categoryName}
-                            </span>
-                          )}
-                          {n.categoryName && (n.publishedAt || n.createdAt) && (
-                            <span aria-hidden="true"> · </span>
-                          )}
-                          {(n.publishedAt || n.createdAt) && (
-                            <span>{formatIndonesianDate(n.publishedAt || n.createdAt)}</span>
-                          )}
-                        </p>
-                      )}
-                      <h3 className="text-[13px] sm:text-base font-bold text-[#182338] dark:text-white group-hover:text-[#082B65] dark:group-hover:text-blue-400 mt-1 sm:mt-1.5 leading-snug line-clamp-3">
-                        {n.title}
-                      </h3>
-                      {n.summary && (
-                        <p className="text-xs text-[#687386] dark:text-slate-400 mt-1.5 hidden sm:line-clamp-2">
-                          {n.summary}
-                        </p>
-                      )}
-                    </div>
-                  </Link>
-                </article>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {companies.map((company) => (
+                <CompanyCard key={company.slug || company.uid} company={company} />
               ))}
             </div>
           </div>
         </section>
       )}
 
-      <section className="bg-[#F3F6FA] dark:bg-slate-900 border-b border-[#E5EAF1] dark:border-slate-800 transition-colors">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
-          <div className="flex items-end justify-between gap-4 mb-8">
-            <div>
-              <h2 className="text-2xl font-bold text-[#082B65] dark:text-white">
-                Perusahaan Terverifikasi
-              </h2>
-              <p className="text-sm text-[#687386] dark:text-slate-400 mt-1">
-                Profil instansi dan perusahaan yang telah diverifikasi identitasnya oleh tim kami.
-              </p>
-            </div>
-            <Link to="/perusahaan" className={sectionActionBtnCls}>
-              <span>Daftar Perusahaan</span>
-              <ChevronRight className="w-4 h-4" />
-            </Link>
-          </div>
+      <InlineAdSlot placement="inline_bottom" pageKey="home" />
 
-          {loading ? (
-            <LoadingSkeleton rows={3} variant="cards" />
-          ) : companies.length === 0 ? (
-            <EmptyState
-              title="Belum Ada Perusahaan Terverifikasi"
-              description="Perusahaan yang telah mendaftar dan lolos verifikasi administrator akan tampil di sini."
-              actionLabel="Lihat Semua Perusahaan"
-              actionTo="/perusahaan"
-            />
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-              {companies.map((company) => (
-                <CompanyCard key={company.slug || company.uid} company={company} />
-              ))}
-            </div>
-          )}
-        </div>
-      </section>
-
-      <section className="bg-white dark:bg-[#0B1220] border-b border-[#E5EAF1] dark:border-slate-800 transition-colors">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-            <div className="lg:col-span-5">
-              <h2 className="text-2xl font-bold text-[#082B65] dark:text-white">
-                Cara Menggunakan CariKerjaan.web.id
-              </h2>
-              <p className="mt-2 text-sm text-[#687386] dark:text-slate-400 leading-relaxed">
-                Dirancang agar pencari kerja dan penerbit lowongan dapat terhubung secara cepat, terstruktur, dan aman.
-              </p>
-            </div>
-            <div className="lg:col-span-7 divide-y divide-[#E5EAF1] dark:divide-slate-800 border border-[#E5EAF1] dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900">
-              <div className="p-5 flex items-start gap-4">
-                <span className="w-10 h-10 rounded-xl bg-[#EFF6FF] dark:bg-slate-800 border border-[#BFDBFE]/60 dark:border-slate-700 text-[#082B65] dark:text-[#FF8A00] flex items-center justify-center shrink-0">
-                  <Search className="w-5 h-5" aria-hidden="true" />
-                </span>
-                <div>
-                  <h3 className="text-base font-bold text-[#182338] dark:text-white">
-                    Cari Lowongan Sesuai Keahlian & Lokasi
-                  </h3>
-                  <p className="text-sm text-[#687386] dark:text-slate-400 mt-1 leading-relaxed">
-                    Gunakan filter provinsi, kabupaten/kota, pendidikan, jenis pekerjaan, dan sistem kerja tanpa harus login terlebih dahulu.
-                  </p>
-                </div>
-              </div>
-              <div className="p-5 flex items-start gap-4">
-                <span className="w-10 h-10 rounded-xl bg-[#EFF6FF] dark:bg-slate-800 border border-[#BFDBFE]/60 dark:border-slate-700 text-[#082B65] dark:text-[#FF8A00] flex items-center justify-center shrink-0">
-                  <UserCheck className="w-5 h-5" aria-hidden="true" />
-                </span>
-                <div>
-                  <h3 className="text-base font-bold text-[#182338] dark:text-white">
-                    Daftar & Lengkapi Profil Kerja
-                  </h3>
-                  <p className="text-sm text-[#687386] dark:text-slate-400 mt-1 leading-relaxed">
-                    Daftar dengan Google, lengkapi data diri dan foto formal, serta simpan CV secara privat tanpa biaya apa pun.
-                  </p>
-                </div>
-              </div>
-              <div className="p-5 flex items-start gap-4">
-                <span className="w-10 h-10 rounded-xl bg-[#EFF6FF] dark:bg-slate-800 border border-[#BFDBFE]/60 dark:border-slate-700 text-[#082B65] dark:text-[#FF8A00] flex items-center justify-center shrink-0">
-                  <Send className="w-5 h-5" aria-hidden="true" />
-                </span>
-                <div>
-                  <h3 className="text-base font-bold text-[#182338] dark:text-white">
-                    Lamar Langsung ke Perusahaan
-                  </h3>
-                  <p className="text-sm text-[#687386] dark:text-slate-400 mt-1 leading-relaxed">
-                    Tekan Lamar Sekarang pada detail lowongan untuk mengirim lamaran terstruktur langsung menuju kontak WhatsApp, email, atau formulir resmi perusahaan.
-                  </p>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
+      {/* 11. Banner Ajakan bagi Perusahaan & UMKM */}
       <section className="bg-[#082B65] text-white">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-14 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-9 sm:py-12 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
           <div className="max-w-2xl">
-            <div className="inline-flex items-center gap-2 text-xs font-semibold text-[#FF8A00] mb-2">
-              <Building2 className="w-4 h-4" />
-              <span>Untuk Perusahaan & Penerbit Lowongan</span>
+            <div className="inline-flex items-center gap-2 text-xs font-semibold text-[#FF8A00] mb-1.5">
+              <Building2 className="w-4 h-4" aria-hidden="true" />
+              <span>Untuk Perusahaan & UMKM</span>
             </div>
-            <h2 className="text-2xl sm:text-3xl font-bold leading-snug">
-              Rekrut Talenta Terbaik di Seluruh Indonesia
+            <h2 className="text-xl sm:text-2xl font-bold leading-snug">
+              Butuh Karyawan Baru? Pasang Lowongan Anda Sekarang
             </h2>
-            <p className="mt-2 text-sm sm:text-base text-white/80 leading-relaxed">
-              Dapatkan ID perusahaan CKWI unik, kelola seluruh lowongan dalam satu dashboard terpusat, dan jangkau kandidat yang siap bekerja.
+            <p className="mt-1.5 text-sm text-white/80 leading-relaxed">
+              Terbitkan lowongan resmi dengan ID perusahaan CKWI unik, kelola pelamar secara terstruktur, dan jangkau ribuan pencari kerja aktif di seluruh Indonesia.
             </p>
           </div>
           <div className="flex items-center gap-3 shrink-0">
             <Link
               to="/daftar"
-              className="inline-flex items-center gap-2.5 px-5 py-3 rounded-lg bg-[#FF8A00] text-white text-sm font-semibold hover:bg-[#E67C00] transition-colors whitespace-nowrap"
+              className="inline-flex items-center gap-2.5 px-5 py-2.5 sm:py-3 rounded-lg bg-[#FF8A00] text-white text-sm font-semibold hover:bg-[#E67C00] transition-colors whitespace-nowrap"
             >
               <span className="w-5 h-5 rounded-full bg-white flex items-center justify-center shrink-0">
                 <GoogleLogo className="w-3.5 h-3.5" />
@@ -747,119 +718,6 @@ export function HomePage() {
           </div>
         </div>
       </section>
-
-      <section className="bg-white dark:bg-[#0B1220] border-b border-[#E5EAF1] dark:border-slate-800 transition-colors">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 grid grid-cols-1 lg:grid-cols-12 gap-10">
-          <div className="lg:col-span-7">
-            <div className="flex items-center justify-between mb-6">
-              <h2 className="text-xl font-bold text-[#082B65] dark:text-white">
-                Artikel Karir Terbaru
-              </h2>
-              <Link to="/artikel" className={sectionActionBtnCls}>
-                <span>Semua Artikel</span>
-                <ChevronRight className="w-4 h-4" />
-              </Link>
-            </div>
-            {articles.length === 0 ? (
-              <div className="border border-[#E5EAF1] dark:border-slate-800 rounded-xl p-6 bg-[#F3F6FA] dark:bg-slate-900 text-sm text-[#687386] dark:text-slate-400">
-                Belum ada artikel yang diterbitkan saat ini.
-              </div>
-            ) : (
-              <div className="space-y-4">
-                {articles.map((art) => (
-                  <article
-                    key={art.id}
-                    className="border border-[#E5EAF1] dark:border-slate-800 rounded-xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-start gap-4 bg-white dark:bg-slate-900"
-                  >
-                    {art.thumbnailUrl && (
-                      <img
-                        src={art.thumbnailUrl}
-                        alt={art.title}
-                        className="w-full sm:w-44 h-auto object-contain rounded-none border border-[#E5EAF1] dark:border-slate-800 bg-[#F3F6FA] dark:bg-slate-800 shrink-0"
-                        referrerPolicy="no-referrer"
-                      />
-                    )}
-                    <div className="min-w-0">
-                      <p className="text-xs text-[#687386] dark:text-slate-400">
-                        {art.author} · {formatIndonesianDate(art.publishedAt || art.createdAt)}
-                      </p>
-                      <Link
-                        to={`/artikel/${art.slug}`}
-                        className="block text-base font-bold text-[#182338] dark:text-white hover:text-[#082B65] dark:hover:text-blue-400 mt-1"
-                      >
-                        {art.title}
-                      </Link>
-                      <p className="text-sm text-[#687386] dark:text-slate-400 mt-1 line-clamp-2">
-                        {art.summary}
-                      </p>
-                    </div>
-                  </article>
-                ))}
-              </div>
-            )}
-          </div>
-
-          <div className="lg:col-span-5">
-            <div className="flex items-center justify-between mb-6">
-              <h2 className="text-xl font-bold text-[#082B65] dark:text-white">
-                Pengumuman Terbaru
-              </h2>
-              <Link to="/pengumuman" className={sectionActionBtnCls}>
-                <span>Semua Pengumuman</span>
-                <ChevronRight className="w-4 h-4" />
-              </Link>
-            </div>
-            {announcements.length === 0 ? (
-              <div className="border border-[#E5EAF1] dark:border-slate-800 rounded-xl p-6 bg-[#F3F6FA] dark:bg-slate-900 text-sm text-[#687386] dark:text-slate-400">
-                Belum ada pengumuman resmi terbaru.
-              </div>
-            ) : (
-              <div className="border border-[#E5EAF1] dark:border-slate-800 rounded-xl divide-y divide-[#E5EAF1] dark:divide-slate-800 bg-white dark:bg-slate-900">
-                {announcements.map((ann) => (
-                  <div key={ann.id} className="p-4">
-                    <div className="flex items-center gap-2 text-xs text-[#687386] dark:text-slate-400">
-                      <Megaphone className="w-3.5 h-3.5 text-[#FF8A00]" />
-                      <span className="capitalize font-semibold text-[#082B65] dark:text-blue-300">
-                        Prioritas {ann.priority}
-                      </span>
-                      <span aria-hidden="true">·</span>
-                      <span>{formatIndonesianDate(ann.publishedAt || ann.createdAt)}</span>
-                    </div>
-                    <Link
-                      to={`/pengumuman/${ann.slug}`}
-                      className="block text-sm font-bold text-[#182338] dark:text-white hover:text-[#082B65] dark:hover:text-blue-400 mt-1.5"
-                    >
-                      {ann.title}
-                    </Link>
-                  </div>
-                ))}
-              </div>
-            )}
-
-            <div className="mt-6 border border-[#E5EAF1] dark:border-slate-800 rounded-xl p-5 bg-[#F3F6FA] dark:bg-slate-900">
-              <div className="flex items-start gap-3">
-                <ShieldCheck className="w-5 h-5 text-[#082B65] dark:text-blue-400 shrink-0 mt-0.5" />
-                <div>
-                  <h3 className="text-sm font-bold text-[#182338] dark:text-white">
-                    Waspada Penipuan Rekrutmen
-                  </h3>
-                  <p className="text-xs text-[#687386] dark:text-slate-400 mt-1 leading-relaxed">
-                    Jangan pernah membayar biaya administrasi atau transfer uang dalam proses rekrutmen. Laporkan lowongan mencurigakan secara langsung.
-                  </p>
-                  <Link
-                    to="/laporan"
-                    className="inline-block mt-2.5 text-xs font-semibold text-[#082B65] dark:text-blue-400 hover:text-[#FF8A00]"
-                  >
-                    Buka Halaman Pelaporan
-                  </Link>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <InlineAdSlot placement="inline_bottom" pageKey="home" />
     </>
   );
 }

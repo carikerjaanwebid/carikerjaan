@@ -45,6 +45,7 @@ export function JobCard({
             <img
               src={logoSrc}
               alt={`Logo ${job.companyName}`}
+              loading="lazy"
               className="w-10 h-10 rounded-lg object-contain border border-[#E5EAF1] dark:border-slate-700 bg-white p-1 shrink-0"
               referrerPolicy="no-referrer"
             />
