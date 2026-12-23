@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { Briefcase, Building2, CheckCircle2, Loader2, ShieldCheck } from 'lucide-react';
+import { Briefcase, Building2, Check, Loader2 } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import { SITE_CONFIG } from '../config/site';
 import {
@@ -19,23 +19,39 @@ function GoogleButton({
   label,
   disabled,
   loading,
+  variant = 'navy',
   onClick,
 }: {
   label: string;
   disabled?: boolean;
   loading: boolean;
+  variant?: 'navy' | 'orange' | 'neutral';
   onClick: () => void;
 }) {
+  const variantCls =
+    variant === 'orange'
+      ? 'bg-[#FF8A00] hover:bg-[#E67C00] active:bg-[#CC6E00] text-white shadow-sm shadow-orange-500/20'
+      : variant === 'neutral'
+        ? 'bg-slate-300 dark:bg-slate-700 text-slate-600 dark:text-slate-300'
+        : 'bg-[#082B65] hover:bg-[#06204C] active:bg-[#04183A] text-white shadow-sm shadow-[#082B65]/20';
+
+  const spinnerCls =
+    variant === 'orange'
+      ? 'text-[#FF8A00]'
+      : variant === 'neutral'
+        ? 'text-slate-500'
+        : 'text-[#082B65]';
+
   return (
     <button
       type="button"
       disabled={disabled || loading}
       onClick={onClick}
-      className="w-full inline-flex items-center justify-center gap-3 px-5 py-3 rounded-lg bg-[#082B65] text-white text-sm font-semibold hover:bg-[#06204C] disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+      className={`w-full inline-flex items-center justify-center gap-3 px-5 py-3.5 rounded-xl text-sm font-bold disabled:opacity-70 disabled:cursor-not-allowed transition-colors cursor-pointer ${variantCls}`}
     >
       <span className="w-6 h-6 rounded-full bg-white flex items-center justify-center shrink-0">
         {loading ? (
-          <Loader2 className="w-4 h-4 text-[#082B65] animate-spin" aria-hidden="true" />
+          <Loader2 className={`w-4 h-4 animate-spin ${spinnerCls}`} aria-hidden="true" />
         ) : (
           <GoogleLogo className="w-4 h-4" />
         )}
@@ -338,40 +354,52 @@ export function RegisterPage() {
         canonicalPath="/daftar"
       />
 
-      <section className="max-w-2xl mx-auto px-4 sm:px-6 py-12">
-        <div className="border border-[#E5EAF1] dark:border-slate-800 rounded-2xl bg-white dark:bg-slate-900 p-6 sm:p-8 space-y-6">
-          <div className="space-y-2">
-            <h1 className="text-2xl sm:text-3xl font-bold text-[#082B65] dark:text-white">
-              Daftar Akun CariKerjaan.web.id
-            </h1>
-            <p className="text-sm text-[#687386] dark:text-slate-400 leading-relaxed">
-              Langkah 1: Pilih peran akun Anda terlebih dahulu. Satu email Google hanya dapat terdaftar untuk satu peran secara permanen.
-            </p>
-          </div>
+      <section className="max-w-2xl mx-auto px-4 sm:px-6 py-10 sm:py-14">
+        <div className="border border-[#E5EAF1] dark:border-slate-800 rounded-2xl bg-white dark:bg-slate-900 p-6 sm:p-8 space-y-6 shadow-xs">
+          <h1 className="text-xl sm:text-2xl font-extrabold text-[#082B65] dark:text-white text-center tracking-wide">
+            PILIH JENIS AKUN ANDA
+          </h1>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4" role="radiogroup" aria-label="Pilih jenis akun">
+          <div
+            className="grid grid-cols-1 sm:grid-cols-2 gap-4"
+            role="radiogroup"
+            aria-label="Pilih jenis akun"
+          >
             <button
               type="button"
               role="radio"
               aria-checked={selectedRole === 'job_seeker'}
               onClick={() => setSelectedRole('job_seeker')}
-              className={`text-left border rounded-xl p-5 transition-colors ${
+              className={`text-left border-2 rounded-xl p-5 transition-colors cursor-pointer ${
                 selectedRole === 'job_seeker'
-                  ? 'border-[#082B65] bg-[#F3F6FA] dark:bg-slate-800 ring-2 ring-[#082B65]/20'
-                  : 'border-[#E5EAF1] dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-[#082B65]/40'
+                  ? 'border-[#082B65] bg-[#EFF6FF] dark:bg-blue-950/35 ring-2 ring-[#082B65]/15'
+                  : 'border-[#E5EAF1] dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-[#082B65]/50'
               }`}
             >
               <div className="flex items-center justify-between mb-3">
-                <div className="w-10 h-10 rounded-lg bg-white dark:bg-slate-800 border border-[#E5EAF1] dark:border-slate-700 text-[#082B65] dark:text-blue-400 flex items-center justify-center">
+                <div
+                  className={`w-10 h-10 rounded-lg border flex items-center justify-center transition-colors ${
+                    selectedRole === 'job_seeker'
+                      ? 'bg-[#082B65] border-[#082B65] text-white'
+                      : 'bg-[#F8FAFC] dark:bg-slate-800 border-[#E5EAF1] dark:border-slate-700 text-[#082B65] dark:text-blue-400'
+                  }`}
+                >
                   <Briefcase className="w-5 h-5" />
                 </div>
-                {selectedRole === 'job_seeker' && (
-                  <CheckCircle2 className="w-5 h-5 text-[#082B65] dark:text-blue-400" />
-                )}
+                <span
+                  aria-hidden="true"
+                  className={`w-5 h-5 rounded-md border-2 flex items-center justify-center transition-colors shrink-0 ${
+                    selectedRole === 'job_seeker'
+                      ? 'border-[#082B65] bg-[#082B65] text-white'
+                      : 'border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900'
+                  }`}
+                >
+                  {selectedRole === 'job_seeker' && <Check className="w-3.5 h-3.5 stroke-[3]" />}
+                </span>
               </div>
-              <h2 className="text-base font-bold text-[#182338] dark:text-white">Pencari Kerja</h2>
+              <h2 className="text-base font-bold text-[#082B65] dark:text-white">Pencari Kerja</h2>
               <p className="text-xs text-[#687386] dark:text-slate-400 mt-1.5 leading-relaxed">
-                Lengkapi profil pribadi, unggah CV privat, dan lamar lowongan kerja melalui WhatsApp, Email, maupun tautan resmi perusahaan.
+                Lengkapi profil pribadi, simpan lowongan favorit, dan lamar pekerjaan resmi dengan cepat.
               </p>
             </button>
 
@@ -380,31 +408,43 @@ export function RegisterPage() {
               role="radio"
               aria-checked={selectedRole === 'employer'}
               onClick={() => setSelectedRole('employer')}
-              className={`text-left border rounded-xl p-5 transition-colors ${
+              className={`text-left border-2 rounded-xl p-5 transition-colors cursor-pointer ${
                 selectedRole === 'employer'
-                  ? 'border-[#FF8A00] bg-[#FFF8F0] dark:bg-amber-950/30 ring-2 ring-[#FF8A00]/20'
-                  : 'border-[#E5EAF1] dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-[#FF8A00]/50'
+                  ? 'border-[#FF8A00] bg-[#FFF7ED] dark:bg-amber-950/35 ring-2 ring-[#FF8A00]/20'
+                  : 'border-[#E5EAF1] dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-[#FF8A00]/60'
               }`}
             >
               <div className="flex items-center justify-between mb-3">
-                <div className="w-10 h-10 rounded-lg bg-white dark:bg-slate-800 border border-[#E5EAF1] dark:border-slate-700 text-[#FF8A00] flex items-center justify-center">
+                <div
+                  className={`w-10 h-10 rounded-lg border flex items-center justify-center transition-colors ${
+                    selectedRole === 'employer'
+                      ? 'bg-[#FF8A00] border-[#FF8A00] text-white'
+                      : 'bg-[#FFF8F0] dark:bg-slate-800 border-[#FDE68A] dark:border-slate-700 text-[#FF8A00]'
+                  }`}
+                >
                   <Building2 className="w-5 h-5" />
                 </div>
-                {selectedRole === 'employer' && (
-                  <CheckCircle2 className="w-5 h-5 text-[#FF8A00]" />
-                )}
+                <span
+                  aria-hidden="true"
+                  className={`w-5 h-5 rounded-md border-2 flex items-center justify-center transition-colors shrink-0 ${
+                    selectedRole === 'employer'
+                      ? 'border-[#FF8A00] bg-[#FF8A00] text-white'
+                      : 'border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900'
+                  }`}
+                >
+                  {selectedRole === 'employer' && <Check className="w-3.5 h-3.5 stroke-[3]" />}
+                </span>
               </div>
-              <h2 className="text-base font-bold text-[#182338] dark:text-white">Penerbit Lowongan</h2>
+              <h2 className="text-base font-bold text-[#EA580C] dark:text-[#FF8A00]">
+                Penerbit Lowongan
+              </h2>
               <p className="text-xs text-[#687386] dark:text-slate-400 mt-1.5 leading-relaxed">
-                Dapatkan ID perusahaan unik CKWI, pasang lowongan kerja, dan kelola pelamar.
+                Dapatkan ID perusahaan unik CKWI, pasang lowongan kerja resmi, dan kelola pelamar secara terstruktur.
               </p>
             </button>
           </div>
 
-          <div className="space-y-3 pt-2">
-            <p className="text-xs font-semibold text-[#182338] dark:text-slate-200">
-              Langkah 2: Lanjutkan otentikasi Google
-            </p>
+          <div className="pt-1">
             <GoogleButton
               label={
                 selectedRole === 'job_seeker'
@@ -412,6 +452,13 @@ export function RegisterPage() {
                   : selectedRole === 'employer'
                     ? 'Daftar Penerbit Lowongan dengan Google'
                     : 'Pilih Jenis Akun Terlebih Dahulu'
+              }
+              variant={
+                selectedRole === 'employer'
+                  ? 'orange'
+                  : selectedRole === 'job_seeker'
+                    ? 'navy'
+                    : 'neutral'
               }
               disabled={!selectedRole}
               loading={submitting}
@@ -425,12 +472,11 @@ export function RegisterPage() {
             </div>
           )}
 
-          <div className="border-t border-[#E5EAF1] dark:border-slate-800 pt-4 flex items-center justify-between flex-wrap gap-2 text-xs text-[#687386] dark:text-slate-400">
-            <span className="inline-flex items-center gap-1.5">
-              <ShieldCheck className="w-4 h-4 text-[#082B65] dark:text-blue-400" />
-              Login aman menggunakan Google OAuth
-            </span>
-            <Link to={loginHref} className="text-[#082B65] dark:text-blue-400 font-semibold hover:underline">
+          <div className="border-t border-[#E5EAF1] dark:border-slate-800 pt-5 flex justify-center">
+            <Link
+              to={loginHref}
+              className="inline-flex items-center justify-center px-5 py-2.5 rounded-xl border border-[#E5EAF1] dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-800 hover:bg-[#EFF6FF] dark:hover:bg-slate-700 text-sm font-semibold text-[#082B65] dark:text-slate-100 transition-colors"
+            >
               Sudah punya akun? Masuk di sini
             </Link>
           </div>

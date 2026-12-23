@@ -65214,7 +65214,7 @@ var import_src = /* @__PURE__ */ __toESM(require_src(), 1);
 * re2js
 * RE2JS is the JavaScript port of RE2, a regular expression engine that provides linear time matching
 *
-* @version v2.12.0
+* @version v2.13.0
 * @author Oleksii Vasyliev
 * @homepage https://github.com/le0pard/re2js#readme
 * @repository git+https://github.com/le0pard/re2js.git
@@ -65237,6 +65237,7 @@ var RE2Flags = class RE2Flags {
 	static UNANCHORED = 0;
 	static ANCHOR_START = 1;
 	static ANCHOR_BOTH = 2;
+	static ANCHOR_POS = 3;
 };
 /**
 * Public flags for RE2JS and RE2Set compilation.
@@ -65694,6 +65695,7 @@ var UnicodeTables = class {
 		Inherited: () => new UnicodeRangeTable(decodeRanges("5cgBgBlgHAB", false))
 	});
 };
+var foldOrbits = null;
 /**
 * Utilities for dealing with Unicode better than JS does.
 */
@@ -65753,6 +65755,26 @@ var Unicode = class Unicode {
 			return l !== r ? l : Codepoint.toUpperCase(r);
 		}
 		return r;
+	}
+	static foldOrbits() {
+		if (foldOrbits === null) {
+			const candidates = Array.from(UnicodeTables.CASE_ORBIT.keys());
+			for (let r = 0; r <= Unicode.MAX_ASCII; r++) if (!UnicodeTables.CASE_ORBIT.has(r)) candidates.push(r);
+			const runes = candidates.filter((r) => Unicode.simpleFold(r) !== r).sort((a, b) => a - b);
+			const start = new Int32Array(runes.length + 1);
+			const partners = [];
+			for (let i = 0; i < runes.length; i++) {
+				start[i] = partners.length;
+				for (let f = Unicode.simpleFold(runes[i]); f !== runes[i]; f = Unicode.simpleFold(f)) partners.push(f);
+			}
+			start[runes.length] = partners.length;
+			foldOrbits = {
+				runes: Int32Array.from(runes),
+				start,
+				partners: Int32Array.from(partners)
+			};
+		}
+		return foldOrbits;
 	}
 	static equalsIgnoreCase(r1, r2) {
 		if (r1 === r2) return true;
@@ -65878,25 +65900,79 @@ var Utils = class Utils {
 	static emptyInts() {
 		return [];
 	}
+	/**
+	* Whether |value| is a string: a primitive, or a String object (from any realm)
+	* @param {unknown} value
+	* @returns {value is string}
+	*/
 	static isString(value) {
-		return typeof value === "string" || Object.prototype.toString.call(value) === "[object String]";
+		if (typeof value === "string") return true;
+		if (typeof value !== "object" || value === null) return false;
+		if (Object.prototype.toString.call(value) !== "[object String]") return false;
+		try {
+			String.prototype.valueOf.call(value);
+			return true;
+		} catch {
+			return false;
+		}
 	}
 	static typeName(value) {
 		if (value === null || typeof value !== "object" && typeof value !== "function") return value === null ? "null" : typeof value;
 		return Object.prototype.toString.call(value).slice(8, -1);
 	}
+	static describe(value) {
+		return typeof value === "number" || typeof value === "string" ? `${value}` : Utils.typeName(value);
+	}
 	static checkPattern(pattern) {
 		if (!Utils.isString(pattern)) throw new TypeError(`The pattern must be a string, not ${Utils.typeName(pattern)} (RE2JS.translateRegExp() converts a RegExp)`);
+	}
+	static checkStringInput(input) {
+		Utils.checkInput(input);
+		if (!Utils.isString(input)) throw new TypeError("The input must be a string here, not a byte array (bytes are UTF-8)");
 	}
 	static checkInput(input) {
 		if (!Utils.isString(input) && !Utils.isByteArray(input)) throw new TypeError(`The input must be a string or a byte array (Uint8Array or number[]), not ${Utils.typeName(input)}`);
 	}
+	/**
+	* @param {Uint8Array|number[]|null} input
+	* @returns {Uint8Array|null}
+	*/
+	static toBytes(input) {
+		if (!Array.isArray(input)) return input;
+		Utils.checkLength(input.length);
+		const bytes = new Uint8Array(input.length);
+		for (let i = 0; i < input.length; i++) {
+			const value = input[i];
+			bytes[i] = typeof value === "number" ? value : Utils.toByte(value, i);
+		}
+		return bytes;
+	}
+	static toByte(value, index) {
+		try {
+			return Number(value);
+		} catch {
+			throw new TypeError(`A byte array holds numbers: the element at ${index} is ${Utils.typeName(value)}`);
+		}
+	}
+	static toText(value) {
+		return typeof value === "string" ? value : String.prototype.valueOf.call(value);
+	}
+	static MAX_INPUT_LENGTH = 0x7fffffff;
+	static checkLength(length) {
+		if (length > Utils.MAX_INPUT_LENGTH) throw new RangeError(`The input is too long: ${length} bytes, and at most ${Utils.MAX_INPUT_LENGTH} can be searched`);
+	}
+	static checkString(value, what) {
+		if (!Utils.isString(value)) throw new TypeError(`${what} must be a string, not ${Utils.typeName(value)}`);
+	}
+	static checkReplacement(replacement) {
+		if (typeof replacement !== "function" && !Utils.isString(replacement)) throw new TypeError(`The replacement must be a string or a function, not ${Utils.typeName(replacement)}`);
+	}
 	static checkFlags(flags) {
 		const known = PublicFlags.MULTILINE | PublicFlags.DOTALL | PublicFlags.CASE_INSENSITIVE | PublicFlags.DISABLE_UNICODE_GROUPS | PublicFlags.LONGEST_MATCH | PublicFlags.LOOKBEHINDS;
-		if (!Number.isInteger(flags) || (flags & ~known) !== 0) throw new RE2JSFlagsException("Flags should only be a combination of MULTILINE, DOTALL, CASE_INSENSITIVE, DISABLE_UNICODE_GROUPS, LONGEST_MATCH, LOOKBEHINDS");
+		if (!Number.isInteger(flags) || (flags & known) !== flags) throw new RE2JSFlagsException("Flags should only be a combination of MULTILINE, DOTALL, CASE_INSENSITIVE, DISABLE_UNICODE_GROUPS, LONGEST_MATCH, LOOKBEHINDS");
 	}
 	static isByteArray(input) {
-		return Array.isArray(input) || Object.prototype.toString.call(input) === "[object Uint8Array]";
+		return Array.isArray(input) || ArrayBuffer.isView(input) && Object.prototype.toString.call(input) === "[object Uint8Array]";
 	}
 	static isalnum(c) {
 		return Codepoint.CODES["0"] <= c && c <= Codepoint.CODES["9"] || Codepoint.CODES["a"] <= c && c <= Codepoint.CODES["z"] || Codepoint.CODES["A"] <= c && c <= Codepoint.CODES["Z"];
@@ -65981,7 +66057,8 @@ var Utils = class Utils {
 	* @returns {string}
 	*/
 	static quoteMeta(str) {
-		return str.split("").map((s) => {
+		Utils.checkString(str, "The text to quote");
+		return Utils.toText(str).split("").map((s) => {
 			if (Utils.METACHARACTERS.indexOf(s) >= 0) return `\\${s}`;
 			return s;
 		}).join("");
@@ -66082,6 +66159,10 @@ var MatcherInputBase = class MatcherInputBase {
 	asBytes() {
 		throw Error("not implemented");
 	}
+	/** @returns {string|Uint8Array|number[]|null} the input as it was given */
+	asGiven() {
+		throw Error("not implemented");
+	}
 	/** @returns {number} */
 	length() {
 		throw Error("not implemented");
@@ -66105,7 +66186,14 @@ var Utf8MatcherInput = class extends MatcherInputBase {
 	/** @param {Uint8Array|number[]|null} bytes */
 	constructor(bytes = null) {
 		super();
-		this.bytes = bytes;
+		this.given = bytes;
+		/** @type {Uint8Array|null} */
+		this.bytes = Utils.toBytes(bytes);
+		if (this.bytes !== null) Utils.checkLength(this.bytes.length);
+	}
+	/** @returns {Uint8Array|number[]|null} the byte array as it was given */
+	asGiven() {
+		return this.given;
 	}
 	getEncoding() {
 		return MatcherInputBase.Encoding.UTF_8;
@@ -66119,7 +66207,7 @@ var Utf8MatcherInput = class extends MatcherInputBase {
 	}
 	/**
 	*
-	* @returns {Uint8Array|number[]|null}
+	* @returns {Uint8Array|null} the bytes that are searched
 	*/
 	asBytes() {
 		return this.bytes;
@@ -66137,6 +66225,10 @@ var Utf16MatcherInput = class extends MatcherInputBase {
 	constructor(charSequence = null) {
 		super();
 		this.charSequence = charSequence;
+	}
+	/** @returns {string|null} */
+	asGiven() {
+		return this.charSequence;
 	}
 	getEncoding() {
 		return MatcherInputBase.Encoding.UTF_16;
@@ -66169,16 +66261,17 @@ var MatcherInput = class {
 	* @returns {Utf16MatcherInput}
 	*/
 	static utf16(charSequence) {
-		Utils.checkInput(charSequence);
-		return new Utf16MatcherInput(charSequence);
+		Utils.checkStringInput(charSequence);
+		return new Utf16MatcherInput(Utils.toText(charSequence));
 	}
 	/**
 	* Return the MatcherInput for UTF_8 encoding.
 	* @returns {Utf8MatcherInput}
 	*/
 	static utf8(input) {
+		Utils.checkInput(input);
 		if (Utils.isByteArray(input)) return new Utf8MatcherInput(input);
-		return new Utf8MatcherInput(Utils.stringToUtf8ByteArray(input));
+		return new Utf8MatcherInput(Utils.stringToUtf8ByteArray(Utils.toText(input)));
 	}
 };
 /**
@@ -66192,6 +66285,7 @@ var MachineInputBase = class {
 	constructor() {
 		this.start = 0;
 		this.end = 0;
+		this.contextEnd = 0;
 	}
 	canCheckPrefix() {
 		return true;
@@ -66199,11 +66293,11 @@ var MachineInputBase = class {
 	endPos() {
 		return this.end - this.start;
 	}
-	hasString() {
-		return false;
+	indexOfString() {
+		return -1;
 	}
-	hasAnyString() {
-		return false;
+	indexOfAnyString() {
+		return -1;
 	}
 	prefixLength() {
 		return 0;
@@ -66211,20 +66305,24 @@ var MachineInputBase = class {
 };
 var MachineUTF8Input = class MachineUTF8Input extends MachineInputBase {
 	static RUNE_ERROR_STEP = Unicode.RUNE_ERROR << 3 | 1;
-	constructor(bytes, start = 0, end = bytes.length) {
+	constructor(bytes, start = 0, end = bytes.length, contextEnd = end) {
 		super();
+		Utils.checkLength(end);
 		this.bytes = bytes;
 		this.start = start;
 		this.end = end;
+		this.contextEnd = contextEnd;
 	}
-	hasString(prefilter, pos) {
+	indexOfString(prefilter, pos) {
 		const target = prefilter.bytes;
-		if (target.length === 0) return true;
+		if (target.length === 0) return pos;
 		const idx = this.indexOf(this.bytes, target, this.start + pos);
-		return idx !== -1 && idx <= this.end - target.length;
+		return idx !== -1 && idx <= this.end - target.length ? idx - this.start : -1;
 	}
-	hasAnyString(prefilter, pos) {
-		return prefilter.automaton8().searchUTF8(this.bytes, this.start + pos, this.end);
+	indexOfAnyString(prefilter, pos) {
+		const automaton = prefilter.automaton8();
+		const end = automaton.searchUTF8(this.bytes, this.start + pos, this.end);
+		return end < 0 ? -1 : Math.max(pos, end - automaton.maxLength - this.start);
 	}
 	step(pos) {
 		pos += this.start;
@@ -66275,7 +66373,7 @@ var MachineUTF8Input = class MachineUTF8Input extends MachineInputBase {
 		let r1 = -1;
 		if (pos > this.start && pos <= this.end) {
 			let start = pos - 1;
-			r1 = this.bytes[start--];
+			r1 = this.bytes[start--] & 255;
 			if (r1 >= 128) {
 				let lim = pos - 4;
 				if (lim < this.start) lim = this.start;
@@ -66285,7 +66383,12 @@ var MachineUTF8Input = class MachineUTF8Input extends MachineInputBase {
 				r1 = start + (r & 7) === pos ? r >> 3 : Unicode.RUNE_ERROR;
 			}
 		}
-		const r2 = pos < this.end ? this.step(pos - this.start) >> 3 : -1;
+		let r2 = -1;
+		if (pos < this.end) r2 = this.step(pos - this.start) >> 3;
+		else if (pos < this.contextEnd) {
+			const b = this.bytes[pos] & 255;
+			r2 = b < 128 ? b : Unicode.RUNE_ERROR;
+		}
 		return Utils.emptyOpContext(r1, r2);
 	}
 	indexOf(source, target, fromIndex = 0) {
@@ -66318,18 +66421,21 @@ var MachineUTF8Input = class MachineUTF8Input extends MachineInputBase {
 	}
 };
 var MachineUTF16Input = class extends MachineInputBase {
-	constructor(charSequence, start = 0, end = charSequence.length) {
+	constructor(charSequence, start = 0, end = charSequence.length, contextEnd = end) {
 		super();
 		this.charSequence = charSequence;
 		this.start = start;
 		this.end = end;
+		this.contextEnd = contextEnd;
 	}
-	hasString(prefilter, pos) {
+	indexOfString(prefilter, pos) {
 		const idx = this.charSequence.indexOf(prefilter.str, this.start + pos);
-		return idx !== -1 && idx <= this.end - prefilter.str.length;
+		return idx !== -1 && idx <= this.end - prefilter.str.length ? idx - this.start : -1;
 	}
-	hasAnyString(prefilter, pos) {
-		return prefilter.automaton16().searchUTF16(this.charSequence, this.start + pos, this.end);
+	indexOfAnyString(prefilter, pos) {
+		const automaton = prefilter.automaton16();
+		const end = automaton.searchUTF16(this.charSequence, this.start + pos, this.end);
+		return end < 0 ? -1 : Math.max(pos, end - automaton.maxLength - this.start);
 	}
 	step(pos) {
 		pos += this.start;
@@ -66349,7 +66455,7 @@ var MachineUTF16Input = class extends MachineInputBase {
 	context(pos) {
 		pos += this.start;
 		const r1 = pos > this.start && pos <= this.end ? this.charSequence.charCodeAt(pos - 1) : -1;
-		const r2 = pos < this.end ? this.charSequence.charCodeAt(pos) : -1;
+		const r2 = pos < this.contextEnd ? this.charSequence.charCodeAt(pos) : -1;
 		return Utils.emptyOpContext(r1, r2);
 	}
 	prefixLength(re2) {
@@ -66357,12 +66463,14 @@ var MachineUTF16Input = class extends MachineInputBase {
 	}
 };
 var MachineInput = class {
-	static fromUTF8(bytes, start = 0, end = bytes.length) {
-		return new MachineUTF8Input(bytes, start, end);
+	static fromUTF8(bytes, start = 0, end = bytes.length, contextEnd = end) {
+		return new MachineUTF8Input(Utils.toBytes(bytes), start, end, contextEnd);
 	}
-	static fromUTF16(charSequence, start = 0, end = void 0) {
-		Utils.checkInput(charSequence);
-		return new MachineUTF16Input(charSequence, start, end ?? charSequence.length);
+	static fromUTF16(charSequence, start = 0, end = void 0, contextEnd = void 0) {
+		Utils.checkStringInput(charSequence);
+		charSequence = Utils.toText(charSequence);
+		end = end ?? charSequence.length;
+		return new MachineUTF16Input(charSequence, start, end, contextEnd ?? end);
 	}
 };
 /**
@@ -66403,6 +66511,8 @@ var Matcher = class Matcher {
 	* @returns {string} the quoted string
 	*/
 	static quoteReplacement(str, javaMode = false) {
+		Utils.checkString(str, "The text to quote");
+		str = Utils.toText(str);
 		if (javaMode) {
 			if (str.indexOf("\\") < 0 && str.indexOf("$") < 0) return str;
 			return str.split("").map((s) => {
@@ -66442,6 +66552,8 @@ var Matcher = class Matcher {
 		this.numberOfInstructions = re2.numberOfInstructions();
 		/** @type {import('./Machine.js').LookbehindState|null} */
 		this.lookbehindState = null;
+		/** @type {import('./Prefilter.js').PrefilterState|null} */
+		this.prefilterState = null;
 		if (input instanceof MatcherInputBase) this.resetMatcherInput(input);
 		else if (Utils.isByteArray(input)) this.resetMatcherInput(MatcherInput.utf8(input));
 		else this.resetMatcherInput(MatcherInput.utf16(input));
@@ -66459,13 +66571,23 @@ var Matcher = class Matcher {
 	* @returns {Matcher} the {@code Matcher} itself, for chained method calls
 	*/
 	reset() {
+		if (this.prefilterState !== null) this.prefilterState.reset();
+		return this.rewind();
+	}
+	/**
+	* Rewinds the input and discards the match information, as reset() does, but keeps what is
+	* known about the input.
+	* @returns {Matcher}
+	* @private
+	*/
+	rewind() {
 		/** @type {number} */
 		this.matcherInputLength = this.matcherInput.length();
 		/** @type {number} */
 		this.appendPos = 0;
 		this.hasMatch = false;
 		this.hasGroups = false;
-		this.anchorFlag = 0;
+		this.anchorFlag = RE2Flags.UNANCHORED;
 		return this;
 	}
 	/**
@@ -66482,7 +66604,8 @@ var Matcher = class Matcher {
 		this.matcherInput = input;
 		if (this.lookbehindState !== null) this.lookbehindState.reset();
 		else this.lookbehindState = this.patternInput.re2().createLookbehindState();
-		this.reset();
+		if (this.prefilterState !== null) this.prefilterState.reset();
+		this.rewind();
 		return this;
 	}
 	/**
@@ -66492,7 +66615,8 @@ var Matcher = class Matcher {
 	* @returns {number}
 	*/
 	start(group = 0) {
-		if (typeof group === "string") {
+		if (Utils.isString(group)) {
+			group = Utils.toText(group);
 			const groupInt = this.namedGroups[group];
 			if (!Number.isFinite(groupInt)) throw new RE2JSGroupException(`group '${group}' not found`);
 			group = groupInt;
@@ -66507,7 +66631,8 @@ var Matcher = class Matcher {
 	* @returns {number}
 	*/
 	end(group = 0) {
-		if (typeof group === "string") {
+		if (Utils.isString(group)) {
+			group = Utils.toText(group);
 			const groupInt = this.namedGroups[group];
 			if (!Number.isFinite(groupInt)) throw new RE2JSGroupException(`group '${group}' not found`);
 			group = groupInt;
@@ -66534,7 +66659,8 @@ var Matcher = class Matcher {
 	* @returns {string|null}
 	*/
 	group(group = 0) {
-		if (typeof group === "string") {
+		if (Utils.isString(group)) {
+			group = Utils.toText(group);
 			const groupInt = this.namedGroups[group];
 			if (!Number.isFinite(groupInt)) throw new RE2JSGroupException(`group '${group}' not found`);
 			group = groupInt;
@@ -66569,13 +66695,12 @@ var Matcher = class Matcher {
 	* @private
 	*/
 	loadGroup(group) {
-		if (!Number.isInteger(group) || group < 0 || group > this.patternGroupCount) throw new RE2JSGroupException(`Group index out of bounds: ${group}`);
+		if (!Number.isInteger(group) || group < 0 || group > this.patternGroupCount) throw new RE2JSGroupException(`Group index out of bounds: ${Utils.describe(group)}`);
 		if (!this.hasMatch) throw new RE2JSGroupException("perhaps no match attempted");
 		if (group === 0 || this.hasGroups) return;
-		const end = this.matcherInputLength;
-		const res = this.patternInput.re2().matchMachineInput(this.matcherInput, this.groups[0], end, this.anchorFlag, 1 + this.patternGroupCount, this.lookbehindState);
-		if (!res[0]) throw new RE2JSGroupException("inconsistency in matching group data");
-		this.groups = res[1];
+		const groups = this.patternInput.re2().submatches(this.matcherInput, this.groups[0], this.groups[1], this.matcherInputLength, this.anchorFlag, 1 + this.patternGroupCount, this.lookbehindState);
+		if (groups === null) throw new RE2JSGroupException("inconsistency in matching group data");
+		this.groups = groups;
 		this.hasGroups = true;
 	}
 	/**
@@ -66606,8 +66731,8 @@ var Matcher = class Matcher {
 	*/
 	find(start = null) {
 		if (start !== null) {
-			if (!Number.isInteger(start) || start < 0 || start > this.matcherInputLength) throw new RE2JSGroupException(`start index out of bounds: ${start}`);
-			this.reset();
+			if (!Number.isInteger(start) || start < 0 || start > this.matcherInputLength) throw new RE2JSGroupException(`start index out of bounds: ${Utils.describe(start)}`);
+			this.rewind();
 			return this.genMatch(start, 0);
 		}
 		start = 0;
@@ -66629,7 +66754,8 @@ var Matcher = class Matcher {
 	* @private
 	*/
 	genMatch(startByte, anchor) {
-		const res = this.patternInput.re2().matchMachineInput(this.matcherInput, startByte, this.matcherInputLength, anchor, 1, this.lookbehindState);
+		if (startByte > 0 && this.prefilterState === null) this.prefilterState = this.patternInput.re2().createPrefilterState();
+		const res = this.patternInput.re2().matchMachineInput(this.matcherInput, startByte, this.matcherInputLength, anchor, 1, this.lookbehindState, this.prefilterState);
 		if (!res[0]) {
 			this.hasMatch = false;
 			return false;
@@ -66675,6 +66801,10 @@ var Matcher = class Matcher {
 	* @private
 	*/
 	appendReplacement(replacement, javaMode = false) {
+		if (typeof replacement !== "string") {
+			Utils.checkString(replacement, "The replacement");
+			replacement = Utils.toText(replacement);
+		}
 		let res = "";
 		const s = this.start();
 		const e = this.end();
@@ -66753,6 +66883,7 @@ var Matcher = class Matcher {
 		const groupCount = this.patternGroupCount;
 		let res = "";
 		let i = 0;
+		let noMoreGt = false;
 		while (i < replacement.length) {
 			const dollar = replacement.indexOf("$", i);
 			if (dollar < 0) break;
@@ -66785,8 +66916,9 @@ var Matcher = class Matcher {
 				} else res += replacement.substring(i, i + 1 + digits);
 				i += 1 + digits;
 			} else if (c === Codepoint.CODES["<"] && this.hasNamedGroups) {
-				const gt = replacement.indexOf(">", i + 2);
+				const gt = noMoreGt ? -1 : replacement.indexOf(">", i + 2);
 				if (gt < 0) {
+					noMoreGt = true;
 					res += "$<";
 					i += 2;
 				} else {
@@ -66845,16 +66977,18 @@ var Matcher = class Matcher {
 	* @private
 	*/
 	replace(replacement, all = true, javaMode = false) {
+		Utils.checkReplacement(replacement);
 		let res = "";
 		this.reset();
 		const isFunc = typeof replacement === "function";
+		const template = isFunc ? "" : Utils.toText(replacement);
 		let originalInput = null;
 		if (isFunc) {
 			if (this.groupCount() >= Matcher.MAX_REPLACER_ARGS) throw new RE2JSGroupException("Too many capture groups to safely invoke replacer function");
-			originalInput = this.matcherInput.isUTF8Encoding() ? this.matcherInput.asBytes() : this.matcherInput.asCharSequence();
+			originalInput = this.matcherInput.isUTF8Encoding() ? this.matcherInput.asGiven() : this.matcherInput.asCharSequence();
 		}
 		while (this.find()) {
-			res += isFunc ? this.appendReplacementFunc(replacement, originalInput) : this.appendReplacement(replacement, javaMode);
+			res += isFunc ? this.appendReplacementFunc(replacement, originalInput) : this.appendReplacement(template, javaMode);
 			if (!all) break;
 		}
 		res += this.appendTail();
@@ -67034,6 +67168,8 @@ var Queue = class Queue {
 		this.sparse = new Int32Array(numInst);
 		this.densePcs = new Int32Array(numInst);
 		this.denseCaps = null;
+		this.threadOf = new Int32Array(numInst);
+		this.threads = 0;
 		this.size = 0;
 		this.ncap = 0;
 		this.mainThreads = 0;
@@ -67065,6 +67201,7 @@ var Queue = class Queue {
 	}
 	clear() {
 		this.size = 0;
+		this.threads = 0;
 		this.mainThreads = 0;
 	}
 	toString() {
@@ -67090,6 +67227,7 @@ var LookbehindState = class {
 	}
 };
 var Machine = class Machine {
+	static MAX_LOOP_COPY = 32;
 	static fromRE2(re2) {
 		const m = new Machine();
 		m.prog = re2.prog;
@@ -67157,9 +67295,7 @@ var Machine = class Machine {
 			rune1 = r >> 3;
 			width1 = r & 7;
 		}
-		let flag;
-		if (currentPos === 0) flag = Utils.emptyOpContext(-1, rune);
-		else flag = input.context(currentPos);
+		let flag = input.context(currentPos);
 		if (hasLookbehinds) {
 			if (resumeLookbehinds) this.restoreLookbehinds(lbState, runq, flag);
 			else this.spawnLookbehinds(runq, currentPos, flag);
@@ -67167,7 +67303,7 @@ var Machine = class Machine {
 		while (true) {
 			if (runq.mainThreads === 0) {
 				if ((startCond & Utils.EMPTY_BEGIN_TEXT) !== 0 && currentPos !== 0) break;
-				if ((anchor === RE2Flags.ANCHOR_START || anchor === RE2Flags.ANCHOR_BOTH) && currentPos !== 0) break;
+				if (anchor !== RE2Flags.UNANCHORED && currentPos > matchStartPos) break;
 				if (this.matched) break;
 				if (this.prog.numLb === 0 && runq.isEmpty() && !(this.re2.prefix.length === 0) && rune1 !== this.re2.prefixRune && input.canCheckPrefix()) {
 					const advance = input.index(this.re2, currentPos);
@@ -67187,7 +67323,7 @@ var Machine = class Machine {
 					this.saveLookbehinds(lbState, runq, currentPos);
 					saveLookbehinds = false;
 				}
-				if (!this.matched && (currentPos === 0 || anchor === RE2Flags.UNANCHORED)) {
+				if (!this.matched && (currentPos === matchStartPos || anchor === RE2Flags.UNANCHORED)) {
 					if (this.ncap > 0) this.matchcap[0] = currentPos;
 					this.add(runq, this.prog.start, currentPos, this.matchcap, 0, flag);
 				}
@@ -67247,7 +67383,8 @@ var Machine = class Machine {
 			for (let j = 0; j < runq.size; j++) {
 				const pc = runq.densePcs[j];
 				const i = this.prog.inst[pc];
-				const capOffset = j * this.ncap;
+				if (i.op !== Inst.MATCH && !Inst.isRuneOp(i.op)) continue;
+				const capOffset = runq.threadOf[j] * this.ncap;
 				let add = false;
 				switch (i.op) {
 					case Inst.MATCH:
@@ -67291,16 +67428,17 @@ var Machine = class Machine {
 		const longest = this.re2.longest;
 		for (let j = 0; j < runq.size; j++) {
 			const pc = runq.densePcs[j];
-			const capOffset = j * this.ncap;
-			if (longest && this.matched && this.ncap > 0 && this.matchcap[0] < runq.denseCaps[capOffset]) continue;
 			const i = this.prog.inst[pc];
+			if (i.op !== Inst.MATCH && !Inst.isRuneOp(i.op)) continue;
+			const capOffset = runq.threadOf[j] * this.ncap;
+			if (longest && this.matched && this.ncap > 0 && this.matchcap[0] < runq.denseCaps[capOffset]) continue;
 			let add = false;
 			switch (i.op) {
 				case Inst.MATCH:
 					if (anchor === RE2Flags.ANCHOR_BOTH && !atEnd) break;
 					if (this.ncap > 0 && (!longest || !this.matched || this.matchcap[1] < pos)) {
 						runq.denseCaps[capOffset + 1] = pos;
-						for (let k = 0; k < this.ncap; k++) this.matchcap[k] = runq.denseCaps[capOffset + k];
+						this.copyCaps(this.matchcap, 0, runq.denseCaps, capOffset);
 					}
 					if (!longest) runq.size = 0;
 					this.matched = true;
@@ -67339,6 +67477,14 @@ var Machine = class Machine {
 		lbState.size = size;
 		lbState.pos = pos;
 		lbState.lbTable.set(this.lbTable);
+	}
+	copyCaps(dst, dstOffset, src, srcOffset) {
+		const ncap = this.ncap;
+		if (ncap > Machine.MAX_LOOP_COPY) {
+			dst.set(src.subarray(srcOffset, srcOffset + ncap), dstOffset);
+			return;
+		}
+		for (let c = 0; c < ncap; c++) dst[dstOffset + c] = src[srcOffset + c];
 	}
 	add(q, pc, pos, capArray, capOffset, cond) {
 		const stk = this.addStack;
@@ -67386,9 +67532,10 @@ var Machine = class Machine {
 					case Inst.RUNE_ANY_NOT_NL:
 						if (this.prog.lbInst[pc] === 0) q.mainThreads++;
 						if (this.ncap > 0) {
-							const destOffset = d * this.ncap;
+							const destOffset = q.threads * this.ncap;
+							q.threadOf[d] = q.threads++;
 							if (destOffset + this.ncap > q.denseCaps.length) q.growCaps(destOffset + this.ncap);
-							for (let c = 0; c < this.ncap; c++) q.denseCaps[destOffset + c] = capArray[capOffset + c];
+							this.copyCaps(q.denseCaps, destOffset, capArray, capOffset);
 						}
 						pc = 0;
 						break;
@@ -67906,7 +68053,7 @@ var Backtracker = class Backtracker {
 		const end = input.endPos();
 		b.reset(re2.prog, end, ncap);
 		let matched = false;
-		if ((startCond & Utils.EMPTY_BEGIN_TEXT) !== 0 || anchor === RE2Flags.ANCHOR_START || anchor === RE2Flags.ANCHOR_BOTH) {
+		if ((startCond & Utils.EMPTY_BEGIN_TEXT) !== 0 || anchor !== RE2Flags.UNANCHORED) {
 			if (b.ncap > 0) b.cap[0] = pos;
 			if (b.tryBacktrack(re2, input, re2.prog.start, pos, anchor)) matched = true;
 		} else {
@@ -68289,7 +68436,7 @@ var OnePass = class OnePass {
 				width1 = r1 & 7;
 			}
 		}
-		let flag = pos === 0 ? Utils.emptyOpContext(-1, rune) : input.context(pos);
+		let flag = input.context(pos);
 		let pc = onepass.start;
 		let inst;
 		while (true) {
@@ -68329,8 +68476,8 @@ var OnePass = class OnePass {
 				default: throw new RE2JSInternalException("bad inst");
 			}
 			if (width === 0) break;
-			flag = Utils.emptyOpContext(rune, rune1);
 			pos += width;
+			flag = rune1 === -1 ? input.context(pos) : Utils.emptyOpContext(rune, rune1);
 			rune = rune1;
 			width = width1;
 			if (rune !== -1) {
@@ -68655,6 +68802,11 @@ var Regexp = class Regexp {
 *   stops visiting the remaining children.
 * - `leave(re, state)` after the last child; it returns the result for `re`.
 *
+* A state is created with a `result` property of its own, undefined until there is a result
+* (and handlers do the same for every property they test for absence). Read from an object
+* that lacks it, the property would be looked up on Object.prototype, where other code on the
+* page may have put one of that name (prototype pollution).
+*
 * Counted repetitions expand into one nesting level per copy, so the simplified tree can be
 * thousands of levels deep; recursion over it would overflow the JS stack, which has no fixed
 * relation to the parser's nesting limit. This walk keeps its frames on the heap instead.
@@ -68751,6 +68903,7 @@ var AhoCorasick = class {
 		}
 		this.fail = fail;
 		this.match = match;
+		this.maxLength = depth.reduce((a, b) => Math.max(a, b), 0);
 	}
 	next(node, u) {
 		let lo = this.childStart[node];
@@ -68777,17 +68930,26 @@ var AhoCorasick = class {
 		let node = 0;
 		for (let i = start; i < end; i++) {
 			node = this.advance(node, charSeq.charCodeAt(i));
-			if (this.match[node] === 1) return true;
+			if (this.match[node] === 1) return i + 1;
 		}
-		return false;
+		return -1;
 	}
 	searchUTF8(bytes, start, end) {
 		let node = 0;
 		for (let i = start; i < end; i++) {
 			node = this.advance(node, bytes[i]);
-			if (this.match[node] === 1) return true;
+			if (this.match[node] === 1) return i + 1;
 		}
-		return false;
+		return -1;
+	}
+};
+var PrefilterState = class {
+	constructor(slots) {
+		this.from = new Int32Array(slots).fill(-1);
+		this.at = new Int32Array(slots);
+	}
+	reset() {
+		this.from.fill(-1);
 	}
 };
 var Prefilter = class Prefilter {
@@ -68808,6 +68970,8 @@ var Prefilter = class Prefilter {
 		this.allExact = false;
 		this.ac16 = null;
 		this.ac8 = null;
+		this.slot = -1;
+		this.slots = 0;
 	}
 	automaton16() {
 		if (this.ac16 === null) {
@@ -68824,25 +68988,46 @@ var Prefilter = class Prefilter {
 		if (this.ac8 === null) this.ac8 = new AhoCorasick(this.subs.map((s) => s.bytes), 256);
 		return this.ac8;
 	}
-	eval(input, pos) {
+	eval(input, pos, state = null) {
 		switch (this.type) {
 			case Prefilter.Type.NONE: return true;
-			case Prefilter.Type.EXACT: return input.hasString(this, pos);
+			case Prefilter.Type.EXACT: return this.occursFrom(input, pos, state);
 			case Prefilter.Type.AND:
-				for (let i = 0; i < this.subs.length; i++) if (!this.subs[i].eval(input, pos)) return false;
+				for (let i = 0; i < this.subs.length; i++) if (!this.subs[i].eval(input, pos, state)) return false;
 				return true;
 			case Prefilter.Type.OR:
-				if (this.allExact) return input.hasAnyString(this, pos);
-				for (let i = 0; i < this.subs.length; i++) if (this.subs[i].eval(input, pos)) return true;
+				if (this.allExact) return this.occursFrom(input, pos, state);
+				for (let i = 0; i < this.subs.length; i++) if (this.subs[i].eval(input, pos, state)) return true;
 				return false;
 			default: return true;
 		}
+	}
+	occursFrom(input, pos, state) {
+		if (state === null) return (this.allExact ? input.indexOfAnyString(this, pos) : input.indexOfString(this, pos)) >= 0;
+		const from = state.from[this.slot];
+		if (from >= 0 && pos >= from) {
+			const at = state.at[this.slot];
+			if (at < 0 || pos <= at) return at >= 0;
+		}
+		const at = this.allExact ? input.indexOfAnyString(this, pos) : input.indexOfString(this, pos);
+		state.from[this.slot] = pos;
+		state.at[this.slot] = at;
+		return at >= 0;
 	}
 };
 var PrefilterTree = class PrefilterTree {
 	static build(re) {
 		if (!re) return new Prefilter(Prefilter.Type.NONE);
-		return RegexpWalker.walk(re, PrefilterTree.WALKER);
+		const root = RegexpWalker.walk(re, PrefilterTree.WALKER);
+		let slots = 0;
+		const stack = [root];
+		while (stack.length > 0) {
+			const node = stack.pop();
+			if (node.type === Prefilter.Type.EXACT || node.allExact) node.slot = slots++;
+			else for (const sub of node.subs) stack.push(sub);
+		}
+		root.slots = slots;
+		return root;
 	}
 	static WALKER = {
 		leaf: (re) => PrefilterTree.leaf(re),
@@ -68866,15 +69051,25 @@ var PrefilterTree = class PrefilterTree {
 	static enter(re) {
 		switch (re.op) {
 			case Regexp.Op.CAPTURE:
-			case Regexp.Op.PLUS: return { sub: null };
+			case Regexp.Op.PLUS: return {
+				result: void 0,
+				subs: null,
+				sub: null
+			};
 			case Regexp.Op.REPEAT:
-				if (re.min >= 1) return { sub: null };
+				if (re.min >= 1) return {
+					result: void 0,
+					subs: null,
+					sub: null
+				};
 				return { result: new Prefilter(Prefilter.Type.NONE) };
 			case Regexp.Op.CONCAT: return {
+				result: void 0,
 				pf: new Prefilter(Prefilter.Type.AND),
 				subs: []
 			};
 			case Regexp.Op.ALTERNATE: return {
+				result: void 0,
 				pf: new Prefilter(Prefilter.Type.OR),
 				subs: []
 			};
@@ -68882,7 +69077,7 @@ var PrefilterTree = class PrefilterTree {
 		}
 	}
 	static child(re, state, s) {
-		if (state.subs === void 0) {
+		if (state.subs === null) {
 			state.sub = s;
 			return;
 		}
@@ -68906,7 +69101,7 @@ var PrefilterTree = class PrefilterTree {
 		state.subs.push(s);
 	}
 	static leave(re, state) {
-		if (state.subs === void 0) return state.sub;
+		if (state.subs === null) return state.sub;
 		const pf = state.pf;
 		const seen = /* @__PURE__ */ new Set();
 		const subs = [];
@@ -69218,13 +69413,23 @@ var POSIX_GROUPS = /* @__PURE__ */ new Map([
 	["[:xdigit:]", new CharGroup(1, code17)],
 	["[:^xdigit:]", new CharGroup(-1, code17)]
 ]);
+var cleanAtOfArray = /* @__PURE__ */ new WeakMap();
 /**
 * A "builder"-style helper class for manipulating character classes represented as an array of
 * pairs of runes [lo, hi], each denoting an inclusive interval.
 *
 * All methods mutate the internal state and return {@code this}, allowing operations to be chained.
+*
+* The array is a list, not a set: appending only merges a range with the last two, and
+* cleanClass() sorts and merges the rest. Go and re2j clean a class once, when it is complete,
+* so a class written as [\pL\pL\pL...] holds every range of \pL once per mention until then:
+* hundreds of megabytes for a few KB of pattern, in a class that ends up as one table, and no
+* limit of the parser sees the list while it grows. Here the list is cleaned whenever it has
+* doubled since it was last clean, so it never holds more than twice the ranges its set took
+* then (or MIN_CLEAN_LENGTH entries), and the cleaning costs a constant factor.
 */
 var CharClass = class CharClass {
+	static MIN_CLEAN_LENGTH = 4096;
 	static charClassToString(r, len) {
 		let result = "[";
 		for (let i = 0; i < len; i += 2) {
@@ -69255,17 +69460,18 @@ var CharClass = class CharClass {
 		/** @type {number[]|Int32Array} */
 		this.r = r;
 		this.len = r.length;
+		this.cleanAt = cleanAtOfArray.get(r) ?? Math.max(CharClass.MIN_CLEAN_LENGTH, 2 * this.len);
 	}
 	toArray() {
 		if (this.r instanceof Int32Array) return this.len === this.r.length ? this.r : this.r.subarray(0, this.len);
 		return new Int32Array(this.len === this.r.length ? this.r : this.r.slice(0, this.len));
 	}
 	toGrowableArray() {
-		if (Array.isArray(this.r)) {
-			this.r.length = this.len;
-			return this.r;
-		}
-		return Array.from(this.r.subarray(0, this.len));
+		let array = this.r;
+		if (Array.isArray(array)) array.length = this.len;
+		else array = Array.from(array.subarray(0, this.len));
+		cleanAtOfArray.set(array, this.cleanAt);
+		return array;
 	}
 	cleanClass() {
 		if (this.len < 4) return this;
@@ -69300,6 +69506,10 @@ var CharClass = class CharClass {
 				}
 			}
 		}
+		if (this.len >= this.cleanAt) {
+			this.cleanClass();
+			this.cleanAt = Math.max(CharClass.MIN_CLEAN_LENGTH, 2 * this.len);
+		}
 		this.r[this.len++] = lo;
 		this.r[this.len++] = hi;
 		return this;
@@ -69315,9 +69525,18 @@ var CharClass = class CharClass {
 			this.appendRange(Unicode.MAX_FOLD + 1, hi);
 			hi = Unicode.MAX_FOLD;
 		}
-		for (let c = lo; c <= hi; c++) {
-			this.appendRange(c, c);
-			for (let f = Unicode.simpleFold(c); f !== c; f = Unicode.simpleFold(f)) this.appendRange(f, f);
+		this.appendRange(lo, hi);
+		const { runes, start, partners } = Unicode.foldOrbits();
+		let i = 0;
+		let end = runes.length;
+		while (i < end) {
+			const mid = i + end >>> 1;
+			if (runes[mid] < lo) i = mid + 1;
+			else end = mid;
+		}
+		for (; i < runes.length && runes[i] <= hi; i++) for (let j = start[i]; j < start[i + 1]; j++) {
+			const f = partners[j];
+			if (f < lo || f > hi) this.appendRange(f, f);
 		}
 		return this;
 	}
@@ -69714,6 +69933,8 @@ var Parser = class Parser {
 		this.size = null;
 		this.nlb = 0;
 		this.groupDepth = 0;
+		this.posixFrom = -1;
+		this.posixEnd = -1;
 	}
 	newRegexp(op) {
 		let re = this.free;
@@ -70540,11 +70761,21 @@ var Parser = class Parser {
 		cc.appendGroup(g, (this.flags & RE2Flags.FOLD_CASE) !== 0);
 		return true;
 	}
+	posixClassEnd(pos) {
+		const str = this.wholeRegexp;
+		if (this.posixFrom < 0 || this.posixEnd >= 0 && pos > this.posixEnd) this.posixEnd = str.indexOf(":]", pos);
+		else if (pos < this.posixFrom) {
+			const i = str.substring(pos, this.posixFrom + 1).indexOf(":]");
+			if (i >= 0) this.posixEnd = pos + i;
+		} else return this.posixEnd;
+		this.posixFrom = pos;
+		return this.posixEnd;
+	}
 	parseNamedClass(t, cc) {
-		const cls = t.rest();
-		const i = cls.indexOf(":]");
-		if (i < 0) return false;
-		const name = cls.substring(0, i + 2);
+		const start = t.pos();
+		const end = this.posixClassEnd(start + 2);
+		if (end < 0) return false;
+		const name = this.wholeRegexp.substring(start, end + 2);
 		t.skipString(name);
 		const g = POSIX_GROUPS.has(name) ? POSIX_GROUPS.get(name) : null;
 		if (g === null) throw new RE2JSSyntaxException(Parser.ERR_INVALID_CHAR_RANGE, name);
@@ -70870,13 +71101,20 @@ var Compiler = class Compiler {
 			case Regexp.Op.NLB:
 			case Regexp.Op.STAR:
 			case Regexp.Op.PLUS:
-			case Regexp.Op.QUEST: return { sub: null };
+			case Regexp.Op.QUEST: return {
+				result: void 0,
+				sub: null
+			};
 			case Regexp.Op.CAPTURE: return {
+				result: void 0,
 				bra: this.cap(re.cap << 1),
 				sub: null
 			};
 			case Regexp.Op.CONCAT:
-			case Regexp.Op.ALTERNATE: return { f: null };
+			case Regexp.Op.ALTERNATE: return {
+				result: void 0,
+				f: null
+			};
 			default: throw new RE2JSCompileException("regexp: unhandled case in compile");
 		}
 	}
@@ -70929,20 +71167,29 @@ var Simplify = class Simplify {
 			case Regexp.Op.CAPTURE:
 			case Regexp.Op.STAR:
 			case Regexp.Op.PLUS:
-			case Regexp.Op.QUEST: return { sub: null };
+			case Regexp.Op.QUEST: return {
+				result: void 0,
+				subs: null,
+				sub: null
+			};
 			case Regexp.Op.CONCAT:
 			case Regexp.Op.ALTERNATE: return {
+				result: void 0,
 				subs: [],
 				changed: false
 			};
 			case Regexp.Op.REPEAT:
 				if (re.min === 0 && re.max === 0) return { result: new Regexp(Regexp.Op.EMPTY_MATCH) };
-				return { sub: null };
+				return {
+					result: void 0,
+					subs: null,
+					sub: null
+				};
 			default: return { result: re };
 		}
 	}
 	static child(re, state, nsub, i) {
-		if (state.subs === void 0) {
+		if (state.subs === null) {
 			state.sub = nsub;
 			return;
 		}
@@ -71122,8 +71369,8 @@ var RE2 = class RE2 {
 		let re = Parser.parse(expr, mode);
 		const maxCap = re.maxCap();
 		const namedGroups = re.namedGroups;
-		re = Simplify.simplify(re);
 		const prefilter = PrefilterTree.build(re);
+		re = Simplify.simplify(re);
 		const prog = Compiler.compileRegexp(re);
 		const re2 = new RE2(expr, prog, maxCap, longest);
 		re2.prefilter = prefilter.type === Prefilter.Type.NONE ? null : prefilter;
@@ -71183,6 +71430,10 @@ var RE2 = class RE2 {
 			if (input.index(this, 0) !== 0) return null;
 			matchStart = 0;
 			matchEnd = pLen;
+		} else if (anchor === RE2Flags.ANCHOR_POS) {
+			if (input.index(this, pos) !== 0) return null;
+			matchStart = pos;
+			matchEnd = pos + pLen;
 		}
 		if (matchStart < 0) return null;
 		if (ncap > 0) {
@@ -71196,10 +71447,13 @@ var RE2 = class RE2 {
 	createLookbehindState() {
 		return this.prog.numLb > 0 ? new LookbehindState(this.prog) : null;
 	}
-	executeEngine(input, pos, anchor, ncap, lbState = null) {
+	createPrefilterState() {
+		return this.prefilter !== null ? new PrefilterState(this.prefilter.slots) : null;
+	}
+	executeEngine(input, pos, anchor, ncap, lbState = null, pfState = null) {
 		if (this.prefixComplete && (ncap === 0 || this.numSubexp === 0)) return this.matchPrefixComplete(input, pos, anchor, ncap);
-		if (this.prefilter !== null && anchor === RE2Flags.UNANCHORED) {
-			if (!this.prefilter.eval(input, pos)) return null;
+		if (this.prefilter !== null && anchor === RE2Flags.UNANCHORED && (pos === 0 || pfState !== null)) {
+			if (!this.prefilter.eval(input, pos, pfState)) return null;
 		}
 		if (this.onepass !== null) return OnePass.execute(this, input, pos, anchor, ncap);
 		if (ncap > 0) {
@@ -71271,10 +71525,15 @@ var RE2 = class RE2 {
 		}
 		return this.matchMachineInput(input, start, end, anchor, ngroup, lbState);
 	}
-	matchMachineInput(input, start, end, anchor, ngroup, lbState = null) {
+	submatches(input, start, end, contextEnd, anchor, ngroup, lbState = null) {
+		const machineInput = input.isUTF16Encoding() ? MachineInput.fromUTF16(input.asCharSequence(), 0, end, contextEnd) : MachineInput.fromUTF8(input.asBytes(), 0, end, contextEnd);
+		const at = anchor === RE2Flags.ANCHOR_BOTH ? anchor : RE2Flags.ANCHOR_POS;
+		return this.executeEngine(machineInput, start, at, 2 * ngroup, lbState);
+	}
+	matchMachineInput(input, start, end, anchor, ngroup, lbState = null, pfState = null) {
 		if (start > end) return [false, null];
 		const machineInput = input.isUTF16Encoding() ? MachineInput.fromUTF16(input.asCharSequence(), 0, end) : MachineInput.fromUTF8(input.asBytes(), 0, end);
-		const groupMatch = this.executeEngine(machineInput, start, anchor, 2 * ngroup, lbState);
+		const groupMatch = this.executeEngine(machineInput, start, anchor, 2 * ngroup, lbState, pfState);
 		if (groupMatch === null) return [false, null];
 		return [true, groupMatch];
 	}
@@ -71312,9 +71571,10 @@ var RE2 = class RE2 {
 		let out = "";
 		const input = MachineInput.fromUTF16(src);
 		const lbState = this.createLookbehindState();
+		const pfState = this.createPrefilterState();
 		let numReplaces = 0;
 		while (searchPos <= src.length) {
-			const a = this.executeEngine(input, searchPos, RE2Flags.UNANCHORED, 2, lbState);
+			const a = this.executeEngine(input, searchPos, RE2Flags.UNANCHORED, 2, lbState, pfState);
 			if (a === null || a.length === 0) break;
 			out += src.substring(lastMatchEnd, a[0]);
 			if (a[1] > lastMatchEnd || a[0] === 0) {
@@ -71349,8 +71609,9 @@ var RE2 = class RE2 {
 		let i = 0;
 		let prevMatchEnd = -1;
 		const lbState = this.createLookbehindState();
+		const pfState = this.createPrefilterState();
 		while (i < n && pos <= end) {
-			const matches = this.executeEngine(input, pos, RE2Flags.UNANCHORED, this.prog.numCap, lbState);
+			const matches = this.executeEngine(input, pos, RE2Flags.UNANCHORED, this.prog.numCap, lbState, pfState);
 			if (matches === null || matches.length === 0) break;
 			let accept = true;
 			if (matches[1] === pos) {
@@ -71588,6 +71849,7 @@ var RE2 = class RE2 {
 			RE2Set.ANCHOR_BOTH
 		].includes(anchor)) throw new RE2JSFlagsException("The anchor should be RE2Set.UNANCHORED, RE2Set.ANCHOR_START or RE2Set.ANCHOR_BOTH");
 		Utils.checkFlags(flags);
+		if (typeof maxMem !== "number" || Number.isNaN(maxMem) || maxMem < 0) throw new TypeError(`maxMem must be a number of bytes, not ${typeof maxMem === "number" ? maxMem : Utils.typeName(maxMem)}`);
 		this.anchor = anchor;
 		this.jsFlags = flags;
 		this.maxMem = maxMem;
@@ -71610,6 +71872,7 @@ var RE2 = class RE2 {
 	add(pattern) {
 		if (this.prog) throw new RE2JSCompileException("Cannot add patterns after compile");
 		Utils.checkPattern(pattern);
+		pattern = Utils.toText(pattern);
 		let fregex = pattern;
 		if ((this.jsFlags & PublicFlags.CASE_INSENSITIVE) !== 0) fregex = `(?i)${fregex}`;
 		if ((this.jsFlags & PublicFlags.DOTALL) !== 0) fregex = `(?s)${fregex}`;
@@ -71720,7 +71983,8 @@ var TranslateRegExpString = class TranslateRegExpString {
 			unicodeSets = data.unicodeSets === true;
 			data = data.source;
 		}
-		if (typeof data !== "string") return data;
+		if (!Utils.isString(data)) return data;
+		data = Utils.toText(data);
 		let result = "";
 		let changed = false;
 		let size = data.length;
@@ -72066,6 +72330,7 @@ var RE2JS = class RE2JS {
 	static compile(regex, flags = 0) {
 		Utils.checkPattern(regex);
 		Utils.checkFlags(flags);
+		regex = Utils.toText(regex);
 		let fregex = regex;
 		if ((flags & RE2JS.CASE_INSENSITIVE) !== 0) fregex = `(?i)${fregex}`;
 		if ((flags & RE2JS.DOTALL) !== 0) fregex = `(?s)${fregex}`;
@@ -72201,11 +72466,14 @@ var RE2JS = class RE2JS {
 	* {@code limit > 0}, at most limit strings are returned. The final string contains the remainder
 	* of the input, possibly including additional matches of the pattern.
 	*
-	* @param {string} input the input string to be split
-	* @param {number} [limit=0] the limit
+	* @param {string|number[]|Uint8Array} input the input string or byte array to be split
+	* @param {number} [limit=0] the limit, an integer: at most that many pieces if it is positive;
+	*   as many as there are otherwise, without trailing empty strings if it is 0
+	* @throws {TypeError} if the limit is not an integer
 	* @returns {string[]} the split strings
 	*/
 	split(input, limit = 0) {
+		if (!Number.isInteger(limit)) throw new TypeError(`The limit must be an integer, not ${typeof limit === "number" ? limit : Utils.typeName(limit)}`);
 		const m = this.matcher(input);
 		const result = [];
 		let emptiesSkipped = 0;
@@ -105465,6 +105733,19 @@ var Bold = createLucideIcon("bold", [["path", {
 * This source code is licensed under the ISC license.
 * See the LICENSE file in the root directory of this source tree.
 */
+var BookOpen = createLucideIcon("book-open", [["path", {
+	d: "M12 7v14",
+	key: "1akyts"
+}], ["path", {
+	d: "M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z",
+	key: "ruj8y"
+}]]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
 var Bookmark = createLucideIcon("bookmark", [["path", {
 	d: "m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z",
 	key: "1fy3hk"
@@ -105700,16 +105981,6 @@ var Check = createLucideIcon("check", [["path", {
 * This source code is licensed under the ISC license.
 * See the LICENSE file in the root directory of this source tree.
 */
-var ChevronDown = createLucideIcon("chevron-down", [["path", {
-	d: "m6 9 6 6 6-6",
-	key: "qrunsl"
-}]]);
-/**
-* @license lucide-react v0.546.0 - ISC
-*
-* This source code is licensed under the ISC license.
-* See the LICENSE file in the root directory of this source tree.
-*/
 var ChevronLeft = createLucideIcon("chevron-left", [["path", {
 	d: "m15 18-6-6 6-6",
 	key: "1wnfg3"
@@ -105767,6 +106038,28 @@ var CircleCheck = createLucideIcon("circle-check", [["circle", {
 	d: "m9 12 2 2 4-4",
 	key: "dzmm74"
 }]]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var CircleQuestionMark = createLucideIcon("circle-question-mark", [
+	["circle", {
+		cx: "12",
+		cy: "12",
+		r: "10",
+		key: "1mglay"
+	}],
+	["path", {
+		d: "M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3",
+		key: "1u773s"
+	}],
+	["path", {
+		d: "M12 17h.01",
+		key: "p32p05"
+	}]
+]);
 /**
 * @license lucide-react v0.546.0 - ISC
 *
@@ -107060,6 +107353,74 @@ var Plus = createLucideIcon("plus", [["path", {
 	d: "M12 5v14",
 	key: "s699le"
 }]]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var QrCode = createLucideIcon("qr-code", [
+	["rect", {
+		width: "5",
+		height: "5",
+		x: "3",
+		y: "3",
+		rx: "1",
+		key: "1tu5fj"
+	}],
+	["rect", {
+		width: "5",
+		height: "5",
+		x: "16",
+		y: "3",
+		rx: "1",
+		key: "1v8r4q"
+	}],
+	["rect", {
+		width: "5",
+		height: "5",
+		x: "3",
+		y: "16",
+		rx: "1",
+		key: "1x03jg"
+	}],
+	["path", {
+		d: "M21 16h-3a2 2 0 0 0-2 2v3",
+		key: "177gqh"
+	}],
+	["path", {
+		d: "M21 21v.01",
+		key: "ents32"
+	}],
+	["path", {
+		d: "M12 7v3a2 2 0 0 1-2 2H7",
+		key: "8crl2c"
+	}],
+	["path", {
+		d: "M3 12h.01",
+		key: "nlz23k"
+	}],
+	["path", {
+		d: "M12 3h.01",
+		key: "n36tog"
+	}],
+	["path", {
+		d: "M12 16v.01",
+		key: "133mhm"
+	}],
+	["path", {
+		d: "M16 12h1",
+		key: "1slzba"
+	}],
+	["path", {
+		d: "M21 12v.01",
+		key: "1lwtk9"
+	}],
+	["path", {
+		d: "M12 21v-1",
+		key: "1880an"
+	}]
+]);
 /**
 * @license lucide-react v0.546.0 - ISC
 *
@@ -108759,7 +109120,7 @@ var ErrorBoundary = class extends import_react$1.Component {
 	}
 };
 // src/components/common/Footer.tsx
-function WhatsAppIcon$1({ className = "w-4 h-4" }) {
+function WhatsAppIcon$2({ className = "w-4 h-4" }) {
 	return /* @__PURE__ */ import_jsx_runtime.jsx("svg", {
 		viewBox: "0 0 24 24",
 		fill: "currentColor",
@@ -108948,7 +109309,7 @@ function Footer() {
 									target: "_blank",
 									rel: "noopener noreferrer",
 									className: "inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-[#16A34A] text-white text-xs font-semibold hover:bg-[#15803D] transition-colors whitespace-nowrap",
-									children: [/* @__PURE__ */ import_jsx_runtime.jsx(WhatsAppIcon$1, { className: "w-4 h-4 shrink-0" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Grup WhatsApp Loker" })]
+									children: [/* @__PURE__ */ import_jsx_runtime.jsx(WhatsAppIcon$2, { className: "w-4 h-4 shrink-0" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Grup WhatsApp Loker" })]
 								}),
 								/* @__PURE__ */ import_jsx_runtime.jsxs("a", {
 									href: SITE_CONFIG.instagramUrl,
@@ -108962,7 +109323,7 @@ function Footer() {
 									target: "_blank",
 									rel: "noopener noreferrer",
 									className: "inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-[#082B65] text-white text-xs font-semibold hover:bg-[#06204C] transition-colors whitespace-nowrap",
-									children: [/* @__PURE__ */ import_jsx_runtime.jsx(WhatsAppIcon$1, { className: "w-4 h-4 shrink-0" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Hubungi WhatsApp Admin" })]
+									children: [/* @__PURE__ */ import_jsx_runtime.jsx(WhatsAppIcon$2, { className: "w-4 h-4 shrink-0" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Hubungi WhatsApp Admin" })]
 								})
 							]
 						})
@@ -109086,117 +109447,261 @@ function GoogleLogo({ className = "w-4 h-4" }) {
 		]
 	});
 }
-// src/components/common/MobileNav.tsx
-function MobileNav({ open, onClose, navItems, dashboardPath, isAuthenticated }) {
+// src/components/common/AppSidebar.tsx
+function WhatsAppIcon$1({ className = "w-4 h-4" }) {
+	return /* @__PURE__ */ import_jsx_runtime.jsx("svg", {
+		viewBox: "0 0 24 24",
+		fill: "currentColor",
+		className,
+		"aria-hidden": "true",
+		children: /* @__PURE__ */ import_jsx_runtime.jsx("path", { d: "M20.52 3.48A11.86 11.86 0 0 0 12.06 0C5.46 0 .1 5.36.1 11.96c0 2.1.55 4.15 1.6 5.96L0 24l6.26-1.64a11.92 11.92 0 0 0 5.8 1.48h.01c6.6 0 11.96-5.36 11.96-11.96 0-3.2-1.25-6.2-3.51-8.4ZM12.07 21.82h-.01a9.89 9.89 0 0 1-5.04-1.38l-.36-.22-3.71.97.99-3.62-.24-.37a9.88 9.88 0 0 1-1.52-5.24c0-5.46 4.44-9.9 9.9-9.9 2.64 0 5.13 1.03 7 2.9a9.84 9.84 0 0 1 2.9 7c0 5.46-4.44 9.9-9.91 9.9Zm5.43-7.42c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.48-.89-.79-1.49-1.77-1.66-2.07-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.62-.92-2.22-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.08-.8.37-.27.3-1.05 1.02-1.05 2.49s1.07 2.89 1.22 3.09c.15.2 2.11 3.22 5.11 4.52.71.31 1.27.49 1.7.63.72.23 1.37.2 1.88.12.57-.09 1.76-.72 2.01-1.41.25-.7.25-1.29.17-1.42-.07-.12-.27-.2-.57-.35Z" })
+	});
+}
+function AppSidebar({ open, onClose, dashboardPath }) {
 	const location = (0, import_dist.useLocation)();
+	const { firebaseUser, userAccount, isAdmin } = useAuth();
 	const { isDark, toggleTheme } = useTheme();
+	import_react$1.useEffect(() => {
+		if (!open) return;
+		const handleKey = (event) => {
+			if (event.key === "Escape") onClose();
+		};
+		const originalOverflow = document.body.style.overflow;
+		document.body.style.overflow = "hidden";
+		document.addEventListener("keydown", handleKey);
+		return () => {
+			document.body.style.overflow = originalOverflow;
+			document.removeEventListener("keydown", handleKey);
+		};
+	}, [open, onClose]);
 	if (!open) return null;
+	const isAuthenticated = Boolean(firebaseUser);
+	const role = userAccount?.role;
+	const isSeeker = role === "job_seeker" && !isAdmin;
+	const isEmployer = role === "employer" && !isAdmin;
+	const savedJobsPath = isSeeker ? userAccount?.profileCompleted ? "/dashboard/pencari-kerja?tab=tersimpan" : "/onboarding/pencari-kerja" : "/login";
+	const profilePath = isAdmin ? "/admin" : isEmployer ? userAccount?.profileCompleted ? "/dashboard/penerbit" : "/onboarding/penerbit" : isSeeker ? userAccount?.profileCompleted ? "/dashboard/pencari-kerja?tab=profil" : "/onboarding/pencari-kerja" : "/login";
+	const settingsPath = isAdmin ? "/admin" : isEmployer ? userAccount?.profileCompleted ? "/dashboard/penerbit" : "/onboarding/penerbit" : isSeeker ? userAccount?.profileCompleted ? "/dashboard/pencari-kerja?tab=pengaturan" : "/onboarding/pencari-kerja" : "/login";
+	const mainMenu = [
+		{
+			label: "Beranda",
+			to: "/beranda",
+			Icon: House
+		},
+		{
+			label: "Cari Lowongan",
+			to: "/lowongan",
+			Icon: Briefcase,
+			matchPrefix: true
+		},
+		{
+			label: "Perusahaan",
+			to: "/perusahaan",
+			Icon: Building2,
+			matchPrefix: true
+		},
+		...!isEmployer && !isAdmin ? [{
+			label: "Lowongan Tersimpan",
+			to: savedJobsPath,
+			Icon: Bookmark,
+			matchSearch: "tab=tersimpan"
+		}] : []
+	];
+	const infoMenu = [
+		{
+			label: "CariKabar",
+			to: "/carikabar",
+			Icon: Newspaper,
+			matchPrefix: true
+		},
+		{
+			label: "Artikel & Tips Karier",
+			to: "/artikel",
+			Icon: BookOpen,
+			matchPrefix: true
+		},
+		{
+			label: "Pengumuman",
+			to: "/pengumuman",
+			Icon: Megaphone,
+			matchPrefix: true
+		},
+		{
+			label: "CariAI",
+			to: "/cariai",
+			Icon: Sparkles,
+			matchPrefix: true
+		},
+		{
+			label: "Pusat Bantuan",
+			to: "/kontak",
+			Icon: CircleQuestionMark
+		}
+	];
+	const accountMenu = isAuthenticated ? [{
+		label: "Profil Saya",
+		to: profilePath,
+		Icon: User,
+		matchSearch: isSeeker ? "tab=profil" : void 0
+	}, {
+		label: "Pengaturan",
+		to: settingsPath,
+		Icon: Settings,
+		matchSearch: isSeeker ? "tab=pengaturan" : void 0
+	}] : [];
+	const isItemActive = (item) => {
+		const [basePath, rawQuery] = item.to.split("?");
+		if (item.matchSearch) return location.pathname === basePath && location.search.includes(item.matchSearch);
+		if (rawQuery) return location.pathname === basePath && location.search.includes(rawQuery);
+		if (basePath === "/beranda") return location.pathname === "/" || location.pathname === "/beranda";
+		if (item.matchPrefix) return location.pathname === basePath || location.pathname.startsWith(`${basePath}/`);
+		return location.pathname === basePath;
+	};
+	const renderGroup = (title, items) => {
+		if (items.length === 0) return null;
+		return /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+			className: "space-y-1",
+			children: [title && /* @__PURE__ */ import_jsx_runtime.jsx("p", {
+				className: "px-3 pt-2 pb-1 text-[11px] font-semibold text-[#687386] dark:text-slate-400",
+				children: title
+			}), items.map((item) => {
+				const active = isItemActive(item);
+				const Icon = item.Icon;
+				return /* @__PURE__ */ import_jsx_runtime.jsxs(import_dist.Link, {
+					to: item.to,
+					onClick: onClose,
+					className: `group flex items-center gap-3 min-h-[42px] px-3 py-2.5 rounded-lg text-sm transition-colors ${active ? "bg-[#082B65] text-white font-semibold shadow-xs" : "text-[#182338] dark:text-slate-200 font-medium hover:bg-[#F3F6FA] dark:hover:bg-slate-800/80 hover:text-[#082B65] dark:hover:text-white"}`,
+					children: [/* @__PURE__ */ import_jsx_runtime.jsx(Icon, {
+						className: `w-[18px] h-[18px] shrink-0 transition-colors ${active ? "text-[#FF8A00]" : "text-[#687386] dark:text-slate-400 group-hover:text-[#082B65] dark:group-hover:text-[#FF8A00]"}`,
+						"aria-hidden": "true"
+					}), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
+						className: "truncate",
+						children: item.label
+					})]
+				}, `${item.label}-${item.to}`);
+			})]
+		});
+	};
 	return /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-		className: "fixed inset-0 z-50 md:hidden",
+		className: "fixed inset-0 z-50",
+		role: "dialog",
+		"aria-modal": "true",
+		"aria-label": "Menu navigasi",
 		children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
-			className: "fixed inset-0 bg-[#182338]/40 dark:bg-black/60",
+			className: "fixed inset-0 bg-[#082B65]/35 dark:bg-black/60 backdrop-blur-[1px] transition-opacity",
 			onClick: onClose,
 			"aria-hidden": "true"
 		}), /* @__PURE__ */ import_jsx_runtime.jsxs("aside", {
-			className: "ck-drawer-in fixed top-0 right-0 bottom-0 w-72 max-w-[85vw] bg-white dark:bg-[#0B1220] border-l border-[#E5EAF1] dark:border-slate-800 flex flex-col justify-between p-5 overflow-y-auto shadow-2xl",
-			children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-				className: "flex items-center justify-between pb-4 border-b border-[#E5EAF1] dark:border-slate-800",
-				children: [/* @__PURE__ */ import_jsx_runtime.jsx("img", {
-					src: isDark ? SITE_CONFIG.headerLogoGifDark : SITE_CONFIG.headerLogoGif,
-					alt: "CariKerjaan.web.id",
-					className: "h-8 w-auto object-contain rounded-none",
-					referrerPolicy: "no-referrer"
-				}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-					className: "flex items-center gap-2",
-					children: [/* @__PURE__ */ import_jsx_runtime.jsx("button", {
-						type: "button",
-						onClick: toggleTheme,
-						className: "w-9 h-9 inline-flex items-center justify-center rounded-lg border border-[#E5EAF1] dark:border-slate-700 text-[#082B65] dark:text-amber-300",
-						"aria-label": "Ubah mode warna",
-						children: isDark ? /* @__PURE__ */ import_jsx_runtime.jsx(Sun, { className: "w-4 h-4" }) : /* @__PURE__ */ import_jsx_runtime.jsx(Moon, { className: "w-4 h-4" })
-					}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
-						type: "button",
+			className: "fixed top-0 left-0 bottom-0 w-72 max-w-[84vw] bg-white dark:bg-[#0B1220] border-r border-[#E5EAF1] dark:border-slate-800 flex flex-col shadow-2xl",
+			children: [
+				/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+					className: "flex items-center justify-between gap-2 px-4 h-16 border-b border-[#E5EAF1] dark:border-slate-800 shrink-0",
+					children: [/* @__PURE__ */ import_jsx_runtime.jsx(import_dist.Link, {
+						to: "/beranda",
 						onClick: onClose,
-						className: "w-9 h-9 inline-flex items-center justify-center rounded-lg border border-[#E5EAF1] dark:border-slate-700 text-[#182338] dark:text-slate-200",
-						"aria-label": "Tutup menu navigasi",
-						children: /* @__PURE__ */ import_jsx_runtime.jsx(X, { className: "w-5 h-5" })
-					})]
-				})]
-			}), /* @__PURE__ */ import_jsx_runtime.jsxs("nav", {
-				"aria-label": "Menu seluler",
-				className: "mt-4 flex flex-col gap-1",
-				children: [
-					navItems.map((item) => {
-						const isActive = location.pathname === item.to || item.to === "/beranda" && location.pathname === "/";
-						return /* @__PURE__ */ import_jsx_runtime.jsx(import_dist.Link, {
-							to: item.to,
+						className: "flex items-center min-w-0",
+						"aria-label": "Beranda CariKerjaan.web.id",
+						children: /* @__PURE__ */ import_jsx_runtime.jsx("img", {
+							src: isDark ? SITE_CONFIG.headerLogoGifDark : SITE_CONFIG.headerLogoGif,
+							alt: "CariKerjaan.web.id",
+							className: "h-9 w-auto max-w-[148px] object-contain rounded-none",
+							referrerPolicy: "no-referrer"
+						})
+					}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+						className: "flex items-center gap-1.5 shrink-0",
+						children: [/* @__PURE__ */ import_jsx_runtime.jsx("button", {
+							type: "button",
+							onClick: toggleTheme,
+							className: "w-9 h-9 inline-flex items-center justify-center rounded-lg border border-[#E5EAF1] dark:border-slate-700 text-[#082B65] dark:text-amber-300 hover:bg-[#F3F6FA] dark:hover:bg-slate-800 transition-colors",
+							"aria-label": isDark ? "Aktifkan mode terang" : "Aktifkan mode gelap",
+							children: isDark ? /* @__PURE__ */ import_jsx_runtime.jsx(Sun, { className: "w-4 h-4" }) : /* @__PURE__ */ import_jsx_runtime.jsx(Moon, { className: "w-4 h-4" })
+						}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
+							type: "button",
 							onClick: onClose,
-							className: `px-3 py-3 rounded-lg text-sm font-medium transition-colors ${isActive ? "bg-[#F3F6FA] dark:bg-slate-800 text-[#082B65] dark:text-white font-semibold" : "text-[#182338] dark:text-slate-300 hover:bg-[#F3F6FA] dark:hover:bg-slate-800"}`,
-							children: item.label
-						}, item.to);
-					}),
-					/* @__PURE__ */ import_jsx_runtime.jsx(import_dist.Link, {
-						to: "/kategori",
+							className: "w-9 h-9 inline-flex items-center justify-center rounded-lg border border-[#E5EAF1] dark:border-slate-700 text-[#182338] dark:text-slate-200 hover:bg-[#F3F6FA] dark:hover:bg-slate-800 transition-colors",
+							"aria-label": "Tutup menu navigasi",
+							children: /* @__PURE__ */ import_jsx_runtime.jsx(X, { className: "w-4 h-4" })
+						})]
+					})]
+				}),
+				/* @__PURE__ */ import_jsx_runtime.jsxs("nav", {
+					"aria-label": "Sidebar utama",
+					className: "flex-1 overflow-y-auto px-3 py-4 space-y-4",
+					children: [
+						renderGroup(null, mainMenu),
+						/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+							className: "border-t border-[#E5EAF1] dark:border-slate-800 pt-2",
+							children: renderGroup("Informasi & Fitur", infoMenu)
+						}),
+						accountMenu.length > 0 && /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+							className: "border-t border-[#E5EAF1] dark:border-slate-800 pt-2",
+							children: renderGroup("Akun", accountMenu)
+						}),
+						/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+							className: "border-t border-[#E5EAF1] dark:border-slate-800 pt-3 px-3 flex flex-wrap gap-x-3 gap-y-1 text-xs text-[#687386] dark:text-slate-400",
+							children: [
+								/* @__PURE__ */ import_jsx_runtime.jsx(import_dist.Link, {
+									to: "/kategori",
+									onClick: onClose,
+									className: "hover:text-[#082B65] dark:hover:text-white",
+									children: "Semua Kategori"
+								}),
+								/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+									"aria-hidden": "true",
+									children: "·"
+								}),
+								/* @__PURE__ */ import_jsx_runtime.jsx(import_dist.Link, {
+									to: "/laporan",
+									onClick: onClose,
+									className: "hover:text-[#082B65] dark:hover:text-white",
+									children: "Laporkan Loker"
+								}),
+								/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+									"aria-hidden": "true",
+									children: "·"
+								}),
+								/* @__PURE__ */ import_jsx_runtime.jsx(import_dist.Link, {
+									to: "/tentang-kami",
+									onClick: onClose,
+									className: "hover:text-[#082B65] dark:hover:text-white",
+									children: "Tentang Kami"
+								})
+							]
+						})
+					]
+				}),
+				/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+					className: "p-4 border-t border-[#E5EAF1] dark:border-slate-800 space-y-2 shrink-0 bg-[#F8FAFC] dark:bg-slate-900/60",
+					children: [/* @__PURE__ */ import_jsx_runtime.jsxs("a", {
+						href: SITE_CONFIG.whatsappGroupUrl,
+						target: "_blank",
+						rel: "noopener noreferrer",
+						className: "w-full py-2.5 px-4 rounded-lg bg-[#16A34A] hover:bg-[#15803D] text-white text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors",
+						children: [/* @__PURE__ */ import_jsx_runtime.jsx(WhatsAppIcon$1, { className: "w-4 h-4 shrink-0" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Grup WhatsApp Loker" })]
+					}), isAuthenticated ? /* @__PURE__ */ import_jsx_runtime.jsx(import_dist.Link, {
+						to: dashboardPath,
 						onClick: onClose,
-						className: "px-3 py-3 rounded-lg text-sm font-medium text-[#182338] dark:text-slate-300 hover:bg-[#F3F6FA] dark:hover:bg-slate-800",
-						children: "Kategori Pekerjaan"
-					}),
-					/* @__PURE__ */ import_jsx_runtime.jsx(import_dist.Link, {
-						to: "/pengumuman",
-						onClick: onClose,
-						className: "px-3 py-3 rounded-lg text-sm font-medium text-[#182338] dark:text-slate-300 hover:bg-[#F3F6FA] dark:hover:bg-slate-800",
-						children: "Pengumuman"
-					}),
-					/* @__PURE__ */ import_jsx_runtime.jsx(import_dist.Link, {
-						to: "/tentang-kami",
-						onClick: onClose,
-						className: "px-3 py-3 rounded-lg text-sm font-medium text-[#182338] dark:text-slate-300 hover:bg-[#F3F6FA] dark:hover:bg-slate-800",
-						children: "Tentang Kami"
-					}),
-					/* @__PURE__ */ import_jsx_runtime.jsx(import_dist.Link, {
-						to: "/kontak",
-						onClick: onClose,
-						className: "px-3 py-3 rounded-lg text-sm font-medium text-[#182338] dark:text-slate-300 hover:bg-[#F3F6FA] dark:hover:bg-slate-800",
-						children: "Kontak"
-					})
-				]
-			})] }), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-				className: "pt-4 border-t border-[#E5EAF1] dark:border-slate-800 flex flex-col gap-2",
-				children: [/* @__PURE__ */ import_jsx_runtime.jsxs("a", {
-					href: SITE_CONFIG.whatsappGroupUrl,
-					target: "_blank",
-					rel: "noopener noreferrer",
-					className: "w-full py-3 px-4 rounded-lg bg-[#16A34A] hover:bg-[#15803D] text-white text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors",
-					children: [/* @__PURE__ */ import_jsx_runtime.jsx("svg", {
-						viewBox: "0 0 24 24",
-						fill: "currentColor",
-						className: "w-4 h-4 shrink-0",
-						"aria-hidden": "true",
-						children: /* @__PURE__ */ import_jsx_runtime.jsx("path", { d: "M20.52 3.48A11.86 11.86 0 0 0 12.06 0C5.46 0 .1 5.36.1 11.96c0 2.1.55 4.15 1.6 5.96L0 24l6.26-1.64a11.92 11.92 0 0 0 5.8 1.48h.01c6.6 0 11.96-5.36 11.96-11.96 0-3.2-1.25-6.2-3.51-8.4ZM12.07 21.82h-.01a9.89 9.89 0 0 1-5.04-1.38l-.36-.22-3.71.97.99-3.62-.24-.37a9.88 9.88 0 0 1-1.52-5.24c0-5.46 4.44-9.9 9.9-9.9 2.64 0 5.13 1.03 7 2.9a9.84 9.84 0 0 1 2.9 7c0 5.46-4.44 9.9-9.91 9.9Zm5.43-7.42c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.48-.89-.79-1.49-1.77-1.66-2.07-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.62-.92-2.22-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.08-.8.37-.27.3-1.05 1.02-1.05 2.49s1.07 2.89 1.22 3.09c.15.2 2.11 3.22 5.11 4.52.71.31 1.27.49 1.7.63.72.23 1.37.2 1.88.12.57-.09 1.76-.72 2.01-1.41.25-.7.25-1.29.17-1.42-.07-.12-.27-.2-.57-.35Z" })
-					}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Grup WhatsApp Loker" })]
-				}), isAuthenticated ? /* @__PURE__ */ import_jsx_runtime.jsx(import_dist.Link, {
-					to: dashboardPath,
-					onClick: onClose,
-					className: "w-full py-3 px-4 rounded-lg bg-[#082B65] text-white text-sm font-semibold text-center",
-					children: "Dashboard Saya"
-				}) : /* @__PURE__ */ import_jsx_runtime.jsxs(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ import_jsx_runtime.jsxs(import_dist.Link, {
-					to: "/login",
-					onClick: onClose,
-					className: "w-full py-3 px-4 rounded-lg bg-[#082B65] text-white text-sm font-semibold inline-flex items-center justify-center gap-2",
-					children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
-						className: "w-5 h-5 rounded-full bg-white flex items-center justify-center shrink-0",
-						children: /* @__PURE__ */ import_jsx_runtime.jsx(GoogleLogo, { className: "w-3.5 h-3.5" })
-					}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Masuk" })]
-				}), /* @__PURE__ */ import_jsx_runtime.jsxs(import_dist.Link, {
-					to: "/daftar",
-					onClick: onClose,
-					className: "w-full py-3 px-4 rounded-lg bg-[#FF8A00] text-white text-sm font-semibold inline-flex items-center justify-center gap-2",
-					children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
-						className: "w-5 h-5 rounded-full bg-white flex items-center justify-center shrink-0",
-						children: /* @__PURE__ */ import_jsx_runtime.jsx(GoogleLogo, { className: "w-3.5 h-3.5" })
-					}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Daftar Akun" })]
-				})] })]
-			})]
+						className: "w-full py-2.5 px-4 rounded-lg bg-[#082B65] hover:bg-[#06204C] text-white text-xs sm:text-sm font-semibold text-center block transition-colors",
+						children: "Buka Dashboard Saya"
+					}) : /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+						className: "grid grid-cols-2 gap-2",
+						children: [/* @__PURE__ */ import_jsx_runtime.jsxs(import_dist.Link, {
+							to: "/login",
+							onClick: onClose,
+							className: "py-2.5 px-3 rounded-lg bg-[#082B65] hover:bg-[#06204C] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors",
+							children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+								className: "w-4 h-4 rounded-full bg-white flex items-center justify-center shrink-0",
+								children: /* @__PURE__ */ import_jsx_runtime.jsx(GoogleLogo, { className: "w-3 h-3" })
+							}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Masuk" })]
+						}), /* @__PURE__ */ import_jsx_runtime.jsx(import_dist.Link, {
+							to: "/daftar",
+							onClick: onClose,
+							className: "py-2.5 px-3 rounded-lg bg-[#FF8A00] hover:bg-[#E67C00] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors",
+							children: /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Daftar" })
+						})]
+					})]
+				})
+			]
 		})]
 	});
 }
@@ -109216,28 +109721,16 @@ var NAV_ITEMS = [
 		to: "/beranda"
 	},
 	{
-		label: "Lowongan",
+		label: "Cari Lowongan",
 		to: "/lowongan"
+	},
+	{
+		label: "Kategori",
+		to: "/kategori"
 	},
 	{
 		label: "Perusahaan",
 		to: "/perusahaan"
-	},
-	{
-		label: "CariKabar",
-		to: "/carikabar"
-	},
-	{
-		label: "CariAI",
-		to: "/cariai"
-	},
-	{
-		label: "Artikel",
-		to: "/artikel"
-	},
-	{
-		label: "Laporkan",
-		to: "/laporan"
 	}
 ];
 function Header() {
@@ -109283,16 +109776,27 @@ function Header() {
 		children: /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 			className: "max-w-7xl mx-auto px-2.5 sm:px-6 lg:px-8 h-14 sm:h-20 flex items-center justify-between gap-2 sm:gap-4 w-full min-w-0",
 			children: [
-				/* @__PURE__ */ import_jsx_runtime.jsx(import_dist.Link, {
-					to: "/beranda",
-					className: "flex items-center min-w-0 shrink focus-visible:outline-2 focus-visible:outline-[#082B65] rounded-none",
-					"aria-label": "Beranda CariKerjaan.web.id",
-					children: /* @__PURE__ */ import_jsx_runtime.jsx("img", {
-						src: isDark ? SITE_CONFIG.headerLogoGifDark : SITE_CONFIG.headerLogoGif,
-						alt: "CariKerjaan.web.id",
-						className: "h-8 max-w-[116px] sm:max-w-none sm:h-12 lg:h-14 w-auto object-contain object-left rounded-none",
-						referrerPolicy: "no-referrer"
-					})
+				/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+					className: "flex items-center gap-1.5 sm:gap-2.5 min-w-0 shrink",
+					children: [/* @__PURE__ */ import_jsx_runtime.jsx("button", {
+						type: "button",
+						onClick: () => setMobileOpen((prev) => !prev),
+						className: "inline-flex items-center justify-center w-8 h-8 sm:w-9 sm:h-9 rounded-lg border border-[#E5EAF1] dark:border-slate-700 bg-white dark:bg-slate-900 text-[#082B65] dark:text-slate-200 hover:bg-[#F3F6FA] dark:hover:bg-slate-800 transition-colors shrink-0",
+						"aria-label": "Buka atau tutup sidebar menu",
+						"aria-expanded": mobileOpen,
+						title: "Menu Sidebar",
+						children: /* @__PURE__ */ import_jsx_runtime.jsx(Menu, { className: "w-5 h-5" })
+					}), /* @__PURE__ */ import_jsx_runtime.jsx(import_dist.Link, {
+						to: "/beranda",
+						className: "flex items-center min-w-0 shrink focus-visible:outline-2 focus-visible:outline-[#082B65] rounded-none",
+						"aria-label": "Beranda CariKerjaan.web.id",
+						children: /* @__PURE__ */ import_jsx_runtime.jsx("img", {
+							src: isDark ? SITE_CONFIG.headerLogoGifDark : SITE_CONFIG.headerLogoGif,
+							alt: "CariKerjaan.web.id",
+							className: "h-8 max-w-[116px] sm:max-w-none sm:h-11 lg:h-12 w-auto object-contain object-left rounded-none",
+							referrerPolicy: "no-referrer"
+						})
+					})]
 				}),
 				/* @__PURE__ */ import_jsx_runtime.jsx("nav", {
 					"aria-label": "Navigasi utama",
@@ -109444,24 +109948,15 @@ function Header() {
 								className: "w-5 h-5 rounded-full bg-white flex items-center justify-center shrink-0",
 								children: /* @__PURE__ */ import_jsx_runtime.jsx(GoogleLogo, { className: "w-3.5 h-3.5" })
 							}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Masuk / Daftar" })]
-						}),
-						/* @__PURE__ */ import_jsx_runtime.jsx("button", {
-							type: "button",
-							onClick: () => setMobileOpen(true),
-							className: "md:hidden inline-flex items-center justify-center w-8 h-8 sm:w-10 sm:h-10 rounded-lg border border-[#E5EAF1] dark:border-slate-700 bg-white dark:bg-slate-900 text-[#082B65] dark:text-slate-200 hover:bg-[#F3F6FA] dark:hover:bg-slate-800 transition-colors shrink-0",
-							"aria-label": "Buka menu navigasi",
-							children: /* @__PURE__ */ import_jsx_runtime.jsx(Menu, { className: "w-5 h-5" })
 						})
 					]
 				})
 			]
 		})
-	}), /* @__PURE__ */ import_jsx_runtime.jsx(MobileNav, {
+	}), /* @__PURE__ */ import_jsx_runtime.jsx(AppSidebar, {
 		open: mobileOpen,
 		onClose: () => setMobileOpen(false),
-		navItems: NAV_ITEMS,
-		dashboardPath,
-		isAuthenticated: Boolean(firebaseUser)
+		dashboardPath
 	})] });
 }
 // src/components/common/EmptyState.tsx
@@ -109677,6 +110172,7 @@ function CompanyCard({ company, activeJobCount }) {
 			children: [logoSrc ? /* @__PURE__ */ import_jsx_runtime.jsx("img", {
 				src: logoSrc,
 				alt: `Logo ${company.companyName}`,
+				loading: "lazy",
 				className: "w-12 h-12 rounded-lg object-contain border border-[#E5EAF1] dark:border-slate-700 bg-white p-1 shrink-0",
 				referrerPolicy: "no-referrer"
 			}) : /* @__PURE__ */ import_jsx_runtime.jsx("div", {
@@ -109787,6 +110283,7 @@ function JobCard({ job, layout = "row" }) {
 				children: [logoSrc ? /* @__PURE__ */ import_jsx_runtime.jsx("img", {
 					src: logoSrc,
 					alt: `Logo ${job.companyName}`,
+					loading: "lazy",
 					className: "w-10 h-10 rounded-lg object-contain border border-[#E5EAF1] dark:border-slate-700 bg-white p-1 shrink-0",
 					referrerPolicy: "no-referrer"
 				}) : /* @__PURE__ */ import_jsx_runtime.jsx("div", {
@@ -109941,15 +110438,15 @@ function SearchBar({ initialQuery = "", initialProvince = "", onSearch }) {
 	};
 	return /* @__PURE__ */ import_jsx_runtime.jsxs("form", {
 		onSubmit: handleSubmit,
-		className: "bg-white dark:bg-slate-900 border border-[#E5EAF1] dark:border-slate-700 rounded-xl p-2 sm:p-2.5 flex flex-col md:flex-row items-stretch md:items-center gap-2 shadow-xs",
+		className: "bg-white dark:bg-slate-900 border border-[#E5EAF1] dark:border-slate-700 rounded-xl p-1.5 sm:p-2 flex flex-col md:flex-row items-stretch md:items-center gap-1.5 sm:gap-2 shadow-xs",
 		role: "search",
 		"aria-label": "Pencarian lowongan pekerjaan",
 		children: [
 			/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-				className: "flex-1 flex items-center gap-2.5 px-3 py-2",
+				className: "flex-1 flex items-center gap-2 px-2.5 py-1.5 sm:px-3 sm:py-2",
 				children: [
 					/* @__PURE__ */ import_jsx_runtime.jsx(Search, {
-						className: "w-5 h-5 text-[#687386] dark:text-slate-400 shrink-0",
+						className: "w-4 h-4 sm:w-5 sm:h-5 text-[#687386] dark:text-slate-400 shrink-0",
 						"aria-hidden": "true"
 					}),
 					/* @__PURE__ */ import_jsx_runtime.jsx("label", {
@@ -109972,10 +110469,10 @@ function SearchBar({ initialQuery = "", initialProvince = "", onSearch }) {
 				"aria-hidden": "true"
 			}),
 			/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-				className: "md:w-56 flex items-center gap-2.5 px-3 py-2 border-t md:border-t-0 border-[#E5EAF1] dark:border-slate-700",
+				className: "md:w-56 flex items-center gap-2 px-2.5 py-1.5 sm:px-3 sm:py-2 border-t md:border-t-0 border-[#E5EAF1] dark:border-slate-700",
 				children: [
 					/* @__PURE__ */ import_jsx_runtime.jsx(MapPin, {
-						className: "w-5 h-5 text-[#687386] dark:text-slate-400 shrink-0",
+						className: "w-4 h-4 sm:w-5 sm:h-5 text-[#687386] dark:text-slate-400 shrink-0",
 						"aria-hidden": "true"
 					}),
 					/* @__PURE__ */ import_jsx_runtime.jsx("label", {
@@ -110000,14 +110497,14 @@ function SearchBar({ initialQuery = "", initialProvince = "", onSearch }) {
 			}),
 			/* @__PURE__ */ import_jsx_runtime.jsx("button", {
 				type: "submit",
-				className: "px-6 py-3 rounded-lg bg-[#FF8A00] text-white text-sm font-semibold hover:bg-[#E67C00] transition-colors whitespace-nowrap shrink-0",
+				className: "px-5 py-2.5 sm:px-6 sm:py-3 rounded-lg bg-[#FF8A00] text-white text-sm font-semibold hover:bg-[#E67C00] transition-colors whitespace-nowrap shrink-0",
 				children: "Cari Lowongan"
 			})
 		]
 	});
 }
 // src/pages/HomePage.tsx
-var sectionActionBtnCls = "inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg border border-[#E5EAF1] dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-800 text-xs sm:text-sm font-semibold text-[#082B65] dark:text-slate-100 hover:bg-[#082B65] hover:text-white hover:border-[#082B65] dark:hover:bg-blue-600 dark:hover:border-blue-600 transition-colors whitespace-nowrap shrink-0";
+var sectionActionBtnCls = "inline-flex items-center justify-center gap-1.5 px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-lg border border-[#E5EAF1] dark:border-slate-700 bg-white dark:bg-slate-800 text-xs sm:text-sm font-semibold text-[#082B65] dark:text-slate-100 hover:bg-[#082B65] hover:text-white hover:border-[#082B65] dark:hover:bg-blue-600 dark:hover:border-blue-600 transition-colors whitespace-nowrap shrink-0";
 var FALLBACK_CATEGORIES$1 = DEFAULT_JOB_CATEGORIES.map((c, idx) => ({
 	id: c.slug,
 	name: c.name,
@@ -110019,48 +110516,67 @@ var FALLBACK_CATEGORIES$1 = DEFAULT_JOB_CATEGORIES.map((c, idx) => ({
 	createdAt: "",
 	updatedAt: ""
 }));
+var POPULAR_LOCATIONS = POPULAR_LOCATION_SLUGS.map((locSlug) => INDONESIAN_LOCATION_ENTRIES.find((entry) => entry.slug === locSlug)).filter((entry) => Boolean(entry)).slice(0, 10);
+function SectionEmptyBox({ icon: Icon, title, description, actionLabel, actionTo }) {
+	return /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+		className: "rounded-xl border border-[#E5EAF1] dark:border-slate-800 bg-[#F8FAFC] dark:bg-slate-900/70 px-5 py-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4",
+		children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+			className: "flex items-start gap-3 min-w-0",
+			children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+				className: "w-9 h-9 rounded-lg bg-white dark:bg-slate-800 border border-[#E5EAF1] dark:border-slate-700 text-[#082B65] dark:text-[#FF8A00] flex items-center justify-center shrink-0",
+				children: /* @__PURE__ */ import_jsx_runtime.jsx(Icon, {
+					className: "w-4 h-4",
+					"aria-hidden": "true"
+				})
+			}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+				className: "min-w-0",
+				children: [/* @__PURE__ */ import_jsx_runtime.jsx("h4", {
+					className: "text-sm font-bold text-[#182338] dark:text-white",
+					children: title
+				}), /* @__PURE__ */ import_jsx_runtime.jsx("p", {
+					className: "text-xs sm:text-sm text-[#687386] dark:text-slate-400 mt-0.5 leading-relaxed",
+					children: description
+				})]
+			})]
+		}), /* @__PURE__ */ import_jsx_runtime.jsxs(import_dist.Link, {
+			to: actionTo,
+			className: sectionActionBtnCls,
+			children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", { children: actionLabel }), /* @__PURE__ */ import_jsx_runtime.jsx(ChevronRight, { className: "w-3.5 h-3.5" })]
+		})]
+	});
+}
 function HomePage() {
 	const navigate = (0, import_dist.useNavigate)();
 	const ssrData = useSsrData();
 	const hasSsrHome = Boolean(ssrData && Array.isArray(ssrData.jobs));
 	const [loading, setLoading] = import_react$1.useState(!hasSsrHome);
-	const [jobs, setJobs] = import_react$1.useState(() => ssrData?.jobs || []);
+	const [jobs, setJobs] = import_react$1.useState(() => (ssrData?.jobs || []).filter((j) => !isJobExpired(j.deadline)));
 	const [companies, setCompanies] = import_react$1.useState(() => ssrData?.companies || []);
 	const [categories, setCategories] = import_react$1.useState(() => ssrData?.categories && ssrData.categories.length > 0 ? ssrData.categories : FALLBACK_CATEGORIES$1);
 	const [categoryCounts, setCategoryCounts] = import_react$1.useState(() => ssrData?.categoryCounts || {});
-	const [categorySearch, setCategorySearch] = import_react$1.useState("");
-	const [showAllCategories, setShowAllCategories] = import_react$1.useState(false);
-	const [articles, setArticles] = import_react$1.useState(() => ssrData?.articles || []);
-	const [newsList, setNewsList] = import_react$1.useState(() => ssrData?.newsList || []);
-	const [announcements, setAnnouncements] = import_react$1.useState(() => ssrData?.announcements || []);
 	const [settings, setSettings] = import_react$1.useState(() => ssrData?.siteSettings ?? null);
-	const { city: userCity, slug: userCitySlug } = useUserLocation();
+	const { city: userCity, slug: userCitySlug, detectLocation, loading: locLoading } = useUserLocation();
 	const [cityPriorityJobs, setCityPriorityJobs] = import_react$1.useState([]);
+	const [selectedPopularLoc, setSelectedPopularLoc] = import_react$1.useState("all");
 	import_react$1.useEffect(() => {
 		let active = true;
 		async function loadHomeData() {
 			const results = await Promise.allSettled([
-				getPublicJobs({ pageSize: 36 }),
+				getPublicJobs({ pageSize: 48 }),
 				getPublicCompanies({
 					verifiedOnly: true,
 					pageLimit: 6
 				}),
 				getActiveCategories(),
-				getPublishedArticles(3),
-				getPublishedAnnouncements(3),
 				getSiteSettings(),
-				getPublishedNews(4),
 				getCategoryJobCounts()
 			]);
 			if (!active) return;
-			if (results[0].status === "fulfilled") setJobs(results[0].value.jobs);
+			if (results[0].status === "fulfilled") setJobs(results[0].value.jobs.filter((j) => !isJobExpired(j.deadline)));
 			if (results[1].status === "fulfilled") setCompanies(results[1].value);
 			if (results[2].status === "fulfilled" && results[2].value.length > 0) setCategories(results[2].value);
-			if (results[3].status === "fulfilled") setArticles(results[3].value);
-			if (results[4].status === "fulfilled") setAnnouncements(results[4].value);
-			if (results[5].status === "fulfilled") setSettings(results[5].value);
-			if (results[6].status === "fulfilled") setNewsList(results[6].value);
-			if (results[7].status === "fulfilled") setCategoryCounts(results[7].value.counts);
+			if (results[3].status === "fulfilled") setSettings(results[3].value);
+			if (results[4].status === "fulfilled") setCategoryCounts(results[4].value.counts);
 			setLoading(false);
 		}
 		loadHomeData();
@@ -110078,7 +110594,7 @@ function HomePage() {
 			pageSize: 12,
 			filters: { city: userCity }
 		}).then((res) => {
-			if (active) setCityPriorityJobs(res.jobs);
+			if (active) setCityPriorityJobs(res.jobs.filter((j) => !isJobExpired(j.deadline)));
 		}).catch(() => {
 			if (active) setCityPriorityJobs([]);
 		});
@@ -110090,119 +110606,66 @@ function HomePage() {
 		const normKey = normalizeCategoryKey(cat.name);
 		return categoryCounts[normKey] ?? categoryCounts[cat.slug.toLowerCase()] ?? categoryCounts[cat.name.toLowerCase()] ?? 0;
 	};
-	const sortedHomeCategories = import_react$1.useMemo(() => {
+	const topSixCategories = import_react$1.useMemo(() => {
 		return [...categories].sort((a, b) => {
 			const countDiff = getHomeCategoryCount(b) - getHomeCategoryCount(a);
 			if (countDiff !== 0) return countDiff;
 			return (a.order ?? 0) - (b.order ?? 0);
-		});
+		}).slice(0, 6);
 	}, [categories, categoryCounts]);
-	const filteredHomeCategories = import_react$1.useMemo(() => {
-		const q = categorySearch.trim().toLowerCase();
-		if (!q) return sortedHomeCategories;
-		return sortedHomeCategories.filter((cat) => {
-			if (cat.name.toLowerCase().includes(q) || cat.slug.toLowerCase().includes(q)) return true;
-			return (cat.subcategories || []).some((sub) => sub.toLowerCase().includes(q));
-		});
-	}, [sortedHomeCategories, categorySearch]);
-	const isSearchingCategories = categorySearch.trim().length > 0;
-	const visibleHomeCategories = isSearchingCategories || showAllCategories ? filteredHomeCategories : filteredHomeCategories.slice(0, 8);
-	const prioritizedJobs = import_react$1.useMemo(() => {
-		if (!userCity || jobs.length === 0) return jobs;
-		const matchedIds = /* @__PURE__ */ new Set();
-		const localFromExtra = cityPriorityJobs.filter((j) => {
-			if (matchedIds.has(j.id)) return false;
-			matchedIds.add(j.id);
-			return true;
-		});
-		const localFromMain = jobs.filter((j) => {
-			if (!doesJobMatchUserCity(j, userCity) || matchedIds.has(j.id)) return false;
-			matchedIds.add(j.id);
-			return true;
-		});
-		const others = jobs.filter((j) => !matchedIds.has(j.id));
-		return [
-			...localFromExtra,
-			...localFromMain,
-			...others
-		];
-	}, [
-		jobs,
-		cityPriorityJobs,
-		userCity
-	]);
-	const localPriorityList = import_react$1.useMemo(() => {
-		if (!userCity) return [];
+	const allActiveJobs = import_react$1.useMemo(() => {
 		const seen = /* @__PURE__ */ new Set();
-		const result = [];
-		for (const j of cityPriorityJobs) if (!seen.has(j.id)) {
+		const combined = [];
+		for (const j of cityPriorityJobs) if (!isJobExpired(j.deadline) && !seen.has(j.id)) {
 			seen.add(j.id);
-			result.push(j);
+			combined.push(j);
 		}
-		for (const j of jobs) if (!seen.has(j.id) && doesJobMatchUserCity(j, userCity)) {
+		for (const j of jobs) if (!isJobExpired(j.deadline) && !seen.has(j.id)) {
 			seen.add(j.id);
-			result.push(j);
+			combined.push(j);
 		}
-		return result.slice(0, 8);
+		return combined;
+	}, [jobs, cityPriorityJobs]);
+	const popularLocationTabs = import_react$1.useMemo(() => {
+		return POPULAR_LOCATIONS.map((loc) => ({
+			...loc,
+			count: allActiveJobs.filter((j) => doesClientJobMatchLocation(j, loc)).length
+		})).sort((a, b) => {
+			if (b.count !== a.count) return b.count - a.count;
+			return 0;
+		});
+	}, [allActiveJobs]);
+	const partitioned = import_react$1.useMemo(() => {
+		const usedIds = /* @__PURE__ */ new Set();
+		const takeUnique = (candidates, max) => {
+			const out = [];
+			for (const job of candidates) {
+				if (usedIds.has(job.id)) continue;
+				usedIds.add(job.id);
+				out.push(job);
+				if (out.length >= max) break;
+			}
+			return out;
+		};
+		const localPriorityJobs = userCity ? takeUnique(allActiveJobs.filter((j) => doesJobMatchUserCity(j, userCity)), 6) : [];
+		const latestJobs = takeUnique(allActiveJobs, 6);
+		const selectedLocEntry = selectedPopularLoc === "all" ? null : POPULAR_LOCATIONS.find((l) => l.slug === selectedPopularLoc) || null;
+		const locationSectionCandidates = selectedLocEntry ? allActiveJobs.filter((j) => doesClientJobMatchLocation(j, selectedLocEntry)) : allActiveJobs.filter((j) => POPULAR_LOCATIONS.some((loc) => doesClientJobMatchLocation(j, loc)));
+		const popularLocationJobs = selectedLocEntry ? locationSectionCandidates.slice(0, 6) : takeUnique(locationSectionCandidates, 6);
+		if (selectedLocEntry) for (const j of popularLocationJobs) usedIds.add(j.id);
+		return {
+			localPriorityJobs,
+			latestJobs,
+			popularLocationJobs,
+			smaJobs: takeUnique(allActiveJobs.filter((j) => /sma|smk|smp|sederajat/i.test(j.minEducation || "")), 6),
+			remoteHybridJobs: takeUnique(allActiveJobs.filter((j) => j.workSystem === "WFH" || j.workSystem === "Hybrid" || j.jobType === "Freelance" || j.jobType === "Part Time"), 6),
+			recommendedJobs: takeUnique(allActiveJobs, 8),
+			selectedLocEntry
+		};
 	}, [
-		jobs,
-		cityPriorityJobs,
-		userCity
-	]);
-	const jobSections = import_react$1.useMemo(() => {
-		if (prioritizedJobs.length === 0) return [];
-		const flexibleJobs = prioritizedJobs.filter((j) => j.workSystem === "WFH" || j.workSystem === "Hybrid" || j.jobType === "Freelance" || j.jobType === "Part Time").slice(0, 8);
-		const entryLevelJobs = prioritizedJobs.filter((j) => /sma|smk|smp/i.test(j.minEducation)).slice(0, 8);
-		const hasThematicRows = flexibleJobs.length > 0 || entryLevelJobs.length > 0;
-		const primaryCount = prioritizedJobs.length > 6 ? 6 : !hasThematicRows && prioritizedJobs.length >= 4 ? Math.ceil(prioritizedJobs.length / 2) : prioritizedJobs.length;
-		const sections = [];
-		if (userCity && localPriorityList.length > 0) sections.push({
-			id: "local-priority",
-			title: `Lowongan di ${userCity}`,
-			subtitle: `Prioritas loker sesuai lokasi perangkat Anda di ${userCity}.`,
-			items: localPriorityList,
-			actionTo: userCitySlug ? `/lokasi/${userCitySlug}` : `/lowongan?kota=${encodeURIComponent(userCity)}`,
-			actionLabel: `Semua Loker ${userCity}`
-		});
-		sections.push({
-			id: "latest",
-			title: "Lowongan Terbaru",
-			subtitle: "Lowongan aktif terbaru yang telah melalui proses moderasi.",
-			items: prioritizedJobs.slice(0, primaryCount),
-			actionTo: "/lowongan",
-			actionLabel: "Semua Lowongan"
-		});
-		if (flexibleJobs.length > 0) sections.push({
-			id: "flexible",
-			title: "Kerja Online, WFH & Fleksibel",
-			subtitle: "Peluang kerja remote, hybrid, part time, dan freelance.",
-			items: flexibleJobs,
-			actionTo: "/lowongan",
-			actionLabel: "Lihat Semua"
-		});
-		if (entryLevelJobs.length > 0) sections.push({
-			id: "entry-level",
-			title: "Lulusan SMA/SMK & Umum",
-			subtitle: "Lowongan kerja terbuka untuk lulusan SMA, SMK, maupun sederajat.",
-			items: entryLevelJobs,
-			actionTo: "/lowongan",
-			actionLabel: "Lihat Semua"
-		});
-		const remainingJobs = prioritizedJobs.slice(primaryCount, primaryCount + 10);
-		if (remainingJobs.length > 0) sections.push({
-			id: "more-jobs",
-			title: "Peluang Karir Lainnya",
-			subtitle: "Pilihan lowongan kerja aktif lainnya dari berbagai bidang dan kota.",
-			items: remainingJobs,
-			actionTo: "/lowongan",
-			actionLabel: "Buka Semua Loker"
-		});
-		return sections;
-	}, [
-		prioritizedJobs,
-		localPriorityList,
+		allActiveJobs,
 		userCity,
-		userCitySlug
+		selectedPopularLoc
 	]);
 	const organizationLd = {
 		"@context": "https://schema.org",
@@ -110232,13 +110695,13 @@ function HomePage() {
 	};
 	return /* @__PURE__ */ import_jsx_runtime.jsxs(import_jsx_runtime.Fragment, { children: [
 		/* @__PURE__ */ import_jsx_runtime.jsx(SeoHead, {
-			title: "CariKerjaan.web.id — Info Loker Terbaru 2026–2027 di Indonesia",
-			description: "Temukan loker terbaru hari ini di seluruh Indonesia. Cari lowongan kerja SMA/SMK, fresh graduate, kerja online, WFH, dan berbagai posisi pekerjaan di CariKerjaan.web.id.",
+			title: "CariKerjaan.web.id — Portal Lowongan Kerja Terbaru di Indonesia",
+			description: "Temukan lowongan kerja terbaru dari berbagai perusahaan di seluruh Indonesia. Cari loker SMA/SMK, fresh graduate, kerja online, WFH, hybrid, dan berbagai kategori karir.",
 			canonicalPath: "/beranda",
 			structuredData: [organizationLd, webSiteLd]
 		}),
 		settings?.announcementBanner && /* @__PURE__ */ import_jsx_runtime.jsx("div", {
-			className: "bg-[#082B65] text-white text-xs sm:text-sm py-2.5 px-4 text-center",
+			className: "bg-[#082B65] text-white text-xs sm:text-sm py-2 px-4 text-center",
 			children: /* @__PURE__ */ import_jsx_runtime.jsx("p", {
 				className: "max-w-7xl mx-auto font-medium",
 				children: settings.announcementBanner
@@ -110247,31 +110710,107 @@ function HomePage() {
 		/* @__PURE__ */ import_jsx_runtime.jsx("section", {
 			className: "bg-white dark:bg-[#0B1220] border-b border-[#E5EAF1] dark:border-slate-800 transition-colors",
 			children: /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-				className: "max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 lg:py-20 text-center",
+				className: "max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-8 lg:py-10 text-center",
 				children: [
 					/* @__PURE__ */ import_jsx_runtime.jsxs("h1", {
-						className: "font-hero text-[2.125rem] sm:text-5xl lg:text-[3.375rem] font-extrabold text-[#082B65] dark:text-white tracking-[-0.025em] leading-[1.12] max-w-3xl mx-auto",
+						className: "font-hero text-[1.6rem] sm:text-4xl lg:text-[2.6rem] font-extrabold text-[#082B65] dark:text-white tracking-[-0.025em] leading-[1.15] max-w-3xl mx-auto",
 						children: [
 							"Temukan Peluang Kerja, Bangun",
 							" ",
 							/* @__PURE__ */ import_jsx_runtime.jsx("span", {
-								className: "bg-gradient-to-r from-[#FF8A00] via-[#FF6B00] to-[#F59E0B] bg-clip-text text-transparent",
+								className: "text-[#FF8A00]",
 								children: "Masa Depan."
 							})
 						]
 					}),
 					/* @__PURE__ */ import_jsx_runtime.jsx("p", {
-						className: "mt-4 sm:mt-5 font-display text-base sm:text-[1.125rem] font-medium text-[#526077] dark:text-slate-300 leading-relaxed max-w-2xl mx-auto",
+						className: "mt-1.5 sm:mt-2.5 text-xs sm:text-base font-medium text-[#526077] dark:text-slate-300 leading-relaxed max-w-2xl mx-auto",
 						children: "Temukan lowongan kerja terbaru dari berbagai perusahaan di seluruh Indonesia."
 					}),
-					/* @__PURE__ */ import_jsx_runtime.jsx("div", {
-						className: "mt-8 max-w-3xl mx-auto text-left",
-						children: /* @__PURE__ */ import_jsx_runtime.jsx(SearchBar, { onSearch: ({ query, province }) => {
+					/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+						className: "mt-3.5 sm:mt-5 max-w-3xl mx-auto text-left",
+						children: [/* @__PURE__ */ import_jsx_runtime.jsx(SearchBar, { onSearch: ({ query, province }) => {
 							const params = new URLSearchParams();
 							if (query) params.set("q", query);
 							if (province) params.set("provinsi", province);
 							navigate(`/lowongan${params.toString() ? `?${params.toString()}` : ""}`);
-						} })
+						} }), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+							className: "mt-2 flex items-center justify-between gap-2 text-[11px] sm:text-xs text-[#687386] dark:text-slate-400 px-0.5",
+							children: [userCity ? /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+								className: "inline-flex items-center gap-1 min-w-0",
+								children: [
+									/* @__PURE__ */ import_jsx_runtime.jsx(MapPin, {
+										className: "w-3 h-3 text-[#FF8A00] shrink-0",
+										"aria-hidden": "true"
+									}),
+									/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+										className: "truncate",
+										children: /* @__PURE__ */ import_jsx_runtime.jsx("strong", {
+											className: "text-[#082B65] dark:text-white",
+											children: userCity
+										})
+									}),
+									userCitySlug && /* @__PURE__ */ import_jsx_runtime.jsx(import_dist.Link, {
+										to: `/lokasi/${userCitySlug}`,
+										className: "font-semibold text-[#082B65] dark:text-blue-400 hover:text-[#FF8A00] underline-offset-2 hover:underline ml-1 whitespace-nowrap",
+										children: "Lihat loker"
+									})
+								]
+							}) : /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+								type: "button",
+								onClick: () => void detectLocation(),
+								disabled: locLoading,
+								className: "inline-flex items-center gap-1 text-[#082B65] dark:text-slate-300 hover:text-[#FF8A00] dark:hover:text-[#FF8A00] font-medium transition-colors truncate",
+								children: [/* @__PURE__ */ import_jsx_runtime.jsx(MapPin, {
+									className: "w-3 h-3 text-[#FF8A00] shrink-0",
+									"aria-hidden": "true"
+								}), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
+									className: "truncate",
+									children: locLoading ? "Mendeteksi..." : "Gunakan lokasi saya"
+								})]
+							}), /* @__PURE__ */ import_jsx_runtime.jsx(import_dist.Link, {
+								to: "/lowongan",
+								className: "font-semibold text-[#082B65] dark:text-blue-400 hover:text-[#FF8A00] transition-colors whitespace-nowrap shrink-0",
+								children: "Filter Lengkap →"
+							})]
+						})]
+					}),
+					/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+						className: "mt-3 sm:mt-4 max-w-4xl mx-auto",
+						children: /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+							className: "flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 -mx-4 px-4 sm:mx-0 sm:px-0 sm:flex-wrap sm:justify-center sm:gap-1.5",
+							children: [topSixCategories.map((cat) => {
+								const count = getHomeCategoryCount(cat);
+								return /* @__PURE__ */ import_jsx_runtime.jsxs(import_dist.Link, {
+									to: `/kategori/${cat.slug}`,
+									className: "group inline-flex items-center gap-1 px-2.5 py-1 rounded-full border border-[#E5EAF1] dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-800/90 text-[11px] sm:text-xs font-medium text-[#182338] dark:text-slate-100 hover:bg-[#082B65] hover:text-white hover:border-[#082B65] dark:hover:bg-[#FF8A00] dark:hover:border-[#FF8A00] dark:hover:text-white transition-colors whitespace-nowrap shrink-0",
+									children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+										className: "truncate max-w-[135px] sm:max-w-none",
+										children: cat.name
+									}), count > 0 && /* @__PURE__ */ import_jsx_runtime.jsx("span", {
+										className: "text-[10px] sm:text-[11px] text-[#687386] dark:text-slate-400 group-hover:text-white/90 tabular-nums shrink-0",
+										children: count
+									})]
+								}, cat.id);
+							}), /* @__PURE__ */ import_jsx_runtime.jsxs(import_dist.Link, {
+								to: "/kategori",
+								className: "inline-flex items-center gap-0.5 px-2.5 py-1 rounded-full border border-[#082B65]/25 dark:border-[#FF8A00]/50 bg-white dark:bg-slate-900 text-[11px] sm:text-xs font-semibold text-[#082B65] dark:text-[#FF8A00] hover:bg-[#FFF7ED] hover:border-[#FF8A00] hover:text-[#EA580C] dark:hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0",
+								children: [
+									/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+										className: "sm:hidden",
+										children: "Semua"
+									}),
+									/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+										className: "hidden sm:inline",
+										children: "Lihat Semua Kategori"
+									}),
+									/* @__PURE__ */ import_jsx_runtime.jsx(ChevronRight, {
+										className: "w-3 h-3",
+										"aria-hidden": "true"
+									})
+								]
+							})]
+						})
 					})
 				]
 			})
@@ -110280,372 +110819,224 @@ function HomePage() {
 			placement: "inline_top",
 			pageKey: "home"
 		}),
-		/* @__PURE__ */ import_jsx_runtime.jsx("section", {
-			className: "bg-white dark:bg-[#0B1220] border-b border-[#E5EAF1] dark:border-slate-800 transition-colors",
-			children: /* @__PURE__ */ import_jsx_runtime.jsx("div", {
-				className: "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-14 space-y-10",
-				children: loading ? /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-					className: "space-y-4",
-					children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-						className: "flex items-end justify-between gap-4",
-						children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [/* @__PURE__ */ import_jsx_runtime.jsx("h2", {
-							className: "text-2xl font-bold text-[#082B65] dark:text-white",
-							children: "Lowongan Terbaru"
-						}), /* @__PURE__ */ import_jsx_runtime.jsx("p", {
-							className: "text-sm text-[#687386] dark:text-slate-400 mt-1",
-							children: "Daftar lowongan aktif yang telah melalui proses moderasi."
-						})] }), /* @__PURE__ */ import_jsx_runtime.jsxs(import_dist.Link, {
-							to: "/lowongan",
-							className: sectionActionBtnCls,
-							children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Semua Lowongan" }), /* @__PURE__ */ import_jsx_runtime.jsx(ChevronRight, { className: "w-4 h-4" })]
-						})]
-					}), /* @__PURE__ */ import_jsx_runtime.jsx(LoadingSkeleton, {
-						variant: "jobs",
-						label: "Memuat lowongan kerja terbaru..."
-					})]
-				}) : jobs.length === 0 ? /* @__PURE__ */ import_jsx_runtime.jsx(EmptyState, {
-					title: "Belum Ada Lowongan Tersedia",
-					description: "Saat ini belum ada lowongan aktif yang diterbitkan. Perusahaan dapat mendaftar dan mempublikasikan lowongan baru melalui portal penerbit.",
-					actionLabel: "Pasang Lowongan Perusahaan",
-					actionTo: "/daftar"
-				}) : /* @__PURE__ */ import_jsx_runtime.jsxs(import_jsx_runtime.Fragment, { children: [userCity && localPriorityList.length === 0 && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-					className: "flex items-center gap-2.5 px-4 py-3 rounded-xl border border-[#E5EAF1] dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-900 text-xs sm:text-sm text-[#526077] dark:text-slate-300",
-					children: [/* @__PURE__ */ import_jsx_runtime.jsx(MapPin, { className: "w-4 h-4 text-[#FF8A00] shrink-0" }), /* @__PURE__ */ import_jsx_runtime.jsxs("span", { children: [
-						"Lokasi terdeteksi: ",
-						/* @__PURE__ */ import_jsx_runtime.jsx("strong", {
-							className: "text-[#082B65] dark:text-white",
-							children: userCity
-						}),
-						". Saat ini belum ada lowongan khusus di ",
-						userCity,
-						", menampilkan lowongan terbaru lainnya."
-					] })]
-				}), jobSections.map((section) => /* @__PURE__ */ import_jsx_runtime.jsx(HorizontalJobSection, {
-					title: section.title,
-					subtitle: section.subtitle,
-					jobs: section.items,
-					actionTo: section.actionTo,
-					actionLabel: section.actionLabel
-				}, section.id))] })
-			})
-		}),
-		/* @__PURE__ */ import_jsx_runtime.jsx("section", {
-			className: "bg-[#F3F6FA] dark:bg-slate-900 border-b border-[#E5EAF1] dark:border-slate-800 transition-colors",
+		loading ? /* @__PURE__ */ import_jsx_runtime.jsx("section", {
+			className: "bg-white dark:bg-[#0B1220] border-b border-[#E5EAF1] dark:border-slate-800",
 			children: /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-				className: "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-14",
-				children: [
-					/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-						className: "flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6",
-						children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [/* @__PURE__ */ import_jsx_runtime.jsx("h2", {
-							className: "text-2xl font-bold text-[#082B65] dark:text-white",
-							children: "Kategori Pekerjaan"
-						}), /* @__PURE__ */ import_jsx_runtime.jsxs("p", {
-							className: "text-sm text-[#687386] dark:text-slate-400 mt-1",
-							children: [
-								"Pilih atau cari dari ",
-								categories.length,
-								" bidang karir yang sesuai dengan keahlian Anda."
-							]
-						})] }), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-							className: "flex items-center gap-3 flex-wrap",
-							children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-								className: "relative w-full sm:w-72",
-								children: [
-									/* @__PURE__ */ import_jsx_runtime.jsx(Search, {
-										className: "w-4 h-4 text-[#687386] dark:text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none",
-										"aria-hidden": "true"
-									}),
-									/* @__PURE__ */ import_jsx_runtime.jsx("input", {
-										type: "text",
-										value: categorySearch,
-										onChange: (e) => setCategorySearch(e.target.value),
-										placeholder: "Cari kategori atau bidang...",
-										"aria-label": "Cari kategori pekerjaan",
-										className: "w-full pl-9 pr-8 py-2 rounded-lg border border-[#E5EAF1] dark:border-slate-700 bg-white dark:bg-slate-800 text-xs sm:text-sm text-[#182338] dark:text-slate-100 placeholder:text-[#687386] dark:placeholder:text-slate-400 focus:outline-none focus:border-[#082B65] dark:focus:border-blue-400"
-									}),
-									categorySearch && /* @__PURE__ */ import_jsx_runtime.jsx("button", {
-										type: "button",
-										onClick: () => setCategorySearch(""),
-										"aria-label": "Hapus pencarian kategori",
-										className: "absolute right-2.5 top-1/2 -translate-y-1/2 text-[#687386] hover:text-[#182338] dark:text-slate-400 dark:hover:text-white",
-										children: /* @__PURE__ */ import_jsx_runtime.jsx(X, { className: "w-3.5 h-3.5" })
-									})
-								]
-							}), /* @__PURE__ */ import_jsx_runtime.jsxs(import_dist.Link, {
-								to: "/kategori",
-								className: sectionActionBtnCls,
-								children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Semua Kategori" }), /* @__PURE__ */ import_jsx_runtime.jsx(ChevronRight, { className: "w-4 h-4" })]
-							})]
-						})]
-					}),
-					visibleHomeCategories.length === 0 ? /* @__PURE__ */ import_jsx_runtime.jsxs("p", {
-						className: "py-4 text-sm text-[#687386] dark:text-slate-400",
-						children: [
-							"Tidak ditemukan kategori yang cocok dengan \"",
-							categorySearch,
-							"\".",
-							" ",
-							/* @__PURE__ */ import_jsx_runtime.jsx("button", {
-								type: "button",
-								onClick: () => setCategorySearch(""),
-								className: "font-semibold text-[#082B65] dark:text-blue-400 hover:underline",
-								children: "Reset pencarian"
-							})
-						]
-					}) : /* @__PURE__ */ import_jsx_runtime.jsxs(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
-						className: "flex flex-wrap items-center gap-2 sm:gap-2.5",
-						children: visibleHomeCategories.map((cat) => {
-							const count = getHomeCategoryCount(cat);
-							return /* @__PURE__ */ import_jsx_runtime.jsxs(import_dist.Link, {
-								to: `/kategori/${cat.slug}`,
-								className: "group inline-flex items-center gap-1.5 min-h-[38px] sm:min-h-[36px] px-3.5 py-1.5 rounded-full border border-[#E5EAF1] dark:border-slate-700 bg-white dark:bg-slate-800/90 text-xs sm:text-[13px] font-medium text-[#182338] dark:text-slate-100 hover:bg-[#082B65] hover:text-white hover:border-[#082B65] dark:hover:bg-blue-600 dark:hover:border-blue-600 transition-colors max-w-full",
-								children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
-									className: "truncate",
-									children: cat.name
-								}), /* @__PURE__ */ import_jsx_runtime.jsxs("span", {
-									className: "text-[#687386] dark:text-slate-400 group-hover:text-white/90 tabular-nums shrink-0",
-									children: [
-										"(",
-										count,
-										")"
-									]
-								})]
-							}, cat.id);
-						})
-					}), !isSearchingCategories && filteredHomeCategories.length > 8 && /* @__PURE__ */ import_jsx_runtime.jsx("div", {
-						className: "mt-5",
-						children: /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
-							type: "button",
-							onClick: () => setShowAllCategories((prev) => !prev),
-							"aria-expanded": showAllCategories,
-							className: "inline-flex items-center justify-center gap-1.5 min-h-[40px] px-4 py-2 rounded-lg border border-[#E5EAF1] dark:border-slate-700 bg-white dark:bg-slate-800 text-xs sm:text-sm font-semibold text-[#082B65] dark:text-slate-100 hover:bg-[#082B65] hover:text-white hover:border-[#082B65] dark:hover:bg-blue-600 dark:hover:border-blue-600 transition-colors whitespace-nowrap",
-							children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", { children: showAllCategories ? "Tampilkan Lebih Sedikit" : `Lihat Semua ${filteredHomeCategories.length} Kategori` }), /* @__PURE__ */ import_jsx_runtime.jsx(ChevronDown, {
-								className: `w-4 h-4 transition-transform duration-200 ${showAllCategories ? "rotate-180" : ""}`,
-								"aria-hidden": "true"
-							})]
-						})
-					})] }),
-					/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-						className: "mt-8 pt-6 border-t border-[#E5EAF1] dark:border-slate-800",
-						children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-							className: "flex items-center justify-between gap-4 mb-3",
-							children: [/* @__PURE__ */ import_jsx_runtime.jsx("h3", {
-								className: "text-sm font-bold text-[#082B65] dark:text-white",
-								children: "Cari Loker Berdasarkan Lokasi Populer"
-							}), /* @__PURE__ */ import_jsx_runtime.jsx(import_dist.Link, {
-								to: "/lowongan",
-								className: "text-xs font-semibold text-[#082B65] dark:text-blue-400 hover:text-[#FF8A00] whitespace-nowrap",
-								children: "Semua Lokasi"
-							})]
-						}), /* @__PURE__ */ import_jsx_runtime.jsx("div", {
-							className: "flex flex-wrap items-center gap-2",
-							children: POPULAR_LOCATION_SLUGS.map((locSlug) => INDONESIAN_LOCATION_ENTRIES.find((entry) => entry.slug === locSlug)).filter((entry) => Boolean(entry)).map((loc) => /* @__PURE__ */ import_jsx_runtime.jsxs(import_dist.Link, {
-								to: `/lokasi/${loc.slug}`,
-								className: "px-3 py-1.5 rounded-full border border-[#E5EAF1] dark:border-slate-700 bg-white dark:bg-slate-800/90 text-xs font-medium text-[#182338] dark:text-slate-100 hover:bg-[#082B65] hover:text-white hover:border-[#082B65] dark:hover:bg-blue-600 dark:hover:border-blue-600 transition-colors",
-								children: ["Loker ", loc.displayName]
-							}, loc.slug))
-						})]
-					})
-				]
-			})
-		}),
-		newsList.length > 0 && /* @__PURE__ */ import_jsx_runtime.jsx("section", {
-			className: "bg-white dark:bg-[#0B1220] border-b border-[#E5EAF1] dark:border-slate-800 transition-colors",
-			children: /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-				className: "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-14",
-				children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-					className: "flex items-end justify-between gap-4 mb-6 sm:mb-8",
-					children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-						className: "inline-flex items-center gap-1.5 text-xs font-semibold text-[#FF8A00] mb-1",
-						children: [/* @__PURE__ */ import_jsx_runtime.jsx(Newspaper, { className: "w-4 h-4" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "CariKabar" })]
-					}), /* @__PURE__ */ import_jsx_runtime.jsx("h2", {
-						className: "text-xl sm:text-2xl font-bold text-[#082B65] dark:text-white",
-						children: "Berita & Kabar Terkini"
-					})] }), /* @__PURE__ */ import_jsx_runtime.jsxs(import_dist.Link, {
-						to: "/carikabar",
-						className: sectionActionBtnCls,
-						children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Semua Berita" }), /* @__PURE__ */ import_jsx_runtime.jsx(ChevronRight, { className: "w-4 h-4" })]
-					})]
-				}), /* @__PURE__ */ import_jsx_runtime.jsx("div", {
-					className: "grid grid-cols-2 gap-3 sm:gap-5 items-stretch",
-					children: newsList.map((n) => /* @__PURE__ */ import_jsx_runtime.jsx("article", {
-						className: "min-w-0 h-full",
-						children: /* @__PURE__ */ import_jsx_runtime.jsxs(import_dist.Link, {
-							to: `/carikabar/${n.slug}`,
-							className: "group h-full border border-[#E5EAF1] dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900 overflow-hidden flex flex-col hover:border-[#082B65] dark:hover:border-blue-500 transition-colors",
-							children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
-								className: "aspect-[16/10] w-full overflow-hidden bg-[#F3F6FA] dark:bg-slate-800 border-b border-[#E5EAF1] dark:border-slate-800 shrink-0",
-								children: n.imageUrl ? /* @__PURE__ */ import_jsx_runtime.jsx("img", {
-									src: n.imageUrl,
-									alt: n.title,
-									className: "w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-200",
-									referrerPolicy: "no-referrer"
-								}) : /* @__PURE__ */ import_jsx_runtime.jsx("div", {
-									className: "w-full h-full flex items-center justify-center bg-gradient-to-br from-[#EFF4FB] to-[#E2EAF5] dark:from-slate-800 dark:to-slate-900 text-[#082B65]/40 dark:text-slate-500",
-									children: /* @__PURE__ */ import_jsx_runtime.jsx(Newspaper, {
-										className: "w-7 h-7 sm:w-9 sm:h-9",
-										"aria-hidden": "true"
-									})
-								})
-							}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-								className: "p-2.5 sm:p-4 flex flex-col flex-1 min-w-0",
-								children: [
-									(n.categoryName || n.publishedAt || n.createdAt) && /* @__PURE__ */ import_jsx_runtime.jsxs("p", {
-										className: "text-[11px] sm:text-xs text-[#687386] dark:text-slate-400 leading-snug truncate",
-										children: [
-											n.categoryName && /* @__PURE__ */ import_jsx_runtime.jsx("span", {
-												className: "font-semibold text-[#082B65] dark:text-blue-300",
-												children: n.categoryName
-											}),
-											n.categoryName && (n.publishedAt || n.createdAt) && /* @__PURE__ */ import_jsx_runtime.jsx("span", {
-												"aria-hidden": "true",
-												children: " · "
-											}),
-											(n.publishedAt || n.createdAt) && /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: formatIndonesianDate(n.publishedAt || n.createdAt) })
-										]
-									}),
-									/* @__PURE__ */ import_jsx_runtime.jsx("h3", {
-										className: "text-[13px] sm:text-base font-bold text-[#182338] dark:text-white group-hover:text-[#082B65] dark:group-hover:text-blue-400 mt-1 sm:mt-1.5 leading-snug line-clamp-3",
-										children: n.title
-									}),
-									n.summary && /* @__PURE__ */ import_jsx_runtime.jsx("p", {
-										className: "text-xs text-[#687386] dark:text-slate-400 mt-1.5 hidden sm:line-clamp-2",
-										children: n.summary
-									})
-								]
-							})]
-						})
-					}, n.id))
+				className: "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-4",
+				children: [/* @__PURE__ */ import_jsx_runtime.jsx("h2", {
+					className: "text-xl sm:text-2xl font-bold text-[#082B65] dark:text-white",
+					children: "Lowongan Terbaru"
+				}), /* @__PURE__ */ import_jsx_runtime.jsx(LoadingSkeleton, {
+					variant: "jobs",
+					label: "Memuat lowongan kerja terbaru..."
 				})]
 			})
-		}),
-		/* @__PURE__ */ import_jsx_runtime.jsx("section", {
-			className: "bg-[#F3F6FA] dark:bg-slate-900 border-b border-[#E5EAF1] dark:border-slate-800 transition-colors",
+		}) : allActiveJobs.length === 0 ? /* @__PURE__ */ import_jsx_runtime.jsx("section", {
+			className: "bg-white dark:bg-[#0B1220] border-b border-[#E5EAF1] dark:border-slate-800",
+			children: /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+				className: "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12",
+				children: /* @__PURE__ */ import_jsx_runtime.jsx(EmptyState, {
+					title: "Belum Ada Lowongan Tersedia",
+					description: "Saat ini belum ada lowongan aktif yang diterbitkan. Perusahaan dan UMKM dapat mendaftar untuk mempublikasikan lowongan baru.",
+					actionLabel: "Pasang Lowongan Sekarang",
+					actionTo: "/daftar"
+				})
+			})
+		}) : /* @__PURE__ */ import_jsx_runtime.jsxs(import_jsx_runtime.Fragment, { children: [
+			userCity && partitioned.localPriorityJobs.length > 0 && /* @__PURE__ */ import_jsx_runtime.jsx("section", {
+				className: "bg-[#FFF9F2] dark:bg-slate-900/80 border-b border-[#E5EAF1] dark:border-slate-800 transition-colors",
+				children: /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+					className: "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10",
+					children: /* @__PURE__ */ import_jsx_runtime.jsx(HorizontalJobSection, {
+						title: `Lowongan di ${userCity}`,
+						subtitle: `Diprioritaskan sesuai lokasi perangkat Anda di ${userCity}.`,
+						jobs: partitioned.localPriorityJobs,
+						actionTo: userCitySlug ? `/lokasi/${userCitySlug}` : `/lowongan?kota=${encodeURIComponent(userCity)}`,
+						actionLabel: `Loker ${userCity}`
+					})
+				})
+			}),
+			/* @__PURE__ */ import_jsx_runtime.jsx("section", {
+				className: "bg-white dark:bg-[#0B1220] border-b border-[#E5EAF1] dark:border-slate-800 transition-colors",
+				children: /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+					className: "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-11",
+					children: /* @__PURE__ */ import_jsx_runtime.jsx(HorizontalJobSection, {
+						title: "Lowongan Terbaru",
+						subtitle: "Peluang kerja aktif terbaru dari perusahaan terpercaya di seluruh Indonesia.",
+						jobs: partitioned.latestJobs,
+						actionTo: "/lowongan",
+						actionLabel: "Semua Lowongan"
+					})
+				})
+			}),
+			/* @__PURE__ */ import_jsx_runtime.jsx("section", {
+				className: "bg-[#F8FAFC] dark:bg-slate-900/60 border-b border-[#E5EAF1] dark:border-slate-800 transition-colors",
+				children: /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+					className: "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-11 space-y-5",
+					children: [
+						/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+							className: "flex flex-col sm:flex-row sm:items-end justify-between gap-3",
+							children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [/* @__PURE__ */ import_jsx_runtime.jsx("h2", {
+								className: "text-lg sm:text-xl font-bold text-[#082B65] dark:text-white leading-snug",
+								children: "Lowongan Berdasarkan Lokasi Populer"
+							}), /* @__PURE__ */ import_jsx_runtime.jsx("p", {
+								className: "text-xs sm:text-sm text-[#687386] dark:text-slate-400 mt-0.5",
+								children: "Pilih kota atau kabupaten populer untuk melihat lowongan aktif di wilayah tersebut."
+							})] }), /* @__PURE__ */ import_jsx_runtime.jsxs(import_dist.Link, {
+								to: partitioned.selectedLocEntry ? `/lokasi/${partitioned.selectedLocEntry.slug}` : "/lowongan",
+								className: sectionActionBtnCls,
+								children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", { children: partitioned.selectedLocEntry ? `Semua di ${partitioned.selectedLocEntry.displayName}` : "Semua Lokasi" }), /* @__PURE__ */ import_jsx_runtime.jsx(ChevronRight, { className: "w-3.5 h-3.5" })]
+							})]
+						}),
+						/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+							className: "flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 -mx-4 px-4 sm:mx-0 sm:px-0",
+							children: [/* @__PURE__ */ import_jsx_runtime.jsx("button", {
+								type: "button",
+								onClick: () => setSelectedPopularLoc("all"),
+								className: `px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors whitespace-nowrap shrink-0 ${selectedPopularLoc === "all" ? "bg-[#082B65] text-white border-[#082B65] dark:bg-[#FF8A00] dark:border-[#FF8A00]" : "bg-white dark:bg-slate-800 text-[#182338] dark:text-slate-200 border-[#E5EAF1] dark:border-slate-700 hover:border-[#082B65]"}`,
+								children: "Semua Populer"
+							}), popularLocationTabs.map((loc) => {
+								const active = selectedPopularLoc === loc.slug;
+								return /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+									type: "button",
+									onClick: () => setSelectedPopularLoc(loc.slug),
+									className: `inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border transition-colors whitespace-nowrap shrink-0 ${active ? "bg-[#082B65] text-white border-[#082B65] dark:bg-[#FF8A00] dark:border-[#FF8A00]" : "bg-white dark:bg-slate-800 text-[#182338] dark:text-slate-200 border-[#E5EAF1] dark:border-slate-700 hover:border-[#082B65]"}`,
+									children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", { children: loc.displayName }), loc.count > 0 && /* @__PURE__ */ import_jsx_runtime.jsx("span", {
+										className: `text-[11px] tabular-nums ${active ? "text-white/90" : "text-[#687386] dark:text-slate-400"}`,
+										children: loc.count
+									})]
+								}, loc.slug);
+							})]
+						}),
+						partitioned.popularLocationJobs.length > 0 ? /* @__PURE__ */ import_jsx_runtime.jsx(HorizontalJobSection, { jobs: partitioned.popularLocationJobs }) : /* @__PURE__ */ import_jsx_runtime.jsx(SectionEmptyBox, {
+							icon: MapPin,
+							title: partitioned.selectedLocEntry ? `Belum Ada Lowongan Baru di ${partitioned.selectedLocEntry.displayName}` : "Belum Ada Lowongan Lainnya di Lokasi Populer",
+							description: "Coba pilih kota populer lain atau telusuri seluruh daftar lowongan kerja aktif.",
+							actionLabel: partitioned.selectedLocEntry ? `Cek Halaman ${partitioned.selectedLocEntry.displayName}` : "Jelajahi Semua",
+							actionTo: partitioned.selectedLocEntry ? `/lokasi/${partitioned.selectedLocEntry.slug}` : "/lowongan"
+						})
+					]
+				})
+			}),
+			/* @__PURE__ */ import_jsx_runtime.jsx("section", {
+				className: "bg-white dark:bg-[#0B1220] border-b border-[#E5EAF1] dark:border-slate-800 transition-colors",
+				children: /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+					className: "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-11",
+					children: partitioned.smaJobs.length > 0 ? /* @__PURE__ */ import_jsx_runtime.jsx(HorizontalJobSection, {
+						title: "Lowongan untuk Lulusan SMA/SMK",
+						subtitle: "Peluang kerja terbuka untuk lulusan SMA, SMK, maupun sederajat.",
+						jobs: partitioned.smaJobs,
+						actionTo: "/lowongan?pendidikan=SMA+%2F+SMK+%2F+Sederajat",
+						actionLabel: "Lihat Semua"
+					}) : /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+						className: "space-y-4",
+						children: [/* @__PURE__ */ import_jsx_runtime.jsx("h2", {
+							className: "text-lg sm:text-xl font-bold text-[#082B65] dark:text-white leading-snug",
+							children: "Lowongan untuk Lulusan SMA/SMK"
+						}), /* @__PURE__ */ import_jsx_runtime.jsx(SectionEmptyBox, {
+							icon: GraduationCap,
+							title: "Belum Ada Lowongan Tambahan untuk Lulusan SMA/SMK",
+							description: "Seluruh lowongan SMA/SMK yang tersedia telah ditampilkan di bagian atas atau dapat dicari langsung di halaman pencarian.",
+							actionLabel: "Cari Loker SMA/SMK",
+							actionTo: "/lowongan?pendidikan=SMA+%2F+SMK+%2F+Sederajat"
+						})]
+					})
+				})
+			}),
+			/* @__PURE__ */ import_jsx_runtime.jsx("section", {
+				className: "bg-[#F8FAFC] dark:bg-slate-900/60 border-b border-[#E5EAF1] dark:border-slate-800 transition-colors",
+				children: /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+					className: "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-11",
+					children: partitioned.remoteHybridJobs.length > 0 ? /* @__PURE__ */ import_jsx_runtime.jsx(HorizontalJobSection, {
+						title: "Lowongan Kerja Online, WFH, dan Hybrid",
+						subtitle: "Peluang kerja jarak jauh, hybrid, part time, dan freelance fleksibel.",
+						jobs: partitioned.remoteHybridJobs,
+						actionTo: "/lowongan?sistem=WFH",
+						actionLabel: "Lihat Semua"
+					}) : /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+						className: "space-y-4",
+						children: [/* @__PURE__ */ import_jsx_runtime.jsx("h2", {
+							className: "text-lg sm:text-xl font-bold text-[#082B65] dark:text-white leading-snug",
+							children: "Lowongan Kerja Online, WFH, dan Hybrid"
+						}), /* @__PURE__ */ import_jsx_runtime.jsx(SectionEmptyBox, {
+							icon: Laptop,
+							title: "Belum Ada Lowongan WFH atau Hybrid Tambahan",
+							description: "Gunakan filter sistem kerja di halaman Lowongan untuk memeriksa peluang kerja jarak jauh, part time, atau freelance terbaru.",
+							actionLabel: "Filter WFH & Hybrid",
+							actionTo: "/lowongan?sistem=WFH"
+						})]
+					})
+				})
+			}),
+			partitioned.recommendedJobs.length > 0 && /* @__PURE__ */ import_jsx_runtime.jsx("section", {
+				className: "bg-white dark:bg-[#0B1220] border-b border-[#E5EAF1] dark:border-slate-800 transition-colors",
+				children: /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+					className: "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-11",
+					children: /* @__PURE__ */ import_jsx_runtime.jsx(HorizontalJobSection, {
+						title: "Rekomendasi Lowongan Lainnya",
+						subtitle: "Pilihan lowongan aktif lainnya dari berbagai bidang dan wilayah di Indonesia.",
+						jobs: partitioned.recommendedJobs,
+						actionTo: "/lowongan",
+						actionLabel: "Lihat Semua Loker"
+					})
+				})
+			})
+		] }),
+		companies.length > 0 && /* @__PURE__ */ import_jsx_runtime.jsx("section", {
+			className: "bg-[#F8FAFC] dark:bg-slate-900/60 border-b border-[#E5EAF1] dark:border-slate-800 transition-colors",
 			children: /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-				className: "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14",
+				className: "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-9 sm:py-12",
 				children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-					className: "flex items-end justify-between gap-4 mb-8",
+					className: "flex items-end justify-between gap-4 mb-5 sm:mb-6",
 					children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [/* @__PURE__ */ import_jsx_runtime.jsx("h2", {
-						className: "text-2xl font-bold text-[#082B65] dark:text-white",
-						children: "Perusahaan Terverifikasi"
+						className: "text-lg sm:text-xl font-bold text-[#082B65] dark:text-white",
+						children: "Perusahaan Penerbit Terverifikasi"
 					}), /* @__PURE__ */ import_jsx_runtime.jsx("p", {
-						className: "text-sm text-[#687386] dark:text-slate-400 mt-1",
-						children: "Profil instansi dan perusahaan yang telah diverifikasi identitasnya oleh tim kami."
+						className: "text-xs sm:text-sm text-[#687386] dark:text-slate-400 mt-0.5",
+						children: "Perusahaan dan instansi resmi yang aktif membuka lowongan melalui CariKerjaan.web.id."
 					})] }), /* @__PURE__ */ import_jsx_runtime.jsxs(import_dist.Link, {
 						to: "/perusahaan",
 						className: sectionActionBtnCls,
-						children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Daftar Perusahaan" }), /* @__PURE__ */ import_jsx_runtime.jsx(ChevronRight, { className: "w-4 h-4" })]
+						children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Semua Perusahaan" }), /* @__PURE__ */ import_jsx_runtime.jsx(ChevronRight, { className: "w-3.5 h-3.5" })]
 					})]
-				}), loading ? /* @__PURE__ */ import_jsx_runtime.jsx(LoadingSkeleton, {
-					rows: 3,
-					variant: "cards"
-				}) : companies.length === 0 ? /* @__PURE__ */ import_jsx_runtime.jsx(EmptyState, {
-					title: "Belum Ada Perusahaan Terverifikasi",
-					description: "Perusahaan yang telah mendaftar dan lolos verifikasi administrator akan tampil di sini.",
-					actionLabel: "Lihat Semua Perusahaan",
-					actionTo: "/perusahaan"
-				}) : /* @__PURE__ */ import_jsx_runtime.jsx("div", {
-					className: "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5",
+				}), /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+					className: "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4",
 					children: companies.map((company) => /* @__PURE__ */ import_jsx_runtime.jsx(CompanyCard, { company }, company.slug || company.uid))
 				})]
 			})
 		}),
-		/* @__PURE__ */ import_jsx_runtime.jsx("section", {
-			className: "bg-white dark:bg-[#0B1220] border-b border-[#E5EAF1] dark:border-slate-800 transition-colors",
-			children: /* @__PURE__ */ import_jsx_runtime.jsx("div", {
-				className: "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14",
-				children: /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-					className: "grid grid-cols-1 lg:grid-cols-12 gap-8 items-start",
-					children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-						className: "lg:col-span-5",
-						children: [/* @__PURE__ */ import_jsx_runtime.jsx("h2", {
-							className: "text-2xl font-bold text-[#082B65] dark:text-white",
-							children: "Cara Menggunakan CariKerjaan.web.id"
-						}), /* @__PURE__ */ import_jsx_runtime.jsx("p", {
-							className: "mt-2 text-sm text-[#687386] dark:text-slate-400 leading-relaxed",
-							children: "Dirancang agar pencari kerja dan penerbit lowongan dapat terhubung secara cepat, terstruktur, dan aman."
-						})]
-					}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-						className: "lg:col-span-7 divide-y divide-[#E5EAF1] dark:divide-slate-800 border border-[#E5EAF1] dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900",
-						children: [
-							/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-								className: "p-5 flex items-start gap-4",
-								children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
-									className: "w-10 h-10 rounded-xl bg-[#EFF6FF] dark:bg-slate-800 border border-[#BFDBFE]/60 dark:border-slate-700 text-[#082B65] dark:text-[#FF8A00] flex items-center justify-center shrink-0",
-									children: /* @__PURE__ */ import_jsx_runtime.jsx(Search, {
-										className: "w-5 h-5",
-										"aria-hidden": "true"
-									})
-								}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [/* @__PURE__ */ import_jsx_runtime.jsx("h3", {
-									className: "text-base font-bold text-[#182338] dark:text-white",
-									children: "Cari Lowongan Sesuai Keahlian & Lokasi"
-								}), /* @__PURE__ */ import_jsx_runtime.jsx("p", {
-									className: "text-sm text-[#687386] dark:text-slate-400 mt-1 leading-relaxed",
-									children: "Gunakan filter provinsi, kabupaten/kota, pendidikan, jenis pekerjaan, dan sistem kerja tanpa harus login terlebih dahulu."
-								})] })]
-							}),
-							/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-								className: "p-5 flex items-start gap-4",
-								children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
-									className: "w-10 h-10 rounded-xl bg-[#EFF6FF] dark:bg-slate-800 border border-[#BFDBFE]/60 dark:border-slate-700 text-[#082B65] dark:text-[#FF8A00] flex items-center justify-center shrink-0",
-									children: /* @__PURE__ */ import_jsx_runtime.jsx(UserCheck, {
-										className: "w-5 h-5",
-										"aria-hidden": "true"
-									})
-								}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [/* @__PURE__ */ import_jsx_runtime.jsx("h3", {
-									className: "text-base font-bold text-[#182338] dark:text-white",
-									children: "Daftar & Lengkapi Profil Kerja"
-								}), /* @__PURE__ */ import_jsx_runtime.jsx("p", {
-									className: "text-sm text-[#687386] dark:text-slate-400 mt-1 leading-relaxed",
-									children: "Daftar dengan Google, lengkapi data diri dan foto formal, serta simpan CV secara privat tanpa biaya apa pun."
-								})] })]
-							}),
-							/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-								className: "p-5 flex items-start gap-4",
-								children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
-									className: "w-10 h-10 rounded-xl bg-[#EFF6FF] dark:bg-slate-800 border border-[#BFDBFE]/60 dark:border-slate-700 text-[#082B65] dark:text-[#FF8A00] flex items-center justify-center shrink-0",
-									children: /* @__PURE__ */ import_jsx_runtime.jsx(Send, {
-										className: "w-5 h-5",
-										"aria-hidden": "true"
-									})
-								}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [/* @__PURE__ */ import_jsx_runtime.jsx("h3", {
-									className: "text-base font-bold text-[#182338] dark:text-white",
-									children: "Lamar Langsung ke Perusahaan"
-								}), /* @__PURE__ */ import_jsx_runtime.jsx("p", {
-									className: "text-sm text-[#687386] dark:text-slate-400 mt-1 leading-relaxed",
-									children: "Tekan Lamar Sekarang pada detail lowongan untuk mengirim lamaran terstruktur langsung menuju kontak WhatsApp, email, atau formulir resmi perusahaan."
-								})] })]
-							})
-						]
-					})]
-				})
-			})
+		/* @__PURE__ */ import_jsx_runtime.jsx(InlineAdSlot, {
+			placement: "inline_bottom",
+			pageKey: "home"
 		}),
 		/* @__PURE__ */ import_jsx_runtime.jsx("section", {
 			className: "bg-[#082B65] text-white",
 			children: /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-				className: "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-14 flex flex-col lg:flex-row lg:items-center justify-between gap-6",
+				className: "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-9 sm:py-12 flex flex-col lg:flex-row lg:items-center justify-between gap-5",
 				children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 					className: "max-w-2xl",
 					children: [
 						/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-							className: "inline-flex items-center gap-2 text-xs font-semibold text-[#FF8A00] mb-2",
-							children: [/* @__PURE__ */ import_jsx_runtime.jsx(Building2, { className: "w-4 h-4" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Untuk Perusahaan & Penerbit Lowongan" })]
+							className: "inline-flex items-center gap-2 text-xs font-semibold text-[#FF8A00] mb-1.5",
+							children: [/* @__PURE__ */ import_jsx_runtime.jsx(Building2, {
+								className: "w-4 h-4",
+								"aria-hidden": "true"
+							}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Untuk Perusahaan & UMKM" })]
 						}),
 						/* @__PURE__ */ import_jsx_runtime.jsx("h2", {
-							className: "text-2xl sm:text-3xl font-bold leading-snug",
-							children: "Rekrut Talenta Terbaik di Seluruh Indonesia"
+							className: "text-xl sm:text-2xl font-bold leading-snug",
+							children: "Butuh Karyawan Baru? Pasang Lowongan Anda Sekarang"
 						}),
 						/* @__PURE__ */ import_jsx_runtime.jsx("p", {
-							className: "mt-2 text-sm sm:text-base text-white/80 leading-relaxed",
-							children: "Dapatkan ID perusahaan CKWI unik, kelola seluruh lowongan dalam satu dashboard terpusat, dan jangkau kandidat yang siap bekerja."
+							className: "mt-1.5 text-sm text-white/80 leading-relaxed",
+							children: "Terbitkan lowongan resmi dengan ID perusahaan CKWI unik, kelola pelamar secara terstruktur, dan jangkau ribuan pencari kerja aktif di seluruh Indonesia."
 						})
 					]
 				}), /* @__PURE__ */ import_jsx_runtime.jsx("div", {
 					className: "flex items-center gap-3 shrink-0",
 					children: /* @__PURE__ */ import_jsx_runtime.jsxs(import_dist.Link, {
 						to: "/daftar",
-						className: "inline-flex items-center gap-2.5 px-5 py-3 rounded-lg bg-[#FF8A00] text-white text-sm font-semibold hover:bg-[#E67C00] transition-colors whitespace-nowrap",
+						className: "inline-flex items-center gap-2.5 px-5 py-2.5 sm:py-3 rounded-lg bg-[#FF8A00] text-white text-sm font-semibold hover:bg-[#E67C00] transition-colors whitespace-nowrap",
 						children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
 							className: "w-5 h-5 rounded-full bg-white flex items-center justify-center shrink-0",
 							children: /* @__PURE__ */ import_jsx_runtime.jsx(GoogleLogo, { className: "w-3.5 h-3.5" })
@@ -110653,129 +111044,6 @@ function HomePage() {
 					})
 				})]
 			})
-		}),
-		/* @__PURE__ */ import_jsx_runtime.jsx("section", {
-			className: "bg-white dark:bg-[#0B1220] border-b border-[#E5EAF1] dark:border-slate-800 transition-colors",
-			children: /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-				className: "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 grid grid-cols-1 lg:grid-cols-12 gap-10",
-				children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-					className: "lg:col-span-7",
-					children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-						className: "flex items-center justify-between mb-6",
-						children: [/* @__PURE__ */ import_jsx_runtime.jsx("h2", {
-							className: "text-xl font-bold text-[#082B65] dark:text-white",
-							children: "Artikel Karir Terbaru"
-						}), /* @__PURE__ */ import_jsx_runtime.jsxs(import_dist.Link, {
-							to: "/artikel",
-							className: sectionActionBtnCls,
-							children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Semua Artikel" }), /* @__PURE__ */ import_jsx_runtime.jsx(ChevronRight, { className: "w-4 h-4" })]
-						})]
-					}), articles.length === 0 ? /* @__PURE__ */ import_jsx_runtime.jsx("div", {
-						className: "border border-[#E5EAF1] dark:border-slate-800 rounded-xl p-6 bg-[#F3F6FA] dark:bg-slate-900 text-sm text-[#687386] dark:text-slate-400",
-						children: "Belum ada artikel yang diterbitkan saat ini."
-					}) : /* @__PURE__ */ import_jsx_runtime.jsx("div", {
-						className: "space-y-4",
-						children: articles.map((art) => /* @__PURE__ */ import_jsx_runtime.jsxs("article", {
-							className: "border border-[#E5EAF1] dark:border-slate-800 rounded-xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-start gap-4 bg-white dark:bg-slate-900",
-							children: [art.thumbnailUrl && /* @__PURE__ */ import_jsx_runtime.jsx("img", {
-								src: art.thumbnailUrl,
-								alt: art.title,
-								className: "w-full sm:w-44 h-auto object-contain rounded-none border border-[#E5EAF1] dark:border-slate-800 bg-[#F3F6FA] dark:bg-slate-800 shrink-0",
-								referrerPolicy: "no-referrer"
-							}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-								className: "min-w-0",
-								children: [
-									/* @__PURE__ */ import_jsx_runtime.jsxs("p", {
-										className: "text-xs text-[#687386] dark:text-slate-400",
-										children: [
-											art.author,
-											" · ",
-											formatIndonesianDate(art.publishedAt || art.createdAt)
-										]
-									}),
-									/* @__PURE__ */ import_jsx_runtime.jsx(import_dist.Link, {
-										to: `/artikel/${art.slug}`,
-										className: "block text-base font-bold text-[#182338] dark:text-white hover:text-[#082B65] dark:hover:text-blue-400 mt-1",
-										children: art.title
-									}),
-									/* @__PURE__ */ import_jsx_runtime.jsx("p", {
-										className: "text-sm text-[#687386] dark:text-slate-400 mt-1 line-clamp-2",
-										children: art.summary
-									})
-								]
-							})]
-						}, art.id))
-					})]
-				}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-					className: "lg:col-span-5",
-					children: [
-						/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-							className: "flex items-center justify-between mb-6",
-							children: [/* @__PURE__ */ import_jsx_runtime.jsx("h2", {
-								className: "text-xl font-bold text-[#082B65] dark:text-white",
-								children: "Pengumuman Terbaru"
-							}), /* @__PURE__ */ import_jsx_runtime.jsxs(import_dist.Link, {
-								to: "/pengumuman",
-								className: sectionActionBtnCls,
-								children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Semua Pengumuman" }), /* @__PURE__ */ import_jsx_runtime.jsx(ChevronRight, { className: "w-4 h-4" })]
-							})]
-						}),
-						announcements.length === 0 ? /* @__PURE__ */ import_jsx_runtime.jsx("div", {
-							className: "border border-[#E5EAF1] dark:border-slate-800 rounded-xl p-6 bg-[#F3F6FA] dark:bg-slate-900 text-sm text-[#687386] dark:text-slate-400",
-							children: "Belum ada pengumuman resmi terbaru."
-						}) : /* @__PURE__ */ import_jsx_runtime.jsx("div", {
-							className: "border border-[#E5EAF1] dark:border-slate-800 rounded-xl divide-y divide-[#E5EAF1] dark:divide-slate-800 bg-white dark:bg-slate-900",
-							children: announcements.map((ann) => /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-								className: "p-4",
-								children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-									className: "flex items-center gap-2 text-xs text-[#687386] dark:text-slate-400",
-									children: [
-										/* @__PURE__ */ import_jsx_runtime.jsx(Megaphone, { className: "w-3.5 h-3.5 text-[#FF8A00]" }),
-										/* @__PURE__ */ import_jsx_runtime.jsxs("span", {
-											className: "capitalize font-semibold text-[#082B65] dark:text-blue-300",
-											children: ["Prioritas ", ann.priority]
-										}),
-										/* @__PURE__ */ import_jsx_runtime.jsx("span", {
-											"aria-hidden": "true",
-											children: "·"
-										}),
-										/* @__PURE__ */ import_jsx_runtime.jsx("span", { children: formatIndonesianDate(ann.publishedAt || ann.createdAt) })
-									]
-								}), /* @__PURE__ */ import_jsx_runtime.jsx(import_dist.Link, {
-									to: `/pengumuman/${ann.slug}`,
-									className: "block text-sm font-bold text-[#182338] dark:text-white hover:text-[#082B65] dark:hover:text-blue-400 mt-1.5",
-									children: ann.title
-								})]
-							}, ann.id))
-						}),
-						/* @__PURE__ */ import_jsx_runtime.jsx("div", {
-							className: "mt-6 border border-[#E5EAF1] dark:border-slate-800 rounded-xl p-5 bg-[#F3F6FA] dark:bg-slate-900",
-							children: /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-								className: "flex items-start gap-3",
-								children: [/* @__PURE__ */ import_jsx_runtime.jsx(ShieldCheck, { className: "w-5 h-5 text-[#082B65] dark:text-blue-400 shrink-0 mt-0.5" }), /* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [
-									/* @__PURE__ */ import_jsx_runtime.jsx("h3", {
-										className: "text-sm font-bold text-[#182338] dark:text-white",
-										children: "Waspada Penipuan Rekrutmen"
-									}),
-									/* @__PURE__ */ import_jsx_runtime.jsx("p", {
-										className: "text-xs text-[#687386] dark:text-slate-400 mt-1 leading-relaxed",
-										children: "Jangan pernah membayar biaya administrasi atau transfer uang dalam proses rekrutmen. Laporkan lowongan mencurigakan secara langsung."
-									}),
-									/* @__PURE__ */ import_jsx_runtime.jsx(import_dist.Link, {
-										to: "/laporan",
-										className: "inline-block mt-2.5 text-xs font-semibold text-[#082B65] dark:text-blue-400 hover:text-[#FF8A00]",
-										children: "Buka Halaman Pelaporan"
-									})
-								] })]
-							})
-						})
-					]
-				})]
-			})
-		}),
-		/* @__PURE__ */ import_jsx_runtime.jsx(InlineAdSlot, {
-			placement: "inline_bottom",
-			pageKey: "home"
 		})
 	] });
 }
@@ -112144,6 +112412,43 @@ function JobsPage() {
 	] });
 }
 // src/pages/JobDetailPage.tsx
+function WhatsAppShareIcon({ className = "w-4 h-4" }) {
+	return /* @__PURE__ */ import_jsx_runtime.jsx("svg", {
+		viewBox: "0 0 24 24",
+		fill: "currentColor",
+		className,
+		"aria-hidden": "true",
+		children: /* @__PURE__ */ import_jsx_runtime.jsx("path", { d: "M20.52 3.48A11.86 11.86 0 0 0 12.06 0C5.46 0 .1 5.36.1 11.96c0 2.1.55 4.15 1.6 5.96L0 24l6.26-1.64a11.92 11.92 0 0 0 5.8 1.48h.01c6.6 0 11.96-5.36 11.96-11.96 0-3.2-1.25-6.2-3.51-8.4ZM12.07 21.82h-.01a9.89 9.89 0 0 1-5.04-1.38l-.36-.22-3.71.97.99-3.62-.24-.37a9.88 9.88 0 0 1-1.52-5.24c0-5.46 4.44-9.9 9.9-9.9 2.64 0 5.13 1.03 7 2.9a9.84 9.84 0 0 1 2.9 7c0 5.46-4.44 9.9-9.91 9.9Zm5.43-7.42c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.48-.89-.79-1.49-1.77-1.66-2.07-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.62-.92-2.22-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.08-.8.37-.27.3-1.05 1.02-1.05 2.49s1.07 2.89 1.22 3.09c.15.2 2.11 3.22 5.11 4.52.71.31 1.27.49 1.7.63.72.23 1.37.2 1.88.12.57-.09 1.76-.72 2.01-1.41.25-.7.25-1.29.17-1.42-.07-.12-.27-.2-.57-.35Z" })
+	});
+}
+function buildJobShareMessage(job, shareUrl) {
+	const locationParts = [
+		job.district,
+		job.city,
+		job.province
+	].map((part) => (part || "").trim()).filter(Boolean);
+	const locationText = locationParts.length > 0 ? locationParts.join(", ") : job.workAddress || "Indonesia";
+	const salaryText = formatSalaryRange(job.salaryMin, job.salaryMax, job.hideSalary);
+	const workTypeText = [job.jobType, job.workSystem].filter(Boolean).join(" · ");
+	const educationParts = [job.minEducation ? `Min. ${job.minEducation}` : "", job.minAge && job.maxAge ? `${job.minAge}–${job.maxAge} tahun` : ""].filter(Boolean);
+	const deadlineText = job.deadline ? formatIndonesianDate(job.deadline) : "";
+	const lines = [
+		`LOWONGAN KERJA — ${job.title}`,
+		"",
+		`Perusahaan: ${job.companyName}${job.companyId ? ` (${job.companyId})` : ""}`,
+		`Posisi: ${job.position || job.title}`,
+		`Lokasi: ${locationText}`,
+		`Gaji: ${salaryText}`
+	];
+	if (workTypeText) lines.push(`Jenis / Sistem Kerja: ${workTypeText}`);
+	if (educationParts.length > 0) lines.push(`Pendidikan & Usia: ${educationParts.join(" · ")}`);
+	if (job.experience) lines.push(`Pengalaman: ${job.experience}`);
+	if (job.headcount) lines.push(`Kebutuhan: ${job.headcount} orang`);
+	if (job.category) lines.push(`Kategori: ${job.category}${job.subcategory ? ` / ${job.subcategory}` : ""}`);
+	if (deadlineText) lines.push(`Batas Lamaran: ${deadlineText}`);
+	lines.push("", "Info lengkap & cara melamar:", shareUrl, "", "Dibagikan melalui CariKerjaan.web.id");
+	return lines.join("\n");
+}
 function JobDetailPage() {
 	const { slug } = (0, import_dist.useParams)();
 	const navigate = (0, import_dist.useNavigate)();
@@ -112159,6 +112464,8 @@ function JobDetailPage() {
 	const [savingJob, setSavingJob] = import_react$1.useState(false);
 	const [feedback, setFeedback] = import_react$1.useState(null);
 	const [reloadTick, setReloadTick] = import_react$1.useState(0);
+	const [shareOpen, setShareOpen] = import_react$1.useState(false);
+	const [copiedShare, setCopiedShare] = import_react$1.useState(false);
 	import_react$1.useEffect(() => {
 		let active = true;
 		async function loadDetail() {
@@ -112235,17 +112542,44 @@ function JobDetailPage() {
 			setSavingJob(false);
 		}
 	};
-	const handleShare = async () => {
+	import_react$1.useEffect(() => {
+		if (!shareOpen) return;
+		const handleKey = (e) => {
+			if (e.key === "Escape") setShareOpen(false);
+		};
+		window.addEventListener("keydown", handleKey);
+		return () => window.removeEventListener("keydown", handleKey);
+	}, [shareOpen]);
+	const getSharePayload = (targetJob) => {
+		const shareUrl = `${SITE_CONFIG.domain}/lowongan/${targetJob.slug}`;
+		return {
+			shareUrl,
+			message: buildJobShareMessage(targetJob, shareUrl)
+		};
+	};
+	const handleShare = () => {
 		if (!job) return;
-		const shareUrl = `${SITE_CONFIG.domain}/lowongan/${job.slug}`;
-		if (navigator.share) await navigator.share({
+		setCopiedShare(false);
+		setShareOpen(true);
+	};
+	const handleNativeShare = async () => {
+		if (!job || typeof navigator === "undefined" || typeof navigator.share !== "function") return;
+		const { message } = getSharePayload(job);
+		await navigator.share({
 			title: job.title,
-			text: `Lowongan ${job.position} di ${job.companyName}`,
-			url: window.location.href
+			text: message
 		}).catch(() => {});
-		else if (navigator.clipboard) {
-			await navigator.clipboard.writeText(shareUrl);
-			setFeedback("Tautan lowongan disalin ke papan klip.");
+	};
+	const handleCopyShareMessage = async () => {
+		if (!job) return;
+		const { message } = getSharePayload(job);
+		try {
+			await navigator.clipboard.writeText(message);
+			setCopiedShare(true);
+			setFeedback("Pesan lengkap lowongan berhasil disalin ke papan klip.");
+			window.setTimeout(() => setCopiedShare(false), 2200);
+		} catch {
+			setFeedback("Gagal menyalin pesan. Silakan salin manual dari kotak pratinjau.");
 		}
 	};
 	const resolveApplyMethod = (targetJob) => {
@@ -112689,31 +113023,22 @@ function JobDetailPage() {
 									const activeMethod = resolveApplyMethod(job);
 									const applyEligibility = firebaseUser ? validateJobSeekerApplyEligibility(userAccount, jobSeekerProfile, isAdmin) : null;
 									const canUseDirectCopy = Boolean(applyEligibility?.eligible);
-									return /* @__PURE__ */ import_jsx_runtime.jsxs(import_jsx_runtime.Fragment, { children: [
-										/* @__PURE__ */ import_jsx_runtime.jsx("p", {
-											className: "text-xs sm:text-sm text-[#687386] dark:text-slate-300 leading-relaxed",
-											children: activeMethod === "email" ? canUseDirectCopy ? /* @__PURE__ */ import_jsx_runtime.jsxs(import_jsx_runtime.Fragment, { children: [
-												"Lamaran dikirim langsung ke email resmi perusahaan (",
-												/* @__PURE__ */ import_jsx_runtime.jsx("span", {
-													className: "font-semibold text-[#182338] dark:text-white break-all",
-													children: job.applyEmail
-												}),
-												") dengan format biodata otomatis dari profil CariKerjaan.web.id Anda."
-											] }) : "Daftar dan lengkapi profil Pencari Kerja terlebih dahulu untuk mengirim lamaran dengan biodata terstruktur." : activeMethod === "link" ? "Daftar dan lengkapi profil Pencari Kerja terlebih dahulu sebelum melanjutkan ke halaman rekrutmen resmi perusahaan." : "Lamaran dikirim langsung ke kontak resmi perusahaan dengan format biodata otomatis dari profil CariKerjaan.web.id Anda."
-										}),
-										/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
-											type: "button",
-											onClick: handleApply,
-											className: "w-full inline-flex items-center justify-center gap-2.5 px-6 py-4 rounded-xl bg-[#DC2626] hover:bg-[#B91C1C] active:bg-[#991B1B] text-white text-base font-extrabold tracking-wide shadow-md shadow-red-600/25 transition-colors cursor-pointer",
-											children: [/* @__PURE__ */ import_jsx_runtime.jsx(Send, { className: "w-5 h-5 shrink-0" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "LAMAR SEKARANG" })]
-										}),
-										activeMethod === "email" && canUseDirectCopy && job.applyEmail && /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
-											type: "button",
-											onClick: () => handleCopyEmail(job.applyEmail || ""),
-											className: "w-full inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-lg border border-[#E5EAF1] dark:border-slate-700 text-xs font-semibold text-[#082B65] dark:text-blue-300 hover:bg-[#F3F6FA] dark:hover:bg-slate-800 transition-colors",
-											children: [/* @__PURE__ */ import_jsx_runtime.jsx(Copy, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Salin Alamat Email" })]
-										})
-									] });
+									return /* @__PURE__ */ import_jsx_runtime.jsxs(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ import_jsx_runtime.jsx("p", {
+										className: "text-xs sm:text-sm text-[#687386] dark:text-slate-300 leading-relaxed",
+										children: activeMethod === "email" ? canUseDirectCopy ? /* @__PURE__ */ import_jsx_runtime.jsxs(import_jsx_runtime.Fragment, { children: [
+											"Lamaran dikirim langsung ke email resmi perusahaan (",
+											/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+												className: "font-semibold text-[#182338] dark:text-white break-all",
+												children: job.applyEmail
+											}),
+											") dengan format biodata otomatis dari profil CariKerjaan.web.id Anda."
+										] }) : "Daftar dan lengkapi profil Pencari Kerja terlebih dahulu untuk mengirim lamaran dengan biodata terstruktur." : activeMethod === "link" ? "Daftar dan lengkapi profil Pencari Kerja terlebih dahulu sebelum melanjutkan ke halaman rekrutmen resmi perusahaan." : "Lamaran dikirim langsung ke kontak resmi perusahaan dengan format biodata otomatis dari profil CariKerjaan.web.id Anda."
+									}), activeMethod === "email" && canUseDirectCopy && job.applyEmail && /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+										type: "button",
+										onClick: () => handleCopyEmail(job.applyEmail || ""),
+										className: "w-full inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-lg border border-[#E5EAF1] dark:border-slate-700 text-xs font-semibold text-[#082B65] dark:text-blue-300 hover:bg-[#F3F6FA] dark:hover:bg-slate-800 transition-colors",
+										children: [/* @__PURE__ */ import_jsx_runtime.jsx(Copy, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Salin Alamat Email" })]
+									})] });
 								})(),
 								!firebaseUser ? /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 									className: "space-y-2",
@@ -112793,6 +113118,97 @@ function JobDetailPage() {
 		/* @__PURE__ */ import_jsx_runtime.jsx(InlineAdSlot, {
 			placement: "inline_bottom",
 			pageKey: "job_detail"
+		}),
+		/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+			className: "h-20 sm:h-24",
+			"aria-hidden": "true"
+		}),
+		shareOpen && (() => {
+			const { message } = getSharePayload(job);
+			const waShareUrl = `https://wa.me/?text=${encodeURIComponent(message)}`;
+			const canNativeShare = typeof navigator !== "undefined" && typeof navigator.share === "function";
+			return /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+				className: "fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4",
+				role: "dialog",
+				"aria-modal": "true",
+				"aria-label": "Bagikan informasi lowongan lengkap",
+				children: [/* @__PURE__ */ import_jsx_runtime.jsx("button", {
+					type: "button",
+					"aria-label": "Tutup jendela bagikan",
+					onClick: () => setShareOpen(false),
+					className: "fixed inset-0 bg-[#082B65]/40 dark:bg-black/65 backdrop-blur-[1px]"
+				}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+					className: "relative w-full sm:max-w-lg rounded-t-2xl sm:rounded-2xl bg-white dark:bg-slate-900 border-t sm:border border-[#E5EAF1] dark:border-slate-700 shadow-2xl p-4 sm:p-5 space-y-3.5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:pb-5",
+					children: [
+						/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+							className: "flex items-center justify-between gap-2 pb-2 border-b border-[#E5EAF1] dark:border-slate-800",
+							children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+								className: "min-w-0",
+								children: [/* @__PURE__ */ import_jsx_runtime.jsx("h3", {
+									className: "text-sm sm:text-base font-bold text-[#082B65] dark:text-white",
+									children: "Bagikan Lowongan Lengkap"
+								}), /* @__PURE__ */ import_jsx_runtime.jsx("p", {
+									className: "text-xs text-[#687386] dark:text-slate-400",
+									children: "Pesan otomatis mencakup lokasi, gaji, kualifikasi, dan tautan lamaran."
+								})]
+							}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
+								type: "button",
+								onClick: () => setShareOpen(false),
+								"aria-label": "Tutup",
+								className: "w-8 h-8 rounded-lg border border-[#E5EAF1] dark:border-slate-700 flex items-center justify-center text-[#687386] dark:text-slate-300 hover:bg-[#F3F6FA] dark:hover:bg-slate-800 shrink-0",
+								children: /* @__PURE__ */ import_jsx_runtime.jsx(X, { className: "w-4 h-4" })
+							})]
+						}),
+						/* @__PURE__ */ import_jsx_runtime.jsx("textarea", {
+							readOnly: true,
+							value: message,
+							rows: 9,
+							"aria-label": "Pratinjau pesan bagikan lowongan",
+							className: "w-full rounded-xl border border-[#E5EAF1] dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-800/80 p-3 text-xs leading-relaxed text-[#182338] dark:text-slate-100 font-mono resize-none focus:outline-none focus:ring-2 focus:ring-[#082B65]/25"
+						}),
+						/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+							className: "grid grid-cols-1 sm:grid-cols-2 gap-2",
+							children: [/* @__PURE__ */ import_jsx_runtime.jsxs("a", {
+								href: waShareUrl,
+								target: "_blank",
+								rel: "noopener noreferrer",
+								className: "inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#16A34A] hover:bg-[#15803D] text-white text-xs sm:text-sm font-bold transition-colors",
+								children: [/* @__PURE__ */ import_jsx_runtime.jsx(WhatsAppShareIcon, { className: "w-4 h-4 shrink-0" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Bagikan ke WhatsApp" })]
+							}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
+								type: "button",
+								onClick: handleCopyShareMessage,
+								className: `inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border text-xs sm:text-sm font-bold transition-colors cursor-pointer ${copiedShare ? "border-[#16A34A] bg-[#F0FDF4] dark:bg-emerald-950/40 text-[#15803D] dark:text-emerald-300" : "border-[#082B65] dark:border-blue-500 bg-[#082B65] dark:bg-blue-600 text-white hover:bg-[#06204C]"}`,
+								children: copiedShare ? /* @__PURE__ */ import_jsx_runtime.jsxs(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ import_jsx_runtime.jsx(Check, { className: "w-4 h-4 shrink-0" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Pesan Tersalin" })] }) : /* @__PURE__ */ import_jsx_runtime.jsxs(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ import_jsx_runtime.jsx(Copy, { className: "w-4 h-4 shrink-0" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Salin Pesan" })] })
+							})]
+						}),
+						canNativeShare && /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+							type: "button",
+							onClick: handleNativeShare,
+							className: "w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-[#E5EAF1] dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-[#F3F6FA] dark:hover:bg-slate-700 text-xs sm:text-sm font-semibold text-[#182338] dark:text-slate-100 transition-colors cursor-pointer",
+							children: [/* @__PURE__ */ import_jsx_runtime.jsx(Share2, { className: "w-4 h-4 shrink-0" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Bagikan via Aplikasi Lain" })]
+						})
+					]
+				})]
+			});
+		})(),
+		/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+			className: "fixed bottom-0 inset-x-0 z-40 bg-white/95 dark:bg-[#0B1220]/95 backdrop-blur-md border-t border-[#E5EAF1] dark:border-slate-800 shadow-[0_-6px_24px_rgba(8,43,101,0.10)] dark:shadow-[0_-6px_24px_rgba(0,0,0,0.45)]",
+			children: /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+				className: "max-w-4xl mx-auto px-3 sm:px-6 pt-2.5 sm:pt-3 pb-[calc(0.65rem+env(safe-area-inset-bottom))] flex items-center gap-2.5 sm:gap-3",
+				children: [/* @__PURE__ */ import_jsx_runtime.jsx("button", {
+					type: "button",
+					onClick: handleShare,
+					"aria-label": "Bagikan lowongan dengan pesan lengkap",
+					title: "Bagikan Lowongan",
+					className: "w-12 h-12 sm:w-[52px] sm:h-[52px] shrink-0 rounded-xl border border-[#E5EAF1] dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-800 hover:bg-[#EFF6FF] dark:hover:bg-slate-700 text-[#082B65] dark:text-slate-100 flex items-center justify-center transition-colors cursor-pointer",
+					children: /* @__PURE__ */ import_jsx_runtime.jsx(Share2, { className: "w-5 h-5" })
+				}), /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+					type: "button",
+					onClick: handleApply,
+					className: "flex-1 min-w-0 h-12 sm:h-[52px] inline-flex items-center justify-center gap-2.5 px-5 rounded-xl bg-[#DC2626] hover:bg-[#B91C1C] active:bg-[#991B1B] text-white text-sm sm:text-base font-extrabold tracking-wide shadow-md shadow-red-600/25 transition-colors cursor-pointer",
+					children: [/* @__PURE__ */ import_jsx_runtime.jsx(Send, { className: "w-5 h-5 shrink-0" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "LAMAR SEKARANG" })]
+				})]
+			})
 		})
 	] });
 }
@@ -118824,16 +119240,18 @@ function EmployerProfileForm({ initialProfile, onSave, submitLabel = "Simpan Pro
 	});
 }
 // src/pages/AuthPages.tsx
-function GoogleButton({ label, disabled, loading, onClick }) {
+function GoogleButton({ label, disabled, loading, variant = "navy", onClick }) {
+	const variantCls = variant === "orange" ? "bg-[#FF8A00] hover:bg-[#E67C00] active:bg-[#CC6E00] text-white shadow-sm shadow-orange-500/20" : variant === "neutral" ? "bg-slate-300 dark:bg-slate-700 text-slate-600 dark:text-slate-300" : "bg-[#082B65] hover:bg-[#06204C] active:bg-[#04183A] text-white shadow-sm shadow-[#082B65]/20";
+	const spinnerCls = variant === "orange" ? "text-[#FF8A00]" : variant === "neutral" ? "text-slate-500" : "text-[#082B65]";
 	return /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
 		type: "button",
 		disabled: disabled || loading,
 		onClick,
-		className: "w-full inline-flex items-center justify-center gap-3 px-5 py-3 rounded-lg bg-[#082B65] text-white text-sm font-semibold hover:bg-[#06204C] disabled:opacity-50 disabled:cursor-not-allowed transition-colors",
+		className: `w-full inline-flex items-center justify-center gap-3 px-5 py-3.5 rounded-xl text-sm font-bold disabled:opacity-70 disabled:cursor-not-allowed transition-colors cursor-pointer ${variantCls}`,
 		children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
 			className: "w-6 h-6 rounded-full bg-white flex items-center justify-center shrink-0",
 			children: loading ? /* @__PURE__ */ import_jsx_runtime.jsx(LoaderCircle, {
-				className: "w-4 h-4 text-[#082B65] animate-spin",
+				className: `w-4 h-4 animate-spin ${spinnerCls}`,
 				"aria-hidden": "true"
 			}) : /* @__PURE__ */ import_jsx_runtime.jsx(GoogleLogo, { className: "w-4 h-4" })
 		}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: loading ? "Menghubungkan ke Google..." : label })]
@@ -119058,19 +119476,13 @@ function RegisterPage() {
 			canonicalPath: "/daftar"
 		}),
 		/* @__PURE__ */ import_jsx_runtime.jsx("section", {
-			className: "max-w-2xl mx-auto px-4 sm:px-6 py-12",
+			className: "max-w-2xl mx-auto px-4 sm:px-6 py-10 sm:py-14",
 			children: /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-				className: "border border-[#E5EAF1] dark:border-slate-800 rounded-2xl bg-white dark:bg-slate-900 p-6 sm:p-8 space-y-6",
+				className: "border border-[#E5EAF1] dark:border-slate-800 rounded-2xl bg-white dark:bg-slate-900 p-6 sm:p-8 space-y-6 shadow-xs",
 				children: [
-					/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-						className: "space-y-2",
-						children: [/* @__PURE__ */ import_jsx_runtime.jsx("h1", {
-							className: "text-2xl sm:text-3xl font-bold text-[#082B65] dark:text-white",
-							children: "Daftar Akun CariKerjaan.web.id"
-						}), /* @__PURE__ */ import_jsx_runtime.jsx("p", {
-							className: "text-sm text-[#687386] dark:text-slate-400 leading-relaxed",
-							children: "Langkah 1: Pilih peran akun Anda terlebih dahulu. Satu email Google hanya dapat terdaftar untuk satu peran secara permanen."
-						})]
+					/* @__PURE__ */ import_jsx_runtime.jsx("h1", {
+						className: "text-xl sm:text-2xl font-extrabold text-[#082B65] dark:text-white text-center tracking-wide",
+						children: "PILIH JENIS AKUN ANDA"
 					}),
 					/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 						className: "grid grid-cols-1 sm:grid-cols-2 gap-4",
@@ -119081,22 +119493,26 @@ function RegisterPage() {
 							role: "radio",
 							"aria-checked": selectedRole === "job_seeker",
 							onClick: () => setSelectedRole("job_seeker"),
-							className: `text-left border rounded-xl p-5 transition-colors ${selectedRole === "job_seeker" ? "border-[#082B65] bg-[#F3F6FA] dark:bg-slate-800 ring-2 ring-[#082B65]/20" : "border-[#E5EAF1] dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-[#082B65]/40"}`,
+							className: `text-left border-2 rounded-xl p-5 transition-colors cursor-pointer ${selectedRole === "job_seeker" ? "border-[#082B65] bg-[#EFF6FF] dark:bg-blue-950/35 ring-2 ring-[#082B65]/15" : "border-[#E5EAF1] dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-[#082B65]/50"}`,
 							children: [
 								/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 									className: "flex items-center justify-between mb-3",
 									children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
-										className: "w-10 h-10 rounded-lg bg-white dark:bg-slate-800 border border-[#E5EAF1] dark:border-slate-700 text-[#082B65] dark:text-blue-400 flex items-center justify-center",
+										className: `w-10 h-10 rounded-lg border flex items-center justify-center transition-colors ${selectedRole === "job_seeker" ? "bg-[#082B65] border-[#082B65] text-white" : "bg-[#F8FAFC] dark:bg-slate-800 border-[#E5EAF1] dark:border-slate-700 text-[#082B65] dark:text-blue-400"}`,
 										children: /* @__PURE__ */ import_jsx_runtime.jsx(Briefcase, { className: "w-5 h-5" })
-									}), selectedRole === "job_seeker" && /* @__PURE__ */ import_jsx_runtime.jsx(CircleCheck, { className: "w-5 h-5 text-[#082B65] dark:text-blue-400" })]
+									}), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
+										"aria-hidden": "true",
+										className: `w-5 h-5 rounded-md border-2 flex items-center justify-center transition-colors shrink-0 ${selectedRole === "job_seeker" ? "border-[#082B65] bg-[#082B65] text-white" : "border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900"}`,
+										children: selectedRole === "job_seeker" && /* @__PURE__ */ import_jsx_runtime.jsx(Check, { className: "w-3.5 h-3.5 stroke-[3]" })
+									})]
 								}),
 								/* @__PURE__ */ import_jsx_runtime.jsx("h2", {
-									className: "text-base font-bold text-[#182338] dark:text-white",
+									className: "text-base font-bold text-[#082B65] dark:text-white",
 									children: "Pencari Kerja"
 								}),
 								/* @__PURE__ */ import_jsx_runtime.jsx("p", {
 									className: "text-xs text-[#687386] dark:text-slate-400 mt-1.5 leading-relaxed",
-									children: "Lengkapi profil pribadi, unggah CV privat, dan lamar lowongan kerja melalui WhatsApp, Email, maupun tautan resmi perusahaan."
+									children: "Lengkapi profil pribadi, simpan lowongan favorit, dan lamar pekerjaan resmi dengan cepat."
 								})
 							]
 						}), /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
@@ -119104,52 +119520,51 @@ function RegisterPage() {
 							role: "radio",
 							"aria-checked": selectedRole === "employer",
 							onClick: () => setSelectedRole("employer"),
-							className: `text-left border rounded-xl p-5 transition-colors ${selectedRole === "employer" ? "border-[#FF8A00] bg-[#FFF8F0] dark:bg-amber-950/30 ring-2 ring-[#FF8A00]/20" : "border-[#E5EAF1] dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-[#FF8A00]/50"}`,
+							className: `text-left border-2 rounded-xl p-5 transition-colors cursor-pointer ${selectedRole === "employer" ? "border-[#FF8A00] bg-[#FFF7ED] dark:bg-amber-950/35 ring-2 ring-[#FF8A00]/20" : "border-[#E5EAF1] dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-[#FF8A00]/60"}`,
 							children: [
 								/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 									className: "flex items-center justify-between mb-3",
 									children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
-										className: "w-10 h-10 rounded-lg bg-white dark:bg-slate-800 border border-[#E5EAF1] dark:border-slate-700 text-[#FF8A00] flex items-center justify-center",
+										className: `w-10 h-10 rounded-lg border flex items-center justify-center transition-colors ${selectedRole === "employer" ? "bg-[#FF8A00] border-[#FF8A00] text-white" : "bg-[#FFF8F0] dark:bg-slate-800 border-[#FDE68A] dark:border-slate-700 text-[#FF8A00]"}`,
 										children: /* @__PURE__ */ import_jsx_runtime.jsx(Building2, { className: "w-5 h-5" })
-									}), selectedRole === "employer" && /* @__PURE__ */ import_jsx_runtime.jsx(CircleCheck, { className: "w-5 h-5 text-[#FF8A00]" })]
+									}), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
+										"aria-hidden": "true",
+										className: `w-5 h-5 rounded-md border-2 flex items-center justify-center transition-colors shrink-0 ${selectedRole === "employer" ? "border-[#FF8A00] bg-[#FF8A00] text-white" : "border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900"}`,
+										children: selectedRole === "employer" && /* @__PURE__ */ import_jsx_runtime.jsx(Check, { className: "w-3.5 h-3.5 stroke-[3]" })
+									})]
 								}),
 								/* @__PURE__ */ import_jsx_runtime.jsx("h2", {
-									className: "text-base font-bold text-[#182338] dark:text-white",
+									className: "text-base font-bold text-[#EA580C] dark:text-[#FF8A00]",
 									children: "Penerbit Lowongan"
 								}),
 								/* @__PURE__ */ import_jsx_runtime.jsx("p", {
 									className: "text-xs text-[#687386] dark:text-slate-400 mt-1.5 leading-relaxed",
-									children: "Dapatkan ID perusahaan unik CKWI, pasang lowongan kerja, dan kelola pelamar."
+									children: "Daftar & lengkapi profil perusahaan gratis dengan ID CKWI. Akses pasang lowongan selamanya Rp35.000 (belum termasuk pajak)."
 								})
 							]
 						})]
 					}),
-					/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-						className: "space-y-3 pt-2",
-						children: [/* @__PURE__ */ import_jsx_runtime.jsx("p", {
-							className: "text-xs font-semibold text-[#182338] dark:text-slate-200",
-							children: "Langkah 2: Lanjutkan otentikasi Google"
-						}), /* @__PURE__ */ import_jsx_runtime.jsx(GoogleButton, {
+					/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+						className: "pt-1",
+						children: /* @__PURE__ */ import_jsx_runtime.jsx(GoogleButton, {
 							label: selectedRole === "job_seeker" ? "Daftar Pencari Kerja dengan Google" : selectedRole === "employer" ? "Daftar Penerbit Lowongan dengan Google" : "Pilih Jenis Akun Terlebih Dahulu",
+							variant: selectedRole === "employer" ? "orange" : selectedRole === "job_seeker" ? "navy" : "neutral",
 							disabled: !selectedRole,
 							loading: submitting,
 							onClick: handleRegister
-						})]
+						})
 					}),
 					authError && /* @__PURE__ */ import_jsx_runtime.jsx("div", {
 						className: "border border-[#FECACA] dark:border-red-900 bg-[#FEF2F2] dark:bg-red-950/60 rounded-lg p-4 text-sm text-[#B91C1C] dark:text-red-300",
 						children: authError
 					}),
-					/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-						className: "border-t border-[#E5EAF1] dark:border-slate-800 pt-4 flex items-center justify-between flex-wrap gap-2 text-xs text-[#687386] dark:text-slate-400",
-						children: [/* @__PURE__ */ import_jsx_runtime.jsxs("span", {
-							className: "inline-flex items-center gap-1.5",
-							children: [/* @__PURE__ */ import_jsx_runtime.jsx(ShieldCheck, { className: "w-4 h-4 text-[#082B65] dark:text-blue-400" }), "Login aman menggunakan Google OAuth"]
-						}), /* @__PURE__ */ import_jsx_runtime.jsx(import_dist.Link, {
+					/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+						className: "border-t border-[#E5EAF1] dark:border-slate-800 pt-5 flex justify-center",
+						children: /* @__PURE__ */ import_jsx_runtime.jsx(import_dist.Link, {
 							to: loginHref,
-							className: "text-[#082B65] dark:text-blue-400 font-semibold hover:underline",
+							className: "inline-flex items-center justify-center px-5 py-2.5 rounded-xl border border-[#E5EAF1] dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-800 hover:bg-[#EFF6FF] dark:hover:bg-slate-700 text-sm font-semibold text-[#082B65] dark:text-slate-100 transition-colors",
 							children: "Sudah punya akun? Masuk di sini"
-						})]
+						})
 					})
 				]
 			})
@@ -120851,6 +121266,374 @@ function JobForm({ employer, initialJob, categories, categoryItems, onSubmit, on
 		]
 	});
 }
+// src/components/employer/EmployerPostingPaymentGate.tsx
+function EmployerPostingPaymentGate({ firebaseUser, companyName, companyId, initialInvoice = null, gatewayConfigured = true, onActivated }) {
+	const [invoice, setInvoice] = import_react$1.useState(initialInvoice);
+	const [creating, setCreating] = import_react$1.useState(false);
+	const [checking, setChecking] = import_react$1.useState(false);
+	const [cancelling, setCancelling] = import_react$1.useState(false);
+	const [copiedQris, setCopiedQris] = import_react$1.useState(false);
+	const [copiedTotal, setCopiedTotal] = import_react$1.useState(false);
+	const [message, setMessage] = import_react$1.useState(null);
+	const [error, setError] = import_react$1.useState(null);
+	import_react$1.useEffect(() => {
+		if (initialInvoice && !invoice) setInvoice(initialInvoice);
+	}, [initialInvoice, invoice]);
+	const authHeaders = import_react$1.useCallback(async () => {
+		return {
+			"Content-Type": "application/json",
+			Authorization: `Bearer ${await firebaseUser.getIdToken()}`
+		};
+	}, [firebaseUser]);
+	const handleCreateInvoice = async () => {
+		setCreating(true);
+		setError(null);
+		setMessage(null);
+		try {
+			const headers = await authHeaders();
+			const resp = await fetch("/api/employer-billing/invoice/create", {
+				method: "POST",
+				headers
+			});
+			const data = await resp.json().catch(() => ({}));
+			if (!resp.ok) {
+				if (data?.alreadyActive && data?.access) {
+					onActivated(data.access);
+					return;
+				}
+				throw new Error(data?.error || "Gagal membuat tagihan QRIS Force Pay.");
+			}
+			if (data?.alreadyActive && data?.access) {
+				onActivated(data.access);
+				return;
+			}
+			if (data?.invoice) {
+				setInvoice(data.invoice);
+				setMessage(data?.reused ? "Menampilkan tagihan QRIS aktif sebelumnya. Silakan selesaikan pembayaran." : "Tagihan QRIS berhasil dibuat. Pindai kode QRIS di bawah untuk mengaktifkan akses selamanya.");
+			}
+		} catch (err) {
+			setError(err instanceof Error ? err.message : "Gagal membuat tagihan pembayaran.");
+		} finally {
+			setCreating(false);
+		}
+	};
+	const handleCheckStatus = import_react$1.useCallback(async (silent = false) => {
+		if (!invoice?.invoiceId || checking) return;
+		if (!silent) {
+			setChecking(true);
+			setError(null);
+		}
+		try {
+			const headers = await authHeaders();
+			const resp = await fetch("/api/employer-billing/invoice/check", {
+				method: "POST",
+				headers,
+				body: JSON.stringify({ invoiceId: invoice.invoiceId })
+			});
+			const data = await resp.json().catch(() => ({}));
+			if (!resp.ok) {
+				if (!silent) throw new Error(data?.error || "Gagal memeriksa status pembayaran.");
+				return;
+			}
+			if (data?.paid && data?.access) {
+				setMessage(data?.message || "Pembayaran berhasil diverifikasi! Akses pasang lowongan aktif selamanya.");
+				onActivated(data.access);
+				return;
+			}
+			if (data?.invoice) setInvoice(data.invoice);
+			if (data?.status === "CANCELLED" || data?.status === "EXP" || data?.sandboxRejected) {
+				setMessage(null);
+				setError(data?.message || "Tagihan tidak dapat digunakan. Silakan buat tagihan baru.");
+			} else if (!silent && data?.message) setMessage(String(data.message));
+		} catch (err) {
+			if (!silent) setError(err instanceof Error ? err.message : "Gagal memeriksa status pembayaran.");
+		} finally {
+			if (!silent) setChecking(false);
+		}
+	}, [
+		authHeaders,
+		checking,
+		invoice?.invoiceId,
+		onActivated
+	]);
+	import_react$1.useEffect(() => {
+		if (!invoice || invoice.status !== "WP") return;
+		const timer = window.setInterval(() => {
+			handleCheckStatus(true);
+		}, 1e4);
+		return () => window.clearInterval(timer);
+	}, [invoice, handleCheckStatus]);
+	const handleCancelInvoice = async () => {
+		if (!invoice?.invoiceId || cancelling) return;
+		setCancelling(true);
+		setError(null);
+		setMessage(null);
+		try {
+			const headers = await authHeaders();
+			const resp = await fetch("/api/employer-billing/invoice/cancel", {
+				method: "POST",
+				headers,
+				body: JSON.stringify({ invoiceId: invoice.invoiceId })
+			});
+			const data = await resp.json().catch(() => ({}));
+			if (!resp.ok) throw new Error(data?.error || "Gagal membatalkan tagihan pembayaran.");
+			setInvoice(null);
+			setMessage("Tagihan QRIS berhasil dibatalkan.");
+		} catch (err) {
+			setError(err instanceof Error ? err.message : "Gagal membatalkan tagihan.");
+		} finally {
+			setCancelling(false);
+		}
+	};
+	const copyValue = async (text, type) => {
+		if (!text) return;
+		try {
+			await navigator.clipboard.writeText(text);
+			if (type === "qris") {
+				setCopiedQris(true);
+				window.setTimeout(() => setCopiedQris(false), 2e3);
+			} else {
+				setCopiedTotal(true);
+				window.setTimeout(() => setCopiedTotal(false), 2e3);
+			}
+		} catch {}
+	};
+	const isWaitingPayment = invoice && invoice.status === "WP";
+	return /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+		className: "space-y-6",
+		children: [
+			/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+				className: "rounded-2xl border-2 border-[#082B65]/15 dark:border-slate-700 bg-gradient-to-br from-[#082B65] via-[#0A347A] to-[#06204C] text-white p-6 sm:p-7",
+				children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+					className: "flex flex-col sm:flex-row sm:items-center justify-between gap-4",
+					children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+						className: "space-y-2",
+						children: [
+							/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+								className: "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/15 text-[#FFB35C] text-xs font-bold",
+								children: [/* @__PURE__ */ import_jsx_runtime.jsx(Users, {
+									className: "w-3.5 h-3.5",
+									"aria-hidden": "true"
+								}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Jangkauan 1,2 Juta+ Pengguna" })]
+							}),
+							/* @__PURE__ */ import_jsx_runtime.jsx("h2", {
+								className: "text-xl sm:text-2xl font-extrabold leading-snug",
+								children: "Aktifkan Akses Pasang Lowongan Selamanya"
+							}),
+							/* @__PURE__ */ import_jsx_runtime.jsxs("p", {
+								className: "text-xs sm:text-sm text-white/80 leading-relaxed max-w-xl",
+								children: [
+									"Pendaftaran dan profil perusahaan (",
+									companyName,
+									" ·",
+									" ",
+									/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+										className: "font-mono font-semibold text-white",
+										children: companyId
+									}),
+									") gratis. Untuk membuat dan menerbitkan lowongan kerja, cukup bayar satu kali saja untuk akses selamanya."
+								]
+							})
+						]
+					}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+						className: "shrink-0 rounded-xl bg-white/10 border border-white/20 px-5 py-4 text-center sm:text-right",
+						children: [
+							/* @__PURE__ */ import_jsx_runtime.jsx("p", {
+								className: "text-[11px] font-semibold uppercase tracking-wide text-white/75",
+								children: "Sekali Bayar · Selamanya"
+							}),
+							/* @__PURE__ */ import_jsx_runtime.jsx("p", {
+								className: "text-3xl font-extrabold text-[#FF8A00] tabular-nums mt-0.5",
+								children: "Rp35.000"
+							}),
+							/* @__PURE__ */ import_jsx_runtime.jsx("p", {
+								className: "text-[11px] text-white/80 mt-0.5",
+								children: "Belum termasuk pajak"
+							})
+						]
+					})]
+				}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+					className: "mt-5 pt-4 border-t border-white/15 grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs text-white/90",
+					children: [
+						/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+							className: "flex items-center gap-2",
+							children: [/* @__PURE__ */ import_jsx_runtime.jsx(CircleCheck, { className: "w-4 h-4 text-[#FF8A00] shrink-0" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Pasang lowongan selamanya" })]
+						}),
+						/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+							className: "flex items-center gap-2",
+							children: [/* @__PURE__ */ import_jsx_runtime.jsx(CircleCheck, { className: "w-4 h-4 text-[#FF8A00] shrink-0" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Tampil ke 1,2 juta+ pencari kerja" })]
+						}),
+						/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+							className: "flex items-center gap-2",
+							children: [/* @__PURE__ */ import_jsx_runtime.jsx(CircleCheck, { className: "w-4 h-4 text-[#FF8A00] shrink-0" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Pembayaran otomatis QRIS Force Pay" })]
+						})
+					]
+				})]
+			}),
+			!gatewayConfigured && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+				className: "rounded-xl border border-[#FDE68A] dark:border-amber-800 bg-[#FFFBEB] dark:bg-amber-950/40 p-4 flex items-start gap-2.5 text-xs sm:text-sm text-[#92400E] dark:text-amber-200",
+				children: [/* @__PURE__ */ import_jsx_runtime.jsx(CircleAlert, { className: "w-4 h-4 shrink-0 mt-0.5" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Gateway pembayaran QRIS Force Pay belum selesai dikonfigurasi pada server. Hubungi administrator bila pembayaran belum dapat dimulai." })]
+			}),
+			error && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+				className: "rounded-xl border border-[#FECACA] dark:border-red-900 bg-[#FEF2F2] dark:bg-red-950/40 p-4 flex items-start gap-2.5 text-xs sm:text-sm text-[#B91C1C] dark:text-red-300",
+				children: [/* @__PURE__ */ import_jsx_runtime.jsx(CircleX, { className: "w-4 h-4 shrink-0 mt-0.5" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: error })]
+			}),
+			message && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+				className: "rounded-xl border border-[#BFDBFE] dark:border-blue-900 bg-[#EFF6FF] dark:bg-blue-950/40 p-4 flex items-start gap-2.5 text-xs sm:text-sm text-[#082B65] dark:text-blue-200",
+				children: [/* @__PURE__ */ import_jsx_runtime.jsx(ShieldCheck, { className: "w-4 h-4 shrink-0 mt-0.5" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: message })]
+			}),
+			!isWaitingPayment ? /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+				className: "rounded-2xl border border-[#E5EAF1] dark:border-slate-800 bg-[#F8FAFC] dark:bg-slate-800/60 p-5 sm:p-6 space-y-4",
+				children: [
+					/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+						className: "flex flex-col sm:flex-row sm:items-center justify-between gap-3",
+						children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [/* @__PURE__ */ import_jsx_runtime.jsx("h3", {
+							className: "text-sm sm:text-base font-bold text-[#082B65] dark:text-white",
+							children: "Metode Pembayaran: QRIS (Force Pay)"
+						}), /* @__PURE__ */ import_jsx_runtime.jsx("p", {
+							className: "text-xs text-[#687386] dark:text-slate-400 mt-0.5",
+							children: "Mendukung seluruh m-Banking, DANA, OVO, GoPay, ShopeePay, dan LinkAja."
+						})] }), /* @__PURE__ */ import_jsx_runtime.jsxs("span", {
+							className: "inline-flex items-center gap-1.5 text-xs font-semibold text-[#082B65] dark:text-blue-300 whitespace-nowrap",
+							children: [/* @__PURE__ */ import_jsx_runtime.jsx(QrCode, { className: "w-4 h-4" }), "Verifikasi Otomatis"]
+						})]
+					}),
+					/* @__PURE__ */ import_jsx_runtime.jsx("button", {
+						type: "button",
+						disabled: creating,
+						onClick: handleCreateInvoice,
+						className: "w-full inline-flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-xl bg-[#FF8A00] hover:bg-[#E67C00] active:bg-[#CC6E00] disabled:opacity-60 text-white text-sm sm:text-base font-extrabold shadow-md shadow-orange-500/20 transition-colors cursor-pointer",
+						children: creating ? /* @__PURE__ */ import_jsx_runtime.jsxs(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ import_jsx_runtime.jsx(LoaderCircle, { className: "w-5 h-5 animate-spin" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Membuat Tagihan QRIS Force Pay..." })] }) : /* @__PURE__ */ import_jsx_runtime.jsxs(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ import_jsx_runtime.jsx(QrCode, { className: "w-5 h-5" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Bayar Rp35.000 via QRIS Force Pay" })] })
+					}),
+					/* @__PURE__ */ import_jsx_runtime.jsx("p", {
+						className: "text-[11px] text-[#687386] dark:text-slate-400 text-center",
+						children: "Nominal akhir akan menampilkan kode unik dan biaya layanan/pajak gateway sesuai tagihan Force Pay."
+					})
+				]
+			}) : /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+				className: "rounded-2xl border border-[#E5EAF1] dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-6 space-y-5",
+				children: [
+					/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+						className: "flex items-center justify-between gap-2 flex-wrap border-b border-[#E5EAF1] dark:border-slate-800 pb-3",
+						children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [/* @__PURE__ */ import_jsx_runtime.jsx("p", {
+							className: "text-xs text-[#687386] dark:text-slate-400",
+							children: "Invoice Pembayaran"
+						}), /* @__PURE__ */ import_jsx_runtime.jsx("p", {
+							className: "text-sm font-mono font-bold text-[#082B65] dark:text-white",
+							children: invoice.invoiceId
+						})] }), /* @__PURE__ */ import_jsx_runtime.jsxs("span", {
+							className: "inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FFF7ED] dark:bg-amber-950/50 border border-[#FDE68A] dark:border-amber-800 text-xs font-semibold text-[#B45309] dark:text-amber-300",
+							children: [/* @__PURE__ */ import_jsx_runtime.jsx(LoaderCircle, { className: "w-3.5 h-3.5 animate-spin" }), "Menunggu Pembayaran"]
+						})]
+					}),
+					invoice.sandbox && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+						className: "rounded-xl border border-[#FDE68A] dark:border-amber-800 bg-[#FFFBEB] dark:bg-amber-950/40 p-3 text-xs text-[#92400E] dark:text-amber-200",
+						children: [
+							"Perhatian: Gateway Force Pay sedang dalam mode ",
+							/* @__PURE__ */ import_jsx_runtime.jsx("strong", { children: "Sandbox" }),
+							". Pembayaran simulasi tidak akan mengaktifkan akses pasang lowongan asli."
+						]
+					}),
+					/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+						className: "grid grid-cols-1 md:grid-cols-2 gap-5 items-center",
+						children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+							className: "flex flex-col items-center gap-3",
+							children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+								className: "rounded-xl border border-[#E5EAF1] dark:border-slate-700 bg-white p-3 shadow-xs",
+								children: /* @__PURE__ */ import_jsx_runtime.jsx("img", {
+									src: invoice.qrisImage,
+									alt: "Kode QRIS Pembayaran Force Pay",
+									className: "w-56 h-56 sm:w-64 sm:h-64 object-contain",
+									referrerPolicy: "no-referrer"
+								})
+							}), invoice.qrisString && /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+								type: "button",
+								onClick: () => copyValue(invoice.qrisString, "qris"),
+								className: "inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg border border-[#E5EAF1] dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-800 text-xs font-semibold text-[#082B65] dark:text-slate-200 hover:bg-[#EFF6FF] dark:hover:bg-slate-700 cursor-pointer",
+								children: [copiedQris ? /* @__PURE__ */ import_jsx_runtime.jsx(Check, { className: "w-3.5 h-3.5" }) : /* @__PURE__ */ import_jsx_runtime.jsx(Copy, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: copiedQris ? "Kode QRIS Tersalin" : "Salin String QRIS" })]
+							})]
+						}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+							className: "space-y-4",
+							children: [
+								/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+									className: "rounded-xl border border-[#E5EAF1] dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-800/70 p-4 space-y-2.5 text-sm",
+									children: [
+										/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+											className: "flex items-center justify-between gap-2",
+											children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+												className: "text-[#687386] dark:text-slate-400",
+												children: "Paket Selamanya"
+											}), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
+												className: "font-semibold text-[#182338] dark:text-white tabular-nums",
+												children: formatRupiah(invoice.baseAmount)
+											})]
+										}),
+										invoice.fee > 0 && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+											className: "flex items-center justify-between gap-2 text-xs",
+											children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+												className: "text-[#687386] dark:text-slate-400",
+												children: "Biaya Layanan / Pajak Gateway"
+											}), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
+												className: "font-semibold text-[#182338] dark:text-white tabular-nums",
+												children: formatRupiah(invoice.fee)
+											})]
+										}),
+										invoice.uniqueCode > 0 && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+											className: "flex items-center justify-between gap-2 text-xs",
+											children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+												className: "text-[#687386] dark:text-slate-400",
+												children: "Kode Unik"
+											}), /* @__PURE__ */ import_jsx_runtime.jsxs("span", {
+												className: "font-semibold text-[#182338] dark:text-white tabular-nums",
+												children: ["+", formatRupiah(invoice.uniqueCode)]
+											})]
+										}),
+										/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+											className: "pt-2.5 border-t border-[#E5EAF1] dark:border-slate-700 flex items-center justify-between gap-2",
+											children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+												className: "font-bold text-[#082B65] dark:text-white",
+												children: "Total Transfer"
+											}), /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+												type: "button",
+												onClick: () => copyValue(String(invoice.totalAmount), "total"),
+												className: "inline-flex items-center gap-1.5 text-lg font-extrabold text-[#FF8A00] tabular-nums hover:underline cursor-pointer",
+												title: "Salin total nominal",
+												children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", { children: formatRupiah(invoice.totalAmount) }), copiedTotal ? /* @__PURE__ */ import_jsx_runtime.jsx(Check, { className: "w-4 h-4 text-[#16A34A]" }) : /* @__PURE__ */ import_jsx_runtime.jsx(Copy, { className: "w-3.5 h-3.5 text-[#687386]" })]
+											})]
+										})
+									]
+								}),
+								invoice.expiredAt && /* @__PURE__ */ import_jsx_runtime.jsxs("p", {
+									className: "text-xs text-[#687386] dark:text-slate-400",
+									children: ["Batas waktu bayar: ", /* @__PURE__ */ import_jsx_runtime.jsx("strong", {
+										className: "text-[#182338] dark:text-slate-200",
+										children: invoice.expiredAt
+									})]
+								}),
+								/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+									className: "space-y-2",
+									children: [/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+										type: "button",
+										disabled: checking,
+										onClick: () => void handleCheckStatus(false),
+										className: "w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-[#082B65] hover:bg-[#06204C] disabled:opacity-60 text-white text-sm font-bold transition-colors cursor-pointer",
+										children: [/* @__PURE__ */ import_jsx_runtime.jsx(RefreshCw, { className: `w-4 h-4 ${checking ? "animate-spin" : ""}` }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: checking ? "Memeriksa Pembayaran..." : "Cek Status Pembayaran" })]
+									}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
+										type: "button",
+										disabled: cancelling,
+										onClick: () => void handleCancelInvoice(),
+										className: "w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-[#FECACA] dark:border-red-900 text-[#B91C1C] dark:text-red-400 hover:bg-[#FEF2F2] dark:hover:bg-red-950/40 text-xs font-semibold transition-colors cursor-pointer",
+										children: cancelling ? "Membatalkan..." : "Batalkan Tagihan Ini"
+									})]
+								})
+							]
+						})]
+					})
+				]
+			})
+		]
+	});
+}
 // src/pages/EmployerDashboard.tsx
 function EmployerDashboard() {
 	const navigate = (0, import_dist.useNavigate)();
@@ -120866,7 +121649,28 @@ function EmployerDashboard() {
 	const [deleteTargetJob, setDeleteTargetJob] = import_react$1.useState(null);
 	const [deleteAccountOpen, setDeleteAccountOpen] = import_react$1.useState(false);
 	const [busyAction, setBusyAction] = import_react$1.useState(false);
+	const [hasPostingAccess, setHasPostingAccess] = import_react$1.useState(false);
+	const [postingAccess, setPostingAccess] = import_react$1.useState(null);
+	const [activeBillingInvoice, setActiveBillingInvoice] = import_react$1.useState(null);
+	const [gatewayConfigured, setGatewayConfigured] = import_react$1.useState(true);
+	const [billingLoading, setBillingLoading] = import_react$1.useState(true);
 	const syncedAfterMountRef = import_react$1.useRef(false);
+	const loadBillingStatus = import_react$1.useCallback(async () => {
+		if (!firebaseUser) return;
+		setBillingLoading(true);
+		try {
+			const token = await firebaseUser.getIdToken();
+			const resp = await fetch("/api/employer-billing/status", { headers: { Authorization: `Bearer ${token}` } });
+			if (!resp.ok) return;
+			const data = await resp.json();
+			setHasPostingAccess(Boolean(data?.hasAccess));
+			setPostingAccess(data?.access || null);
+			setActiveBillingInvoice(data?.activeInvoice || null);
+			if (typeof data?.gatewayConfigured === "boolean") setGatewayConfigured(data.gatewayConfigured);
+		} catch {} finally {
+			setBillingLoading(false);
+		}
+	}, [firebaseUser]);
 	const loadEmployerData = import_react$1.useCallback(async (uid) => {
 		setDataLoading(true);
 		try {
@@ -120905,6 +121709,7 @@ function EmployerDashboard() {
 			return;
 		}
 		loadEmployerData(firebaseUser.uid);
+		loadBillingStatus();
 	}, [
 		loading,
 		firebaseUser,
@@ -120912,6 +121717,7 @@ function EmployerDashboard() {
 		employerProfile,
 		navigate,
 		loadEmployerData,
+		loadBillingStatus,
 		refreshProfile
 	]);
 	const counts = import_react$1.useMemo(() => {
@@ -121246,6 +122052,36 @@ function EmployerDashboard() {
 									]
 								}),
 								/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+									className: "border border-[#E5EAF1] dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4",
+									children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+										className: "space-y-1",
+										children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+											className: "flex items-center gap-2 flex-wrap",
+											children: [/* @__PURE__ */ import_jsx_runtime.jsx("h2", {
+												className: "text-sm font-bold text-[#082B65] dark:text-white",
+												children: "Status Akses Pasang Lowongan"
+											}), hasPostingAccess ? /* @__PURE__ */ import_jsx_runtime.jsxs("span", {
+												className: "inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#F0FDF4] dark:bg-emerald-950/50 border border-[#BBF7D0] dark:border-emerald-800 text-[11px] font-bold text-[#15803D] dark:text-emerald-300",
+												children: [/* @__PURE__ */ import_jsx_runtime.jsx(CircleCheck, { className: "w-3 h-3" }), "Aktif Selamanya"]
+											}) : /* @__PURE__ */ import_jsx_runtime.jsx("span", {
+												className: "inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#FFF7ED] dark:bg-amber-950/50 border border-[#FDE68A] dark:border-amber-800 text-[11px] font-bold text-[#B45309] dark:text-amber-300",
+												children: "Rp35.000 · Belum Aktif"
+											})]
+										}), /* @__PURE__ */ import_jsx_runtime.jsx("p", {
+											className: "text-xs text-[#687386] dark:text-slate-400",
+											children: hasPostingAccess ? `Paket selamanya aktif${postingAccess?.invoiceId ? ` (Invoice: ${postingAccess.invoiceId})` : ""}. Anda bebas membuat dan menerbitkan lowongan tanpa batas waktu.` : "Profil perusahaan gratis. Aktifkan akses pasang lowongan selamanya sekali bayar Rp35.000 (belum termasuk pajak) via QRIS Force Pay untuk menjangkau 1,2 juta+ pengguna."
+										})]
+									}), !hasPostingAccess && /* @__PURE__ */ import_jsx_runtime.jsx("button", {
+										type: "button",
+										onClick: () => {
+											setEditingJob(null);
+											setActiveTab("tambah");
+										},
+										className: "px-4 py-2 rounded-lg bg-[#FF8A00] hover:bg-[#E67C00] text-white text-xs font-bold whitespace-nowrap cursor-pointer",
+										children: "Aktifkan Sekarang"
+									})]
+								}),
+								/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 									className: "border border-[#E5EAF1] dark:border-slate-800 rounded-xl bg-[#F3F6FA] dark:bg-slate-900 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4",
 									children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [/* @__PURE__ */ import_jsx_runtime.jsx("h2", {
 										className: "text-sm font-bold text-[#082B65] dark:text-white",
@@ -121333,7 +122169,18 @@ function EmployerDashboard() {
 							children: [/* @__PURE__ */ import_jsx_runtime.jsx("h1", {
 								className: "text-xl font-bold text-[#082B65] dark:text-white mb-5",
 								children: editingJob ? `Edit Lowongan: ${editingJob.title}` : "Tambah Lowongan Baru"
-							}), /* @__PURE__ */ import_jsx_runtime.jsx(JobForm, {
+							}), !editingJob && billingLoading ? /* @__PURE__ */ import_jsx_runtime.jsx(LoadingSkeleton, { variant: "detail" }) : !editingJob && !hasPostingAccess ? /* @__PURE__ */ import_jsx_runtime.jsx(EmployerPostingPaymentGate, {
+								firebaseUser,
+								companyName: employerProfile.companyName,
+								companyId: employerProfile.companyId,
+								initialInvoice: activeBillingInvoice,
+								gatewayConfigured,
+								onActivated: (access) => {
+									setHasPostingAccess(true);
+									setPostingAccess(access);
+									setActiveBillingInvoice(null);
+								}
+							}) : /* @__PURE__ */ import_jsx_runtime.jsx(JobForm, {
 								employer: employerProfile,
 								initialJob: editingJob,
 								categories,

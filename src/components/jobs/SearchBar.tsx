@@ -24,12 +24,12 @@ export function SearchBar({
   return (
     <form
       onSubmit={handleSubmit}
-      className="bg-white dark:bg-slate-900 border border-[#E5EAF1] dark:border-slate-700 rounded-xl p-2 sm:p-2.5 flex flex-col md:flex-row items-stretch md:items-center gap-2 shadow-xs"
+      className="bg-white dark:bg-slate-900 border border-[#E5EAF1] dark:border-slate-700 rounded-xl p-1.5 sm:p-2 flex flex-col md:flex-row items-stretch md:items-center gap-1.5 sm:gap-2 shadow-xs"
       role="search"
       aria-label="Pencarian lowongan pekerjaan"
     >
-      <div className="flex-1 flex items-center gap-2.5 px-3 py-2">
-        <Search className="w-5 h-5 text-[#687386] dark:text-slate-400 shrink-0" aria-hidden="true" />
+      <div className="flex-1 flex items-center gap-2 px-2.5 py-1.5 sm:px-3 sm:py-2">
+        <Search className="w-4 h-4 sm:w-5 sm:h-5 text-[#687386] dark:text-slate-400 shrink-0" aria-hidden="true" />
         <label htmlFor="hero-search-query" className="sr-only">
           Kata kunci posisi atau perusahaan
         </label>
@@ -45,8 +45,8 @@ export function SearchBar({
 
       <div className="hidden md:block w-px h-7 bg-[#E5EAF1] dark:bg-slate-700" aria-hidden="true" />
 
-      <div className="md:w-56 flex items-center gap-2.5 px-3 py-2 border-t md:border-t-0 border-[#E5EAF1] dark:border-slate-700">
-        <MapPin className="w-5 h-5 text-[#687386] dark:text-slate-400 shrink-0" aria-hidden="true" />
+      <div className="md:w-56 flex items-center gap-2 px-2.5 py-1.5 sm:px-3 sm:py-2 border-t md:border-t-0 border-[#E5EAF1] dark:border-slate-700">
+        <MapPin className="w-4 h-4 sm:w-5 sm:h-5 text-[#687386] dark:text-slate-400 shrink-0" aria-hidden="true" />
         <label htmlFor="hero-search-province" className="sr-only">
           Filter Provinsi
         </label>
@@ -67,7 +67,7 @@ export function SearchBar({
 
       <button
         type="submit"
-        className="px-6 py-3 rounded-lg bg-[#FF8A00] text-white text-sm font-semibold hover:bg-[#E67C00] transition-colors whitespace-nowrap shrink-0"
+        className="px-5 py-2.5 sm:px-6 sm:py-3 rounded-lg bg-[#FF8A00] text-white text-sm font-semibold hover:bg-[#E67C00] transition-colors whitespace-nowrap shrink-0"
       >
         Cari Lowongan
       </button>

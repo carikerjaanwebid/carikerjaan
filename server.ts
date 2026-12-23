@@ -20,6 +20,7 @@ import {
 } from './src/server/seo.ts';
 import { fetchExternalProductMetadata } from './src/server/carishopMetadata.ts';
 import { registerPriorityRoutes } from './src/server/priority.ts';
+import { registerEmployerBillingRoutes } from './src/server/employerBilling.ts';
 import { registerCariAiRoutes } from './src/server/cariai.ts';
 import { registerDualDbRoutes } from './src/server/dualDbRoutes.ts';
 import { enqueueSyncUpsert } from './src/server/dualDbSync.ts';
@@ -363,6 +364,7 @@ export async function createServerApp() {
   );
 
   registerPriorityRoutes(app, createRateLimiter, authenticateOfficialAdminRequest);
+  registerEmployerBillingRoutes(app, createRateLimiter);
   registerCariAiRoutes(app, createRateLimiter, authenticateOfficialAdminRequest);
   registerDualDbRoutes(app, createRateLimiter, authenticateOfficialAdminRequest);
 

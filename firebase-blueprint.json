@@ -478,6 +478,64 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["aiName", "identity", "systemInstructions", "languageStyle", "responseRules", "aboutCariKerjaan", "modelName", "updatedAt"]
+    },
+    "EmployerPostingAccess": {
+      "title": "EmployerPostingAccess",
+      "description": "Verified lifetime job-posting entitlement for an employer account (server-only writable)",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "companyId": { "type": "string", "pattern": "^CKWI-\\d{8}$" },
+        "companyName": { "type": "string", "minLength": 2, "maxLength": 150 },
+        "userEmail": { "type": "string", "minLength": 3, "maxLength": 200 },
+        "packageName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "status": { "type": "string", "enum": ["active"] },
+        "lifetime": { "type": "boolean" },
+        "invoiceId": { "type": "string", "minLength": 3, "maxLength": 128 },
+        "baseAmount": { "type": "number" },
+        "fee": { "type": "number" },
+        "totalAmount": { "type": "number" },
+        "activatedAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "companyId", "companyName", "packageName", "status", "lifetime", "invoiceId", "baseAmount", "totalAmount", "activatedAt", "createdAt", "updatedAt"]
+    },
+    "EmployerPostingTransaction": {
+      "title": "EmployerPostingTransaction",
+      "description": "Force Pay QRIS invoice record for employer lifetime job-posting access (server-only writable)",
+      "type": "object",
+      "properties": {
+        "invoiceId": { "type": "string", "minLength": 3, "maxLength": 128 },
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "companyId": { "type": "string", "pattern": "^CKWI-\\d{8}$" },
+        "companyName": { "type": "string", "minLength": 0, "maxLength": 150 },
+        "userEmail": { "type": "string", "minLength": 0, "maxLength": 200 },
+        "packageName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "lifetime": { "type": "boolean" },
+        "baseAmount": { "type": "number" },
+        "totalAmount": { "type": "number" },
+        "uniqueCode": { "type": "number" },
+        "fee": { "type": "number" },
+        "feePct": { "type": "number" },
+        "feeMode": { "type": "string", "maxLength": 40 },
+        "netAmount": { "type": "number" },
+        "creditedAmount": { "type": "number" },
+        "qrisImage": { "type": "string", "maxLength": 1000 },
+        "qrisString": { "type": "string", "maxLength": 2000 },
+        "sandbox": { "type": "boolean" },
+        "qrisMode": { "type": "string", "enum": ["real", "sandbox"] },
+        "sandboxPayUrl": { "type": "string", "maxLength": 500 },
+        "status": { "type": "string", "enum": ["WP", "PAID", "CANCELLED", "EXP", "SIMULATED_PAID"] },
+        "forcepayStatus": { "type": "string", "maxLength": 40 },
+        "statusLabel": { "type": "string", "maxLength": 200 },
+        "expiredAt": { "type": "string", "maxLength": 60 },
+        "paidAt": { "type": "string", "maxLength": 60 },
+        "activatedAccessId": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["invoiceId", "uid", "packageName", "lifetime", "baseAmount", "totalAmount", "status", "createdAt", "updatedAt"]
     }
   },
   "firestore": {
@@ -572,6 +630,14 @@
     "/aiSettings/{settingId}": {
       "schema": { "$ref": "#/entities/AiSettings" },
       "description": "Private CARI AI knowledge base and prompt instructions (admin-only)"
+    },
+    "/employerPostingAccess/{userId}": {
+      "schema": { "$ref": "#/entities/EmployerPostingAccess" },
+      "description": "Verified lifetime job-posting entitlement for employers (backend Admin SDK writable only)"
+    },
+    "/employerPostingTransactions/{invoiceId}": {
+      "schema": { "$ref": "#/entities/EmployerPostingTransaction" },
+      "description": "Force Pay QRIS payment invoices for employer lifetime job-posting access (backend Admin SDK writable only)"
     }
   }
 }

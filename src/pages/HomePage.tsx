@@ -342,18 +342,18 @@ export function HomePage() {
         </div>
       )}
 
-      {/* 1. Hero + Pencarian + Filter Lokasi + 6 Kategori Utama (Glints-inspired compact capsules) */}
+      {/* 1. Hero + Pencarian + Filter Lokasi + 6 Kategori Utama (compact) */}
       <section className="bg-white dark:bg-[#0B1220] border-b border-[#E5EAF1] dark:border-slate-800 transition-colors">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 lg:py-14 text-center">
-          <h1 className="font-hero text-[1.85rem] sm:text-4xl lg:text-[2.85rem] font-extrabold text-[#082B65] dark:text-white tracking-[-0.025em] leading-[1.15] max-w-3xl mx-auto">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-8 lg:py-10 text-center">
+          <h1 className="font-hero text-[1.6rem] sm:text-4xl lg:text-[2.6rem] font-extrabold text-[#082B65] dark:text-white tracking-[-0.025em] leading-[1.15] max-w-3xl mx-auto">
             Temukan Peluang Kerja, Bangun{' '}
             <span className="text-[#FF8A00]">Masa Depan.</span>
           </h1>
-          <p className="mt-2.5 sm:mt-3.5 text-sm sm:text-base font-medium text-[#526077] dark:text-slate-300 leading-relaxed max-w-2xl mx-auto">
+          <p className="mt-1.5 sm:mt-2.5 text-xs sm:text-base font-medium text-[#526077] dark:text-slate-300 leading-relaxed max-w-2xl mx-auto">
             Temukan lowongan kerja terbaru dari berbagai perusahaan di seluruh Indonesia.
           </p>
 
-          <div className="mt-5 sm:mt-7 max-w-3xl mx-auto text-left">
+          <div className="mt-3.5 sm:mt-5 max-w-3xl mx-auto text-left">
             <SearchBar
               onSearch={({ query, province }) => {
                 const params = new URLSearchParams();
@@ -363,21 +363,20 @@ export function HomePage() {
               }}
             />
 
-            {/* Quick Location Filter Hint */}
-            <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-[#687386] dark:text-slate-400 px-1">
+            {/* Quick Location Filter Hint (compact) */}
+            <div className="mt-2 flex items-center justify-between gap-2 text-[11px] sm:text-xs text-[#687386] dark:text-slate-400 px-0.5">
               {userCity ? (
-                <div className="inline-flex items-center gap-1.5">
-                  <MapPin className="w-3.5 h-3.5 text-[#FF8A00] shrink-0" aria-hidden="true" />
-                  <span>
-                    Lokasi aktif:{' '}
+                <div className="inline-flex items-center gap-1 min-w-0">
+                  <MapPin className="w-3 h-3 text-[#FF8A00] shrink-0" aria-hidden="true" />
+                  <span className="truncate">
                     <strong className="text-[#082B65] dark:text-white">{userCity}</strong>
                   </span>
                   {userCitySlug && (
                     <Link
                       to={`/lokasi/${userCitySlug}`}
-                      className="font-semibold text-[#082B65] dark:text-blue-400 hover:text-[#FF8A00] underline-offset-2 hover:underline ml-1"
+                      className="font-semibold text-[#082B65] dark:text-blue-400 hover:text-[#FF8A00] underline-offset-2 hover:underline ml-1 whitespace-nowrap"
                     >
-                      Lihat semua loker {userCity}
+                      Lihat loker
                     </Link>
                   )}
                 </div>
@@ -386,38 +385,38 @@ export function HomePage() {
                   type="button"
                   onClick={() => void detectLocation()}
                   disabled={locLoading}
-                  className="inline-flex items-center gap-1.5 text-[#082B65] dark:text-slate-300 hover:text-[#FF8A00] dark:hover:text-[#FF8A00] font-medium transition-colors"
+                  className="inline-flex items-center gap-1 text-[#082B65] dark:text-slate-300 hover:text-[#FF8A00] dark:hover:text-[#FF8A00] font-medium transition-colors truncate"
                 >
-                  <MapPin className="w-3.5 h-3.5 text-[#FF8A00] shrink-0" aria-hidden="true" />
-                  <span>
-                    {locLoading ? 'Mendeteksi lokasi...' : 'Gunakan lokasi saya untuk memprioritaskan loker terdekat'}
+                  <MapPin className="w-3 h-3 text-[#FF8A00] shrink-0" aria-hidden="true" />
+                  <span className="truncate">
+                    {locLoading ? 'Mendeteksi...' : 'Gunakan lokasi saya'}
                   </span>
                 </button>
               )}
 
               <Link
                 to="/lowongan"
-                className="font-semibold text-[#082B65] dark:text-blue-400 hover:text-[#FF8A00] transition-colors whitespace-nowrap"
+                className="font-semibold text-[#082B65] dark:text-blue-400 hover:text-[#FF8A00] transition-colors whitespace-nowrap shrink-0"
               >
                 Filter Lengkap →
               </Link>
             </div>
           </div>
 
-          {/* 5. Kategori Pekerjaan — 6 Kapsul Utama Dinamis (tepat di bawah pencarian) */}
-          <div className="mt-6 sm:mt-8 max-w-4xl mx-auto">
-            <div className="flex flex-wrap items-center justify-center gap-2">
+          {/* 5. Kategori Pekerjaan — 6 Kapsul Utama Dinamis (ringkas & hemat ruang) */}
+          <div className="mt-3 sm:mt-4 max-w-4xl mx-auto">
+            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 -mx-4 px-4 sm:mx-0 sm:px-0 sm:flex-wrap sm:justify-center sm:gap-1.5">
               {topSixCategories.map((cat) => {
                 const count = getHomeCategoryCount(cat);
                 return (
                   <Link
                     key={cat.id}
                     to={`/kategori/${cat.slug}`}
-                    className="group inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-[#E5EAF1] dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-800/90 text-xs font-medium text-[#182338] dark:text-slate-100 hover:bg-[#082B65] hover:text-white hover:border-[#082B65] dark:hover:bg-[#FF8A00] dark:hover:border-[#FF8A00] dark:hover:text-white transition-colors whitespace-nowrap max-w-full"
+                    className="group inline-flex items-center gap-1 px-2.5 py-1 rounded-full border border-[#E5EAF1] dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-800/90 text-[11px] sm:text-xs font-medium text-[#182338] dark:text-slate-100 hover:bg-[#082B65] hover:text-white hover:border-[#082B65] dark:hover:bg-[#FF8A00] dark:hover:border-[#FF8A00] dark:hover:text-white transition-colors whitespace-nowrap shrink-0"
                   >
-                    <span className="truncate max-w-[170px] sm:max-w-none">{cat.name}</span>
+                    <span className="truncate max-w-[135px] sm:max-w-none">{cat.name}</span>
                     {count > 0 && (
-                      <span className="text-[11px] text-[#687386] dark:text-slate-400 group-hover:text-white/90 tabular-nums shrink-0">
+                      <span className="text-[10px] sm:text-[11px] text-[#687386] dark:text-slate-400 group-hover:text-white/90 tabular-nums shrink-0">
                         {count}
                       </span>
                     )}
@@ -427,10 +426,11 @@ export function HomePage() {
 
               <Link
                 to="/kategori"
-                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full border border-[#082B65]/25 dark:border-[#FF8A00]/50 bg-white dark:bg-slate-900 text-xs font-semibold text-[#082B65] dark:text-[#FF8A00] hover:bg-[#FFF7ED] hover:border-[#FF8A00] hover:text-[#EA580C] dark:hover:bg-slate-800 transition-colors whitespace-nowrap"
+                className="inline-flex items-center gap-0.5 px-2.5 py-1 rounded-full border border-[#082B65]/25 dark:border-[#FF8A00]/50 bg-white dark:bg-slate-900 text-[11px] sm:text-xs font-semibold text-[#082B65] dark:text-[#FF8A00] hover:bg-[#FFF7ED] hover:border-[#FF8A00] hover:text-[#EA580C] dark:hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0"
               >
-                <span>Lihat Semua Kategori</span>
-                <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
+                <span className="sm:hidden">Semua</span>
+                <span className="hidden sm:inline">Lihat Semua Kategori</span>
+                <ChevronRight className="w-3 h-3" aria-hidden="true" />
               </Link>
             </div>
           </div>

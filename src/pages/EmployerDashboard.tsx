@@ -18,6 +18,7 @@ import {
   Settings,
   ShieldCheck,
   Trash2,
+  X,
   XCircle,
 } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
@@ -41,6 +42,11 @@ import { SeoHead } from '../components/common/SeoHead';
 import { StatusBadge } from '../components/common/StatusBadge';
 import { EmployerProfileForm } from '../components/forms/EmployerProfileForm';
 import { JobForm } from '../components/jobs/JobForm';
+import {
+  EmployerPostingPaymentGate,
+  type EmployerPostingAccessInfo,
+  type EmployerPostingInvoice,
+} from '../components/employer/EmployerPostingPaymentGate';
 
 type EmployerTab =
   | 'ringkasan'
@@ -80,7 +86,56 @@ export function EmployerDashboard() {
   const [deleteTargetJob, setDeleteTargetJob] = useState<JobPosting | null>(null);
   const [deleteAccountOpen, setDeleteAccountOpen] = useState(false);
   const [busyAction, setBusyAction] = useState(false);
+  const [hasPostingAccess, setHasPostingAccess] = useState<boolean>(false);
+  const [postingAccess, setPostingAccess] = useState<EmployerPostingAccessInfo | null>(null);
+  const [activeBillingInvoice, setActiveBillingInvoice] = useState<EmployerPostingInvoice | null>(null);
+  const [gatewayConfigured, setGatewayConfigured] = useState<boolean>(true);
+  const [billingLoading, setBillingLoading] = useState<boolean>(true);
+  const [paymentModalOpen, setPaymentModalOpen] = useState<boolean>(false);
   const syncedAfterMountRef = useRef(false);
+
+  useEffect(() => {
+    if (!paymentModalOpen) return;
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setPaymentModalOpen(false);
+    };
+    window.addEventListener('keydown', handleKey);
+    return () => window.removeEventListener('keydown', handleKey);
+  }, [paymentModalOpen]);
+
+  const handleOpenCreateJob = useCallback(() => {
+    setEditingJob(null);
+    if (!billingLoading && !hasPostingAccess) {
+      setPaymentModalOpen(true);
+      return;
+    }
+    setActiveTab('tambah');
+  }, [billingLoading, hasPostingAccess]);
+
+  const loadBillingStatus = useCallback(async () => {
+    if (!firebaseUser) return;
+    setBillingLoading(true);
+    try {
+      const token = await firebaseUser.getIdToken();
+      const resp = await fetch('/api/employer-billing/status', {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+      if (!resp.ok) return;
+      const data = await resp.json();
+      setHasPostingAccess(Boolean(data?.hasAccess));
+      setPostingAccess((data?.access as EmployerPostingAccessInfo) || null);
+      setActiveBillingInvoice((data?.activeInvoice as EmployerPostingInvoice) || null);
+      if (typeof data?.gatewayConfigured === 'boolean') {
+        setGatewayConfigured(data.gatewayConfigured);
+      }
+    } catch {
+      // keep previous billing state if network hiccup occurs
+    } finally {
+      setBillingLoading(false);
+    }
+  }, [firebaseUser]);
 
   const loadEmployerData = useCallback(async (uid: string) => {
     setDataLoading(true);
@@ -123,7 +178,8 @@ export function EmployerDashboard() {
       return;
     }
     loadEmployerData(firebaseUser.uid);
-  }, [loading, firebaseUser, userAccount, employerProfile, navigate, loadEmployerData, refreshProfile]);
+    void loadBillingStatus();
+  }, [loading, firebaseUser, userAccount, employerProfile, navigate, loadEmployerData, loadBillingStatus, refreshProfile]);
 
   const counts = useMemo(() => {
     return {
@@ -310,7 +366,8 @@ export function EmployerDashboard() {
                     type="button"
                     onClick={() => {
                       if (item.id === 'tambah') {
-                        setEditingJob(null);
+                        handleOpenCreateJob();
+                        return;
                       }
                       setActiveTab(item.id);
                     }}
@@ -374,11 +431,8 @@ export function EmployerDashboard() {
                   </div>
                   <button
                     type="button"
-                    onClick={() => {
-                      setEditingJob(null);
-                      setActiveTab('tambah');
-                    }}
-                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[#FF8A00] text-white text-sm font-semibold hover:bg-[#E67C00] transition-colors"
+                    onClick={handleOpenCreateJob}
+                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[#FF8A00] text-white text-sm font-semibold hover:bg-[#E67C00] transition-colors cursor-pointer"
                   >
                     <FilePlus2 className="w-4 h-4" />
                     Pasang Lowongan Baru
@@ -411,6 +465,21 @@ export function EmployerDashboard() {
                     </p>
                   </div>
                 </div>
+
+                {hasPostingAccess && (
+                  <div className="border border-[#BBF7D0] dark:border-emerald-900 rounded-xl bg-[#F0FDF4] dark:bg-emerald-950/30 p-4 flex items-center gap-3">
+                    <CheckCircle2 className="w-5 h-5 text-[#15803D] dark:text-emerald-400 shrink-0" />
+                    <div className="min-w-0">
+                      <p className="text-sm font-bold text-[#15803D] dark:text-emerald-300">
+                        Akses Pasang Lowongan Aktif Selamanya
+                      </p>
+                      <p className="text-xs text-[#166534] dark:text-emerald-200/80">
+                        Anda bebas membuat dan menerbitkan lowongan tanpa batas waktu
+                        {postingAccess?.invoiceId ? ` · Invoice ${postingAccess.invoiceId}` : ''}.
+                      </p>
+                    </div>
+                  </div>
+                )}
 
                 <div className="border border-[#E5EAF1] dark:border-slate-800 rounded-xl bg-[#F3F6FA] dark:bg-slate-900 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div>
@@ -508,19 +577,46 @@ export function EmployerDashboard() {
                 <h1 className="text-xl font-bold text-[#082B65] dark:text-white mb-5">
                   {editingJob ? `Edit Lowongan: ${editingJob.title}` : 'Tambah Lowongan Baru'}
                 </h1>
-                <JobForm
-                  employer={employerProfile}
-                  initialJob={editingJob}
-                  categories={categories}
-                  categoryItems={categoryItems}
-                  onCancel={editingJob ? () => setEditingJob(null) : undefined}
-                  onSubmit={async (payload) => {
-                    await createOrUpdateJob(employerProfile, payload);
-                    setEditingJob(null);
-                    await loadEmployerData(employerProfile.uid);
-                    setActiveTab(payload.targetStatus === 'draft' ? 'semua' : 'pending');
-                  }}
-                />
+                {!editingJob && billingLoading ? (
+                  <LoadingSkeleton variant="detail" />
+                ) : !editingJob && !hasPostingAccess ? (
+                  <EmployerPostingPaymentGate
+                    firebaseUser={firebaseUser}
+                    companyName={employerProfile.companyName}
+                    companyId={employerProfile.companyId}
+                    initialInvoice={activeBillingInvoice}
+                    gatewayConfigured={gatewayConfigured}
+                    onActivated={(access) => {
+                      setHasPostingAccess(true);
+                      setPostingAccess(access);
+                      setActiveBillingInvoice(null);
+                    }}
+                  />
+                ) : (
+                  <JobForm
+                    employer={employerProfile}
+                    initialJob={editingJob}
+                    categories={categories}
+                    categoryItems={categoryItems}
+                    onCancel={editingJob ? () => setEditingJob(null) : undefined}
+                    onSubmit={async (payload) => {
+                      if (
+                        !hasPostingAccess &&
+                        (!editingJob ||
+                          (editingJob.status === 'draft' && payload.targetStatus === 'pending'))
+                      ) {
+                        setPaymentModalOpen(true);
+                        throw new Error(
+                          'Silakan aktifkan akses pasang lowongan terlebih dahulu untuk menerbitkan lowongan.'
+                        );
+                      }
+                      await createOrUpdateJob(employerProfile, payload);
+                      setEditingJob(null);
+                      await loadEmployerData(employerProfile.uid);
+                      setActiveTab(payload.targetStatus === 'draft' ? 'semua' : 'pending');
+                    }}
+                  />
+                )}
               </div>
             )}
 
@@ -532,11 +628,8 @@ export function EmployerDashboard() {
                   </h1>
                   <button
                     type="button"
-                    onClick={() => {
-                      setEditingJob(null);
-                      setActiveTab('tambah');
-                    }}
-                    className="px-4 py-2 rounded-lg bg-[#FF8A00] text-white text-xs font-semibold hover:bg-[#E67C00]"
+                    onClick={handleOpenCreateJob}
+                    className="px-4 py-2 rounded-lg bg-[#FF8A00] text-white text-xs font-semibold hover:bg-[#E67C00] cursor-pointer"
                   >
                     Tambah Lowongan
                   </button>
@@ -549,10 +642,7 @@ export function EmployerDashboard() {
                     title="Belum Ada Lowongan di Kategori Ini"
                     description="Buat lowongan baru dan kirim ke antrean moderasi agar dapat dilihat pelamar di seluruh Indonesia."
                     actionLabel="Tambah Lowongan"
-                    onAction={() => {
-                      setEditingJob(null);
-                      setActiveTab('tambah');
-                    }}
+                    onAction={handleOpenCreateJob}
                   />
                 ) : (
                   <div className="space-y-3">
@@ -761,6 +851,51 @@ export function EmployerDashboard() {
         onCancel={() => setDeleteAccountOpen(false)}
         onConfirm={handleDeleteAccount}
       />
+
+      {paymentModalOpen && !hasPostingAccess && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Aktivasi Akses Pasang Lowongan Selamanya"
+        >
+          <button
+            type="button"
+            aria-label="Tutup jendela aktivasi"
+            onClick={() => setPaymentModalOpen(false)}
+            className="fixed inset-0 bg-[#082B65]/55 dark:bg-black/75 backdrop-blur-[2px]"
+          />
+          <div className="relative w-full max-w-2xl max-h-[90dvh] overflow-y-auto rounded-2xl bg-white dark:bg-slate-900 border border-[#E5EAF1] dark:border-slate-700 shadow-2xl p-4 sm:p-6">
+            <div className="flex items-center justify-between gap-2 pb-3 mb-4 border-b border-[#E5EAF1] dark:border-slate-800">
+              <h2 className="text-base sm:text-lg font-extrabold text-[#082B65] dark:text-white">
+                Mulai Pasang Lowongan Kerja
+              </h2>
+              <button
+                type="button"
+                onClick={() => setPaymentModalOpen(false)}
+                aria-label="Tutup pop-up"
+                className="w-8 h-8 rounded-lg border border-[#E5EAF1] dark:border-slate-700 flex items-center justify-center text-[#687386] dark:text-slate-300 hover:bg-[#F3F6FA] dark:hover:bg-slate-800 shrink-0 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <EmployerPostingPaymentGate
+              firebaseUser={firebaseUser}
+              companyName={employerProfile.companyName}
+              companyId={employerProfile.companyId}
+              initialInvoice={activeBillingInvoice}
+              gatewayConfigured={gatewayConfigured}
+              onActivated={(access) => {
+                setHasPostingAccess(true);
+                setPostingAccess(access);
+                setActiveBillingInvoice(null);
+                setPaymentModalOpen(false);
+                setActiveTab('tambah');
+              }}
+            />
+          </div>
+        </div>
+      )}
     </>
   );
 }

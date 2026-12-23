@@ -55,6 +55,11 @@ service cloud.firestore {
         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.status != 'blocked';
     }
 
+    function hasActiveEmployerPostingAccess() {
+      return exists(/databases/$(database)/documents/employerPostingAccess/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/employerPostingAccess/$(request.auth.uid)).data.status == 'active';
+    }
+
     function isValidUser(data) {
       return data.keys().hasAll(['uid', 'email', 'displayName', 'role', 'status', 'profileCompleted', 'createdAt', 'updatedAt']) &&
         data.keys().hasOnly(['uid', 'email', 'displayName', 'photoURL', 'role', 'status', 'profileCompleted', 'createdAt', 'updatedAt']) &&
@@ -530,7 +535,8 @@ service cloud.firestore {
             (!('rejectionReason' in incoming()) || incoming().rejectionReason == '') &&
             exists(/databases/$(database)/documents/employers/$(request.auth.uid)) &&
             get(/databases/$(database)/documents/employers/$(request.auth.uid)).data.isActive == true &&
-            incoming().companyId == get(/databases/$(database)/documents/employers/$(request.auth.uid)).data.companyId
+            incoming().companyId == get(/databases/$(database)/documents/employers/$(request.auth.uid)).data.companyId &&
+            hasActiveEmployerPostingAccess()
           )
         );
       allow update: if isVerifiedUser() &&
@@ -540,7 +546,7 @@ service cloud.firestore {
         incoming().createdAt == existing().createdAt &&
         incoming().updatedAt == request.time && (
           isAdmin() ||
-          (isOwner(existing().employerUid) && incoming().companyId == existing().companyId && isNotBlocked() && existing().status != 'suspended' && incoming().status in ['draft', 'pending', 'closed', 'expired'] && incoming().viewsCount == existing().viewsCount && incoming().savedCount == existing().savedCount && incoming().companyVerified == existing().companyVerified && incoming().diff(existing()).affectedKeys().hasOnly(['slug', 'companyName', 'companySlug', 'companyLogoUrl', 'title', 'position', 'category', 'subcategory', 'description', 'requirements', 'salaryMin', 'salaryMax', 'hideSalary', 'workAddress', 'province', 'city', 'district', 'minEducation', 'minAge', 'maxAge', 'experience', 'headcount', 'jobType', 'workSystem', 'applyMethod', 'whatsappNumber', 'applyEmail', 'applyUrl', 'deadline', 'status', 'rejectionReason', 'updatedAt']))
+          (isOwner(existing().employerUid) && incoming().companyId == existing().companyId && isNotBlocked() && existing().status != 'suspended' && incoming().status in ['draft', 'pending', 'closed', 'expired'] && (incoming().status != 'pending' || existing().status == 'pending' || hasActiveEmployerPostingAccess()) && incoming().viewsCount == existing().viewsCount && incoming().savedCount == existing().savedCount && incoming().companyVerified == existing().companyVerified && incoming().diff(existing()).affectedKeys().hasOnly(['slug', 'companyName', 'companySlug', 'companyLogoUrl', 'title', 'position', 'category', 'subcategory', 'description', 'requirements', 'salaryMin', 'salaryMax', 'hideSalary', 'workAddress', 'province', 'city', 'district', 'minEducation', 'minAge', 'maxAge', 'experience', 'headcount', 'jobType', 'workSystem', 'applyMethod', 'whatsappNumber', 'applyEmail', 'applyUrl', 'deadline', 'status', 'rejectionReason', 'updatedAt']))
         );
       allow delete: if isValidId(jobId) && ((isOwner(existing().employerUid) && isNotBlocked()) || isAdmin());
     }
@@ -800,6 +806,18 @@ service cloud.firestore {
     }
 
     match /priorityTransactions/{invoiceId} {
+      allow get: if isValidId(invoiceId) && isSignedIn() && (resource.data.uid == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.uid == request.auth.uid || isAdmin());
+      allow create, update, delete: if false;
+    }
+
+    match /employerPostingAccess/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create, update, delete: if false;
+    }
+
+    match /employerPostingTransactions/{invoiceId} {
       allow get: if isValidId(invoiceId) && isSignedIn() && (resource.data.uid == request.auth.uid || isAdmin());
       allow list: if isSignedIn() && (resource.data.uid == request.auth.uid || isAdmin());
       allow create, update, delete: if false;

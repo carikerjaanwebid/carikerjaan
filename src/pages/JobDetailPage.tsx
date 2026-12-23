@@ -5,6 +5,7 @@ import {
   Briefcase,
   Building2,
   Calendar,
+  Check,
   Clock,
   Copy,
   Flag,
@@ -15,6 +16,7 @@ import {
   Share2,
   ShieldCheck,
   Users,
+  X,
 } from 'lucide-react';
 import {
   DEFAULT_JOB_CATEGORIES,
@@ -55,6 +57,67 @@ import { SeoHead } from '../components/common/SeoHead';
 import { JobCard } from '../components/jobs/JobCard';
 import { useSsrData } from '../ssr/SsrDataContext';
 
+function WhatsAppShareIcon({ className = 'w-4 h-4' }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden="true">
+      <path d="M20.52 3.48A11.86 11.86 0 0 0 12.06 0C5.46 0 .1 5.36.1 11.96c0 2.1.55 4.15 1.6 5.96L0 24l6.26-1.64a11.92 11.92 0 0 0 5.8 1.48h.01c6.6 0 11.96-5.36 11.96-11.96 0-3.2-1.25-6.2-3.51-8.4ZM12.07 21.82h-.01a9.89 9.89 0 0 1-5.04-1.38l-.36-.22-3.71.97.99-3.62-.24-.37a9.88 9.88 0 0 1-1.52-5.24c0-5.46 4.44-9.9 9.9-9.9 2.64 0 5.13 1.03 7 2.9a9.84 9.84 0 0 1 2.9 7c0 5.46-4.44 9.9-9.91 9.9Zm5.43-7.42c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.48-.89-.79-1.49-1.77-1.66-2.07-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.62-.92-2.22-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.08-.8.37-.27.3-1.05 1.02-1.05 2.49s1.07 2.89 1.22 3.09c.15.2 2.11 3.22 5.11 4.52.71.31 1.27.49 1.7.63.72.23 1.37.2 1.88.12.57-.09 1.76-.72 2.01-1.41.25-.7.25-1.29.17-1.42-.07-.12-.27-.2-.57-.35Z" />
+    </svg>
+  );
+}
+
+function buildJobShareMessage(job: JobPosting, shareUrl: string): string {
+  const locationParts = [job.district, job.city, job.province]
+    .map((part) => (part || '').trim())
+    .filter(Boolean);
+  const locationText =
+    locationParts.length > 0 ? locationParts.join(', ') : job.workAddress || 'Indonesia';
+  const salaryText = formatSalaryRange(job.salaryMin, job.salaryMax, job.hideSalary);
+  const workTypeText = [job.jobType, job.workSystem].filter(Boolean).join(' · ');
+  const educationParts = [
+    job.minEducation ? `Min. ${job.minEducation}` : '',
+    job.minAge && job.maxAge ? `${job.minAge}–${job.maxAge} tahun` : '',
+  ].filter(Boolean);
+  const deadlineText = job.deadline ? formatIndonesianDate(job.deadline) : '';
+
+  const lines = [
+    `LOWONGAN KERJA — ${job.title}`,
+    '',
+    `Perusahaan: ${job.companyName}${job.companyId ? ` (${job.companyId})` : ''}`,
+    `Posisi: ${job.position || job.title}`,
+    `Lokasi: ${locationText}`,
+    `Gaji: ${salaryText}`,
+  ];
+
+  if (workTypeText) {
+    lines.push(`Jenis / Sistem Kerja: ${workTypeText}`);
+  }
+  if (educationParts.length > 0) {
+    lines.push(`Pendidikan & Usia: ${educationParts.join(' · ')}`);
+  }
+  if (job.experience) {
+    lines.push(`Pengalaman: ${job.experience}`);
+  }
+  if (job.headcount) {
+    lines.push(`Kebutuhan: ${job.headcount} orang`);
+  }
+  if (job.category) {
+    lines.push(`Kategori: ${job.category}${job.subcategory ? ` / ${job.subcategory}` : ''}`);
+  }
+  if (deadlineText) {
+    lines.push(`Batas Lamaran: ${deadlineText}`);
+  }
+
+  lines.push(
+    '',
+    'Info lengkap & cara melamar:',
+    shareUrl,
+    '',
+    'Dibagikan melalui CariKerjaan.web.id'
+  );
+
+  return lines.join('\n');
+}
+
 export function JobDetailPage() {
   const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
@@ -75,6 +138,8 @@ export function JobDetailPage() {
   const [savingJob, setSavingJob] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [reloadTick, setReloadTick] = useState(0);
+  const [shareOpen, setShareOpen] = useState(false);
+  const [copiedShare, setCopiedShare] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -165,18 +230,48 @@ export function JobDetailPage() {
     }
   };
 
-  const handleShare = async () => {
+  useEffect(() => {
+    if (!shareOpen) return;
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setShareOpen(false);
+    };
+    window.addEventListener('keydown', handleKey);
+    return () => window.removeEventListener('keydown', handleKey);
+  }, [shareOpen]);
+
+  const getSharePayload = (targetJob: JobPosting) => {
+    const shareUrl = `${SITE_CONFIG.domain}/lowongan/${targetJob.slug}`;
+    const message = buildJobShareMessage(targetJob, shareUrl);
+    return { shareUrl, message };
+  };
+
+  const handleShare = () => {
     if (!job) return;
-    const shareUrl = `${SITE_CONFIG.domain}/lowongan/${job.slug}`;
-    if (navigator.share) {
-      await navigator.share({
+    setCopiedShare(false);
+    setShareOpen(true);
+  };
+
+  const handleNativeShare = async () => {
+    if (!job || typeof navigator === 'undefined' || typeof navigator.share !== 'function') return;
+    const { message } = getSharePayload(job);
+    await navigator
+      .share({
         title: job.title,
-        text: `Lowongan ${job.position} di ${job.companyName}`,
-        url: window.location.href,
-      }).catch(() => {});
-    } else if (navigator.clipboard) {
-      await navigator.clipboard.writeText(shareUrl);
-      setFeedback('Tautan lowongan disalin ke papan klip.');
+        text: message,
+      })
+      .catch(() => {});
+  };
+
+  const handleCopyShareMessage = async () => {
+    if (!job) return;
+    const { message } = getSharePayload(job);
+    try {
+      await navigator.clipboard.writeText(message);
+      setCopiedShare(true);
+      setFeedback('Pesan lengkap lowongan berhasil disalin ke papan klip.');
+      window.setTimeout(() => setCopiedShare(false), 2200);
+    } catch {
+      setFeedback('Gagal menyalin pesan. Silakan salin manual dari kotak pratinjau.');
     }
   };
 
@@ -665,14 +760,6 @@ export function JobDetailPage() {
                         'Lamaran dikirim langsung ke kontak resmi perusahaan dengan format biodata otomatis dari profil CariKerjaan.web.id Anda.'
                       )}
                     </p>
-                    <button
-                      type="button"
-                      onClick={handleApply}
-                      className="w-full inline-flex items-center justify-center gap-2.5 px-6 py-4 rounded-xl bg-[#DC2626] hover:bg-[#B91C1C] active:bg-[#991B1B] text-white text-base font-extrabold tracking-wide shadow-md shadow-red-600/25 transition-colors cursor-pointer"
-                    >
-                      <Send className="w-5 h-5 shrink-0" />
-                      <span>LAMAR SEKARANG</span>
-                    </button>
                     {activeMethod === 'email' && canUseDirectCopy && job.applyEmail && (
                       <button
                         type="button"
@@ -757,6 +844,131 @@ export function JobDetailPage() {
       </div>
 
       <InlineAdSlot placement="inline_bottom" pageKey="job_detail" />
+
+      {/* Ruang bawah agar konten & footer tidak tertutup bar tetap */}
+      <div className="h-20 sm:h-24" aria-hidden="true" />
+
+      {/* Sheet Bagikan Pesan Lengkap */}
+      {shareOpen &&
+        (() => {
+          const { message } = getSharePayload(job);
+          const waShareUrl = `https://wa.me/?text=${encodeURIComponent(message)}`;
+          const canNativeShare =
+            typeof navigator !== 'undefined' && typeof navigator.share === 'function';
+
+          return (
+            <div
+              className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4"
+              role="dialog"
+              aria-modal="true"
+              aria-label="Bagikan informasi lowongan lengkap"
+            >
+              <button
+                type="button"
+                aria-label="Tutup jendela bagikan"
+                onClick={() => setShareOpen(false)}
+                className="fixed inset-0 bg-[#082B65]/40 dark:bg-black/65 backdrop-blur-[1px]"
+              />
+              <div className="relative w-full sm:max-w-lg rounded-t-2xl sm:rounded-2xl bg-white dark:bg-slate-900 border-t sm:border border-[#E5EAF1] dark:border-slate-700 shadow-2xl p-4 sm:p-5 space-y-3.5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:pb-5">
+                <div className="flex items-center justify-between gap-2 pb-2 border-b border-[#E5EAF1] dark:border-slate-800">
+                  <div className="min-w-0">
+                    <h3 className="text-sm sm:text-base font-bold text-[#082B65] dark:text-white">
+                      Bagikan Lowongan Lengkap
+                    </h3>
+                    <p className="text-xs text-[#687386] dark:text-slate-400">
+                      Pesan otomatis mencakup lokasi, gaji, kualifikasi, dan tautan lamaran.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setShareOpen(false)}
+                    aria-label="Tutup"
+                    className="w-8 h-8 rounded-lg border border-[#E5EAF1] dark:border-slate-700 flex items-center justify-center text-[#687386] dark:text-slate-300 hover:bg-[#F3F6FA] dark:hover:bg-slate-800 shrink-0"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+
+                <textarea
+                  readOnly
+                  value={message}
+                  rows={9}
+                  aria-label="Pratinjau pesan bagikan lowongan"
+                  className="w-full rounded-xl border border-[#E5EAF1] dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-800/80 p-3 text-xs leading-relaxed text-[#182338] dark:text-slate-100 font-mono resize-none focus:outline-none focus:ring-2 focus:ring-[#082B65]/25"
+                />
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <a
+                    href={waShareUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#16A34A] hover:bg-[#15803D] text-white text-xs sm:text-sm font-bold transition-colors"
+                  >
+                    <WhatsAppShareIcon className="w-4 h-4 shrink-0" />
+                    <span>Bagikan ke WhatsApp</span>
+                  </a>
+
+                  <button
+                    type="button"
+                    onClick={handleCopyShareMessage}
+                    className={`inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border text-xs sm:text-sm font-bold transition-colors cursor-pointer ${
+                      copiedShare
+                        ? 'border-[#16A34A] bg-[#F0FDF4] dark:bg-emerald-950/40 text-[#15803D] dark:text-emerald-300'
+                        : 'border-[#082B65] dark:border-blue-500 bg-[#082B65] dark:bg-blue-600 text-white hover:bg-[#06204C]'
+                    }`}
+                  >
+                    {copiedShare ? (
+                      <>
+                        <Check className="w-4 h-4 shrink-0" />
+                        <span>Pesan Tersalin</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="w-4 h-4 shrink-0" />
+                        <span>Salin Pesan</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+
+                {canNativeShare && (
+                  <button
+                    type="button"
+                    onClick={handleNativeShare}
+                    className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-[#E5EAF1] dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-[#F3F6FA] dark:hover:bg-slate-700 text-xs sm:text-sm font-semibold text-[#182338] dark:text-slate-100 transition-colors cursor-pointer"
+                  >
+                    <Share2 className="w-4 h-4 shrink-0" />
+                    <span>Bagikan via Aplikasi Lain</span>
+                  </button>
+                )}
+              </div>
+            </div>
+          );
+        })()}
+
+      {/* Bar Bawah Tetap: Ikon Share di kiri + Tombol LAMAR SEKARANG */}
+      <div className="fixed bottom-0 inset-x-0 z-40 bg-white/95 dark:bg-[#0B1220]/95 backdrop-blur-md border-t border-[#E5EAF1] dark:border-slate-800 shadow-[0_-6px_24px_rgba(8,43,101,0.10)] dark:shadow-[0_-6px_24px_rgba(0,0,0,0.45)]">
+        <div className="max-w-4xl mx-auto px-3 sm:px-6 pt-2.5 sm:pt-3 pb-[calc(0.65rem+env(safe-area-inset-bottom))] flex items-center gap-2.5 sm:gap-3">
+          <button
+            type="button"
+            onClick={handleShare}
+            aria-label="Bagikan lowongan dengan pesan lengkap"
+            title="Bagikan Lowongan"
+            className="w-12 h-12 sm:w-[52px] sm:h-[52px] shrink-0 rounded-xl border border-[#E5EAF1] dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-800 hover:bg-[#EFF6FF] dark:hover:bg-slate-700 text-[#082B65] dark:text-slate-100 flex items-center justify-center transition-colors cursor-pointer"
+          >
+            <Share2 className="w-5 h-5" />
+          </button>
+
+          <button
+            type="button"
+            onClick={handleApply}
+            className="flex-1 min-w-0 h-12 sm:h-[52px] inline-flex items-center justify-center gap-2.5 px-5 rounded-xl bg-[#DC2626] hover:bg-[#B91C1C] active:bg-[#991B1B] text-white text-sm sm:text-base font-extrabold tracking-wide shadow-md shadow-red-600/25 transition-colors cursor-pointer"
+          >
+            <Send className="w-5 h-5 shrink-0" />
+            <span>LAMAR SEKARANG</span>
+          </button>
+        </div>
+      </div>
     </>
   );
 }
