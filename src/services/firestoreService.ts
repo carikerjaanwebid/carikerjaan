@@ -3852,17 +3852,17 @@ export const DEFAULT_CLIENT_AI_SETTINGS: Omit<AiSettingsConfig, 'updatedAt'> = {
     'J: Buka halaman /laporan dan masukkan ID perusahaan (format CKWI-XXXXXXXX) beserta kronologinya.',
   ].join('\n'),
   additionalKnowledge: '',
-  modelName: 'gemini-flash-latest',
+  modelName: 'openai/gpt-oss-120b',
 };
 
 export async function adminGetAiSettings(): Promise<{
   settings: AiSettingsConfig;
-  geminiConfigured: boolean;
+  groqConfigured: boolean;
 }> {
   const currentUser = auth.currentUser;
   const idToken = currentUser ? await currentUser.getIdToken().catch(() => '') : '';
 
-  let geminiConfigured = false;
+  let groqConfigured = false;
   if (idToken) {
     try {
       const apiResp = await fetch('/api/admin/cariai/settings', {
@@ -3872,11 +3872,11 @@ export async function adminGetAiSettings(): Promise<{
         const apiJson = (await apiResp.json()) as {
           ok?: boolean;
           settings?: AiSettingsConfig;
-          geminiConfigured?: boolean;
+          groqConfigured?: boolean;
         };
-        geminiConfigured = Boolean(apiJson.geminiConfigured);
+        groqConfigured = Boolean(apiJson.groqConfigured);
         if (apiJson.settings && apiJson.settings.updatedAt) {
-          return { settings: apiJson.settings, geminiConfigured };
+          return { settings: apiJson.settings, groqConfigured };
         }
       }
     } catch {
@@ -3889,7 +3889,7 @@ export async function adminGetAiSettings(): Promise<{
     if (!snap.exists()) {
       return {
         settings: { ...DEFAULT_CLIENT_AI_SETTINGS, updatedAt: '' },
-        geminiConfigured,
+        groqConfigured,
       };
     }
     const d = snap.data();
@@ -3910,7 +3910,7 @@ export async function adminGetAiSettings(): Promise<{
         modelName: String(d.modelName || DEFAULT_CLIENT_AI_SETTINGS.modelName),
         updatedAt: toIsoString(d.updatedAt),
       },
-      geminiConfigured,
+      groqConfigured,
     };
   } catch (error) {
     handleFirestoreError(error, OperationType.GET, 'aiSettings/config');
@@ -3931,7 +3931,7 @@ export async function adminSaveAiSettings(params: {
     aboutCariKerjaan: params.settings.aboutCariKerjaan.trim().slice(0, 4000),
     faq: (params.settings.faq || '').trim().slice(0, 6000),
     additionalKnowledge: (params.settings.additionalKnowledge || '').trim().slice(0, 6000),
-    modelName: (params.settings.modelName || 'gemini-flash-latest').trim().slice(0, 80),
+    modelName: (params.settings.modelName || 'openai/gpt-oss-120b').trim().slice(0, 80),
   };
 
   try {

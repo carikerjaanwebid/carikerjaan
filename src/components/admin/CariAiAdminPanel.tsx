@@ -28,10 +28,8 @@ const inputCls =
 const labelCls = 'block text-xs font-semibold text-[#182338] dark:text-slate-200 mb-1.5';
 
 const MODEL_PRESETS = [
-  'gemini-flash-latest',
-  'gemini-2.5-flash',
-  'gemini-2.5-pro',
-  'gemini-2.5-flash-lite',
+  'openai/gpt-oss-120b',
+  'openai/gpt-oss-20b',
 ];
 
 export function CariAiAdminPanel({
@@ -43,7 +41,7 @@ export function CariAiAdminPanel({
     ...DEFAULT_CLIENT_AI_SETTINGS,
   });
   const [updatedAt, setUpdatedAt] = useState<string>('');
-  const [geminiConfigured, setGeminiConfigured] = useState<boolean | null>(null);
+  const [groqConfigured, setGroqConfigured] = useState<boolean | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -53,6 +51,11 @@ export function CariAiAdminPanel({
     setError(null);
     try {
       const res = await adminGetAiSettings();
+      const loadedModel = (res.settings.modelName || '').trim();
+      const effectiveModel =
+        !loadedModel || /^(?:models\/)?gemini-/i.test(loadedModel)
+          ? 'openai/gpt-oss-120b'
+          : loadedModel;
       setForm({
         aiName: res.settings.aiName,
         identity: res.settings.identity,
@@ -62,10 +65,10 @@ export function CariAiAdminPanel({
         aboutCariKerjaan: res.settings.aboutCariKerjaan,
         faq: res.settings.faq,
         additionalKnowledge: res.settings.additionalKnowledge,
-        modelName: res.settings.modelName || 'gemini-flash-latest',
+        modelName: effectiveModel,
       });
       setUpdatedAt(res.settings.updatedAt || '');
-      setGeminiConfigured(res.geminiConfigured);
+      setGroqConfigured(res.groqConfigured);
     } catch (err) {
       setError(
         err instanceof Error ? err.message : 'Gagal memuat pengaturan CARI AI dari database.'
@@ -112,7 +115,7 @@ export function CariAiAdminPanel({
       return;
     }
     if (form.modelName.trim().length < 3) {
-      setError('Model Gemini wajib diisi (default: gemini-flash-latest).');
+      setError('Model Groq wajib diisi (default: openai/gpt-oss-120b).');
       return;
     }
 
@@ -143,7 +146,7 @@ export function CariAiAdminPanel({
             <span>Pengaturan & Pengetahuan CARI AI</span>
           </h2>
           <p className="text-xs sm:text-sm text-[#687386] dark:text-slate-400 mt-1">
-            Atur identitas, system instructions, gaya bahasa, FAQ, model Gemini, dan pengetahuan tambahan CARI AI. Hanya administrator terverifikasi yang dapat mengakses data ini.
+            Atur identitas, system instructions, gaya bahasa, FAQ, model Groq, dan pengetahuan tambahan CARI AI. Hanya administrator terverifikasi yang dapat mengakses data ini.
           </p>
         </div>
 
@@ -158,28 +161,28 @@ export function CariAiAdminPanel({
         </Link>
       </div>
 
-      {geminiConfigured !== null && (
+      {groqConfigured !== null && (
         <div
           className={`rounded-xl border p-4 flex items-start gap-3 text-xs sm:text-sm ${
-            geminiConfigured
+            groqConfigured
               ? 'border-emerald-200 dark:border-emerald-900 bg-emerald-50 dark:bg-emerald-950/30 text-emerald-800 dark:text-emerald-300'
               : 'border-amber-200 dark:border-amber-900 bg-amber-50 dark:bg-amber-950/30 text-amber-800 dark:text-amber-300'
           }`}
         >
-          {geminiConfigured ? (
+          {groqConfigured ? (
             <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
           ) : (
             <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
           )}
           <div>
             <p className="font-semibold">
-              {geminiConfigured
-                ? 'Koneksi Google Gemini API di backend siap digunakan.'
-                : 'Environment variable GEMINI_API_KEY belum terdeteksi di server.'}
+              {groqConfigured
+                ? 'Koneksi Groq API di backend siap digunakan.'
+                : 'Environment variable GROQ_API_KEY belum terdeteksi di server.'}
             </p>
-            {!geminiConfigured && (
+            {!groqConfigured && (
               <p className="mt-1 opacity-90">
-                Tambahkan <code className="font-mono font-semibold">GEMINI_API_KEY</code> pada environment variable server/hosting (jangan simpan API key di kode frontend) agar halaman <code className="font-mono">/cariai</code> dapat membalas chat secara langsung.
+                Tambahkan <code className="font-mono font-semibold">GROQ_API_KEY</code> pada environment variable server/hosting (jangan simpan API key di kode frontend) agar halaman <code className="font-mono">/cariai</code> dapat membalas chat secara langsung.
               </p>
             )}
           </div>
@@ -217,7 +220,7 @@ export function CariAiAdminPanel({
 
             <div>
               <label htmlFor="ai-model" className={labelCls}>
-                Model AI Gemini
+                Model AI Groq
               </label>
               <div className="flex flex-col sm:flex-row gap-2">
                 <input
@@ -226,11 +229,11 @@ export function CariAiAdminPanel({
                   maxLength={80}
                   value={form.modelName}
                   onChange={(e) => setForm({ ...form, modelName: e.target.value })}
-                  placeholder="gemini-flash-latest"
+                  placeholder="openai/gpt-oss-120b"
                   className={inputCls}
                 />
                 <select
-                  aria-label="Pilih preset model Gemini"
+                  aria-label="Pilih preset model Groq"
                   value={MODEL_PRESETS.includes(form.modelName) ? form.modelName : ''}
                   onChange={(e) => {
                     if (e.target.value) setForm({ ...form, modelName: e.target.value });

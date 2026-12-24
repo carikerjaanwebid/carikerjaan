@@ -1,17 +1,28 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react';
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type FormEvent,
+  type KeyboardEvent,
+  type ReactNode,
+} from 'react';
 import { Link } from 'react-router-dom';
 import {
   AlertCircle,
+  ArrowLeft,
   ArrowRight,
   BadgeCheck,
   Briefcase,
+  CheckCheck,
   GraduationCap,
   History,
-  Loader2,
   MapPin,
+  MessageSquare,
   MessageSquarePlus,
   RotateCcw,
-  Send,
+  Search,
+  SendHorizontal,
   Trash2,
   X,
 } from 'lucide-react';
@@ -35,10 +46,10 @@ const STORAGE_KEY = 'ckwi_cariai_sessions_v1';
 const CARIAI_LOGO_PATH = '/assets/aistudio/20261213_013833_0aa78bde.png';
 
 const QUICK_PROMPTS = [
-  'Apakah ada lowongan operator produksi di Karawang?',
-  'Ada lowongan kerja di Karawang untuk lulusan SMK?',
-  'Info lowongan kerja WFH / remote terbaru',
-  'Tips membuat CV agar cepat dipanggil interview HRD',
+  'Ada lowongan operator produksi di Karawang?',
+  'Info lowongan lulusan SMK terbaru',
+  'Lowongan kerja WFH / remote hari ini',
+  'Tips membuat CV agar cepat dipanggil HRD',
 ];
 
 function createSessionId(): string {
@@ -72,18 +83,74 @@ function saveSessionsToStorage(sessions: ChatSession[]): void {
   }
 }
 
-function formatSessionTime(iso: string): string {
+function formatMessageClock(iso: string): string {
   if (!iso) return '';
   try {
     return new Intl.DateTimeFormat('id-ID', {
-      day: 'numeric',
-      month: 'short',
       hour: '2-digit',
       minute: '2-digit',
+      hour12: false,
     }).format(new Date(iso));
   } catch {
     return '';
   }
+}
+
+function formatSessionListTime(iso: string): string {
+  if (!iso) return '';
+  try {
+    const date = new Date(iso);
+    const now = new Date();
+    const isSameDay =
+      date.getDate() === now.getDate() &&
+      date.getMonth() === now.getMonth() &&
+      date.getFullYear() === now.getFullYear();
+    if (isSameDay) {
+      return formatMessageClock(iso);
+    }
+    return new Intl.DateTimeFormat('id-ID', {
+      day: '2-digit',
+      month: 'short',
+    }).format(date);
+  } catch {
+    return '';
+  }
+}
+
+function formatDateDivider(iso: string): string {
+  if (!iso) return 'Hari ini';
+  try {
+    const date = new Date(iso);
+    const now = new Date();
+    const isToday =
+      date.getDate() === now.getDate() &&
+      date.getMonth() === now.getMonth() &&
+      date.getFullYear() === now.getFullYear();
+    if (isToday) return 'Hari ini';
+
+    const yesterday = new Date(now);
+    yesterday.setDate(now.getDate() - 1);
+    const isYesterday =
+      date.getDate() === yesterday.getDate() &&
+      date.getMonth() === yesterday.getMonth() &&
+      date.getFullYear() === yesterday.getFullYear();
+    if (isYesterday) return 'Kemarin';
+
+    return new Intl.DateTimeFormat('id-ID', {
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+    }).format(date);
+  } catch {
+    return 'Hari ini';
+  }
+}
+
+function getDateKey(iso: string): string {
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
 }
 
 function renderFormattedInline(text: string): ReactNode[] {
@@ -103,7 +170,7 @@ function renderFormattedInline(text: string): ReactNode[] {
 
     if (token.startsWith('**') && token.endsWith('**')) {
       parts.push(
-        <strong key={`b_${keyCounter}`} className="font-semibold text-[#082B65] dark:text-white">
+        <strong key={`b_${keyCounter}`} className="font-semibold text-[#111B21] dark:text-[#E9EDEF]">
           {token.slice(2, -2)}
         </strong>
       );
@@ -113,7 +180,7 @@ function renderFormattedInline(text: string): ReactNode[] {
         <Link
           key={`l_${keyCounter}`}
           to={pathOnly}
-          className="font-semibold text-[#FF8A00] hover:underline break-all"
+          className="font-medium text-[#027EB5] dark:text-[#53BDEB] hover:underline break-all"
         >
           {pathOnly}
         </Link>
@@ -123,7 +190,7 @@ function renderFormattedInline(text: string): ReactNode[] {
         <Link
           key={`p_${keyCounter}`}
           to={token}
-          className="font-semibold text-[#FF8A00] hover:underline break-all"
+          className="font-medium text-[#027EB5] dark:text-[#53BDEB] hover:underline break-all"
         >
           {token}
         </Link>
@@ -143,11 +210,11 @@ function renderFormattedInline(text: string): ReactNode[] {
 function AssistantMessageText({ content }: { content: string }) {
   const lines = content.split('\n');
   return (
-    <div className="space-y-1.5 text-sm leading-relaxed text-[#182338] dark:text-slate-100">
+    <div className="space-y-1 text-[14.5px] leading-[1.45] text-[#111B21] dark:text-[#E9EDEF]">
       {lines.map((line, idx) => {
         const trimmed = line.trim();
         if (!trimmed) {
-          return <div key={idx} className="h-1" />;
+          return <div key={idx} className="h-1.5" />;
         }
         return (
           <p key={idx} className="break-words">
@@ -159,7 +226,77 @@ function AssistantMessageText({ content }: { content: string }) {
   );
 }
 
-function JobRecommendationCard({ job }: { job: CariAiJobCard }) {
+function WhatsAppWallpaperPattern() {
+  return (
+    <svg
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-0 w-full h-full opacity-[0.055] dark:opacity-[0.045]"
+    >
+      <defs>
+        <pattern
+          id="wa-chat-pattern"
+          width="88"
+          height="88"
+          patternUnits="userSpaceOnUse"
+        >
+          <path
+            d="M14 18h18a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4H21l-7 5V22a4 4 0 0 1 4-4Z"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            className="text-[#54656F] dark:text-[#AEBAC1]"
+          />
+          <rect
+            x="52"
+            y="14"
+            width="22"
+            height="16"
+            rx="3"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            className="text-[#54656F] dark:text-[#AEBAC1]"
+          />
+          <path
+            d="M58 14v-2a3 3 0 0 1 3-3h4a3 3 0 0 1 3 3v2"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            className="text-[#54656F] dark:text-[#AEBAC1]"
+          />
+          <circle
+            cx="24"
+            cy="64"
+            r="9"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            className="text-[#54656F] dark:text-[#AEBAC1]"
+          />
+          <path
+            d="m31 71 6 6"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+            className="text-[#54656F] dark:text-[#AEBAC1]"
+          />
+          <path
+            d="M54 66h20M54 72h13"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+            className="text-[#54656F] dark:text-[#AEBAC1]"
+          />
+        </pattern>
+      </defs>
+      <rect width="100%" height="100%" fill="url(#wa-chat-pattern)" />
+    </svg>
+  );
+}
+
+function JobPreviewCard({ job }: { job: CariAiJobCard }) {
   const locationText = [job.city, job.province].filter(Boolean).join(', ');
   const salaryText =
     !job.hideSalary && (job.salaryMin || job.salaryMax)
@@ -169,40 +306,37 @@ function JobRecommendationCard({ job }: { job: CariAiJobCard }) {
       : '';
 
   return (
-    <article className="border border-[#E5EAF1] dark:border-slate-700 rounded-xl bg-[#F8FAFC] dark:bg-slate-800/70 p-4 flex flex-col justify-between gap-3 hover:border-[#FF8A00]/60 transition-colors">
-      <div className="space-y-2">
+    <article className="rounded-lg bg-[#F0F2F5] dark:bg-[#1D282F] border border-[#E2E6EA] dark:border-[#2A3942] overflow-hidden">
+      <div className="p-3 space-y-1.5">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
-            <h4 className="text-sm font-bold text-[#082B65] dark:text-white leading-snug">
+            <h4 className="text-[13.5px] font-semibold text-[#111B21] dark:text-[#E9EDEF] leading-snug">
               {job.title}
             </h4>
-            <p className="text-xs font-medium text-[#475569] dark:text-slate-300 mt-0.5 inline-flex items-center gap-1">
+            <p className="text-xs text-[#54656F] dark:text-[#AEBAC1] mt-0.5 inline-flex items-center gap-1 max-w-full">
               <span className="truncate">{job.companyName}</span>
               {job.companyVerified && (
                 <BadgeCheck
-                  className="w-3.5 h-3.5 text-[#082B65] dark:text-blue-400 shrink-0"
+                  className="w-3.5 h-3.5 text-[#00A884] shrink-0"
                   aria-label="Perusahaan Terverifikasi"
                 />
               )}
             </p>
           </div>
-          <span className="text-[11px] font-bold text-emerald-700 dark:text-emerald-400 shrink-0">
-            Aktif
-          </span>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs text-[#687386] dark:text-slate-300">
+        <div className="space-y-1 text-[12px] text-[#54656F] dark:text-[#AEBAC1] pt-0.5">
           <p className="flex items-center gap-1.5">
-            <MapPin className="w-3.5 h-3.5 text-[#FF8A00] shrink-0" />
+            <MapPin className="w-3.5 h-3.5 text-[#008069] dark:text-[#00A884] shrink-0" />
             <span className="truncate">{locationText || 'Indonesia'}</span>
           </p>
           <p className="flex items-center gap-1.5">
-            <GraduationCap className="w-3.5 h-3.5 text-[#082B65] dark:text-blue-400 shrink-0" />
+            <GraduationCap className="w-3.5 h-3.5 text-[#54656F] dark:text-[#AEBAC1] shrink-0" />
             <span className="truncate">{job.minEducation || 'Sesuai Persyaratan'}</span>
           </p>
-          <p className="flex items-center gap-1.5 sm:col-span-2">
-            <Briefcase className="w-3.5 h-3.5 text-[#687386] dark:text-slate-400 shrink-0" />
-            <span>
+          <p className="flex items-center gap-1.5">
+            <Briefcase className="w-3.5 h-3.5 text-[#54656F] dark:text-[#AEBAC1] shrink-0" />
+            <span className="truncate">
               {job.jobType} · {job.workSystem}
               {salaryText ? ` · ${salaryText}` : ''}
             </span>
@@ -210,18 +344,13 @@ function JobRecommendationCard({ job }: { job: CariAiJobCard }) {
         </div>
       </div>
 
-      <div className="pt-2 border-t border-[#E5EAF1] dark:border-slate-700 flex items-center justify-between gap-2">
-        <span className="text-[11px] text-[#687386] dark:text-slate-400">
-          {job.deadline ? `Batas: ${job.deadline}` : 'Lowongan aktif'}
-        </span>
-        <Link
-          to={job.url || `/lowongan/${job.slug}`}
-          className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#FF8A00] hover:bg-[#E67C00] text-white text-xs font-semibold transition-colors whitespace-nowrap"
-        >
-          <span>Lihat Lowongan</span>
-          <ArrowRight className="w-3.5 h-3.5" />
-        </Link>
-      </div>
+      <Link
+        to={job.url || `/lowongan/${job.slug}`}
+        className="flex items-center justify-between gap-2 px-3 py-2.5 min-h-[40px] bg-white dark:bg-[#202C33] border-t border-[#E2E6EA] dark:border-[#2A3942] text-xs font-semibold text-[#008069] dark:text-[#00A884] hover:bg-[#F5F6F6] dark:hover:bg-[#2A3942] transition-colors"
+      >
+        <span>Lihat detail lowongan</span>
+        <ArrowRight className="w-3.5 h-3.5 shrink-0" />
+      </Link>
     </article>
   );
 }
@@ -229,6 +358,7 @@ function JobRecommendationCard({ job }: { job: CariAiJobCard }) {
 export function CariAiPage() {
   const [sessions, setSessions] = useState<ChatSession[]>([]);
   const [activeSessionId, setActiveSessionId] = useState<string>('');
+  const [historyQuery, setHistoryQuery] = useState('');
   const [inputText, setInputText] = useState('');
   const [sending, setSending] = useState(false);
   const [loadingStage, setLoadingStage] = useState<'searching' | 'composing'>('searching');
@@ -248,7 +378,7 @@ export function CariAiPage() {
       const initialId = createSessionId();
       const fresh: ChatSession = {
         id: initialId,
-        title: 'Percakapan Baru',
+        title: 'Obrolan Baru',
         updatedAt: new Date().toISOString(),
         messages: [],
       };
@@ -264,9 +394,26 @@ export function CariAiPage() {
 
   const messages = activeSession?.messages || [];
 
+  const filteredSessions = useMemo(() => {
+    const q = historyQuery.trim().toLowerCase();
+    if (!q) return sessions;
+    return sessions.filter(
+      (s) =>
+        s.title.toLowerCase().includes(q) ||
+        s.messages.some((m) => m.content.toLowerCase().includes(q))
+    );
+  }, [sessions, historyQuery]);
+
   useEffect(() => {
     feedEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
   }, [messages.length, sending]);
+
+  useEffect(() => {
+    const el = inputRef.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = `${Math.min(el.scrollHeight, 128)}px`;
+  }, [inputText]);
 
   useEffect(() => {
     if (!sending) {
@@ -288,7 +435,6 @@ export function CariAiPage() {
     if (sending) return;
     setErrorBanner(null);
     setLastFailedPrompt(null);
-    // Reuse current session if already empty
     if (activeSession && activeSession.messages.length === 0) {
       setMobileHistoryOpen(false);
       inputRef.current?.focus();
@@ -297,7 +443,7 @@ export function CariAiPage() {
     const newId = createSessionId();
     const newSession: ChatSession = {
       id: newId,
-      title: 'Percakapan Baru',
+      title: 'Obrolan Baru',
       updatedAt: new Date().toISOString(),
       messages: [],
     };
@@ -314,7 +460,7 @@ export function CariAiPage() {
     if (remaining.length === 0) {
       const fresh: ChatSession = {
         id: createSessionId(),
-        title: 'Percakapan Baru',
+        title: 'Obrolan Baru',
         updatedAt: new Date().toISOString(),
         messages: [],
       };
@@ -354,8 +500,8 @@ export function CariAiPage() {
 
     const sessionTitle =
       existingMessages.length === 0
-        ? text.slice(0, 48) + (text.length > 48 ? '...' : '')
-        : activeSession?.title || 'Percakapan Baru';
+        ? text.slice(0, 44) + (text.length > 44 ? '...' : '')
+        : activeSession?.title || 'Obrolan Baru';
 
     const updatedWithUser: ChatSession = {
       id: targetSessionId,
@@ -365,10 +511,7 @@ export function CariAiPage() {
     };
 
     const nextSessionsAfterUser = sessions.some((s) => s.id === targetSessionId)
-      ? [
-          updatedWithUser,
-          ...sessions.filter((s) => s.id !== targetSessionId),
-        ]
+      ? [updatedWithUser, ...sessions.filter((s) => s.id !== targetSessionId)]
       : [updatedWithUser, ...sessions];
 
     persistSessions(nextSessionsAfterUser);
@@ -447,7 +590,7 @@ export function CariAiPage() {
       operatingSystem: 'All',
       inLanguage: 'id-ID',
       description:
-        'Asisten AI pencarian lowongan kerja aktif CariKerjaan.web.id berbasis Google Gemini yang terhubung langsung ke database lowongan pekerjaan Indonesia.',
+        'Asisten AI pencarian lowongan kerja aktif CariKerjaan.web.id berbasis Groq AI yang terhubung langsung ke database lowongan pekerjaan Indonesia.',
       image: `${SITE_CONFIG.domain}${CARIAI_LOGO_PATH}`,
     },
     {
@@ -460,46 +603,74 @@ export function CariAiPage() {
     },
   ];
 
-  const renderSessionList = () => (
-    <div className="space-y-1.5">
-      {sessions.map((session) => {
-        const isCurrent = session.id === activeSession?.id;
-        return (
-          <div
-            key={session.id}
-            className={`group flex items-center justify-between gap-2 rounded-lg border px-3 py-2 text-xs transition-colors ${
-              isCurrent
-                ? 'border-[#FF8A00] bg-[#FFF7ED] dark:bg-amber-950/30 text-[#082B65] dark:text-white font-semibold'
-                : 'border-transparent hover:bg-[#F3F6FA] dark:hover:bg-slate-800 text-[#475569] dark:text-slate-300'
-            }`}
-          >
-            <button
-              type="button"
-              onClick={() => {
-                setActiveSessionId(session.id);
-                setErrorBanner(null);
-                setMobileHistoryOpen(false);
-              }}
-              className="flex-1 text-left min-w-0"
+  const renderSessionList = () => {
+    if (filteredSessions.length === 0) {
+      return (
+        <div className="px-4 py-8 text-center text-xs text-[#667781] dark:text-[#8696A0]">
+          Tidak ada riwayat obrolan yang cocok.
+        </div>
+      );
+    }
+
+    return (
+      <div className="divide-y divide-[#F0F2F5] dark:divide-[#222E35]">
+        {filteredSessions.map((session) => {
+          const isCurrent = session.id === activeSession?.id;
+          const lastMsg = session.messages[session.messages.length - 1];
+          const previewText = lastMsg
+            ? lastMsg.content.replace(/\*\*/g, '').slice(0, 56)
+            : 'Belum ada pesan';
+
+          return (
+            <div
+              key={session.id}
+              className={`group flex items-center gap-3 px-3.5 min-h-[68px] transition-colors ${
+                isCurrent
+                  ? 'bg-[#F0F2F5] dark:bg-[#2A3942]'
+                  : 'bg-white dark:bg-[#111B21] hover:bg-[#F5F6F6] dark:hover:bg-[#202C33]'
+              }`}
             >
-              <p className="truncate">{session.title}</p>
-              <p className="text-[10px] text-[#94A3B8] dark:text-slate-400 font-normal mt-0.5">
-                {session.messages.length} pesan · {formatSessionTime(session.updatedAt)}
-              </p>
-            </button>
-            <button
-              type="button"
-              onClick={() => handleDeleteSession(session.id)}
-              aria-label={`Hapus riwayat ${session.title}`}
-              className="p-1 rounded text-[#94A3B8] hover:text-red-600 dark:hover:text-red-400 transition-colors shrink-0"
-            >
-              <Trash2 className="w-3.5 h-3.5" />
-            </button>
-          </div>
-        );
-      })}
-    </div>
-  );
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveSessionId(session.id);
+                  setErrorBanner(null);
+                  setMobileHistoryOpen(false);
+                }}
+                className="flex-1 flex items-center gap-3 text-left min-w-0 py-3"
+              >
+                <div className="w-10 h-10 rounded-full bg-[#D9FDD3] dark:bg-[#005C4B] flex items-center justify-center shrink-0">
+                  <MessageSquare className="w-4 h-4 text-[#008069] dark:text-[#D9FDD3]" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-baseline justify-between gap-2">
+                    <p className="text-[14px] font-medium text-[#111B21] dark:text-[#E9EDEF] truncate">
+                      {session.title}
+                    </p>
+                    <span className="text-[11px] text-[#667781] dark:text-[#8696A0] tabular-nums shrink-0">
+                      {formatSessionListTime(session.updatedAt)}
+                    </span>
+                  </div>
+                  <p className="text-[12.5px] text-[#667781] dark:text-[#8696A0] truncate mt-0.5">
+                    {previewText}
+                  </p>
+                </div>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => handleDeleteSession(session.id)}
+                aria-label={`Hapus riwayat ${session.title}`}
+                className="min-w-[36px] min-h-[36px] rounded-full flex items-center justify-center text-[#667781] dark:text-[#8696A0] hover:text-red-600 dark:hover:text-red-400 hover:bg-black/5 dark:hover:bg-white/10 transition-colors shrink-0"
+              >
+                <Trash2 className="w-4 h-4" />
+              </button>
+            </div>
+          );
+        })}
+      </div>
+    );
+  };
 
   return (
     <>
@@ -511,224 +682,358 @@ export function CariAiPage() {
         structuredData={cariAiSchema}
       />
 
-      <main className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6">
-        {/* Top Feature Header */}
-        <div className="border border-[#E5EAF1] dark:border-slate-800 rounded-t-2xl bg-white dark:bg-slate-900 px-4 sm:px-6 py-3.5 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="bg-white rounded-lg px-2 py-1 border border-[#E5EAF1] dark:border-slate-700 shrink-0">
-              <img
-                src={CARIAI_LOGO_PATH}
-                alt="CariAI — AI For Ask About Jobs"
-                className="h-8 sm:h-10 w-auto object-contain"
-              />
+      <main className="flex-1 flex flex-col md:px-4 lg:px-6 md:py-4 md:max-w-[1360px] w-full mx-auto">
+        {/* WhatsApp-inspired Shell: full 100dvh on mobile, framed 2-column WhatsApp Web on desktop */}
+        <div className="flex h-[100dvh] md:h-[calc(100dvh-116px)] md:min-h-[560px] md:max-h-[860px] w-full md:rounded-xl overflow-hidden md:border border-[#D1D7DB] dark:border-[#222E35] md:shadow-sm bg-[#EFEAE2] dark:bg-[#0B141A]">
+          {/* Desktop Left Sidebar (WhatsApp Web style) */}
+          <aside className="hidden lg:flex lg:w-[330px] xl:w-[360px] shrink-0 flex-col border-r border-[#D1D7DB] dark:border-[#222E35] bg-white dark:bg-[#111B21]">
+            <div className="h-[60px] px-4 bg-[#F0F2F5] dark:bg-[#202C33] border-b border-[#E9EDEF] dark:border-[#222E35] flex items-center justify-between gap-2 shrink-0">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <span className="text-[15px] font-semibold text-[#111B21] dark:text-[#E9EDEF] truncate">
+                  Riwayat Chat
+                </span>
+                <span className="text-xs text-[#667781] dark:text-[#8696A0] tabular-nums">
+                  ({sessions.length})
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={handleNewChat}
+                disabled={sending}
+                aria-label="Buat obrolan baru"
+                title="Obrolan baru"
+                className="w-10 h-10 rounded-full flex items-center justify-center text-[#54656F] dark:text-[#AEBAC1] hover:bg-black/5 dark:hover:bg-white/10 transition-colors disabled:opacity-50"
+              >
+                <MessageSquarePlus className="w-5 h-5" />
+              </button>
             </div>
-            <div className="min-w-0 hidden sm:block">
-              <h1 className="text-sm sm:text-base font-bold text-[#082B65] dark:text-white truncate">
-                CARI AI · Asisten Pencari Kerja
-              </h1>
-              <p className="text-xs text-[#687386] dark:text-slate-400 truncate">
-                Terhubung langsung ke database lowongan aktif CariKerjaan.web.id
-              </p>
-            </div>
-          </div>
 
-          <div className="flex items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={() => setMobileHistoryOpen(true)}
-              className="lg:hidden inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#E5EAF1] dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-800 text-xs font-semibold text-[#182338] dark:text-slate-200 hover:bg-[#F3F6FA] dark:hover:bg-slate-700 transition-colors"
-            >
-              <History className="w-3.5 h-3.5" />
-              <span>Riwayat</span>
-            </button>
-            <button
-              type="button"
-              onClick={handleNewChat}
-              disabled={sending}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#FF8A00] hover:bg-[#E67C00] text-white text-xs sm:text-sm font-semibold transition-colors disabled:opacity-60"
-            >
-              <MessageSquarePlus className="w-4 h-4" />
-              <span>Percakapan Baru</span>
-            </button>
-          </div>
-        </div>
-
-        {/* Main Chat Shell */}
-        <div className="border-x border-b border-[#E5EAF1] dark:border-slate-800 rounded-b-2xl bg-[#F8FAFC] dark:bg-slate-950 grid grid-cols-1 lg:grid-cols-12 min-h-[70vh] lg:h-[calc(100vh-210px)] lg:min-h-[540px] overflow-hidden">
-          {/* Desktop Conversation History Sidebar */}
-          <aside className="hidden lg:flex lg:col-span-3 flex-col border-r border-[#E5EAF1] dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden">
-            <div className="px-4 py-3 border-b border-[#E5EAF1] dark:border-slate-800 flex items-center justify-between">
-              <span className="text-xs font-bold uppercase tracking-wider text-[#687386] dark:text-slate-400">
-                Riwayat Percakapan
-              </span>
-              <span className="text-[11px] font-semibold text-[#94A3B8] tabular-nums">
-                {sessions.length}
-              </span>
+            <div className="px-3 py-2 bg-white dark:bg-[#111B21] border-b border-[#F0F2F5] dark:border-[#222E35]">
+              <div className="flex items-center gap-2.5 rounded-lg bg-[#F0F2F5] dark:bg-[#202C33] px-3 h-9">
+                <Search className="w-4 h-4 text-[#54656F] dark:text-[#8696A0] shrink-0" />
+                <input
+                  type="text"
+                  value={historyQuery}
+                  onChange={(e) => setHistoryQuery(e.target.value)}
+                  placeholder="Cari obrolan..."
+                  aria-label="Cari riwayat obrolan"
+                  className="w-full bg-transparent text-[13px] text-[#111B21] dark:text-[#E9EDEF] placeholder:text-[#667781] dark:placeholder:text-[#8696A0] focus:outline-none"
+                />
+                {historyQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setHistoryQuery('')}
+                    aria-label="Bersihkan pencarian"
+                    className="text-[#667781] hover:text-[#111B21] dark:hover:text-[#E9EDEF]"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
             </div>
-            <div className="flex-1 overflow-y-auto p-3">{renderSessionList()}</div>
-            <div className="p-3.5 border-t border-[#E5EAF1] dark:border-slate-800 text-[11px] text-[#687386] dark:text-slate-400 leading-relaxed bg-[#F8FAFC] dark:bg-slate-900/60">
-              Data lowongan berasal dari database real-time CariKerjaan.web.id. Melamar kerja tidak dipungut biaya apa pun.
+
+            <div className="flex-1 overflow-y-auto">{renderSessionList()}</div>
+
+            <div className="px-4 py-3 border-t border-[#E9EDEF] dark:border-[#222E35] bg-[#F8FAFC] dark:bg-[#182229] text-[11.5px] text-[#667781] dark:text-[#8696A0] flex items-center justify-between gap-2">
+              <span className="truncate">Gratis tanpa biaya lamaran</span>
+              <Link
+                to="/lowongan"
+                className="font-semibold text-[#008069] dark:text-[#00A884] hover:underline whitespace-nowrap shrink-0"
+              >
+                Semua loker
+              </Link>
             </div>
           </aside>
 
-          {/* Chat Feed + Input Area */}
-          <section className="lg:col-span-9 flex flex-col min-h-[65vh] lg:h-full overflow-hidden">
-            {/* Scrollable Messages Feed */}
-            <div className="flex-1 overflow-y-auto px-3.5 sm:px-6 py-5 space-y-5">
-              {messages.length === 0 ? (
-                <div className="max-w-2xl mx-auto py-4 sm:py-8 space-y-6">
-                  <div className="bg-white dark:bg-slate-900 border border-[#E5EAF1] dark:border-slate-800 rounded-2xl p-5 sm:p-7 space-y-4 text-center">
-                    <div className="inline-flex bg-white rounded-xl px-4 py-2 border border-[#E5EAF1] dark:border-slate-700">
-                      <img
-                        src={CARIAI_LOGO_PATH}
-                        alt="CariAI"
-                        className="h-12 sm:h-14 w-auto object-contain"
-                      />
-                    </div>
-                    <div className="space-y-1.5">
-                      <h2 className="text-lg sm:text-xl font-bold text-[#082B65] dark:text-white">
-                        Halo! Tanya apa saja tentang lowongan kerja
-                      </h2>
-                      <p className="text-xs sm:text-sm text-[#475569] dark:text-slate-300 leading-relaxed">
-                        CARI AI membantu mencarikan lowongan aktif di CariKerjaan.web.id berdasarkan lokasi, posisi, pendidikan, perusahaan, serta tips CV & interview HRD.
+          {/* Main Active Chat Pane */}
+          <section className="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
+            {/* WhatsApp-style Chat Header */}
+            <header className="h-[60px] px-1.5 sm:px-4 bg-[#075E54] dark:bg-[#202C33] text-white flex items-center justify-between gap-1 shrink-0 z-10 shadow-sm">
+              <div className="flex items-center gap-1 sm:gap-2.5 min-w-0">
+                <Link
+                  to="/"
+                  aria-label="Kembali ke Beranda"
+                  className="md:hidden min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center text-white hover:bg-white/10 active:scale-95 transition-transform shrink-0"
+                >
+                  <ArrowLeft className="w-5 h-5" />
+                </Link>
+
+                <div className="w-10 h-10 rounded-full bg-white flex items-center justify-center overflow-hidden p-1 shrink-0 border border-white/20">
+                  <img
+                    src={CARIAI_LOGO_PATH}
+                    alt="CariAI"
+                    className="w-full h-full object-contain"
+                  />
+                </div>
+
+                <div className="min-w-0 pl-1">
+                  <h1 className="text-[15.5px] sm:text-[16px] font-semibold leading-tight text-white dark:text-[#E9EDEF] truncate">
+                    CARI AI
+                  </h1>
+                  <p className="text-[12px] leading-tight text-white/85 dark:text-[#8696A0] truncate">
+                    {sending
+                      ? loadingStage === 'searching'
+                        ? 'mencari loker...'
+                        : 'mengetik...'
+                      : 'online · CariKerjaan.web.id'}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setMobileHistoryOpen(true)}
+                  aria-label="Riwayat obrolan"
+                  title="Riwayat obrolan"
+                  className="lg:hidden min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center text-white dark:text-[#AEBAC1] hover:bg-white/10 active:scale-95 transition-transform"
+                >
+                  <History className="w-5 h-5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={handleNewChat}
+                  disabled={sending}
+                  aria-label="Obrolan baru"
+                  title="Obrolan baru"
+                  className="min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center text-white dark:text-[#AEBAC1] hover:bg-white/10 active:scale-95 transition-transform disabled:opacity-50"
+                >
+                  <MessageSquarePlus className="w-5 h-5" />
+                </button>
+              </div>
+            </header>
+
+            {/* Chat Canvas with Subtle Wallpaper Pattern */}
+            <div className="relative flex-1 overflow-y-auto overscroll-contain bg-[#EFEAE2] dark:bg-[#0B141A]">
+              <WhatsAppWallpaperPattern />
+
+              <div className="relative z-10 max-w-3xl mx-auto px-3 sm:px-5 py-4 space-y-2.5 min-h-full flex flex-col">
+                {/* Date pill like WhatsApp */}
+                <div className="flex justify-center my-1">
+                  <span className="px-3 py-1 rounded-lg bg-white/95 dark:bg-[#182229] text-[#54656F] dark:text-[#8696A0] text-[11.5px] font-medium shadow-[0_1px_1px_rgba(11,20,26,0.12)]">
+                    {messages.length > 0 ? formatDateDivider(messages[0].createdAt) : 'Hari ini'}
+                  </span>
+                </div>
+
+                {messages.length === 0 ? (
+                  <div className="flex-1 flex flex-col items-center justify-center gap-4 py-4">
+                    {/* Welcome WhatsApp-style info bubble */}
+                    <div className="w-full max-w-md rounded-xl bg-[#FFF5C4] dark:bg-[#182229] px-4 py-3 text-center shadow-[0_1px_1px_rgba(11,20,26,0.08)]">
+                      <p className="text-[12.5px] leading-relaxed text-[#54656F] dark:text-[#FFD279]">
+                        Tanyakan lowongan kerja aktif di CariKerjaan.web.id berdasarkan lokasi, posisi, lulusan, atau tips CV dan interview.
                       </p>
                     </div>
-                  </div>
 
-                  <div className="space-y-2.5">
-                    <p className="text-xs font-semibold text-[#687386] dark:text-slate-400">
-                      Coba tanyakan ke CARI AI:
-                    </p>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    {/* Quick reply suggestions styled like clean interactive chat choices */}
+                    <div className="w-full max-w-md bg-white dark:bg-[#202C33] rounded-2xl shadow-[0_1px_1px_rgba(11,20,26,0.12)] overflow-hidden divide-y divide-[#F0F2F5] dark:divide-[#2A3942]">
+                      <div className="px-4 py-3 flex items-center gap-3">
+                        <div className="w-9 h-9 rounded-full bg-white border border-[#E9EDEF] dark:border-[#2A3942] p-1 shrink-0">
+                          <img
+                            src={CARIAI_LOGO_PATH}
+                            alt="CariAI"
+                            className="w-full h-full object-contain"
+                          />
+                        </div>
+                        <div className="min-w-0">
+                          <p className="text-[14px] font-semibold text-[#111B21] dark:text-[#E9EDEF]">
+                            Mulai obrolan dengan CARI AI
+                          </p>
+                          <p className="text-[12px] text-[#667781] dark:text-[#8696A0]">
+                            Pilih pertanyaan cepat atau ketik pesan di bawah
+                          </p>
+                        </div>
+                      </div>
+
                       {QUICK_PROMPTS.map((prompt) => (
                         <button
                           key={prompt}
                           type="button"
                           disabled={sending}
                           onClick={() => void sendMessage(prompt)}
-                          className="text-left p-3.5 rounded-xl border border-[#E5EAF1] dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-[#FF8A00] text-xs sm:text-sm font-medium text-[#182338] dark:text-slate-200 transition-colors flex items-center justify-between gap-2"
+                          className="w-full px-4 py-3 min-h-[48px] text-left text-[13.5px] font-medium text-[#008069] dark:text-[#00A884] hover:bg-[#F5F6F6] dark:hover:bg-[#2A3942] active:bg-[#E9EDEF] dark:active:bg-[#31414B] transition-colors flex items-center justify-between gap-2 disabled:opacity-50"
                         >
                           <span>{prompt}</span>
-                          <ArrowRight className="w-4 h-4 text-[#FF8A00] shrink-0" />
+                          <ArrowRight className="w-4 h-4 shrink-0" />
                         </button>
                       ))}
                     </div>
                   </div>
-                </div>
-              ) : (
-                <div className="max-w-3xl mx-auto space-y-5">
-                  {messages.map((msg) =>
-                    msg.role === 'user' ? (
-                      <div key={msg.id} className="flex justify-end">
-                        <div className="max-w-[85%] sm:max-w-[75%] rounded-2xl rounded-tr-sm bg-[#082B65] text-white px-4 py-3 text-sm leading-relaxed">
-                          <p className="whitespace-pre-wrap break-words">{msg.content}</p>
-                        </div>
-                      </div>
-                    ) : (
-                      <div key={msg.id} className="flex items-start gap-2.5 sm:gap-3">
-                        <div className="w-8 h-8 rounded-lg bg-[#FFF7ED] dark:bg-slate-800 border border-[#FED7AA] dark:border-slate-700 flex items-center justify-center shrink-0 mt-0.5">
-                          <span className="text-[11px] font-extrabold text-[#FF8A00]">AI</span>
-                        </div>
-                        <div className="flex-1 min-w-0 space-y-3">
-                          <div className="rounded-2xl rounded-tl-sm bg-white dark:bg-slate-900 border border-[#E5EAF1] dark:border-slate-800 px-4 py-3.5">
-                            <p className="text-[11px] font-bold text-[#FF8A00] mb-1.5">
-                              CARI AI
-                            </p>
-                            <AssistantMessageText content={msg.content} />
-                          </div>
+                ) : (
+                  <div className="space-y-2 pb-2">
+                    {messages.map((msg, idx) => {
+                      const prevMsg = idx > 0 ? messages[idx - 1] : null;
+                      const showDateChip =
+                        idx > 0 && getDateKey(msg.createdAt) !== getDateKey(prevMsg?.createdAt || '');
+                      const isFirstInGroup = !prevMsg || prevMsg.role !== msg.role || showDateChip;
 
-                          {msg.jobs && msg.jobs.length > 0 && (
-                            <div className="space-y-2.5">
-                              <p className="text-xs font-bold text-[#082B65] dark:text-slate-200">
-                                Lowongan Aktif Ditemukan ({msg.jobs.length})
-                              </p>
-                              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                                {msg.jobs.map((job) => (
-                                  <JobRecommendationCard key={job.id} job={job} />
-                                ))}
+                      return (
+                        <div key={msg.id} className="space-y-2">
+                          {showDateChip && (
+                            <div className="flex justify-center my-2">
+                              <span className="px-3 py-1 rounded-lg bg-white/95 dark:bg-[#182229] text-[#54656F] dark:text-[#8696A0] text-[11.5px] font-medium shadow-[0_1px_1px_rgba(11,20,26,0.12)]">
+                                {formatDateDivider(msg.createdAt)}
+                              </span>
+                            </div>
+                          )}
+
+                          {msg.role === 'user' ? (
+                            <div
+                              className={`flex justify-end ${isFirstInGroup ? 'mt-2' : 'mt-0.5'}`}
+                            >
+                              <div
+                                className={`relative max-w-[85%] sm:max-w-[72%] bg-[#D9FDD3] dark:bg-[#005C4B] text-[#111B21] dark:text-[#E9EDEF] px-3 pt-2 pb-1.5 shadow-[0_1px_0.5px_rgba(11,20,26,0.13)] ${
+                                  isFirstInGroup
+                                    ? 'rounded-lg rounded-tr-none mr-1.5'
+                                    : 'rounded-lg mr-1.5'
+                                }`}
+                              >
+                                {isFirstInGroup && (
+                                  <svg
+                                    aria-hidden="true"
+                                    viewBox="0 0 8 13"
+                                    className="w-2 h-[13px] absolute top-0 -right-[7px] text-[#D9FDD3] dark:text-[#005C4B] fill-current"
+                                  >
+                                    <path d="M5.188 1H0v11.193l6.467-8.625C7.526 2.156 6.958 1 5.188 1z" />
+                                  </svg>
+                                )}
+                                <p className="whitespace-pre-wrap break-words text-[14.5px] leading-[1.42]">
+                                  {msg.content}
+                                </p>
+                                <div className="flex items-center justify-end gap-1 mt-0.5 -mb-0.5">
+                                  <span className="text-[10.5px] text-[#667781] dark:text-white/65 tabular-nums leading-none">
+                                    {formatMessageClock(msg.createdAt)}
+                                  </span>
+                                  <CheckCheck className="w-3.5 h-3.5 text-[#53BDEB] shrink-0" />
+                                </div>
+                              </div>
+                            </div>
+                          ) : (
+                            <div
+                              className={`flex justify-start ${isFirstInGroup ? 'mt-2' : 'mt-0.5'}`}
+                            >
+                              <div
+                                className={`relative max-w-[90%] sm:max-w-[78%] bg-white dark:bg-[#202C33] text-[#111B21] dark:text-[#E9EDEF] px-3 pt-2 pb-1.5 shadow-[0_1px_0.5px_rgba(11,20,26,0.13)] ${
+                                  isFirstInGroup
+                                    ? 'rounded-lg rounded-tl-none ml-1.5'
+                                    : 'rounded-lg ml-1.5'
+                                }`}
+                              >
+                                {isFirstInGroup && (
+                                  <svg
+                                    aria-hidden="true"
+                                    viewBox="0 0 8 13"
+                                    className="w-2 h-[13px] absolute top-0 -left-[7px] text-white dark:text-[#202C33] fill-current"
+                                  >
+                                    <path d="M1.533 3.568L8 12.193V1H2.812C1.042 1 .474 2.156 1.533 3.568z" />
+                                  </svg>
+                                )}
+
+                                <AssistantMessageText content={msg.content} />
+
+                                {msg.jobs && msg.jobs.length > 0 && (
+                                  <div className="mt-2.5 space-y-2">
+                                    <p className="text-[11.5px] font-semibold text-[#54656F] dark:text-[#8696A0]">
+                                      Lowongan aktif ditemukan ({msg.jobs.length})
+                                    </p>
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                      {msg.jobs.map((job) => (
+                                        <JobPreviewCard key={job.id} job={job} />
+                                      ))}
+                                    </div>
+                                  </div>
+                                )}
+
+                                <div className="flex items-center justify-end mt-1 -mb-0.5">
+                                  <span className="text-[10.5px] text-[#667781] dark:text-[#8696A0] tabular-nums leading-none">
+                                    {formatMessageClock(msg.createdAt)}
+                                  </span>
+                                </div>
                               </div>
                             </div>
                           )}
                         </div>
-                      </div>
-                    )
-                  )}
+                      );
+                    })}
+                  </div>
+                )}
 
-                  {sending && (
-                    <div className="flex items-start gap-2.5 sm:gap-3">
-                      <div className="w-8 h-8 rounded-lg bg-[#FFF7ED] dark:bg-slate-800 border border-[#FED7AA] dark:border-slate-700 flex items-center justify-center shrink-0">
-                        <Loader2 className="w-4 h-4 text-[#FF8A00] animate-spin" />
-                      </div>
-                      <div className="rounded-2xl rounded-tl-sm bg-white dark:bg-slate-900 border border-[#E5EAF1] dark:border-slate-800 px-4 py-3 text-xs sm:text-sm text-[#475569] dark:text-slate-300">
+                {sending && (
+                  <div className="flex justify-start mt-1">
+                    <div className="relative ml-1.5 rounded-lg rounded-tl-none bg-white dark:bg-[#202C33] px-3.5 py-2.5 shadow-[0_1px_0.5px_rgba(11,20,26,0.13)] flex items-center gap-2.5">
+                      <svg
+                        aria-hidden="true"
+                        viewBox="0 0 8 13"
+                        className="w-2 h-[13px] absolute top-0 -left-[7px] text-white dark:text-[#202C33] fill-current"
+                      >
+                        <path d="M1.533 3.568L8 12.193V1H2.812C1.042 1 .474 2.156 1.533 3.568z" />
+                      </svg>
+                      <span className="inline-flex items-center gap-1" aria-hidden="true">
+                        <span className="w-1.5 h-1.5 rounded-full bg-[#8696A0] animate-bounce [animation-delay:-0.2s]" />
+                        <span className="w-1.5 h-1.5 rounded-full bg-[#8696A0] animate-bounce [animation-delay:-0.1s]" />
+                        <span className="w-1.5 h-1.5 rounded-full bg-[#8696A0] animate-bounce" />
+                      </span>
+                      <span className="text-[12.5px] text-[#667781] dark:text-[#8696A0]">
                         {loadingStage === 'searching'
-                          ? 'Mencari lowongan aktif di database CariKerjaan...'
-                          : 'Menyusun jawaban CARI AI...'}
-                      </div>
+                          ? 'Mencari lowongan aktif...'
+                          : 'Sedang mengetik...'}
+                      </span>
                     </div>
-                  )}
+                  </div>
+                )}
 
-                  {errorBanner && (
-                    <div className="rounded-xl border border-red-200 dark:border-red-900 bg-red-50 dark:bg-red-950/40 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                      <div className="flex items-start gap-2 text-xs sm:text-sm text-red-700 dark:text-red-300">
-                        <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-                        <span>{errorBanner}</span>
-                      </div>
-                      {lastFailedPrompt && (
-                        <button
-                          type="button"
-                          onClick={() => void sendMessage(lastFailedPrompt)}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-semibold shrink-0 self-start sm:self-auto"
-                        >
-                          <RotateCcw className="w-3.5 h-3.5" />
-                          <span>Coba Lagi</span>
-                        </button>
-                      )}
+                {errorBanner && (
+                  <div className="rounded-xl bg-[#FEE2E2] dark:bg-[#3B1D1D] border border-red-200 dark:border-red-900/60 p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 shadow-sm">
+                    <div className="flex items-start gap-2 text-[13px] text-red-800 dark:text-red-200">
+                      <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                      <span>{errorBanner}</span>
                     </div>
-                  )}
+                    {lastFailedPrompt && (
+                      <button
+                        type="button"
+                        onClick={() => void sendMessage(lastFailedPrompt)}
+                        className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 min-h-[40px] rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-semibold shrink-0"
+                      >
+                        <RotateCcw className="w-3.5 h-3.5" />
+                        <span>Kirim ulang</span>
+                      </button>
+                    )}
+                  </div>
+                )}
 
-                  <div ref={feedEndRef} />
-                </div>
-              )}
+                <div ref={feedEndRef} className="h-1 shrink-0" />
+              </div>
             </div>
 
-            {/* Bottom Input Composer */}
+            {/* WhatsApp-style Bottom Composer Bar */}
             <form
               onSubmit={handleFormSubmit}
-              className="border-t border-[#E5EAF1] dark:border-slate-800 bg-white dark:bg-slate-900 p-3 sm:p-4"
+              className="bg-[#F0F2F5] dark:bg-[#202C33] px-2 sm:px-3 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] shrink-0 border-t border-[#E2E6EA] dark:border-[#222E35]"
             >
-              <div className="max-w-3xl mx-auto flex items-end gap-2.5">
-                <textarea
-                  ref={inputRef}
-                  rows={1}
-                  value={inputText}
-                  onChange={(e) => setInputText(e.target.value)}
-                  onKeyDown={handleTextareaKeyDown}
-                  placeholder="Tanya lowongan kerja, lokasi, lulusan SMK/S1, atau tips CV..."
-                  aria-label="Tulis pertanyaan untuk CARI AI"
-                  disabled={sending}
-                  maxLength={1000}
-                  className="flex-1 resize-none rounded-xl border border-[#E5EAF1] dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-800 px-3.5 py-2.5 text-sm text-[#182338] dark:text-slate-100 placeholder:text-[#94A3B8] focus:outline-none focus:border-[#FF8A00] min-h-[44px] max-h-32"
-                />
+              <div className="max-w-3xl mx-auto flex items-end gap-2">
+                <div className="flex-1 flex items-end bg-white dark:bg-[#2A3942] rounded-[24px] px-4 py-1.5 shadow-[0_1px_1px_rgba(11,20,26,0.08)] min-h-[46px]">
+                  <textarea
+                    ref={inputRef}
+                    rows={1}
+                    value={inputText}
+                    onChange={(e) => setInputText(e.target.value)}
+                    onKeyDown={handleTextareaKeyDown}
+                    placeholder="Ketik pesan..."
+                    aria-label="Ketik pertanyaan untuk CARI AI"
+                    disabled={sending}
+                    maxLength={1000}
+                    className="w-full resize-none bg-transparent py-1.5 text-[15px] leading-snug text-[#111B21] dark:text-[#E9EDEF] placeholder:text-[#667781] dark:placeholder:text-[#8696A0] focus:outline-none max-h-32 overflow-y-auto"
+                  />
+                </div>
+
                 <button
                   type="submit"
                   disabled={sending || !inputText.trim()}
-                  aria-label="Kirim pertanyaan ke CARI AI"
-                  className="inline-flex items-center justify-center gap-1.5 h-11 px-4 sm:px-5 rounded-xl bg-[#FF8A00] hover:bg-[#E67C00] text-white text-sm font-semibold transition-colors disabled:opacity-50 shrink-0"
+                  aria-label="Kirim pesan"
+                  className="w-[46px] h-[46px] min-w-[46px] min-h-[46px] rounded-full bg-[#00A884] hover:bg-[#008F72] active:scale-95 text-white flex items-center justify-center shadow-sm transition-all disabled:opacity-50 shrink-0"
                 >
-                  {sending ? (
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                  ) : (
-                    <Send className="w-4 h-4" />
-                  )}
-                  <span className="hidden sm:inline">Kirim</span>
+                  <SendHorizontal className="w-5 h-5" />
                 </button>
               </div>
-              <p className="max-w-3xl mx-auto mt-1.5 text-[11px] text-[#94A3B8] dark:text-slate-500 flex items-center justify-between gap-2">
-                <span>Tekan Enter untuk mengirim, Shift + Enter untuk baris baru.</span>
-                <Link to="/lowongan" className="text-[#082B65] dark:text-blue-400 hover:underline shrink-0">
-                  Lihat semua loker →
-                </Link>
-              </p>
             </form>
           </section>
         </div>
@@ -740,37 +1045,60 @@ export function CariAiPage() {
           className="fixed inset-0 z-50 lg:hidden flex"
           role="dialog"
           aria-modal="true"
-          aria-label="Riwayat Percakapan CARI AI"
+          aria-label="Riwayat Chat CARI AI"
         >
           <div
-            className="fixed inset-0 bg-[#182338]/60"
+            className="fixed inset-0 bg-black/50 backdrop-blur-[1px]"
             onClick={() => setMobileHistoryOpen(false)}
           />
-          <div className="relative z-10 w-80 max-w-[85vw] bg-white dark:bg-slate-900 h-full flex flex-col border-r border-[#E5EAF1] dark:border-slate-800">
-            <div className="px-4 py-3.5 border-b border-[#E5EAF1] dark:border-slate-800 flex items-center justify-between">
-              <span className="text-sm font-bold text-[#082B65] dark:text-white">
-                Riwayat Percakapan
-              </span>
+          <div className="relative z-10 w-[86vw] max-w-[340px] bg-white dark:bg-[#111B21] h-[100dvh] flex flex-col shadow-xl">
+            <div className="h-[60px] px-3 bg-[#075E54] dark:bg-[#202C33] text-white flex items-center justify-between gap-2 shrink-0">
+              <span className="text-[15px] font-semibold">Riwayat Chat</span>
               <button
                 type="button"
                 onClick={() => setMobileHistoryOpen(false)}
                 aria-label="Tutup riwayat"
-                className="p-1.5 rounded-lg text-[#687386] hover:bg-[#F3F6FA] dark:hover:bg-slate-800"
+                className="min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center text-white hover:bg-white/10"
               >
-                <X className="w-4 h-4" />
+                <X className="w-5 h-5" />
               </button>
             </div>
-            <div className="p-3 border-b border-[#E5EAF1] dark:border-slate-800">
+
+            <div className="p-2.5 border-b border-[#E9EDEF] dark:border-[#222E35] space-y-2">
+              <div className="flex items-center gap-2 rounded-lg bg-[#F0F2F5] dark:bg-[#202C33] px-3 h-10">
+                <Search className="w-4 h-4 text-[#54656F] dark:text-[#8696A0] shrink-0" />
+                <input
+                  type="text"
+                  value={historyQuery}
+                  onChange={(e) => setHistoryQuery(e.target.value)}
+                  placeholder="Cari obrolan..."
+                  aria-label="Cari riwayat obrolan"
+                  className="w-full bg-transparent text-[14px] text-[#111B21] dark:text-[#E9EDEF] placeholder:text-[#667781] dark:placeholder:text-[#8696A0] focus:outline-none"
+                />
+              </div>
+
               <button
                 type="button"
                 onClick={handleNewChat}
-                className="w-full inline-flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-lg bg-[#FF8A00] hover:bg-[#E67C00] text-white text-xs font-semibold"
+                className="w-full min-h-[44px] inline-flex items-center justify-center gap-2 rounded-lg bg-[#00A884] hover:bg-[#008F72] text-white text-sm font-semibold transition-colors"
               >
                 <MessageSquarePlus className="w-4 h-4" />
-                <span>Percakapan Baru</span>
+                <span>Obrolan Baru</span>
               </button>
             </div>
-            <div className="flex-1 overflow-y-auto p-3">{renderSessionList()}</div>
+
+            <div className="flex-1 overflow-y-auto">{renderSessionList()}</div>
+
+            <div className="px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t border-[#E9EDEF] dark:border-[#222E35] bg-[#F8FAFC] dark:bg-[#182229] flex items-center justify-between text-xs text-[#667781] dark:text-[#8696A0]">
+              <span>CariKerjaan.web.id</span>
+              <Link
+                to="/lowongan"
+                onClick={() => setMobileHistoryOpen(false)}
+                className="font-semibold text-[#008069] dark:text-[#00A884]"
+              >
+                Semua loker →
+              </Link>
+            </div>
           </div>
         </div>
       )}

@@ -1,8 +1,15 @@
 import type { Express, NextFunction, Request, Response } from 'express';
-import { GoogleGenAI, Type, type Content, type FunctionDeclaration } from '@google/genai';
 import { FieldValue } from 'firebase-admin/firestore';
 import { getAdminFirestore, loadFirebaseAppletConfig } from './firebaseAdmin.ts';
 import { isActiveJobDeadline, normalizeIsoDateString } from './seo.ts';
+import {
+  DEFAULT_GROQ_MODEL,
+  GROQ_API_URL,
+  GROQ_TIMEOUT_MS,
+  PREFERRED_GROQ_MODELS,
+  discoverAvailableGroqModels,
+  isGroqConfigured,
+} from './caricv.ts';
 
 export interface ServerAiSettings {
   aiName: string;
@@ -83,7 +90,7 @@ export class CariAiServiceError extends Error {
   }
 }
 
-export const DEFAULT_GEMINI_MODEL = 'gemini-flash-latest';
+export const DEFAULT_CARIAI_MODEL = DEFAULT_GROQ_MODEL;
 
 export const DEFAULT_AI_SETTINGS: ServerAiSettings = {
   aiName: 'CARI AI',
@@ -121,7 +128,7 @@ export const DEFAULT_AI_SETTINGS: ServerAiSettings = {
     'J: Buka halaman /laporan dan masukkan ID perusahaan (format CKWI-XXXXXXXX) beserta kronologinya.',
   ].join('\n'),
   additionalKnowledge: '',
-  modelName: DEFAULT_GEMINI_MODEL,
+  modelName: DEFAULT_CARIAI_MODEL,
   updatedAt: '',
 };
 
@@ -154,7 +161,7 @@ function sanitizeSettingsPayload(
     faq: String(raw.faq ?? DEFAULT_AI_SETTINGS.faq).trim().slice(0, 6000),
     additionalKnowledge: String(raw.additionalKnowledge ?? '').trim().slice(0, 6000),
     modelName:
-      String(raw.modelName || DEFAULT_GEMINI_MODEL).trim().slice(0, 80) || DEFAULT_GEMINI_MODEL,
+      String(raw.modelName || DEFAULT_CARIAI_MODEL).trim().slice(0, 80) || DEFAULT_CARIAI_MODEL,
     updatedAt: normalizeIsoDateString(raw.updatedAt) || String(raw.updatedAt || ''),
   };
 }
@@ -316,7 +323,7 @@ export async function saveAdminAiSettings(params: {
     );
   }
   if (next.modelName.length < 3) {
-    throw new CariAiServiceError(400, 'VALIDATION_ERROR', 'Nama model Gemini wajib diisi.');
+    throw new CariAiServiceError(400, 'VALIDATION_ERROR', 'Nama model Groq wajib diisi.');
   }
 
   const writeFields = {
@@ -877,38 +884,41 @@ export function searchActiveJobs(
   return scored.slice(0, maxResults).map((item) => toCard(item.job));
 }
 
-const searchJobsDeclaration: FunctionDeclaration = {
-  name: 'search_jobs',
-  description:
-    'Cari lowongan pekerjaan aktif yang statusnya approved dan belum melewati batas akhir lamaran dari database Firestore CariKerjaan.id.',
-  parameters: {
-    type: Type.OBJECT,
-    properties: {
-      query: {
-        type: Type.STRING,
-        description:
-          'Kata kunci posisi, jabatan, keahlian, atau bidang pekerjaan (misal: "operator produksi", "admin", "kasir", "it", "marketing"). Kosongkan jika user meminta semua lowongan terbaru.',
-      },
-      location: {
-        type: Type.STRING,
-        description:
-          'Nama kota, kabupaten, kecamatan, atau provinsi (misal: "Karawang", "Jakarta", "Jawa Barat", "Bekasi").',
-      },
-      education: {
-        type: Type.STRING,
-        description: 'Minimal pendidikan yang dicari (misal: "SMK", "SMA", "SMP", "D3", "S1").',
-      },
-      company: {
-        type: Type.STRING,
-        description: 'Nama perusahaan yang dicari (misal: "Indofood", "Astra").',
-      },
-      jobType: {
-        type: Type.STRING,
-        description: 'Jenis pekerjaan: Full Time, Part Time, Freelance, Kontrak, atau Magang.',
-      },
-      workSystem: {
-        type: Type.STRING,
-        description: 'Sistem kerja: WFO, WFH, atau Hybrid.',
+const GROQ_SEARCH_JOBS_TOOL = {
+  type: 'function' as const,
+  function: {
+    name: 'search_jobs',
+    description:
+      'Cari lowongan pekerjaan aktif yang statusnya approved dan belum melewati batas akhir lamaran dari database Firestore CariKerjaan.id.',
+    parameters: {
+      type: 'object',
+      properties: {
+        query: {
+          type: 'string',
+          description:
+            'Kata kunci posisi, jabatan, keahlian, atau bidang pekerjaan (misal: "operator produksi", "admin", "kasir", "it", "marketing"). Kosongkan jika user meminta semua lowongan terbaru.',
+        },
+        location: {
+          type: 'string',
+          description:
+            'Nama kota, kabupaten, kecamatan, atau provinsi (misal: "Karawang", "Jakarta", "Jawa Barat", "Bekasi").',
+        },
+        education: {
+          type: 'string',
+          description: 'Minimal pendidikan yang dicari (misal: "SMK", "SMA", "SMP", "D3", "S1").',
+        },
+        company: {
+          type: 'string',
+          description: 'Nama perusahaan yang dicari (misal: "Indofood", "Astra").',
+        },
+        jobType: {
+          type: 'string',
+          description: 'Jenis pekerjaan: Full Time, Part Time, Freelance, Kontrak, atau Magang.',
+        },
+        workSystem: {
+          type: 'string',
+          description: 'Sistem kerja: WFO, WFH, atau Hybrid.',
+        },
       },
     },
   },
@@ -944,14 +954,228 @@ function buildSystemInstructionText(settings: ServerAiSettings): string {
   return parts.join('\n\n');
 }
 
-function getGeminiApiKey(): string {
-  return (process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || '').trim();
+function getGroqApiKey(): string {
+  return String(process.env.GROQ_API_KEY || '').trim();
 }
 
-export async function runCariAiChat(input: {
-  message: string;
-  history?: CariAiHistoryTurn[];
-}): Promise<CariAiChatResult> {
+const VALID_MODEL_RE = /^[a-zA-Z0-9._:/-]{3,80}$/;
+const RETIRED_OR_LEGACY_MODEL_RE = /^(?:models\/)?gemini-/i;
+let cachedCariAiResolvedModel: string | null = null;
+
+export function clearCariAiResolvedModelCache(): void {
+  cachedCariAiResolvedModel = null;
+}
+
+export function resolveCariAiPreferredModel(savedModelName?: string): string {
+  if (cachedCariAiResolvedModel && VALID_MODEL_RE.test(cachedCariAiResolvedModel)) {
+    return cachedCariAiResolvedModel;
+  }
+  const saved = String(savedModelName || '').trim();
+  if (saved && VALID_MODEL_RE.test(saved) && !RETIRED_OR_LEGACY_MODEL_RE.test(saved)) {
+    return saved;
+  }
+  const envModel = String(process.env.GROQ_MODEL || '').trim();
+  if (envModel && VALID_MODEL_RE.test(envModel) && !RETIRED_OR_LEGACY_MODEL_RE.test(envModel)) {
+    return envModel;
+  }
+  return DEFAULT_CARIAI_MODEL;
+}
+
+interface GroqToolCall {
+  id: string;
+  type: 'function';
+  function: {
+    name: string;
+    arguments: string;
+  };
+}
+
+interface GroqChatMessage {
+  role: 'system' | 'user' | 'assistant' | 'tool';
+  content: string | null;
+  tool_calls?: GroqToolCall[];
+  tool_call_id?: string;
+}
+
+interface GroqChatCompletionResponse {
+  model?: string;
+  choices?: Array<{
+    message?: {
+      role?: string;
+      content?: string | null;
+      tool_calls?: GroqToolCall[];
+    };
+  }>;
+  error?: {
+    message?: string;
+    code?: string;
+  };
+}
+
+function isGroqModelUnavailable(status: number, code: string, message: string): boolean {
+  if (status === 404) return true;
+  if (code === 'model_not_found' || code === 'model_decommissioned') return true;
+  return /does not exist|do not have access|model.*not found|decommissioned|has been deprecated/i.test(
+    message
+  );
+}
+
+function isGroqToolsUnsupported(status: number, message: string): boolean {
+  return status === 400 && /tool|function|tool_choice/i.test(message);
+}
+
+async function callGroqChatWithFallback(params: {
+  apiKey: string;
+  preferredModel: string;
+  messages: GroqChatMessage[];
+  withTools: boolean;
+  aiName: string;
+  fetchImpl: typeof fetch;
+}): Promise<{ data: GroqChatCompletionResponse; usedModel: string; toolsRejected: boolean }> {
+  const candidates: string[] = [params.preferredModel];
+  const tried = new Set<string>();
+  let discoveredOnce = false;
+  let lastError = '';
+  let toolsRejected = false;
+
+  while (candidates.length > 0 && tried.size < 4) {
+    const candidate = candidates.shift()!;
+    if (!candidate || tried.has(candidate)) continue;
+    tried.add(candidate);
+
+    const requestBody: Record<string, unknown> = {
+      model: candidate,
+      temperature: 0.3,
+      max_tokens: 1800,
+      messages: params.messages,
+    };
+    if (params.withTools) {
+      requestBody.tools = [GROQ_SEARCH_JOBS_TOOL];
+      requestBody.tool_choice = 'auto';
+    }
+
+    let resp: globalThis.Response;
+    try {
+      resp = await params.fetchImpl(GROQ_API_URL, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${params.apiKey}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(requestBody),
+        signal: AbortSignal.timeout(GROQ_TIMEOUT_MS),
+      });
+    } catch (err) {
+      const isTimeout =
+        err instanceof Error &&
+        (err.name === 'TimeoutError' ||
+          err.name === 'AbortError' ||
+          /timeout|abort/i.test(err.message));
+      if (isTimeout) {
+        throw new CariAiServiceError(
+          504,
+          'GROQ_TIMEOUT',
+          `Maaf, ${params.aiName} membutuhkan waktu terlalu lama untuk merespons. Silakan coba lagi.`
+        );
+      }
+      throw new CariAiServiceError(
+        502,
+        'GROQ_NETWORK_ERROR',
+        `Maaf, ${params.aiName} tidak dapat terhubung ke server Groq saat ini. Periksa koneksi lalu coba lagi.`
+      );
+    }
+
+    if (resp.status === 429) {
+      throw new CariAiServiceError(
+        429,
+        'GROQ_RATE_LIMIT',
+        `Batas permintaan ${params.aiName} sedang penuh sementara. Tunggu beberapa saat lalu kirim ulang.`
+      );
+    }
+
+    if (resp.status === 401 || resp.status === 403) {
+      throw new CariAiServiceError(
+        502,
+        'GROQ_AUTH_ERROR',
+        `Autentikasi GROQ_API_KEY pada server gagal. Hubungi admin CariKerjaan.web.id.`
+      );
+    }
+
+    if (!resp.ok) {
+      let errCode = '';
+      let errMsg = '';
+      try {
+        const errBody = (await resp.json()) as GroqChatCompletionResponse;
+        errCode = String(errBody?.error?.code || '').trim();
+        errMsg = String(errBody?.error?.message || '').trim().slice(0, 180);
+      } catch {
+        errMsg = '';
+      }
+
+      if (params.withTools && isGroqToolsUnsupported(resp.status, errMsg)) {
+        toolsRejected = true;
+        const retryBody: Record<string, unknown> = {
+          model: candidate,
+          temperature: 0.3,
+          max_tokens: 1800,
+          messages: params.messages,
+        };
+        const retryResp = await params.fetchImpl(GROQ_API_URL, {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${params.apiKey}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify(retryBody),
+          signal: AbortSignal.timeout(GROQ_TIMEOUT_MS),
+        });
+        if (retryResp.ok) {
+          const data = (await retryResp.json()) as GroqChatCompletionResponse;
+          cachedCariAiResolvedModel = candidate;
+          return { data, usedModel: candidate, toolsRejected: true };
+        }
+      }
+
+      if (isGroqModelUnavailable(resp.status, errCode, errMsg)) {
+        lastError = errMsg;
+        if (!discoveredOnce) {
+          discoveredOnce = true;
+          const discovered = await discoverAvailableGroqModels(params.apiKey, params.fetchImpl, true);
+          for (const next of [...discovered, ...PREFERRED_GROQ_MODELS]) {
+            if (!tried.has(next) && !candidates.includes(next)) {
+              candidates.push(next);
+            }
+          }
+        }
+        continue;
+      }
+
+      throw new CariAiServiceError(
+        502,
+        'GROQ_UPSTREAM_ERROR',
+        `Maaf, ${params.aiName} sedang mengalami kendala saat menghubungi Groq (${errMsg || `status ${resp.status}`}). Silakan coba lagi sebentar.`
+      );
+    }
+
+    const data = (await resp.json()) as GroqChatCompletionResponse;
+    cachedCariAiResolvedModel = candidate;
+    return { data, usedModel: candidate, toolsRejected };
+  }
+
+  throw new CariAiServiceError(
+    502,
+    'GROQ_MODEL_UNAVAILABLE',
+    `Maaf, ${params.aiName} belum menemukan model Groq yang aktif (${lastError || 'tidak tersedia'}).`
+  );
+}
+
+export async function runCariAiChat(
+  input: {
+    message: string;
+    history?: CariAiHistoryTurn[];
+  },
+  fetchImpl: typeof fetch = fetch
+): Promise<CariAiChatResult> {
   const trimmedMessage = String(input.message || '').trim();
   if (!trimmedMessage) {
     throw new CariAiServiceError(400, 'EMPTY_MESSAGE', 'Pertanyaan tidak boleh kosong.');
@@ -964,42 +1188,40 @@ export async function runCariAiChat(input: {
     );
   }
 
-  const apiKey = getGeminiApiKey();
+  const apiKey = getGroqApiKey();
   if (!apiKey) {
     throw new CariAiServiceError(
       503,
-      'GEMINI_NOT_CONFIGURED',
-      'Layanan CARI AI belum dikonfigurasi. Variabel GEMINI_API_KEY belum tersedia di server.'
+      'GROQ_NOT_CONFIGURED',
+      'Layanan CARI AI belum dikonfigurasi. Variabel GROQ_API_KEY belum tersedia di server.'
     );
   }
 
   const settings = await getAiSettingsForServer(false);
-  const model = settings.modelName || DEFAULT_GEMINI_MODEL;
+  const preferredModel = resolveCariAiPreferredModel(settings.modelName);
   const systemInstruction = buildSystemInstructionText(settings);
 
-  const safeHistory: Content[] = Array.isArray(input.history)
+  const safeHistory: GroqChatMessage[] = Array.isArray(input.history)
     ? input.history
         .slice(-10)
-        .filter((h) => h && (h.role === 'user' || h.role === 'assistant') && typeof h.content === 'string' && h.content.trim())
+        .filter(
+          (h) =>
+            h &&
+            (h.role === 'user' || h.role === 'assistant') &&
+            typeof h.content === 'string' &&
+            h.content.trim()
+        )
         .map((h) => ({
-          role: h.role === 'assistant' ? 'model' : 'user',
-          parts: [{ text: h.content.trim().slice(0, 1200) }],
+          role: h.role,
+          content: h.content.trim().slice(0, 1200),
         }))
     : [];
 
-  const contents: Content[] = [
+  const baseMessages: GroqChatMessage[] = [
+    { role: 'system', content: systemInstruction },
     ...safeHistory,
-    { role: 'user', parts: [{ text: trimmedMessage }] },
+    { role: 'user', content: trimmedMessage },
   ];
-
-  const ai = new GoogleGenAI({
-    apiKey,
-    httpOptions: {
-      headers: {
-        'User-Agent': 'aistudio-build',
-      },
-    },
-  });
 
   let matchedJobs: CariAiJobCardDTO[] = [];
   let searchExecuted = false;
@@ -1009,7 +1231,10 @@ export async function runCariAiChat(input: {
     searchExecuted = true;
     const inferred = extractIndonesianJobSearchIntent(trimmedMessage);
     const mergedParams: CariAiSearchParams = {
-      query: typeof rawArgs.query === 'string' && rawArgs.query.trim() ? rawArgs.query.trim() : inferred.query,
+      query:
+        typeof rawArgs.query === 'string' && rawArgs.query.trim()
+          ? rawArgs.query.trim()
+          : inferred.query,
       location:
         typeof rawArgs.location === 'string' && rawArgs.location.trim()
           ? rawArgs.location.trim()
@@ -1058,134 +1283,133 @@ export async function runCariAiChat(input: {
     };
   };
 
-  try {
-    const firstResponse = await ai.models.generateContent({
-      model,
-      contents,
-      config: {
-        systemInstruction,
-        temperature: 0.3,
-        tools: [{ functionDeclarations: [searchJobsDeclaration] }],
+  const firstAttempt = await callGroqChatWithFallback({
+    apiKey,
+    preferredModel,
+    messages: baseMessages,
+    withTools: true,
+    aiName: settings.aiName,
+    fetchImpl,
+  });
+
+  const firstMessage = firstAttempt.data?.choices?.[0]?.message;
+  const toolCalls = Array.isArray(firstMessage?.tool_calls) ? firstMessage!.tool_calls : [];
+
+  if (toolCalls.length > 0) {
+    const searchCall =
+      toolCalls.find((tc) => tc?.function?.name === 'search_jobs') || toolCalls[0];
+    let parsedArgs: Record<string, unknown> = {};
+    try {
+      const parsed = JSON.parse(searchCall.function.arguments || '{}');
+      if (parsed && typeof parsed === 'object') {
+        parsedArgs = parsed as Record<string, unknown>;
+      }
+    } catch {
+      parsedArgs = {};
+    }
+
+    const toolOutput = await executeJobSearchTool(parsedArgs);
+
+    const followUpMessages: GroqChatMessage[] = [
+      ...baseMessages,
+      {
+        role: 'assistant',
+        content: firstMessage?.content ?? null,
+        tool_calls: [searchCall],
       },
+      {
+        role: 'tool',
+        tool_call_id: searchCall.id || 'call_search_jobs_1',
+        content: JSON.stringify(toolOutput),
+      },
+    ];
+
+    const secondAttempt = await callGroqChatWithFallback({
+      apiKey,
+      preferredModel: firstAttempt.usedModel,
+      messages: followUpMessages,
+      withTools: false,
+      aiName: settings.aiName,
+      fetchImpl,
     });
 
-    const functionCalls = firstResponse.functionCalls;
-    if (functionCalls && functionCalls.length > 0) {
-      const searchCall =
-        functionCalls.find((fc) => fc.name === 'search_jobs') || functionCalls[0];
-      const toolOutput = await executeJobSearchTool(
-        (searchCall.args as Record<string, unknown>) || {}
+    const finalText = String(secondAttempt.data?.choices?.[0]?.message?.content || '').trim();
+    if (!finalText) {
+      throw new CariAiServiceError(
+        502,
+        'GROQ_EMPTY_RESPONSE',
+        `Maaf, ${settings.aiName} tidak menerima balasan teks. Silakan kirim ulang.`
       );
-
-      const modelParts = firstResponse.candidates?.[0]?.content?.parts || [
-        { functionCall: searchCall },
-      ];
-
-      const secondContents: Content[] = [
-        ...contents,
-        { role: 'model', parts: modelParts },
-        {
-          role: 'user',
-          parts: [
-            {
-              functionResponse: {
-                name: searchCall.name || 'search_jobs',
-                response: toolOutput,
-              },
-            },
-          ],
-        },
-      ];
-
-      const secondResponse = await ai.models.generateContent({
-        model,
-        contents: secondContents,
-        config: {
-          systemInstruction,
-          temperature: 0.3,
-        },
-      });
-
-      const finalText = (secondResponse.text || '').trim();
-      if (!finalText) {
-        throw new Error('Respons Gemini kosong setelah pencarian lowongan.');
-      }
-
-      return {
-        ok: true,
-        reply: finalText,
-        jobs: matchedJobs,
-        searchExecuted,
-        dbError,
-        aiName: settings.aiName,
-      };
-    }
-
-    // Deterministic safeguard: if user clearly asked about jobs and model skipped tool call
-    if (looksLikeJobSearchQuestion(trimmedMessage)) {
-      const toolOutput = await executeJobSearchTool({});
-      const groundedContents: Content[] = [
-        ...contents,
-        {
-          role: 'user',
-          parts: [
-            {
-              text: `[DATA VERIFIKASI DATABASE FIRESTORE CARIKERJAAN.ID]\n${JSON.stringify(
-                toolOutput
-              )}\n\nSusun jawaban untuk pertanyaan pengguna di atas HANYA berdasarkan data verifikasi di atas.`,
-            },
-          ],
-        },
-      ];
-
-      const groundedResponse = await ai.models.generateContent({
-        model,
-        contents: groundedContents,
-        config: {
-          systemInstruction,
-          temperature: 0.3,
-        },
-      });
-
-      const groundedText = (groundedResponse.text || '').trim();
-      if (!groundedText) {
-        throw new Error('Respons Gemini kosong.');
-      }
-
-      return {
-        ok: true,
-        reply: groundedText,
-        jobs: matchedJobs,
-        searchExecuted,
-        dbError,
-        aiName: settings.aiName,
-      };
-    }
-
-    const directText = (firstResponse.text || '').trim();
-    if (!directText) {
-      throw new Error('Respons Gemini kosong.');
     }
 
     return {
       ok: true,
-      reply: directText,
-      jobs: [],
-      searchExecuted: false,
-      dbError: false,
+      reply: finalText,
+      jobs: matchedJobs,
+      searchExecuted,
+      dbError,
       aiName: settings.aiName,
     };
-  } catch (err) {
-    if (err instanceof CariAiServiceError) {
-      throw err;
+  }
+
+  // Deterministic safeguard: if user clearly asked about jobs and model skipped tool call (or rejected tools)
+  if (looksLikeJobSearchQuestion(trimmedMessage) || firstAttempt.toolsRejected) {
+    const toolOutput = await executeJobSearchTool({});
+    const groundedMessages: GroqChatMessage[] = [
+      ...baseMessages,
+      {
+        role: 'user',
+        content: `[DATA VERIFIKASI DATABASE FIRESTORE CARIKERJAAN.ID]\n${JSON.stringify(
+          toolOutput
+        )}\n\nSusun jawaban untuk pertanyaan pengguna di atas HANYA berdasarkan data verifikasi di atas.`,
+      },
+    ];
+
+    const groundedAttempt = await callGroqChatWithFallback({
+      apiKey,
+      preferredModel: firstAttempt.usedModel,
+      messages: groundedMessages,
+      withTools: false,
+      aiName: settings.aiName,
+      fetchImpl,
+    });
+
+    const groundedText = String(groundedAttempt.data?.choices?.[0]?.message?.content || '').trim();
+    if (!groundedText) {
+      throw new CariAiServiceError(
+        502,
+        'GROQ_EMPTY_RESPONSE',
+        `Maaf, ${settings.aiName} tidak menerima balasan teks. Silakan kirim ulang.`
+      );
     }
-    const detail = err instanceof Error ? err.message : 'Kesalahan tidak diketahui';
+
+    return {
+      ok: true,
+      reply: groundedText,
+      jobs: matchedJobs,
+      searchExecuted,
+      dbError,
+      aiName: settings.aiName,
+    };
+  }
+
+  const directText = String(firstMessage?.content || '').trim();
+  if (!directText) {
     throw new CariAiServiceError(
       502,
-      'GEMINI_UPSTREAM_ERROR',
-      `Maaf, ${settings.aiName} sedang mengalami kendala saat menghubungi Google Gemini (${detail}). Silakan coba lagi sebentar.`
+      'GROQ_EMPTY_RESPONSE',
+      `Maaf, ${settings.aiName} tidak menerima balasan teks. Silakan kirim ulang.`
     );
   }
+
+  return {
+    ok: true,
+    reply: directText,
+    jobs: [],
+    searchExecuted: false,
+    dbError: false,
+    aiName: settings.aiName,
+  };
 }
 
 export function registerCariAiRoutes(
@@ -1207,14 +1431,16 @@ export function registerCariAiRoutes(
         ok: true,
         aiName: settings.aiName,
         tagline: 'AI For Ask About Jobs',
-        geminiConfigured: Boolean(getGeminiApiKey()),
+        groqConfigured: isGroqConfigured(),
+        activeModel: resolveCariAiPreferredModel(settings.modelName),
       });
     } catch {
       res.json({
         ok: true,
         aiName: DEFAULT_AI_SETTINGS.aiName,
         tagline: 'AI For Ask About Jobs',
-        geminiConfigured: Boolean(getGeminiApiKey()),
+        groqConfigured: isGroqConfigured(),
+        activeModel: resolveCariAiPreferredModel(),
       });
     }
   });
@@ -1256,7 +1482,7 @@ export function registerCariAiRoutes(
         res.json({
           ok: true,
           settings,
-          geminiConfigured: Boolean(getGeminiApiKey()),
+          groqConfigured: isGroqConfigured(),
         });
       } catch (err) {
         const maybeStatus = (err as { status?: number })?.status;

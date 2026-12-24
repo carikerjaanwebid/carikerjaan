@@ -59,6 +59,65 @@ function ScrollToTop() {
   return null;
 }
 
+function LayoutChromeWrapper() {
+  const { pathname } = useLocation();
+  const isCariAiRoute = pathname === '/cariai' || pathname === '/cariai/';
+
+  return (
+    <div className="min-h-screen flex flex-col bg-white dark:bg-[#0B1220] text-[#182338] dark:text-[#F1F5F9] transition-colors">
+      <div className={isCariAiRoute ? 'hidden md:block' : ''}>
+        <TopScrollDisplayAd />
+        <Header />
+        <HeaderAdIdentityBar />
+      </div>
+      <div className="flex-1 flex flex-col">
+        <Routes>
+          <Route path="/" element={<HomePage />} />
+          <Route path="/beranda" element={<HomePage />} />
+          <Route path="/lowongan" element={<JobsPage />} />
+          <Route path="/lokasi/:slug" element={<LocationPage />} />
+          <Route path="/lowongan/lokasi/:slug" element={<JobsPage />} />
+          <Route path="/lowongan/:slug" element={<JobDetailPage />} />
+          <Route path="/kategori" element={<CategoriesPage />} />
+          <Route path="/kategori/:slug" element={<CategoryDetailPage />} />
+          <Route path="/perusahaan" element={<CompaniesPage />} />
+          <Route path="/perusahaan/:slug" element={<CompanyDetailPage />} />
+          <Route path="/carikabar" element={<CariKabarPage />} />
+          <Route path="/carikabar/:slug" element={<CariKabarDetailPage />} />
+          <Route path="/cariai" element={<CariAiPage />} />
+          <Route path="/caricv" element={<CariCvPage />} />
+          <Route path="/carishop" element={<CariShopPage />} />
+          <Route path="/carishop/:slug" element={<CariShopDetailPage />} />
+          <Route path="/artikel" element={<ArticlesPage />} />
+          <Route path="/artikel/:slug" element={<ArticleDetailPage />} />
+          <Route path="/pengumuman" element={<AnnouncementsPage />} />
+          <Route path="/pengumuman/:slug" element={<AnnouncementDetailPage />} />
+          <Route path="/laporan" element={<ReportPage />} />
+          <Route path="/tentang-kami" element={<AboutPage />} />
+          <Route path="/founder" element={<FounderPage />} />
+          <Route path="/kontak" element={<ContactPage />} />
+          <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
+          <Route path="/terms-and-conditions" element={<TermsPage />} />
+          <Route path="/disclaimer" element={<DisclaimerPage />} />
+          <Route path="/kebijakan-pelaporan" element={<ReportingPolicyPage />} />
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/daftar" element={<RegisterPage />} />
+          <Route path="/onboarding/pencari-kerja" element={<JobSeekerOnboardingPage />} />
+          <Route path="/onboarding/penerbit" element={<EmployerOnboardingPage />} />
+          <Route path="/dashboard/pencari-kerja" element={<JobSeekerDashboard />} />
+          <Route path="/dashboard/penerbit" element={<EmployerDashboard />} />
+          <Route path="/admin" element={<AdminPortalPage />} />
+          <Route path="/404" element={<NotFoundPage />} />
+          <Route path="*" element={<NotFoundPage />} />
+        </Routes>
+      </div>
+      <div className={isCariAiRoute ? 'hidden md:block' : ''}>
+        <Footer />
+      </div>
+    </div>
+  );
+}
+
 export function AppShell({ initialSsrData }: { initialSsrData?: SsrRouteData | null } = {}) {
   return (
     <ErrorBoundary>
@@ -69,53 +128,7 @@ export function AppShell({ initialSsrData }: { initialSsrData?: SsrRouteData | n
               <AdProvider>
                 <ScrollToTop />
                 <ButtonBurstEffects />
-                <div className="min-h-screen flex flex-col bg-white dark:bg-[#0B1220] text-[#182338] dark:text-[#F1F5F9] transition-colors">
-                  <TopScrollDisplayAd />
-                  <Header />
-                  <HeaderAdIdentityBar />
-                <div className="flex-1">
-                  <Routes>
-                    <Route path="/" element={<HomePage />} />
-                    <Route path="/beranda" element={<HomePage />} />
-                    <Route path="/lowongan" element={<JobsPage />} />
-                    <Route path="/lokasi/:slug" element={<LocationPage />} />
-                    <Route path="/lowongan/lokasi/:slug" element={<JobsPage />} />
-                    <Route path="/lowongan/:slug" element={<JobDetailPage />} />
-                  <Route path="/kategori" element={<CategoriesPage />} />
-                  <Route path="/kategori/:slug" element={<CategoryDetailPage />} />
-                  <Route path="/perusahaan" element={<CompaniesPage />} />
-                  <Route path="/perusahaan/:slug" element={<CompanyDetailPage />} />
-                  <Route path="/carikabar" element={<CariKabarPage />} />
-                  <Route path="/carikabar/:slug" element={<CariKabarDetailPage />} />
-                  <Route path="/cariai" element={<CariAiPage />} />
-                  <Route path="/caricv" element={<CariCvPage />} />
-                  <Route path="/carishop" element={<CariShopPage />} />
-                  <Route path="/carishop/:slug" element={<CariShopDetailPage />} />
-                  <Route path="/artikel" element={<ArticlesPage />} />
-                  <Route path="/artikel/:slug" element={<ArticleDetailPage />} />
-                  <Route path="/pengumuman" element={<AnnouncementsPage />} />
-                  <Route path="/pengumuman/:slug" element={<AnnouncementDetailPage />} />
-                  <Route path="/laporan" element={<ReportPage />} />
-                  <Route path="/tentang-kami" element={<AboutPage />} />
-                  <Route path="/founder" element={<FounderPage />} />
-                  <Route path="/kontak" element={<ContactPage />} />
-                  <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
-                  <Route path="/terms-and-conditions" element={<TermsPage />} />
-                  <Route path="/disclaimer" element={<DisclaimerPage />} />
-                  <Route path="/kebijakan-pelaporan" element={<ReportingPolicyPage />} />
-                  <Route path="/login" element={<LoginPage />} />
-                  <Route path="/daftar" element={<RegisterPage />} />
-                  <Route path="/onboarding/pencari-kerja" element={<JobSeekerOnboardingPage />} />
-                  <Route path="/onboarding/penerbit" element={<EmployerOnboardingPage />} />
-                  <Route path="/dashboard/pencari-kerja" element={<JobSeekerDashboard />} />
-                  <Route path="/dashboard/penerbit" element={<EmployerDashboard />} />
-                  <Route path="/admin" element={<AdminPortalPage />} />
-                  <Route path="/404" element={<NotFoundPage />} />
-                  <Route path="*" element={<NotFoundPage />} />
-                </Routes>
-              </div>
-                <Footer />
-              </div>
+                <LayoutChromeWrapper />
               </AdProvider>
             </LocationProvider>
           </SsrDataProvider>

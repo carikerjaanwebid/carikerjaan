@@ -105035,20 +105035,20 @@ var DEFAULT_CLIENT_AI_SETTINGS = {
 		"J: Buka halaman /laporan dan masukkan ID perusahaan (format CKWI-XXXXXXXX) beserta kronologinya."
 	].join("\n"),
 	additionalKnowledge: "",
-	modelName: "gemini-flash-latest"
+	modelName: "openai/gpt-oss-120b"
 };
 async function adminGetAiSettings() {
 	const currentUser = auth.currentUser;
 	const idToken = currentUser ? await currentUser.getIdToken().catch(() => "") : "";
-	let geminiConfigured = false;
+	let groqConfigured = false;
 	if (idToken) try {
 		const apiResp = await fetch("/api/admin/cariai/settings", { headers: { Authorization: `Bearer ${idToken}` } });
 		if (apiResp.ok) {
 			const apiJson = await apiResp.json();
-			geminiConfigured = Boolean(apiJson.geminiConfigured);
+			groqConfigured = Boolean(apiJson.groqConfigured);
 			if (apiJson.settings && apiJson.settings.updatedAt) return {
 				settings: apiJson.settings,
-				geminiConfigured
+				groqConfigured
 			};
 		}
 	} catch {}
@@ -105059,7 +105059,7 @@ async function adminGetAiSettings() {
 				...DEFAULT_CLIENT_AI_SETTINGS,
 				updatedAt: ""
 			},
-			geminiConfigured
+			groqConfigured
 		};
 		const d = snap.data();
 		return {
@@ -105075,7 +105075,7 @@ async function adminGetAiSettings() {
 				modelName: String(d.modelName || DEFAULT_CLIENT_AI_SETTINGS.modelName),
 				updatedAt: toIsoString(d.updatedAt)
 			},
-			geminiConfigured
+			groqConfigured
 		};
 	} catch (error) {
 		handleFirestoreError(error, OperationType.GET, "aiSettings/config");
@@ -105091,7 +105091,7 @@ async function adminSaveAiSettings(params) {
 		aboutCariKerjaan: params.settings.aboutCariKerjaan.trim().slice(0, 4e3),
 		faq: (params.settings.faq || "").trim().slice(0, 6e3),
 		additionalKnowledge: (params.settings.additionalKnowledge || "").trim().slice(0, 6e3),
-		modelName: (params.settings.modelName || "gemini-flash-latest").trim().slice(0, 80)
+		modelName: (params.settings.modelName || "openai/gpt-oss-120b").trim().slice(0, 80)
 	};
 	try {
 		await setDoc(doc(db, "aiSettings", "config"), {
@@ -105982,6 +105982,19 @@ var ChartColumn = createLucideIcon("chart-column", [
 		key: "17ska0"
 	}]
 ]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var CheckCheck = createLucideIcon("check-check", [["path", {
+	d: "M18 6 7 17l-5-5",
+	key: "116fxf"
+}], ["path", {
+	d: "m22 10-7.5 7.5L13 16",
+	key: "ke71qq"
+}]]);
 /**
 * @license lucide-react v0.546.0 - ISC
 *
@@ -107234,6 +107247,16 @@ var MessageSquarePlus = createLucideIcon("message-square-plus", [
 * This source code is licensed under the ISC license.
 * See the LICENSE file in the root directory of this source tree.
 */
+var MessageSquare = createLucideIcon("message-square", [["path", {
+	d: "M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z",
+	key: "18887p"
+}]]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
 var Moon = createLucideIcon("moon", [["path", {
 	d: "M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401",
 	key: "kfwtm"
@@ -107612,6 +107635,19 @@ var Search = createLucideIcon("search", [["path", {
 	cy: "11",
 	r: "8",
 	key: "4ej97u"
+}]]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var SendHorizontal = createLucideIcon("send-horizontal", [["path", {
+	d: "M3.714 3.048a.498.498 0 0 0-.683.627l2.843 7.627a2 2 0 0 1 0 1.396l-2.842 7.627a.498.498 0 0 0 .682.627l18-8.5a.5.5 0 0 0 0-.904z",
+	key: "117uat"
+}], ["path", {
+	d: "M6 12h16",
+	key: "s4cdu5"
 }]]);
 /**
 * @license lucide-react v0.546.0 - ISC
@@ -115963,10 +115999,10 @@ function CariKabarDetailPage() {
 var STORAGE_KEY = "ckwi_cariai_sessions_v1";
 var CARIAI_LOGO_PATH = "/assets/aistudio/20261213_013833_0aa78bde.png";
 var QUICK_PROMPTS = [
-	"Apakah ada lowongan operator produksi di Karawang?",
-	"Ada lowongan kerja di Karawang untuk lulusan SMK?",
-	"Info lowongan kerja WFH / remote terbaru",
-	"Tips membuat CV agar cepat dipanggil interview HRD"
+	"Ada lowongan operator produksi di Karawang?",
+	"Info lowongan lulusan SMK terbaru",
+	"Lowongan kerja WFH / remote hari ini",
+	"Tips membuat CV agar cepat dipanggil HRD"
 ];
 function createSessionId() {
 	return `chat_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
@@ -115989,18 +116025,55 @@ function saveSessionsToStorage(sessions) {
 		window.localStorage.setItem(STORAGE_KEY, JSON.stringify(sessions.slice(0, 20)));
 	} catch {}
 }
-function formatSessionTime(iso) {
+function formatMessageClock(iso) {
 	if (!iso) return "";
 	try {
 		return new Intl.DateTimeFormat("id-ID", {
-			day: "numeric",
-			month: "short",
 			hour: "2-digit",
-			minute: "2-digit"
+			minute: "2-digit",
+			hour12: false
 		}).format(new Date(iso));
 	} catch {
 		return "";
 	}
+}
+function formatSessionListTime(iso) {
+	if (!iso) return "";
+	try {
+		const date = new Date(iso);
+		const now = /* @__PURE__ */ new Date();
+		if (date.getDate() === now.getDate() && date.getMonth() === now.getMonth() && date.getFullYear() === now.getFullYear()) return formatMessageClock(iso);
+		return new Intl.DateTimeFormat("id-ID", {
+			day: "2-digit",
+			month: "short"
+		}).format(date);
+	} catch {
+		return "";
+	}
+}
+function formatDateDivider(iso) {
+	if (!iso) return "Hari ini";
+	try {
+		const date = new Date(iso);
+		const now = /* @__PURE__ */ new Date();
+		if (date.getDate() === now.getDate() && date.getMonth() === now.getMonth() && date.getFullYear() === now.getFullYear()) return "Hari ini";
+		const yesterday = new Date(now);
+		yesterday.setDate(now.getDate() - 1);
+		if (date.getDate() === yesterday.getDate() && date.getMonth() === yesterday.getMonth() && date.getFullYear() === yesterday.getFullYear()) return "Kemarin";
+		return new Intl.DateTimeFormat("id-ID", {
+			day: "numeric",
+			month: "long",
+			year: "numeric"
+		}).format(date);
+	} catch {
+		return "Hari ini";
+	}
+}
+function getDateKey(iso) {
+	if (!iso) return "";
+	const d = new Date(iso);
+	if (Number.isNaN(d.getTime())) return "";
+	return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
 }
 function renderFormattedInline(text) {
 	const tokenRegex = /(\*\*[^*]+\*\*|https?:\/\/carikerjaan\.web\.id\/(?:lowongan|perusahaan|carikabar|artikel|laporan|carishop|cariai)[^\s),]*|\/(?:lowongan|perusahaan|carikabar|artikel|laporan|carishop|cariai)(?:\/[a-zA-Z0-9_-]+)?)/g;
@@ -116013,19 +116086,19 @@ function renderFormattedInline(text) {
 		const token = match[0];
 		keyCounter += 1;
 		if (token.startsWith("**") && token.endsWith("**")) parts.push(/* @__PURE__ */ import_jsx_runtime.jsx("strong", {
-			className: "font-semibold text-[#082B65] dark:text-white",
+			className: "font-semibold text-[#111B21] dark:text-[#E9EDEF]",
 			children: token.slice(2, -2)
 		}, `b_${keyCounter}`));
 		else if (token.startsWith("http")) {
 			const pathOnly = token.replace(/^https?:\/\/carikerjaan\.web\.id/i, "") || "/";
 			parts.push(/* @__PURE__ */ import_jsx_runtime.jsx(import_dist.Link, {
 				to: pathOnly,
-				className: "font-semibold text-[#FF8A00] hover:underline break-all",
+				className: "font-medium text-[#027EB5] dark:text-[#53BDEB] hover:underline break-all",
 				children: pathOnly
 			}, `l_${keyCounter}`));
 		} else parts.push(/* @__PURE__ */ import_jsx_runtime.jsx(import_dist.Link, {
 			to: token,
-			className: "font-semibold text-[#FF8A00] hover:underline break-all",
+			className: "font-medium text-[#027EB5] dark:text-[#53BDEB] hover:underline break-all",
 			children: token
 		}, `p_${keyCounter}`));
 		lastIdx = match.index + token.length;
@@ -116036,9 +116109,9 @@ function renderFormattedInline(text) {
 function AssistantMessageText({ content }) {
 	const lines = content.split("\n");
 	return /* @__PURE__ */ import_jsx_runtime.jsx("div", {
-		className: "space-y-1.5 text-sm leading-relaxed text-[#182338] dark:text-slate-100",
+		className: "space-y-1 text-[14.5px] leading-[1.45] text-[#111B21] dark:text-[#E9EDEF]",
 		children: lines.map((line, idx) => {
-			if (!line.trim()) return /* @__PURE__ */ import_jsx_runtime.jsx("div", { className: "h-1" }, idx);
+			if (!line.trim()) return /* @__PURE__ */ import_jsx_runtime.jsx("div", { className: "h-1.5" }, idx);
 			return /* @__PURE__ */ import_jsx_runtime.jsx("p", {
 				className: "break-words",
 				children: renderFormattedInline(line)
@@ -116046,78 +116119,141 @@ function AssistantMessageText({ content }) {
 		})
 	});
 }
-function JobRecommendationCard({ job }) {
+function WhatsAppWallpaperPattern() {
+	return /* @__PURE__ */ import_jsx_runtime.jsxs("svg", {
+		"aria-hidden": "true",
+		className: "pointer-events-none absolute inset-0 w-full h-full opacity-[0.055] dark:opacity-[0.045]",
+		children: [/* @__PURE__ */ import_jsx_runtime.jsx("defs", { children: /* @__PURE__ */ import_jsx_runtime.jsxs("pattern", {
+			id: "wa-chat-pattern",
+			width: "88",
+			height: "88",
+			patternUnits: "userSpaceOnUse",
+			children: [
+				/* @__PURE__ */ import_jsx_runtime.jsx("path", {
+					d: "M14 18h18a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4H21l-7 5V22a4 4 0 0 1 4-4Z",
+					fill: "none",
+					stroke: "currentColor",
+					strokeWidth: "1.5",
+					className: "text-[#54656F] dark:text-[#AEBAC1]"
+				}),
+				/* @__PURE__ */ import_jsx_runtime.jsx("rect", {
+					x: "52",
+					y: "14",
+					width: "22",
+					height: "16",
+					rx: "3",
+					fill: "none",
+					stroke: "currentColor",
+					strokeWidth: "1.5",
+					className: "text-[#54656F] dark:text-[#AEBAC1]"
+				}),
+				/* @__PURE__ */ import_jsx_runtime.jsx("path", {
+					d: "M58 14v-2a3 3 0 0 1 3-3h4a3 3 0 0 1 3 3v2",
+					fill: "none",
+					stroke: "currentColor",
+					strokeWidth: "1.5",
+					className: "text-[#54656F] dark:text-[#AEBAC1]"
+				}),
+				/* @__PURE__ */ import_jsx_runtime.jsx("circle", {
+					cx: "24",
+					cy: "64",
+					r: "9",
+					fill: "none",
+					stroke: "currentColor",
+					strokeWidth: "1.5",
+					className: "text-[#54656F] dark:text-[#AEBAC1]"
+				}),
+				/* @__PURE__ */ import_jsx_runtime.jsx("path", {
+					d: "m31 71 6 6",
+					fill: "none",
+					stroke: "currentColor",
+					strokeWidth: "1.5",
+					strokeLinecap: "round",
+					className: "text-[#54656F] dark:text-[#AEBAC1]"
+				}),
+				/* @__PURE__ */ import_jsx_runtime.jsx("path", {
+					d: "M54 66h20M54 72h13",
+					fill: "none",
+					stroke: "currentColor",
+					strokeWidth: "1.5",
+					strokeLinecap: "round",
+					className: "text-[#54656F] dark:text-[#AEBAC1]"
+				})
+			]
+		}) }), /* @__PURE__ */ import_jsx_runtime.jsx("rect", {
+			width: "100%",
+			height: "100%",
+			fill: "url(#wa-chat-pattern)"
+		})]
+	});
+}
+function JobPreviewCard({ job }) {
 	const locationText = [job.city, job.province].filter(Boolean).join(", ");
 	const salaryText = !job.hideSalary && (job.salaryMin || job.salaryMax) ? job.salaryMin && job.salaryMax ? `${formatRupiah(job.salaryMin)} – ${formatRupiah(job.salaryMax)}` : formatRupiah(job.salaryMin || job.salaryMax) : "";
 	return /* @__PURE__ */ import_jsx_runtime.jsxs("article", {
-		className: "border border-[#E5EAF1] dark:border-slate-700 rounded-xl bg-[#F8FAFC] dark:bg-slate-800/70 p-4 flex flex-col justify-between gap-3 hover:border-[#FF8A00]/60 transition-colors",
+		className: "rounded-lg bg-[#F0F2F5] dark:bg-[#1D282F] border border-[#E2E6EA] dark:border-[#2A3942] overflow-hidden",
 		children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-			className: "space-y-2",
-			children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+			className: "p-3 space-y-1.5",
+			children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
 				className: "flex items-start justify-between gap-2",
-				children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+				children: /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 					className: "min-w-0",
 					children: [/* @__PURE__ */ import_jsx_runtime.jsx("h4", {
-						className: "text-sm font-bold text-[#082B65] dark:text-white leading-snug",
+						className: "text-[13.5px] font-semibold text-[#111B21] dark:text-[#E9EDEF] leading-snug",
 						children: job.title
 					}), /* @__PURE__ */ import_jsx_runtime.jsxs("p", {
-						className: "text-xs font-medium text-[#475569] dark:text-slate-300 mt-0.5 inline-flex items-center gap-1",
+						className: "text-xs text-[#54656F] dark:text-[#AEBAC1] mt-0.5 inline-flex items-center gap-1 max-w-full",
 						children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
 							className: "truncate",
 							children: job.companyName
 						}), job.companyVerified && /* @__PURE__ */ import_jsx_runtime.jsx(BadgeCheck, {
-							className: "w-3.5 h-3.5 text-[#082B65] dark:text-blue-400 shrink-0",
+							className: "w-3.5 h-3.5 text-[#00A884] shrink-0",
 							"aria-label": "Perusahaan Terverifikasi"
 						})]
 					})]
-				}), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
-					className: "text-[11px] font-bold text-emerald-700 dark:text-emerald-400 shrink-0",
-					children: "Aktif"
-				})]
+				})
 			}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-				className: "grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs text-[#687386] dark:text-slate-300",
+				className: "space-y-1 text-[12px] text-[#54656F] dark:text-[#AEBAC1] pt-0.5",
 				children: [
 					/* @__PURE__ */ import_jsx_runtime.jsxs("p", {
 						className: "flex items-center gap-1.5",
-						children: [/* @__PURE__ */ import_jsx_runtime.jsx(MapPin, { className: "w-3.5 h-3.5 text-[#FF8A00] shrink-0" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
+						children: [/* @__PURE__ */ import_jsx_runtime.jsx(MapPin, { className: "w-3.5 h-3.5 text-[#008069] dark:text-[#00A884] shrink-0" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
 							className: "truncate",
 							children: locationText || "Indonesia"
 						})]
 					}),
 					/* @__PURE__ */ import_jsx_runtime.jsxs("p", {
 						className: "flex items-center gap-1.5",
-						children: [/* @__PURE__ */ import_jsx_runtime.jsx(GraduationCap, { className: "w-3.5 h-3.5 text-[#082B65] dark:text-blue-400 shrink-0" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
+						children: [/* @__PURE__ */ import_jsx_runtime.jsx(GraduationCap, { className: "w-3.5 h-3.5 text-[#54656F] dark:text-[#AEBAC1] shrink-0" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
 							className: "truncate",
 							children: job.minEducation || "Sesuai Persyaratan"
 						})]
 					}),
 					/* @__PURE__ */ import_jsx_runtime.jsxs("p", {
-						className: "flex items-center gap-1.5 sm:col-span-2",
-						children: [/* @__PURE__ */ import_jsx_runtime.jsx(Briefcase, { className: "w-3.5 h-3.5 text-[#687386] dark:text-slate-400 shrink-0" }), /* @__PURE__ */ import_jsx_runtime.jsxs("span", { children: [
-							job.jobType,
-							" · ",
-							job.workSystem,
-							salaryText ? ` · ${salaryText}` : ""
-						] })]
+						className: "flex items-center gap-1.5",
+						children: [/* @__PURE__ */ import_jsx_runtime.jsx(Briefcase, { className: "w-3.5 h-3.5 text-[#54656F] dark:text-[#AEBAC1] shrink-0" }), /* @__PURE__ */ import_jsx_runtime.jsxs("span", {
+							className: "truncate",
+							children: [
+								job.jobType,
+								" · ",
+								job.workSystem,
+								salaryText ? ` · ${salaryText}` : ""
+							]
+						})]
 					})
 				]
 			})]
-		}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-			className: "pt-2 border-t border-[#E5EAF1] dark:border-slate-700 flex items-center justify-between gap-2",
-			children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
-				className: "text-[11px] text-[#687386] dark:text-slate-400",
-				children: job.deadline ? `Batas: ${job.deadline}` : "Lowongan aktif"
-			}), /* @__PURE__ */ import_jsx_runtime.jsxs(import_dist.Link, {
-				to: job.url || `/lowongan/${job.slug}`,
-				className: "inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#FF8A00] hover:bg-[#E67C00] text-white text-xs font-semibold transition-colors whitespace-nowrap",
-				children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Lihat Lowongan" }), /* @__PURE__ */ import_jsx_runtime.jsx(ArrowRight, { className: "w-3.5 h-3.5" })]
-			})]
+		}), /* @__PURE__ */ import_jsx_runtime.jsxs(import_dist.Link, {
+			to: job.url || `/lowongan/${job.slug}`,
+			className: "flex items-center justify-between gap-2 px-3 py-2.5 min-h-[40px] bg-white dark:bg-[#202C33] border-t border-[#E2E6EA] dark:border-[#2A3942] text-xs font-semibold text-[#008069] dark:text-[#00A884] hover:bg-[#F5F6F6] dark:hover:bg-[#2A3942] transition-colors",
+			children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Lihat detail lowongan" }), /* @__PURE__ */ import_jsx_runtime.jsx(ArrowRight, { className: "w-3.5 h-3.5 shrink-0" })]
 		})]
 	});
 }
 function CariAiPage() {
 	const [sessions, setSessions] = import_react$1.useState([]);
 	const [activeSessionId, setActiveSessionId] = import_react$1.useState("");
+	const [historyQuery, setHistoryQuery] = import_react$1.useState("");
 	const [inputText, setInputText] = import_react$1.useState("");
 	const [sending, setSending] = import_react$1.useState(false);
 	const [loadingStage, setLoadingStage] = import_react$1.useState("searching");
@@ -116135,7 +116271,7 @@ function CariAiPage() {
 			const initialId = createSessionId();
 			const fresh = {
 				id: initialId,
-				title: "Percakapan Baru",
+				title: "Obrolan Baru",
 				updatedAt: (/* @__PURE__ */ new Date()).toISOString(),
 				messages: []
 			};
@@ -116145,12 +116281,23 @@ function CariAiPage() {
 	}, []);
 	const activeSession = import_react$1.useMemo(() => sessions.find((s) => s.id === activeSessionId) || sessions[0] || null, [sessions, activeSessionId]);
 	const messages = activeSession?.messages || [];
+	const filteredSessions = import_react$1.useMemo(() => {
+		const q = historyQuery.trim().toLowerCase();
+		if (!q) return sessions;
+		return sessions.filter((s) => s.title.toLowerCase().includes(q) || s.messages.some((m) => m.content.toLowerCase().includes(q)));
+	}, [sessions, historyQuery]);
 	import_react$1.useEffect(() => {
 		feedEndRef.current?.scrollIntoView({
 			behavior: "smooth",
 			block: "end"
 		});
 	}, [messages.length, sending]);
+	import_react$1.useEffect(() => {
+		const el = inputRef.current;
+		if (!el) return;
+		el.style.height = "auto";
+		el.style.height = `${Math.min(el.scrollHeight, 128)}px`;
+	}, [inputText]);
 	import_react$1.useEffect(() => {
 		if (!sending) {
 			setLoadingStage("searching");
@@ -116177,7 +116324,7 @@ function CariAiPage() {
 		const newId = createSessionId();
 		const next = [{
 			id: newId,
-			title: "Percakapan Baru",
+			title: "Obrolan Baru",
 			updatedAt: (/* @__PURE__ */ new Date()).toISOString(),
 			messages: []
 		}, ...sessions].slice(0, 20);
@@ -116192,7 +116339,7 @@ function CariAiPage() {
 		if (remaining.length === 0) {
 			const fresh = {
 				id: createSessionId(),
-				title: "Percakapan Baru",
+				title: "Obrolan Baru",
 				updatedAt: (/* @__PURE__ */ new Date()).toISOString(),
 				messages: []
 			};
@@ -116222,7 +116369,7 @@ function CariAiPage() {
 		}));
 		const updatedWithUser = {
 			id: targetSessionId,
-			title: existingMessages.length === 0 ? text.slice(0, 48) + (text.length > 48 ? "..." : "") : activeSession?.title || "Percakapan Baru",
+			title: existingMessages.length === 0 ? text.slice(0, 44) + (text.length > 44 ? "..." : "") : activeSession?.title || "Obrolan Baru",
 			updatedAt: (/* @__PURE__ */ new Date()).toISOString(),
 			messages: [...existingMessages, userMsg]
 		};
@@ -116285,7 +116432,7 @@ function CariAiPage() {
 		applicationCategory: "BusinessApplication",
 		operatingSystem: "All",
 		inLanguage: "id-ID",
-		description: "Asisten AI pencarian lowongan kerja aktif CariKerjaan.web.id berbasis Google Gemini yang terhubung langsung ke database lowongan pekerjaan Indonesia.",
+		description: "Asisten AI pencarian lowongan kerja aktif CariKerjaan.web.id berbasis Groq AI yang terhubung langsung ke database lowongan pekerjaan Indonesia.",
 		image: `${SITE_CONFIG.domain}${CARIAI_LOGO_PATH}`
 	}, {
 		"@context": "https://schema.org",
@@ -116302,41 +116449,57 @@ function CariAiPage() {
 			item: `${SITE_CONFIG.domain}/cariai`
 		}]
 	}];
-	const renderSessionList = () => /* @__PURE__ */ import_jsx_runtime.jsx("div", {
-		className: "space-y-1.5",
-		children: sessions.map((session) => {
-			const isCurrent = session.id === activeSession?.id;
-			return /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-				className: `group flex items-center justify-between gap-2 rounded-lg border px-3 py-2 text-xs transition-colors ${isCurrent ? "border-[#FF8A00] bg-[#FFF7ED] dark:bg-amber-950/30 text-[#082B65] dark:text-white font-semibold" : "border-transparent hover:bg-[#F3F6FA] dark:hover:bg-slate-800 text-[#475569] dark:text-slate-300"}`,
-				children: [/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
-					type: "button",
-					onClick: () => {
-						setActiveSessionId(session.id);
-						setErrorBanner(null);
-						setMobileHistoryOpen(false);
-					},
-					className: "flex-1 text-left min-w-0",
-					children: [/* @__PURE__ */ import_jsx_runtime.jsx("p", {
-						className: "truncate",
-						children: session.title
-					}), /* @__PURE__ */ import_jsx_runtime.jsxs("p", {
-						className: "text-[10px] text-[#94A3B8] dark:text-slate-400 font-normal mt-0.5",
-						children: [
-							session.messages.length,
-							" pesan · ",
-							formatSessionTime(session.updatedAt)
-						]
+	const renderSessionList = () => {
+		if (filteredSessions.length === 0) return /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+			className: "px-4 py-8 text-center text-xs text-[#667781] dark:text-[#8696A0]",
+			children: "Tidak ada riwayat obrolan yang cocok."
+		});
+		return /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+			className: "divide-y divide-[#F0F2F5] dark:divide-[#222E35]",
+			children: filteredSessions.map((session) => {
+				const isCurrent = session.id === activeSession?.id;
+				const lastMsg = session.messages[session.messages.length - 1];
+				const previewText = lastMsg ? lastMsg.content.replace(/\*\*/g, "").slice(0, 56) : "Belum ada pesan";
+				return /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+					className: `group flex items-center gap-3 px-3.5 min-h-[68px] transition-colors ${isCurrent ? "bg-[#F0F2F5] dark:bg-[#2A3942]" : "bg-white dark:bg-[#111B21] hover:bg-[#F5F6F6] dark:hover:bg-[#202C33]"}`,
+					children: [/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+						type: "button",
+						onClick: () => {
+							setActiveSessionId(session.id);
+							setErrorBanner(null);
+							setMobileHistoryOpen(false);
+						},
+						className: "flex-1 flex items-center gap-3 text-left min-w-0 py-3",
+						children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+							className: "w-10 h-10 rounded-full bg-[#D9FDD3] dark:bg-[#005C4B] flex items-center justify-center shrink-0",
+							children: /* @__PURE__ */ import_jsx_runtime.jsx(MessageSquare, { className: "w-4 h-4 text-[#008069] dark:text-[#D9FDD3]" })
+						}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+							className: "flex-1 min-w-0",
+							children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+								className: "flex items-baseline justify-between gap-2",
+								children: [/* @__PURE__ */ import_jsx_runtime.jsx("p", {
+									className: "text-[14px] font-medium text-[#111B21] dark:text-[#E9EDEF] truncate",
+									children: session.title
+								}), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
+									className: "text-[11px] text-[#667781] dark:text-[#8696A0] tabular-nums shrink-0",
+									children: formatSessionListTime(session.updatedAt)
+								})]
+							}), /* @__PURE__ */ import_jsx_runtime.jsx("p", {
+								className: "text-[12.5px] text-[#667781] dark:text-[#8696A0] truncate mt-0.5",
+								children: previewText
+							})]
+						})]
+					}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
+						type: "button",
+						onClick: () => handleDeleteSession(session.id),
+						"aria-label": `Hapus riwayat ${session.title}`,
+						className: "min-w-[36px] min-h-[36px] rounded-full flex items-center justify-center text-[#667781] dark:text-[#8696A0] hover:text-red-600 dark:hover:text-red-400 hover:bg-black/5 dark:hover:bg-white/10 transition-colors shrink-0",
+						children: /* @__PURE__ */ import_jsx_runtime.jsx(Trash2, { className: "w-4 h-4" })
 					})]
-				}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
-					type: "button",
-					onClick: () => handleDeleteSession(session.id),
-					"aria-label": `Hapus riwayat ${session.title}`,
-					className: "p-1 rounded text-[#94A3B8] hover:text-red-600 dark:hover:text-red-400 transition-colors shrink-0",
-					children: /* @__PURE__ */ import_jsx_runtime.jsx(Trash2, { className: "w-3.5 h-3.5" })
-				})]
-			}, session.id);
-		})
-	});
+				}, session.id);
+			})
+		});
+	};
 	return /* @__PURE__ */ import_jsx_runtime.jsxs(import_jsx_runtime.Fragment, { children: [
 		/* @__PURE__ */ import_jsx_runtime.jsx(SeoHead, {
 			title: "CariAI — Asisten AI Pencarian Lowongan Kerja",
@@ -116345,252 +116508,390 @@ function CariAiPage() {
 			ogImage: `${SITE_CONFIG.domain}${CARIAI_LOGO_PATH}`,
 			structuredData: cariAiSchema
 		}),
-		/* @__PURE__ */ import_jsx_runtime.jsxs("main", {
-			className: "max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6",
-			children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-				className: "border border-[#E5EAF1] dark:border-slate-800 rounded-t-2xl bg-white dark:bg-slate-900 px-4 sm:px-6 py-3.5 flex items-center justify-between gap-3",
-				children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-					className: "flex items-center gap-3 min-w-0",
-					children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
-						className: "bg-white rounded-lg px-2 py-1 border border-[#E5EAF1] dark:border-slate-700 shrink-0",
-						children: /* @__PURE__ */ import_jsx_runtime.jsx("img", {
-							src: CARIAI_LOGO_PATH,
-							alt: "CariAI — AI For Ask About Jobs",
-							className: "h-8 sm:h-10 w-auto object-contain"
-						})
-					}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-						className: "min-w-0 hidden sm:block",
-						children: [/* @__PURE__ */ import_jsx_runtime.jsx("h1", {
-							className: "text-sm sm:text-base font-bold text-[#082B65] dark:text-white truncate",
-							children: "CARI AI · Asisten Pencari Kerja"
-						}), /* @__PURE__ */ import_jsx_runtime.jsx("p", {
-							className: "text-xs text-[#687386] dark:text-slate-400 truncate",
-							children: "Terhubung langsung ke database lowongan aktif CariKerjaan.web.id"
-						})]
-					})]
-				}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-					className: "flex items-center gap-2 shrink-0",
-					children: [/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
-						type: "button",
-						onClick: () => setMobileHistoryOpen(true),
-						className: "lg:hidden inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#E5EAF1] dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-800 text-xs font-semibold text-[#182338] dark:text-slate-200 hover:bg-[#F3F6FA] dark:hover:bg-slate-700 transition-colors",
-						children: [/* @__PURE__ */ import_jsx_runtime.jsx(History, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Riwayat" })]
-					}), /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
-						type: "button",
-						onClick: handleNewChat,
-						disabled: sending,
-						className: "inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#FF8A00] hover:bg-[#E67C00] text-white text-xs sm:text-sm font-semibold transition-colors disabled:opacity-60",
-						children: [/* @__PURE__ */ import_jsx_runtime.jsx(MessageSquarePlus, { className: "w-4 h-4" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Percakapan Baru" })]
-					})]
-				})]
-			}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-				className: "border-x border-b border-[#E5EAF1] dark:border-slate-800 rounded-b-2xl bg-[#F8FAFC] dark:bg-slate-950 grid grid-cols-1 lg:grid-cols-12 min-h-[70vh] lg:h-[calc(100vh-210px)] lg:min-h-[540px] overflow-hidden",
+		/* @__PURE__ */ import_jsx_runtime.jsx("main", {
+			className: "flex-1 flex flex-col md:px-4 lg:px-6 md:py-4 md:max-w-[1360px] w-full mx-auto",
+			children: /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+				className: "flex h-[100dvh] md:h-[calc(100dvh-116px)] md:min-h-[560px] md:max-h-[860px] w-full md:rounded-xl overflow-hidden md:border border-[#D1D7DB] dark:border-[#222E35] md:shadow-sm bg-[#EFEAE2] dark:bg-[#0B141A]",
 				children: [/* @__PURE__ */ import_jsx_runtime.jsxs("aside", {
-					className: "hidden lg:flex lg:col-span-3 flex-col border-r border-[#E5EAF1] dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden",
+					className: "hidden lg:flex lg:w-[330px] xl:w-[360px] shrink-0 flex-col border-r border-[#D1D7DB] dark:border-[#222E35] bg-white dark:bg-[#111B21]",
 					children: [
 						/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-							className: "px-4 py-3 border-b border-[#E5EAF1] dark:border-slate-800 flex items-center justify-between",
-							children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
-								className: "text-xs font-bold uppercase tracking-wider text-[#687386] dark:text-slate-400",
-								children: "Riwayat Percakapan"
-							}), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
-								className: "text-[11px] font-semibold text-[#94A3B8] tabular-nums",
-								children: sessions.length
+							className: "h-[60px] px-4 bg-[#F0F2F5] dark:bg-[#202C33] border-b border-[#E9EDEF] dark:border-[#222E35] flex items-center justify-between gap-2 shrink-0",
+							children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+								className: "flex items-center gap-2.5 min-w-0",
+								children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+									className: "text-[15px] font-semibold text-[#111B21] dark:text-[#E9EDEF] truncate",
+									children: "Riwayat Chat"
+								}), /* @__PURE__ */ import_jsx_runtime.jsxs("span", {
+									className: "text-xs text-[#667781] dark:text-[#8696A0] tabular-nums",
+									children: [
+										"(",
+										sessions.length,
+										")"
+									]
+								})]
+							}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
+								type: "button",
+								onClick: handleNewChat,
+								disabled: sending,
+								"aria-label": "Buat obrolan baru",
+								title: "Obrolan baru",
+								className: "w-10 h-10 rounded-full flex items-center justify-center text-[#54656F] dark:text-[#AEBAC1] hover:bg-black/5 dark:hover:bg-white/10 transition-colors disabled:opacity-50",
+								children: /* @__PURE__ */ import_jsx_runtime.jsx(MessageSquarePlus, { className: "w-5 h-5" })
 							})]
 						}),
 						/* @__PURE__ */ import_jsx_runtime.jsx("div", {
-							className: "flex-1 overflow-y-auto p-3",
-							children: renderSessionList()
+							className: "px-3 py-2 bg-white dark:bg-[#111B21] border-b border-[#F0F2F5] dark:border-[#222E35]",
+							children: /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+								className: "flex items-center gap-2.5 rounded-lg bg-[#F0F2F5] dark:bg-[#202C33] px-3 h-9",
+								children: [
+									/* @__PURE__ */ import_jsx_runtime.jsx(Search, { className: "w-4 h-4 text-[#54656F] dark:text-[#8696A0] shrink-0" }),
+									/* @__PURE__ */ import_jsx_runtime.jsx("input", {
+										type: "text",
+										value: historyQuery,
+										onChange: (e) => setHistoryQuery(e.target.value),
+										placeholder: "Cari obrolan...",
+										"aria-label": "Cari riwayat obrolan",
+										className: "w-full bg-transparent text-[13px] text-[#111B21] dark:text-[#E9EDEF] placeholder:text-[#667781] dark:placeholder:text-[#8696A0] focus:outline-none"
+									}),
+									historyQuery && /* @__PURE__ */ import_jsx_runtime.jsx("button", {
+										type: "button",
+										onClick: () => setHistoryQuery(""),
+										"aria-label": "Bersihkan pencarian",
+										className: "text-[#667781] hover:text-[#111B21] dark:hover:text-[#E9EDEF]",
+										children: /* @__PURE__ */ import_jsx_runtime.jsx(X, { className: "w-3.5 h-3.5" })
+									})
+								]
+							})
 						}),
 						/* @__PURE__ */ import_jsx_runtime.jsx("div", {
-							className: "p-3.5 border-t border-[#E5EAF1] dark:border-slate-800 text-[11px] text-[#687386] dark:text-slate-400 leading-relaxed bg-[#F8FAFC] dark:bg-slate-900/60",
-							children: "Data lowongan berasal dari database real-time CariKerjaan.web.id. Melamar kerja tidak dipungut biaya apa pun."
+							className: "flex-1 overflow-y-auto",
+							children: renderSessionList()
+						}),
+						/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+							className: "px-4 py-3 border-t border-[#E9EDEF] dark:border-[#222E35] bg-[#F8FAFC] dark:bg-[#182229] text-[11.5px] text-[#667781] dark:text-[#8696A0] flex items-center justify-between gap-2",
+							children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+								className: "truncate",
+								children: "Gratis tanpa biaya lamaran"
+							}), /* @__PURE__ */ import_jsx_runtime.jsx(import_dist.Link, {
+								to: "/lowongan",
+								className: "font-semibold text-[#008069] dark:text-[#00A884] hover:underline whitespace-nowrap shrink-0",
+								children: "Semua loker"
+							})]
 						})
 					]
 				}), /* @__PURE__ */ import_jsx_runtime.jsxs("section", {
-					className: "lg:col-span-9 flex flex-col min-h-[65vh] lg:h-full overflow-hidden",
-					children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
-						className: "flex-1 overflow-y-auto px-3.5 sm:px-6 py-5 space-y-5",
-						children: messages.length === 0 ? /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-							className: "max-w-2xl mx-auto py-4 sm:py-8 space-y-6",
+					className: "flex-1 flex flex-col min-w-0 h-full overflow-hidden",
+					children: [
+						/* @__PURE__ */ import_jsx_runtime.jsxs("header", {
+							className: "h-[60px] px-1.5 sm:px-4 bg-[#075E54] dark:bg-[#202C33] text-white flex items-center justify-between gap-1 shrink-0 z-10 shadow-sm",
 							children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-								className: "bg-white dark:bg-slate-900 border border-[#E5EAF1] dark:border-slate-800 rounded-2xl p-5 sm:p-7 space-y-4 text-center",
-								children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
-									className: "inline-flex bg-white rounded-xl px-4 py-2 border border-[#E5EAF1] dark:border-slate-700",
-									children: /* @__PURE__ */ import_jsx_runtime.jsx("img", {
-										src: CARIAI_LOGO_PATH,
-										alt: "CariAI",
-										className: "h-12 sm:h-14 w-auto object-contain"
-									})
-								}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-									className: "space-y-1.5",
-									children: [/* @__PURE__ */ import_jsx_runtime.jsx("h2", {
-										className: "text-lg sm:text-xl font-bold text-[#082B65] dark:text-white",
-										children: "Halo! Tanya apa saja tentang lowongan kerja"
-									}), /* @__PURE__ */ import_jsx_runtime.jsx("p", {
-										className: "text-xs sm:text-sm text-[#475569] dark:text-slate-300 leading-relaxed",
-										children: "CARI AI membantu mencarikan lowongan aktif di CariKerjaan.web.id berdasarkan lokasi, posisi, pendidikan, perusahaan, serta tips CV & interview HRD."
-									})]
-								})]
-							}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-								className: "space-y-2.5",
-								children: [/* @__PURE__ */ import_jsx_runtime.jsx("p", {
-									className: "text-xs font-semibold text-[#687386] dark:text-slate-400",
-									children: "Coba tanyakan ke CARI AI:"
-								}), /* @__PURE__ */ import_jsx_runtime.jsx("div", {
-									className: "grid grid-cols-1 sm:grid-cols-2 gap-2.5",
-									children: QUICK_PROMPTS.map((prompt) => /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
-										type: "button",
-										disabled: sending,
-										onClick: () => void sendMessage(prompt),
-										className: "text-left p-3.5 rounded-xl border border-[#E5EAF1] dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-[#FF8A00] text-xs sm:text-sm font-medium text-[#182338] dark:text-slate-200 transition-colors flex items-center justify-between gap-2",
-										children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", { children: prompt }), /* @__PURE__ */ import_jsx_runtime.jsx(ArrowRight, { className: "w-4 h-4 text-[#FF8A00] shrink-0" })]
-									}, prompt))
-								})]
-							})]
-						}) : /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-							className: "max-w-3xl mx-auto space-y-5",
-							children: [
-								messages.map((msg) => msg.role === "user" ? /* @__PURE__ */ import_jsx_runtime.jsx("div", {
-									className: "flex justify-end",
-									children: /* @__PURE__ */ import_jsx_runtime.jsx("div", {
-										className: "max-w-[85%] sm:max-w-[75%] rounded-2xl rounded-tr-sm bg-[#082B65] text-white px-4 py-3 text-sm leading-relaxed",
-										children: /* @__PURE__ */ import_jsx_runtime.jsx("p", {
-											className: "whitespace-pre-wrap break-words",
-											children: msg.content
+								className: "flex items-center gap-1 sm:gap-2.5 min-w-0",
+								children: [
+									/* @__PURE__ */ import_jsx_runtime.jsx(import_dist.Link, {
+										to: "/",
+										"aria-label": "Kembali ke Beranda",
+										className: "md:hidden min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center text-white hover:bg-white/10 active:scale-95 transition-transform shrink-0",
+										children: /* @__PURE__ */ import_jsx_runtime.jsx(ArrowLeft, { className: "w-5 h-5" })
+									}),
+									/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+										className: "w-10 h-10 rounded-full bg-white flex items-center justify-center overflow-hidden p-1 shrink-0 border border-white/20",
+										children: /* @__PURE__ */ import_jsx_runtime.jsx("img", {
+											src: CARIAI_LOGO_PATH,
+											alt: "CariAI",
+											className: "w-full h-full object-contain"
 										})
-									})
-								}, msg.id) : /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-									className: "flex items-start gap-2.5 sm:gap-3",
-									children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
-										className: "w-8 h-8 rounded-lg bg-[#FFF7ED] dark:bg-slate-800 border border-[#FED7AA] dark:border-slate-700 flex items-center justify-center shrink-0 mt-0.5",
-										children: /* @__PURE__ */ import_jsx_runtime.jsx("span", {
-											className: "text-[11px] font-extrabold text-[#FF8A00]",
-											children: "AI"
-										})
-									}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-										className: "flex-1 min-w-0 space-y-3",
-										children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-											className: "rounded-2xl rounded-tl-sm bg-white dark:bg-slate-900 border border-[#E5EAF1] dark:border-slate-800 px-4 py-3.5",
-											children: [/* @__PURE__ */ import_jsx_runtime.jsx("p", {
-												className: "text-[11px] font-bold text-[#FF8A00] mb-1.5",
-												children: "CARI AI"
-											}), /* @__PURE__ */ import_jsx_runtime.jsx(AssistantMessageText, { content: msg.content })]
-										}), msg.jobs && msg.jobs.length > 0 && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-											className: "space-y-2.5",
-											children: [/* @__PURE__ */ import_jsx_runtime.jsxs("p", {
-												className: "text-xs font-bold text-[#082B65] dark:text-slate-200",
-												children: [
-													"Lowongan Aktif Ditemukan (",
-													msg.jobs.length,
-													")"
-												]
-											}), /* @__PURE__ */ import_jsx_runtime.jsx("div", {
-												className: "grid grid-cols-1 md:grid-cols-2 gap-3",
-												children: msg.jobs.map((job) => /* @__PURE__ */ import_jsx_runtime.jsx(JobRecommendationCard, { job }, job.id))
-											})]
+									}),
+									/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+										className: "min-w-0 pl-1",
+										children: [/* @__PURE__ */ import_jsx_runtime.jsx("h1", {
+											className: "text-[15.5px] sm:text-[16px] font-semibold leading-tight text-white dark:text-[#E9EDEF] truncate",
+											children: "CARI AI"
+										}), /* @__PURE__ */ import_jsx_runtime.jsx("p", {
+											className: "text-[12px] leading-tight text-white/85 dark:text-[#8696A0] truncate",
+											children: sending ? loadingStage === "searching" ? "mencari loker..." : "mengetik..." : "online · CariKerjaan.web.id"
 										})]
-									})]
-								}, msg.id)),
-								sending && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-									className: "flex items-start gap-2.5 sm:gap-3",
-									children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
-										className: "w-8 h-8 rounded-lg bg-[#FFF7ED] dark:bg-slate-800 border border-[#FED7AA] dark:border-slate-700 flex items-center justify-center shrink-0",
-										children: /* @__PURE__ */ import_jsx_runtime.jsx(LoaderCircle, { className: "w-4 h-4 text-[#FF8A00] animate-spin" })
-									}), /* @__PURE__ */ import_jsx_runtime.jsx("div", {
-										className: "rounded-2xl rounded-tl-sm bg-white dark:bg-slate-900 border border-[#E5EAF1] dark:border-slate-800 px-4 py-3 text-xs sm:text-sm text-[#475569] dark:text-slate-300",
-										children: loadingStage === "searching" ? "Mencari lowongan aktif di database CariKerjaan..." : "Menyusun jawaban CARI AI..."
-									})]
-								}),
-								errorBanner && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-									className: "rounded-xl border border-red-200 dark:border-red-900 bg-red-50 dark:bg-red-950/40 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3",
-									children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-										className: "flex items-start gap-2 text-xs sm:text-sm text-red-700 dark:text-red-300",
-										children: [/* @__PURE__ */ import_jsx_runtime.jsx(CircleAlert, { className: "w-4 h-4 shrink-0 mt-0.5" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: errorBanner })]
-									}), lastFailedPrompt && /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
-										type: "button",
-										onClick: () => void sendMessage(lastFailedPrompt),
-										className: "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-semibold shrink-0 self-start sm:self-auto",
-										children: [/* @__PURE__ */ import_jsx_runtime.jsx(RotateCcw, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Coba Lagi" })]
-									})]
-								}),
-								/* @__PURE__ */ import_jsx_runtime.jsx("div", { ref: feedEndRef })
-							]
-						})
-					}), /* @__PURE__ */ import_jsx_runtime.jsxs("form", {
-						onSubmit: handleFormSubmit,
-						className: "border-t border-[#E5EAF1] dark:border-slate-800 bg-white dark:bg-slate-900 p-3 sm:p-4",
-						children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-							className: "max-w-3xl mx-auto flex items-end gap-2.5",
-							children: [/* @__PURE__ */ import_jsx_runtime.jsx("textarea", {
-								ref: inputRef,
-								rows: 1,
-								value: inputText,
-								onChange: (e) => setInputText(e.target.value),
-								onKeyDown: handleTextareaKeyDown,
-								placeholder: "Tanya lowongan kerja, lokasi, lulusan SMK/S1, atau tips CV...",
-								"aria-label": "Tulis pertanyaan untuk CARI AI",
-								disabled: sending,
-								maxLength: 1e3,
-								className: "flex-1 resize-none rounded-xl border border-[#E5EAF1] dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-800 px-3.5 py-2.5 text-sm text-[#182338] dark:text-slate-100 placeholder:text-[#94A3B8] focus:outline-none focus:border-[#FF8A00] min-h-[44px] max-h-32"
-							}), /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
-								type: "submit",
-								disabled: sending || !inputText.trim(),
-								"aria-label": "Kirim pertanyaan ke CARI AI",
-								className: "inline-flex items-center justify-center gap-1.5 h-11 px-4 sm:px-5 rounded-xl bg-[#FF8A00] hover:bg-[#E67C00] text-white text-sm font-semibold transition-colors disabled:opacity-50 shrink-0",
-								children: [sending ? /* @__PURE__ */ import_jsx_runtime.jsx(LoaderCircle, { className: "w-4 h-4 animate-spin" }) : /* @__PURE__ */ import_jsx_runtime.jsx(Send, { className: "w-4 h-4" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
-									className: "hidden sm:inline",
-									children: "Kirim"
+									})
+								]
+							}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+								className: "flex items-center shrink-0",
+								children: [/* @__PURE__ */ import_jsx_runtime.jsx("button", {
+									type: "button",
+									onClick: () => setMobileHistoryOpen(true),
+									"aria-label": "Riwayat obrolan",
+									title: "Riwayat obrolan",
+									className: "lg:hidden min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center text-white dark:text-[#AEBAC1] hover:bg-white/10 active:scale-95 transition-transform",
+									children: /* @__PURE__ */ import_jsx_runtime.jsx(History, { className: "w-5 h-5" })
+								}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
+									type: "button",
+									onClick: handleNewChat,
+									disabled: sending,
+									"aria-label": "Obrolan baru",
+									title: "Obrolan baru",
+									className: "min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center text-white dark:text-[#AEBAC1] hover:bg-white/10 active:scale-95 transition-transform disabled:opacity-50",
+									children: /* @__PURE__ */ import_jsx_runtime.jsx(MessageSquarePlus, { className: "w-5 h-5" })
 								})]
 							})]
-						}), /* @__PURE__ */ import_jsx_runtime.jsxs("p", {
-							className: "max-w-3xl mx-auto mt-1.5 text-[11px] text-[#94A3B8] dark:text-slate-500 flex items-center justify-between gap-2",
-							children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Tekan Enter untuk mengirim, Shift + Enter untuk baris baru." }), /* @__PURE__ */ import_jsx_runtime.jsx(import_dist.Link, {
-								to: "/lowongan",
-								className: "text-[#082B65] dark:text-blue-400 hover:underline shrink-0",
-								children: "Lihat semua loker →"
+						}),
+						/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+							className: "relative flex-1 overflow-y-auto overscroll-contain bg-[#EFEAE2] dark:bg-[#0B141A]",
+							children: [/* @__PURE__ */ import_jsx_runtime.jsx(WhatsAppWallpaperPattern, {}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+								className: "relative z-10 max-w-3xl mx-auto px-3 sm:px-5 py-4 space-y-2.5 min-h-full flex flex-col",
+								children: [
+									/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+										className: "flex justify-center my-1",
+										children: /* @__PURE__ */ import_jsx_runtime.jsx("span", {
+											className: "px-3 py-1 rounded-lg bg-white/95 dark:bg-[#182229] text-[#54656F] dark:text-[#8696A0] text-[11.5px] font-medium shadow-[0_1px_1px_rgba(11,20,26,0.12)]",
+											children: messages.length > 0 ? formatDateDivider(messages[0].createdAt) : "Hari ini"
+										})
+									}),
+									messages.length === 0 ? /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+										className: "flex-1 flex flex-col items-center justify-center gap-4 py-4",
+										children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+											className: "w-full max-w-md rounded-xl bg-[#FFF5C4] dark:bg-[#182229] px-4 py-3 text-center shadow-[0_1px_1px_rgba(11,20,26,0.08)]",
+											children: /* @__PURE__ */ import_jsx_runtime.jsx("p", {
+												className: "text-[12.5px] leading-relaxed text-[#54656F] dark:text-[#FFD279]",
+												children: "Tanyakan lowongan kerja aktif di CariKerjaan.web.id berdasarkan lokasi, posisi, lulusan, atau tips CV dan interview."
+											})
+										}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+											className: "w-full max-w-md bg-white dark:bg-[#202C33] rounded-2xl shadow-[0_1px_1px_rgba(11,20,26,0.12)] overflow-hidden divide-y divide-[#F0F2F5] dark:divide-[#2A3942]",
+											children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+												className: "px-4 py-3 flex items-center gap-3",
+												children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+													className: "w-9 h-9 rounded-full bg-white border border-[#E9EDEF] dark:border-[#2A3942] p-1 shrink-0",
+													children: /* @__PURE__ */ import_jsx_runtime.jsx("img", {
+														src: CARIAI_LOGO_PATH,
+														alt: "CariAI",
+														className: "w-full h-full object-contain"
+													})
+												}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+													className: "min-w-0",
+													children: [/* @__PURE__ */ import_jsx_runtime.jsx("p", {
+														className: "text-[14px] font-semibold text-[#111B21] dark:text-[#E9EDEF]",
+														children: "Mulai obrolan dengan CARI AI"
+													}), /* @__PURE__ */ import_jsx_runtime.jsx("p", {
+														className: "text-[12px] text-[#667781] dark:text-[#8696A0]",
+														children: "Pilih pertanyaan cepat atau ketik pesan di bawah"
+													})]
+												})]
+											}), QUICK_PROMPTS.map((prompt) => /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+												type: "button",
+												disabled: sending,
+												onClick: () => void sendMessage(prompt),
+												className: "w-full px-4 py-3 min-h-[48px] text-left text-[13.5px] font-medium text-[#008069] dark:text-[#00A884] hover:bg-[#F5F6F6] dark:hover:bg-[#2A3942] active:bg-[#E9EDEF] dark:active:bg-[#31414B] transition-colors flex items-center justify-between gap-2 disabled:opacity-50",
+												children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", { children: prompt }), /* @__PURE__ */ import_jsx_runtime.jsx(ArrowRight, { className: "w-4 h-4 shrink-0" })]
+											}, prompt))]
+										})]
+									}) : /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+										className: "space-y-2 pb-2",
+										children: messages.map((msg, idx) => {
+											const prevMsg = idx > 0 ? messages[idx - 1] : null;
+											const showDateChip = idx > 0 && getDateKey(msg.createdAt) !== getDateKey(prevMsg?.createdAt || "");
+											const isFirstInGroup = !prevMsg || prevMsg.role !== msg.role || showDateChip;
+											return /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+												className: "space-y-2",
+												children: [showDateChip && /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+													className: "flex justify-center my-2",
+													children: /* @__PURE__ */ import_jsx_runtime.jsx("span", {
+														className: "px-3 py-1 rounded-lg bg-white/95 dark:bg-[#182229] text-[#54656F] dark:text-[#8696A0] text-[11.5px] font-medium shadow-[0_1px_1px_rgba(11,20,26,0.12)]",
+														children: formatDateDivider(msg.createdAt)
+													})
+												}), msg.role === "user" ? /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+													className: `flex justify-end ${isFirstInGroup ? "mt-2" : "mt-0.5"}`,
+													children: /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+														className: `relative max-w-[85%] sm:max-w-[72%] bg-[#D9FDD3] dark:bg-[#005C4B] text-[#111B21] dark:text-[#E9EDEF] px-3 pt-2 pb-1.5 shadow-[0_1px_0.5px_rgba(11,20,26,0.13)] ${isFirstInGroup ? "rounded-lg rounded-tr-none mr-1.5" : "rounded-lg mr-1.5"}`,
+														children: [
+															isFirstInGroup && /* @__PURE__ */ import_jsx_runtime.jsx("svg", {
+																"aria-hidden": "true",
+																viewBox: "0 0 8 13",
+																className: "w-2 h-[13px] absolute top-0 -right-[7px] text-[#D9FDD3] dark:text-[#005C4B] fill-current",
+																children: /* @__PURE__ */ import_jsx_runtime.jsx("path", { d: "M5.188 1H0v11.193l6.467-8.625C7.526 2.156 6.958 1 5.188 1z" })
+															}),
+															/* @__PURE__ */ import_jsx_runtime.jsx("p", {
+																className: "whitespace-pre-wrap break-words text-[14.5px] leading-[1.42]",
+																children: msg.content
+															}),
+															/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+																className: "flex items-center justify-end gap-1 mt-0.5 -mb-0.5",
+																children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+																	className: "text-[10.5px] text-[#667781] dark:text-white/65 tabular-nums leading-none",
+																	children: formatMessageClock(msg.createdAt)
+																}), /* @__PURE__ */ import_jsx_runtime.jsx(CheckCheck, { className: "w-3.5 h-3.5 text-[#53BDEB] shrink-0" })]
+															})
+														]
+													})
+												}) : /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+													className: `flex justify-start ${isFirstInGroup ? "mt-2" : "mt-0.5"}`,
+													children: /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+														className: `relative max-w-[90%] sm:max-w-[78%] bg-white dark:bg-[#202C33] text-[#111B21] dark:text-[#E9EDEF] px-3 pt-2 pb-1.5 shadow-[0_1px_0.5px_rgba(11,20,26,0.13)] ${isFirstInGroup ? "rounded-lg rounded-tl-none ml-1.5" : "rounded-lg ml-1.5"}`,
+														children: [
+															isFirstInGroup && /* @__PURE__ */ import_jsx_runtime.jsx("svg", {
+																"aria-hidden": "true",
+																viewBox: "0 0 8 13",
+																className: "w-2 h-[13px] absolute top-0 -left-[7px] text-white dark:text-[#202C33] fill-current",
+																children: /* @__PURE__ */ import_jsx_runtime.jsx("path", { d: "M1.533 3.568L8 12.193V1H2.812C1.042 1 .474 2.156 1.533 3.568z" })
+															}),
+															/* @__PURE__ */ import_jsx_runtime.jsx(AssistantMessageText, { content: msg.content }),
+															msg.jobs && msg.jobs.length > 0 && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+																className: "mt-2.5 space-y-2",
+																children: [/* @__PURE__ */ import_jsx_runtime.jsxs("p", {
+																	className: "text-[11.5px] font-semibold text-[#54656F] dark:text-[#8696A0]",
+																	children: [
+																		"Lowongan aktif ditemukan (",
+																		msg.jobs.length,
+																		")"
+																	]
+																}), /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+																	className: "grid grid-cols-1 sm:grid-cols-2 gap-2",
+																	children: msg.jobs.map((job) => /* @__PURE__ */ import_jsx_runtime.jsx(JobPreviewCard, { job }, job.id))
+																})]
+															}),
+															/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+																className: "flex items-center justify-end mt-1 -mb-0.5",
+																children: /* @__PURE__ */ import_jsx_runtime.jsx("span", {
+																	className: "text-[10.5px] text-[#667781] dark:text-[#8696A0] tabular-nums leading-none",
+																	children: formatMessageClock(msg.createdAt)
+																})
+															})
+														]
+													})
+												})]
+											}, msg.id);
+										})
+									}),
+									sending && /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+										className: "flex justify-start mt-1",
+										children: /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+											className: "relative ml-1.5 rounded-lg rounded-tl-none bg-white dark:bg-[#202C33] px-3.5 py-2.5 shadow-[0_1px_0.5px_rgba(11,20,26,0.13)] flex items-center gap-2.5",
+											children: [
+												/* @__PURE__ */ import_jsx_runtime.jsx("svg", {
+													"aria-hidden": "true",
+													viewBox: "0 0 8 13",
+													className: "w-2 h-[13px] absolute top-0 -left-[7px] text-white dark:text-[#202C33] fill-current",
+													children: /* @__PURE__ */ import_jsx_runtime.jsx("path", { d: "M1.533 3.568L8 12.193V1H2.812C1.042 1 .474 2.156 1.533 3.568z" })
+												}),
+												/* @__PURE__ */ import_jsx_runtime.jsxs("span", {
+													className: "inline-flex items-center gap-1",
+													"aria-hidden": "true",
+													children: [
+														/* @__PURE__ */ import_jsx_runtime.jsx("span", { className: "w-1.5 h-1.5 rounded-full bg-[#8696A0] animate-bounce [animation-delay:-0.2s]" }),
+														/* @__PURE__ */ import_jsx_runtime.jsx("span", { className: "w-1.5 h-1.5 rounded-full bg-[#8696A0] animate-bounce [animation-delay:-0.1s]" }),
+														/* @__PURE__ */ import_jsx_runtime.jsx("span", { className: "w-1.5 h-1.5 rounded-full bg-[#8696A0] animate-bounce" })
+													]
+												}),
+												/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+													className: "text-[12.5px] text-[#667781] dark:text-[#8696A0]",
+													children: loadingStage === "searching" ? "Mencari lowongan aktif..." : "Sedang mengetik..."
+												})
+											]
+										})
+									}),
+									errorBanner && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+										className: "rounded-xl bg-[#FEE2E2] dark:bg-[#3B1D1D] border border-red-200 dark:border-red-900/60 p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 shadow-sm",
+										children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+											className: "flex items-start gap-2 text-[13px] text-red-800 dark:text-red-200",
+											children: [/* @__PURE__ */ import_jsx_runtime.jsx(CircleAlert, { className: "w-4 h-4 shrink-0 mt-0.5" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: errorBanner })]
+										}), lastFailedPrompt && /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+											type: "button",
+											onClick: () => void sendMessage(lastFailedPrompt),
+											className: "inline-flex items-center justify-center gap-1.5 px-3.5 py-2 min-h-[40px] rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-semibold shrink-0",
+											children: [/* @__PURE__ */ import_jsx_runtime.jsx(RotateCcw, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Kirim ulang" })]
+										})]
+									}),
+									/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+										ref: feedEndRef,
+										className: "h-1 shrink-0"
+									})
+								]
 							})]
-						})]
-					})]
+						}),
+						/* @__PURE__ */ import_jsx_runtime.jsx("form", {
+							onSubmit: handleFormSubmit,
+							className: "bg-[#F0F2F5] dark:bg-[#202C33] px-2 sm:px-3 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] shrink-0 border-t border-[#E2E6EA] dark:border-[#222E35]",
+							children: /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+								className: "max-w-3xl mx-auto flex items-end gap-2",
+								children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+									className: "flex-1 flex items-end bg-white dark:bg-[#2A3942] rounded-[24px] px-4 py-1.5 shadow-[0_1px_1px_rgba(11,20,26,0.08)] min-h-[46px]",
+									children: /* @__PURE__ */ import_jsx_runtime.jsx("textarea", {
+										ref: inputRef,
+										rows: 1,
+										value: inputText,
+										onChange: (e) => setInputText(e.target.value),
+										onKeyDown: handleTextareaKeyDown,
+										placeholder: "Ketik pesan...",
+										"aria-label": "Ketik pertanyaan untuk CARI AI",
+										disabled: sending,
+										maxLength: 1e3,
+										className: "w-full resize-none bg-transparent py-1.5 text-[15px] leading-snug text-[#111B21] dark:text-[#E9EDEF] placeholder:text-[#667781] dark:placeholder:text-[#8696A0] focus:outline-none max-h-32 overflow-y-auto"
+									})
+								}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
+									type: "submit",
+									disabled: sending || !inputText.trim(),
+									"aria-label": "Kirim pesan",
+									className: "w-[46px] h-[46px] min-w-[46px] min-h-[46px] rounded-full bg-[#00A884] hover:bg-[#008F72] active:scale-95 text-white flex items-center justify-center shadow-sm transition-all disabled:opacity-50 shrink-0",
+									children: /* @__PURE__ */ import_jsx_runtime.jsx(SendHorizontal, { className: "w-5 h-5" })
+								})]
+							})
+						})
+					]
 				})]
-			})]
+			})
 		}),
 		mobileHistoryOpen && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 			className: "fixed inset-0 z-50 lg:hidden flex",
 			role: "dialog",
 			"aria-modal": "true",
-			"aria-label": "Riwayat Percakapan CARI AI",
+			"aria-label": "Riwayat Chat CARI AI",
 			children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
-				className: "fixed inset-0 bg-[#182338]/60",
+				className: "fixed inset-0 bg-black/50 backdrop-blur-[1px]",
 				onClick: () => setMobileHistoryOpen(false)
 			}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-				className: "relative z-10 w-80 max-w-[85vw] bg-white dark:bg-slate-900 h-full flex flex-col border-r border-[#E5EAF1] dark:border-slate-800",
+				className: "relative z-10 w-[86vw] max-w-[340px] bg-white dark:bg-[#111B21] h-[100dvh] flex flex-col shadow-xl",
 				children: [
 					/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-						className: "px-4 py-3.5 border-b border-[#E5EAF1] dark:border-slate-800 flex items-center justify-between",
+						className: "h-[60px] px-3 bg-[#075E54] dark:bg-[#202C33] text-white flex items-center justify-between gap-2 shrink-0",
 						children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
-							className: "text-sm font-bold text-[#082B65] dark:text-white",
-							children: "Riwayat Percakapan"
+							className: "text-[15px] font-semibold",
+							children: "Riwayat Chat"
 						}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
 							type: "button",
 							onClick: () => setMobileHistoryOpen(false),
 							"aria-label": "Tutup riwayat",
-							className: "p-1.5 rounded-lg text-[#687386] hover:bg-[#F3F6FA] dark:hover:bg-slate-800",
-							children: /* @__PURE__ */ import_jsx_runtime.jsx(X, { className: "w-4 h-4" })
+							className: "min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center text-white hover:bg-white/10",
+							children: /* @__PURE__ */ import_jsx_runtime.jsx(X, { className: "w-5 h-5" })
+						})]
+					}),
+					/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+						className: "p-2.5 border-b border-[#E9EDEF] dark:border-[#222E35] space-y-2",
+						children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+							className: "flex items-center gap-2 rounded-lg bg-[#F0F2F5] dark:bg-[#202C33] px-3 h-10",
+							children: [/* @__PURE__ */ import_jsx_runtime.jsx(Search, { className: "w-4 h-4 text-[#54656F] dark:text-[#8696A0] shrink-0" }), /* @__PURE__ */ import_jsx_runtime.jsx("input", {
+								type: "text",
+								value: historyQuery,
+								onChange: (e) => setHistoryQuery(e.target.value),
+								placeholder: "Cari obrolan...",
+								"aria-label": "Cari riwayat obrolan",
+								className: "w-full bg-transparent text-[14px] text-[#111B21] dark:text-[#E9EDEF] placeholder:text-[#667781] dark:placeholder:text-[#8696A0] focus:outline-none"
+							})]
+						}), /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+							type: "button",
+							onClick: handleNewChat,
+							className: "w-full min-h-[44px] inline-flex items-center justify-center gap-2 rounded-lg bg-[#00A884] hover:bg-[#008F72] text-white text-sm font-semibold transition-colors",
+							children: [/* @__PURE__ */ import_jsx_runtime.jsx(MessageSquarePlus, { className: "w-4 h-4" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Obrolan Baru" })]
 						})]
 					}),
 					/* @__PURE__ */ import_jsx_runtime.jsx("div", {
-						className: "p-3 border-b border-[#E5EAF1] dark:border-slate-800",
-						children: /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
-							type: "button",
-							onClick: handleNewChat,
-							className: "w-full inline-flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-lg bg-[#FF8A00] hover:bg-[#E67C00] text-white text-xs font-semibold",
-							children: [/* @__PURE__ */ import_jsx_runtime.jsx(MessageSquarePlus, { className: "w-4 h-4" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Percakapan Baru" })]
-						})
-					}),
-					/* @__PURE__ */ import_jsx_runtime.jsx("div", {
-						className: "flex-1 overflow-y-auto p-3",
+						className: "flex-1 overflow-y-auto",
 						children: renderSessionList()
+					}),
+					/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+						className: "px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t border-[#E9EDEF] dark:border-[#222E35] bg-[#F8FAFC] dark:bg-[#182229] flex items-center justify-between text-xs text-[#667781] dark:text-[#8696A0]",
+						children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "CariKerjaan.web.id" }), /* @__PURE__ */ import_jsx_runtime.jsx(import_dist.Link, {
+							to: "/lowongan",
+							onClick: () => setMobileHistoryOpen(false),
+							className: "font-semibold text-[#008069] dark:text-[#00A884]",
+							children: "Semua loker →"
+						})]
 					})
 				]
 			})]
@@ -176886,16 +177187,11 @@ function PriorityAdminPanel({ onToast }) {
 // src/components/admin/CariAiAdminPanel.tsx
 var inputCls$2 = "w-full px-3.5 py-2.5 rounded-lg border border-[#E5EAF1] dark:border-slate-700 bg-white dark:bg-slate-800 text-[#182338] dark:text-slate-100 text-sm focus:outline-none focus:border-[#082B65] dark:focus:border-blue-400";
 var labelCls$2 = "block text-xs font-semibold text-[#182338] dark:text-slate-200 mb-1.5";
-var MODEL_PRESETS = [
-	"gemini-flash-latest",
-	"gemini-2.5-flash",
-	"gemini-2.5-pro",
-	"gemini-2.5-flash-lite"
-];
+var MODEL_PRESETS = ["openai/gpt-oss-120b", "openai/gpt-oss-20b"];
 function CariAiAdminPanel({ adminUid, adminEmail, onToast }) {
 	const [form, setForm] = import_react$1.useState({ ...DEFAULT_CLIENT_AI_SETTINGS });
 	const [updatedAt, setUpdatedAt] = import_react$1.useState("");
-	const [geminiConfigured, setGeminiConfigured] = import_react$1.useState(null);
+	const [groqConfigured, setGroqConfigured] = import_react$1.useState(null);
 	const [loading, setLoading] = import_react$1.useState(true);
 	const [saving, setSaving] = import_react$1.useState(false);
 	const [error, setError] = import_react$1.useState(null);
@@ -176904,6 +177200,8 @@ function CariAiAdminPanel({ adminUid, adminEmail, onToast }) {
 		setError(null);
 		try {
 			const res = await adminGetAiSettings();
+			const loadedModel = (res.settings.modelName || "").trim();
+			const effectiveModel = !loadedModel || /^(?:models\/)?gemini-/i.test(loadedModel) ? "openai/gpt-oss-120b" : loadedModel;
 			setForm({
 				aiName: res.settings.aiName,
 				identity: res.settings.identity,
@@ -176913,10 +177211,10 @@ function CariAiAdminPanel({ adminUid, adminEmail, onToast }) {
 				aboutCariKerjaan: res.settings.aboutCariKerjaan,
 				faq: res.settings.faq,
 				additionalKnowledge: res.settings.additionalKnowledge,
-				modelName: res.settings.modelName || "gemini-flash-latest"
+				modelName: effectiveModel
 			});
 			setUpdatedAt(res.settings.updatedAt || "");
-			setGeminiConfigured(res.geminiConfigured);
+			setGroqConfigured(res.groqConfigured);
 		} catch (err) {
 			setError(err instanceof Error ? err.message : "Gagal memuat pengaturan CARI AI dari database.");
 		} finally {
@@ -176958,7 +177256,7 @@ function CariAiAdminPanel({ adminUid, adminEmail, onToast }) {
 			return;
 		}
 		if (form.modelName.trim().length < 3) {
-			setError("Model Gemini wajib diisi (default: gemini-flash-latest).");
+			setError("Model Groq wajib diisi (default: openai/gpt-oss-120b).");
 			return;
 		}
 		setSaving(true);
@@ -176986,7 +177284,7 @@ function CariAiAdminPanel({ adminUid, adminEmail, onToast }) {
 					children: [/* @__PURE__ */ import_jsx_runtime.jsx(Sparkles, { className: "w-5 h-5 text-[#FF8A00]" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Pengaturan & Pengetahuan CARI AI" })]
 				}), /* @__PURE__ */ import_jsx_runtime.jsx("p", {
 					className: "text-xs sm:text-sm text-[#687386] dark:text-slate-400 mt-1",
-					children: "Atur identitas, system instructions, gaya bahasa, FAQ, model Gemini, dan pengetahuan tambahan CARI AI. Hanya administrator terverifikasi yang dapat mengakses data ini."
+					children: "Atur identitas, system instructions, gaya bahasa, FAQ, model Groq, dan pengetahuan tambahan CARI AI. Hanya administrator terverifikasi yang dapat mengakses data ini."
 				})] }), /* @__PURE__ */ import_jsx_runtime.jsxs(import_dist.Link, {
 					to: "/cariai",
 					target: "_blank",
@@ -176995,18 +177293,18 @@ function CariAiAdminPanel({ adminUid, adminEmail, onToast }) {
 					children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Buka Halaman CARI AI" }), /* @__PURE__ */ import_jsx_runtime.jsx(ExternalLink, { className: "w-3.5 h-3.5" })]
 				})]
 			}),
-			geminiConfigured !== null && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-				className: `rounded-xl border p-4 flex items-start gap-3 text-xs sm:text-sm ${geminiConfigured ? "border-emerald-200 dark:border-emerald-900 bg-emerald-50 dark:bg-emerald-950/30 text-emerald-800 dark:text-emerald-300" : "border-amber-200 dark:border-amber-900 bg-amber-50 dark:bg-amber-950/30 text-amber-800 dark:text-amber-300"}`,
-				children: [geminiConfigured ? /* @__PURE__ */ import_jsx_runtime.jsx(CircleCheck, { className: "w-4 h-4 shrink-0 mt-0.5" }) : /* @__PURE__ */ import_jsx_runtime.jsx(TriangleAlert, { className: "w-4 h-4 shrink-0 mt-0.5" }), /* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [/* @__PURE__ */ import_jsx_runtime.jsx("p", {
+			groqConfigured !== null && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+				className: `rounded-xl border p-4 flex items-start gap-3 text-xs sm:text-sm ${groqConfigured ? "border-emerald-200 dark:border-emerald-900 bg-emerald-50 dark:bg-emerald-950/30 text-emerald-800 dark:text-emerald-300" : "border-amber-200 dark:border-amber-900 bg-amber-50 dark:bg-amber-950/30 text-amber-800 dark:text-amber-300"}`,
+				children: [groqConfigured ? /* @__PURE__ */ import_jsx_runtime.jsx(CircleCheck, { className: "w-4 h-4 shrink-0 mt-0.5" }) : /* @__PURE__ */ import_jsx_runtime.jsx(TriangleAlert, { className: "w-4 h-4 shrink-0 mt-0.5" }), /* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [/* @__PURE__ */ import_jsx_runtime.jsx("p", {
 					className: "font-semibold",
-					children: geminiConfigured ? "Koneksi Google Gemini API di backend siap digunakan." : "Environment variable GEMINI_API_KEY belum terdeteksi di server."
-				}), !geminiConfigured && /* @__PURE__ */ import_jsx_runtime.jsxs("p", {
+					children: groqConfigured ? "Koneksi Groq API di backend siap digunakan." : "Environment variable GROQ_API_KEY belum terdeteksi di server."
+				}), !groqConfigured && /* @__PURE__ */ import_jsx_runtime.jsxs("p", {
 					className: "mt-1 opacity-90",
 					children: [
 						"Tambahkan ",
 						/* @__PURE__ */ import_jsx_runtime.jsx("code", {
 							className: "font-mono font-semibold",
-							children: "GEMINI_API_KEY"
+							children: "GROQ_API_KEY"
 						}),
 						" pada environment variable server/hosting (jangan simpan API key di kode frontend) agar halaman ",
 						/* @__PURE__ */ import_jsx_runtime.jsx("code", {
@@ -177047,7 +177345,7 @@ function CariAiAdminPanel({ adminUid, adminEmail, onToast }) {
 						})] }), /* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [/* @__PURE__ */ import_jsx_runtime.jsx("label", {
 							htmlFor: "ai-model",
 							className: labelCls$2,
-							children: "Model AI Gemini"
+							children: "Model AI Groq"
 						}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 							className: "flex flex-col sm:flex-row gap-2",
 							children: [/* @__PURE__ */ import_jsx_runtime.jsx("input", {
@@ -177059,10 +177357,10 @@ function CariAiAdminPanel({ adminUid, adminEmail, onToast }) {
 									...form,
 									modelName: e.target.value
 								}),
-								placeholder: "gemini-flash-latest",
+								placeholder: "openai/gpt-oss-120b",
 								className: inputCls$2
 							}), /* @__PURE__ */ import_jsx_runtime.jsxs("select", {
-								"aria-label": "Pilih preset model Gemini",
+								"aria-label": "Pilih preset model Groq",
 								value: MODEL_PRESETS.includes(form.modelName) ? form.modelName : "",
 								onChange: (e) => {
 									if (e.target.value) setForm({
@@ -182985,174 +183283,187 @@ function ScrollToTop() {
 	}, [pathname]);
 	return null;
 }
+function LayoutChromeWrapper() {
+	const { pathname } = (0, import_dist.useLocation)();
+	const isCariAiRoute = pathname === "/cariai" || pathname === "/cariai/";
+	return /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+		className: "min-h-screen flex flex-col bg-white dark:bg-[#0B1220] text-[#182338] dark:text-[#F1F5F9] transition-colors",
+		children: [
+			/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+				className: isCariAiRoute ? "hidden md:block" : "",
+				children: [
+					/* @__PURE__ */ import_jsx_runtime.jsx(TopScrollDisplayAd, {}),
+					/* @__PURE__ */ import_jsx_runtime.jsx(Header, {}),
+					/* @__PURE__ */ import_jsx_runtime.jsx(HeaderAdIdentityBar, {})
+				]
+			}),
+			/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+				className: "flex-1 flex flex-col",
+				children: /* @__PURE__ */ import_jsx_runtime.jsxs(import_dist.Routes, { children: [
+					/* @__PURE__ */ import_jsx_runtime.jsx(import_dist.Route, {
+						path: "/",
+						element: /* @__PURE__ */ import_jsx_runtime.jsx(HomePage, {})
+					}),
+					/* @__PURE__ */ import_jsx_runtime.jsx(import_dist.Route, {
+						path: "/beranda",
+						element: /* @__PURE__ */ import_jsx_runtime.jsx(HomePage, {})
+					}),
+					/* @__PURE__ */ import_jsx_runtime.jsx(import_dist.Route, {
+						path: "/lowongan",
+						element: /* @__PURE__ */ import_jsx_runtime.jsx(JobsPage, {})
+					}),
+					/* @__PURE__ */ import_jsx_runtime.jsx(import_dist.Route, {
+						path: "/lokasi/:slug",
+						element: /* @__PURE__ */ import_jsx_runtime.jsx(LocationPage, {})
+					}),
+					/* @__PURE__ */ import_jsx_runtime.jsx(import_dist.Route, {
+						path: "/lowongan/lokasi/:slug",
+						element: /* @__PURE__ */ import_jsx_runtime.jsx(JobsPage, {})
+					}),
+					/* @__PURE__ */ import_jsx_runtime.jsx(import_dist.Route, {
+						path: "/lowongan/:slug",
+						element: /* @__PURE__ */ import_jsx_runtime.jsx(JobDetailPage, {})
+					}),
+					/* @__PURE__ */ import_jsx_runtime.jsx(import_dist.Route, {
+						path: "/kategori",
+						element: /* @__PURE__ */ import_jsx_runtime.jsx(CategoriesPage, {})
+					}),
+					/* @__PURE__ */ import_jsx_runtime.jsx(import_dist.Route, {
+						path: "/kategori/:slug",
+						element: /* @__PURE__ */ import_jsx_runtime.jsx(CategoryDetailPage, {})
+					}),
+					/* @__PURE__ */ import_jsx_runtime.jsx(import_dist.Route, {
+						path: "/perusahaan",
+						element: /* @__PURE__ */ import_jsx_runtime.jsx(CompaniesPage, {})
+					}),
+					/* @__PURE__ */ import_jsx_runtime.jsx(import_dist.Route, {
+						path: "/perusahaan/:slug",
+						element: /* @__PURE__ */ import_jsx_runtime.jsx(CompanyDetailPage, {})
+					}),
+					/* @__PURE__ */ import_jsx_runtime.jsx(import_dist.Route, {
+						path: "/carikabar",
+						element: /* @__PURE__ */ import_jsx_runtime.jsx(CariKabarPage, {})
+					}),
+					/* @__PURE__ */ import_jsx_runtime.jsx(import_dist.Route, {
+						path: "/carikabar/:slug",
+						element: /* @__PURE__ */ import_jsx_runtime.jsx(CariKabarDetailPage, {})
+					}),
+					/* @__PURE__ */ import_jsx_runtime.jsx(import_dist.Route, {
+						path: "/cariai",
+						element: /* @__PURE__ */ import_jsx_runtime.jsx(CariAiPage, {})
+					}),
+					/* @__PURE__ */ import_jsx_runtime.jsx(import_dist.Route, {
+						path: "/caricv",
+						element: /* @__PURE__ */ import_jsx_runtime.jsx(CariCvPage, {})
+					}),
+					/* @__PURE__ */ import_jsx_runtime.jsx(import_dist.Route, {
+						path: "/carishop",
+						element: /* @__PURE__ */ import_jsx_runtime.jsx(CariShopPage, {})
+					}),
+					/* @__PURE__ */ import_jsx_runtime.jsx(import_dist.Route, {
+						path: "/carishop/:slug",
+						element: /* @__PURE__ */ import_jsx_runtime.jsx(CariShopDetailPage, {})
+					}),
+					/* @__PURE__ */ import_jsx_runtime.jsx(import_dist.Route, {
+						path: "/artikel",
+						element: /* @__PURE__ */ import_jsx_runtime.jsx(ArticlesPage, {})
+					}),
+					/* @__PURE__ */ import_jsx_runtime.jsx(import_dist.Route, {
+						path: "/artikel/:slug",
+						element: /* @__PURE__ */ import_jsx_runtime.jsx(ArticleDetailPage, {})
+					}),
+					/* @__PURE__ */ import_jsx_runtime.jsx(import_dist.Route, {
+						path: "/pengumuman",
+						element: /* @__PURE__ */ import_jsx_runtime.jsx(AnnouncementsPage, {})
+					}),
+					/* @__PURE__ */ import_jsx_runtime.jsx(import_dist.Route, {
+						path: "/pengumuman/:slug",
+						element: /* @__PURE__ */ import_jsx_runtime.jsx(AnnouncementDetailPage, {})
+					}),
+					/* @__PURE__ */ import_jsx_runtime.jsx(import_dist.Route, {
+						path: "/laporan",
+						element: /* @__PURE__ */ import_jsx_runtime.jsx(ReportPage, {})
+					}),
+					/* @__PURE__ */ import_jsx_runtime.jsx(import_dist.Route, {
+						path: "/tentang-kami",
+						element: /* @__PURE__ */ import_jsx_runtime.jsx(AboutPage, {})
+					}),
+					/* @__PURE__ */ import_jsx_runtime.jsx(import_dist.Route, {
+						path: "/founder",
+						element: /* @__PURE__ */ import_jsx_runtime.jsx(FounderPage, {})
+					}),
+					/* @__PURE__ */ import_jsx_runtime.jsx(import_dist.Route, {
+						path: "/kontak",
+						element: /* @__PURE__ */ import_jsx_runtime.jsx(ContactPage, {})
+					}),
+					/* @__PURE__ */ import_jsx_runtime.jsx(import_dist.Route, {
+						path: "/privacy-policy",
+						element: /* @__PURE__ */ import_jsx_runtime.jsx(PrivacyPolicyPage, {})
+					}),
+					/* @__PURE__ */ import_jsx_runtime.jsx(import_dist.Route, {
+						path: "/terms-and-conditions",
+						element: /* @__PURE__ */ import_jsx_runtime.jsx(TermsPage, {})
+					}),
+					/* @__PURE__ */ import_jsx_runtime.jsx(import_dist.Route, {
+						path: "/disclaimer",
+						element: /* @__PURE__ */ import_jsx_runtime.jsx(DisclaimerPage, {})
+					}),
+					/* @__PURE__ */ import_jsx_runtime.jsx(import_dist.Route, {
+						path: "/kebijakan-pelaporan",
+						element: /* @__PURE__ */ import_jsx_runtime.jsx(ReportingPolicyPage, {})
+					}),
+					/* @__PURE__ */ import_jsx_runtime.jsx(import_dist.Route, {
+						path: "/login",
+						element: /* @__PURE__ */ import_jsx_runtime.jsx(LoginPage, {})
+					}),
+					/* @__PURE__ */ import_jsx_runtime.jsx(import_dist.Route, {
+						path: "/daftar",
+						element: /* @__PURE__ */ import_jsx_runtime.jsx(RegisterPage, {})
+					}),
+					/* @__PURE__ */ import_jsx_runtime.jsx(import_dist.Route, {
+						path: "/onboarding/pencari-kerja",
+						element: /* @__PURE__ */ import_jsx_runtime.jsx(JobSeekerOnboardingPage, {})
+					}),
+					/* @__PURE__ */ import_jsx_runtime.jsx(import_dist.Route, {
+						path: "/onboarding/penerbit",
+						element: /* @__PURE__ */ import_jsx_runtime.jsx(EmployerOnboardingPage, {})
+					}),
+					/* @__PURE__ */ import_jsx_runtime.jsx(import_dist.Route, {
+						path: "/dashboard/pencari-kerja",
+						element: /* @__PURE__ */ import_jsx_runtime.jsx(JobSeekerDashboard, {})
+					}),
+					/* @__PURE__ */ import_jsx_runtime.jsx(import_dist.Route, {
+						path: "/dashboard/penerbit",
+						element: /* @__PURE__ */ import_jsx_runtime.jsx(EmployerDashboard, {})
+					}),
+					/* @__PURE__ */ import_jsx_runtime.jsx(import_dist.Route, {
+						path: "/admin",
+						element: /* @__PURE__ */ import_jsx_runtime.jsx(AdminPortalPage, {})
+					}),
+					/* @__PURE__ */ import_jsx_runtime.jsx(import_dist.Route, {
+						path: "/404",
+						element: /* @__PURE__ */ import_jsx_runtime.jsx(NotFoundPage, {})
+					}),
+					/* @__PURE__ */ import_jsx_runtime.jsx(import_dist.Route, {
+						path: "*",
+						element: /* @__PURE__ */ import_jsx_runtime.jsx(NotFoundPage, {})
+					})
+				] })
+			}),
+			/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+				className: isCariAiRoute ? "hidden md:block" : "",
+				children: /* @__PURE__ */ import_jsx_runtime.jsx(Footer, {})
+			})
+		]
+	});
+}
 function AppShell({ initialSsrData } = {}) {
 	return /* @__PURE__ */ import_jsx_runtime.jsx(ErrorBoundary, { children: /* @__PURE__ */ import_jsx_runtime.jsx(ThemeProvider, { children: /* @__PURE__ */ import_jsx_runtime.jsx(AuthProvider, { children: /* @__PURE__ */ import_jsx_runtime.jsx(SsrDataProvider, {
 		initialData: initialSsrData,
 		children: /* @__PURE__ */ import_jsx_runtime.jsx(LocationProvider, { children: /* @__PURE__ */ import_jsx_runtime.jsxs(AdProvider, { children: [
 			/* @__PURE__ */ import_jsx_runtime.jsx(ScrollToTop, {}),
 			/* @__PURE__ */ import_jsx_runtime.jsx(ButtonBurstEffects, {}),
-			/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-				className: "min-h-screen flex flex-col bg-white dark:bg-[#0B1220] text-[#182338] dark:text-[#F1F5F9] transition-colors",
-				children: [
-					/* @__PURE__ */ import_jsx_runtime.jsx(TopScrollDisplayAd, {}),
-					/* @__PURE__ */ import_jsx_runtime.jsx(Header, {}),
-					/* @__PURE__ */ import_jsx_runtime.jsx(HeaderAdIdentityBar, {}),
-					/* @__PURE__ */ import_jsx_runtime.jsx("div", {
-						className: "flex-1",
-						children: /* @__PURE__ */ import_jsx_runtime.jsxs(import_dist.Routes, { children: [
-							/* @__PURE__ */ import_jsx_runtime.jsx(import_dist.Route, {
-								path: "/",
-								element: /* @__PURE__ */ import_jsx_runtime.jsx(HomePage, {})
-							}),
-							/* @__PURE__ */ import_jsx_runtime.jsx(import_dist.Route, {
-								path: "/beranda",
-								element: /* @__PURE__ */ import_jsx_runtime.jsx(HomePage, {})
-							}),
-							/* @__PURE__ */ import_jsx_runtime.jsx(import_dist.Route, {
-								path: "/lowongan",
-								element: /* @__PURE__ */ import_jsx_runtime.jsx(JobsPage, {})
-							}),
-							/* @__PURE__ */ import_jsx_runtime.jsx(import_dist.Route, {
-								path: "/lokasi/:slug",
-								element: /* @__PURE__ */ import_jsx_runtime.jsx(LocationPage, {})
-							}),
-							/* @__PURE__ */ import_jsx_runtime.jsx(import_dist.Route, {
-								path: "/lowongan/lokasi/:slug",
-								element: /* @__PURE__ */ import_jsx_runtime.jsx(JobsPage, {})
-							}),
-							/* @__PURE__ */ import_jsx_runtime.jsx(import_dist.Route, {
-								path: "/lowongan/:slug",
-								element: /* @__PURE__ */ import_jsx_runtime.jsx(JobDetailPage, {})
-							}),
-							/* @__PURE__ */ import_jsx_runtime.jsx(import_dist.Route, {
-								path: "/kategori",
-								element: /* @__PURE__ */ import_jsx_runtime.jsx(CategoriesPage, {})
-							}),
-							/* @__PURE__ */ import_jsx_runtime.jsx(import_dist.Route, {
-								path: "/kategori/:slug",
-								element: /* @__PURE__ */ import_jsx_runtime.jsx(CategoryDetailPage, {})
-							}),
-							/* @__PURE__ */ import_jsx_runtime.jsx(import_dist.Route, {
-								path: "/perusahaan",
-								element: /* @__PURE__ */ import_jsx_runtime.jsx(CompaniesPage, {})
-							}),
-							/* @__PURE__ */ import_jsx_runtime.jsx(import_dist.Route, {
-								path: "/perusahaan/:slug",
-								element: /* @__PURE__ */ import_jsx_runtime.jsx(CompanyDetailPage, {})
-							}),
-							/* @__PURE__ */ import_jsx_runtime.jsx(import_dist.Route, {
-								path: "/carikabar",
-								element: /* @__PURE__ */ import_jsx_runtime.jsx(CariKabarPage, {})
-							}),
-							/* @__PURE__ */ import_jsx_runtime.jsx(import_dist.Route, {
-								path: "/carikabar/:slug",
-								element: /* @__PURE__ */ import_jsx_runtime.jsx(CariKabarDetailPage, {})
-							}),
-							/* @__PURE__ */ import_jsx_runtime.jsx(import_dist.Route, {
-								path: "/cariai",
-								element: /* @__PURE__ */ import_jsx_runtime.jsx(CariAiPage, {})
-							}),
-							/* @__PURE__ */ import_jsx_runtime.jsx(import_dist.Route, {
-								path: "/caricv",
-								element: /* @__PURE__ */ import_jsx_runtime.jsx(CariCvPage, {})
-							}),
-							/* @__PURE__ */ import_jsx_runtime.jsx(import_dist.Route, {
-								path: "/carishop",
-								element: /* @__PURE__ */ import_jsx_runtime.jsx(CariShopPage, {})
-							}),
-							/* @__PURE__ */ import_jsx_runtime.jsx(import_dist.Route, {
-								path: "/carishop/:slug",
-								element: /* @__PURE__ */ import_jsx_runtime.jsx(CariShopDetailPage, {})
-							}),
-							/* @__PURE__ */ import_jsx_runtime.jsx(import_dist.Route, {
-								path: "/artikel",
-								element: /* @__PURE__ */ import_jsx_runtime.jsx(ArticlesPage, {})
-							}),
-							/* @__PURE__ */ import_jsx_runtime.jsx(import_dist.Route, {
-								path: "/artikel/:slug",
-								element: /* @__PURE__ */ import_jsx_runtime.jsx(ArticleDetailPage, {})
-							}),
-							/* @__PURE__ */ import_jsx_runtime.jsx(import_dist.Route, {
-								path: "/pengumuman",
-								element: /* @__PURE__ */ import_jsx_runtime.jsx(AnnouncementsPage, {})
-							}),
-							/* @__PURE__ */ import_jsx_runtime.jsx(import_dist.Route, {
-								path: "/pengumuman/:slug",
-								element: /* @__PURE__ */ import_jsx_runtime.jsx(AnnouncementDetailPage, {})
-							}),
-							/* @__PURE__ */ import_jsx_runtime.jsx(import_dist.Route, {
-								path: "/laporan",
-								element: /* @__PURE__ */ import_jsx_runtime.jsx(ReportPage, {})
-							}),
-							/* @__PURE__ */ import_jsx_runtime.jsx(import_dist.Route, {
-								path: "/tentang-kami",
-								element: /* @__PURE__ */ import_jsx_runtime.jsx(AboutPage, {})
-							}),
-							/* @__PURE__ */ import_jsx_runtime.jsx(import_dist.Route, {
-								path: "/founder",
-								element: /* @__PURE__ */ import_jsx_runtime.jsx(FounderPage, {})
-							}),
-							/* @__PURE__ */ import_jsx_runtime.jsx(import_dist.Route, {
-								path: "/kontak",
-								element: /* @__PURE__ */ import_jsx_runtime.jsx(ContactPage, {})
-							}),
-							/* @__PURE__ */ import_jsx_runtime.jsx(import_dist.Route, {
-								path: "/privacy-policy",
-								element: /* @__PURE__ */ import_jsx_runtime.jsx(PrivacyPolicyPage, {})
-							}),
-							/* @__PURE__ */ import_jsx_runtime.jsx(import_dist.Route, {
-								path: "/terms-and-conditions",
-								element: /* @__PURE__ */ import_jsx_runtime.jsx(TermsPage, {})
-							}),
-							/* @__PURE__ */ import_jsx_runtime.jsx(import_dist.Route, {
-								path: "/disclaimer",
-								element: /* @__PURE__ */ import_jsx_runtime.jsx(DisclaimerPage, {})
-							}),
-							/* @__PURE__ */ import_jsx_runtime.jsx(import_dist.Route, {
-								path: "/kebijakan-pelaporan",
-								element: /* @__PURE__ */ import_jsx_runtime.jsx(ReportingPolicyPage, {})
-							}),
-							/* @__PURE__ */ import_jsx_runtime.jsx(import_dist.Route, {
-								path: "/login",
-								element: /* @__PURE__ */ import_jsx_runtime.jsx(LoginPage, {})
-							}),
-							/* @__PURE__ */ import_jsx_runtime.jsx(import_dist.Route, {
-								path: "/daftar",
-								element: /* @__PURE__ */ import_jsx_runtime.jsx(RegisterPage, {})
-							}),
-							/* @__PURE__ */ import_jsx_runtime.jsx(import_dist.Route, {
-								path: "/onboarding/pencari-kerja",
-								element: /* @__PURE__ */ import_jsx_runtime.jsx(JobSeekerOnboardingPage, {})
-							}),
-							/* @__PURE__ */ import_jsx_runtime.jsx(import_dist.Route, {
-								path: "/onboarding/penerbit",
-								element: /* @__PURE__ */ import_jsx_runtime.jsx(EmployerOnboardingPage, {})
-							}),
-							/* @__PURE__ */ import_jsx_runtime.jsx(import_dist.Route, {
-								path: "/dashboard/pencari-kerja",
-								element: /* @__PURE__ */ import_jsx_runtime.jsx(JobSeekerDashboard, {})
-							}),
-							/* @__PURE__ */ import_jsx_runtime.jsx(import_dist.Route, {
-								path: "/dashboard/penerbit",
-								element: /* @__PURE__ */ import_jsx_runtime.jsx(EmployerDashboard, {})
-							}),
-							/* @__PURE__ */ import_jsx_runtime.jsx(import_dist.Route, {
-								path: "/admin",
-								element: /* @__PURE__ */ import_jsx_runtime.jsx(AdminPortalPage, {})
-							}),
-							/* @__PURE__ */ import_jsx_runtime.jsx(import_dist.Route, {
-								path: "/404",
-								element: /* @__PURE__ */ import_jsx_runtime.jsx(NotFoundPage, {})
-							}),
-							/* @__PURE__ */ import_jsx_runtime.jsx(import_dist.Route, {
-								path: "*",
-								element: /* @__PURE__ */ import_jsx_runtime.jsx(NotFoundPage, {})
-							})
-						] })
-					}),
-					/* @__PURE__ */ import_jsx_runtime.jsx(Footer, {})
-				]
-			})
+			/* @__PURE__ */ import_jsx_runtime.jsx(LayoutChromeWrapper, {})
 		] }) })
 	}) }) }) });
 }

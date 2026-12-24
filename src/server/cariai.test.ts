@@ -4,9 +4,13 @@ import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import {
+  DEFAULT_CARIAI_MODEL,
+  clearCariAiResolvedModelCache,
   extractIndonesianJobSearchIntent,
   looksLikeJobSearchQuestion,
   matchesEducationRequirement,
+  resolveCariAiPreferredModel,
+  runCariAiChat,
   searchActiveJobs,
 } from './cariai.ts';
 import {
@@ -157,15 +161,64 @@ test('Footer renders CariAI Network logo with exact plain-white filter alongside
   );
 });
 
+test('resolveCariAiPreferredModel ignores legacy gemini-* models and runCariAiChat uses Groq API', async () => {
+  const prevGroqKey = process.env.GROQ_API_KEY;
+  const prevGroqModel = process.env.GROQ_MODEL;
+  clearCariAiResolvedModelCache();
+
+  try {
+    delete process.env.GROQ_MODEL;
+    assert.equal(resolveCariAiPreferredModel('gemini-flash-latest'), DEFAULT_CARIAI_MODEL);
+    assert.equal(resolveCariAiPreferredModel('models/gemini-2.5-flash'), DEFAULT_CARIAI_MODEL);
+    assert.equal(resolveCariAiPreferredModel('openai/gpt-oss-20b'), 'openai/gpt-oss-20b');
+
+    process.env.GROQ_API_KEY = 'test-cariai-groq-key';
+    const result = await runCariAiChat(
+      {
+        message: 'Tips membuat CV yang menarik HRD',
+        history: [{ role: 'user', content: 'Halo' }],
+      },
+      async (_url, init) => {
+        const authHeader = (init?.headers as Record<string, string>)?.Authorization || '';
+        assert.equal(authHeader, 'Bearer test-cariai-groq-key');
+        const body = JSON.parse(String(init?.body || '{}')) as { model?: string };
+        assert.equal(body.model, DEFAULT_CARIAI_MODEL);
+        return new Response(
+          JSON.stringify({
+            model: DEFAULT_CARIAI_MODEL,
+            choices: [
+              {
+                message: {
+                  role: 'assistant',
+                  content: 'Gunakan format ATS yang rapi dan cantumkan pengalaman paling relevan.',
+                },
+              },
+            ],
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        );
+      }
+    );
+
+    assert.equal(result.ok, true);
+    assert.ok(result.reply.includes('ATS'));
+    assert.equal(result.searchExecuted, false);
+  } finally {
+    clearCariAiResolvedModelCache();
+    if (prevGroqKey === undefined) delete process.env.GROQ_API_KEY;
+    else process.env.GROQ_API_KEY = prevGroqKey;
+    if (prevGroqModel === undefined) delete process.env.GROQ_MODEL;
+    else process.env.GROQ_MODEL = prevGroqModel;
+  }
+});
+
 test('CARI AI HTTP routes enforce validation, admin auth, non-leakage, and honest error handling', async () => {
   const prevEnv = process.env.NODE_ENV;
   const prevVercel = process.env.VERCEL;
-  const prevGeminiKey = process.env.GEMINI_API_KEY;
-  const prevGoogleKey = process.env.GOOGLE_API_KEY;
+  const prevGroqKey = process.env.GROQ_API_KEY;
   process.env.NODE_ENV = 'production';
   process.env.VERCEL = '1';
-  delete process.env.GEMINI_API_KEY;
-  delete process.env.GOOGLE_API_KEY;
+  delete process.env.GROQ_API_KEY;
 
   try {
     const app = await createServerApp();
@@ -182,6 +235,7 @@ test('CARI AI HTTP routes enforce validation, admin auth, non-leakage, and hones
       assert.equal(infoRes.status, 200);
       const infoJson = (await infoRes.json()) as Record<string, unknown>;
       assert.equal(infoJson.ok, true);
+      assert.equal(infoJson.groqConfigured, false);
       assert.equal(infoJson.systemInstructions, undefined);
       assert.equal(infoJson.additionalKnowledge, undefined);
 
@@ -193,7 +247,7 @@ test('CARI AI HTTP routes enforce validation, admin auth, non-leakage, and hones
       });
       assert.equal(emptyRes.status, 400);
 
-      // Missing GEMINI_API_KEY returns honest 503 error (never fake AI reply)
+      // Missing GROQ_API_KEY returns honest 503 error (never fake AI reply)
       const noKeyRes = await fetch(`${base}/api/cariai/chat`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Connection: 'close' },
@@ -202,7 +256,7 @@ test('CARI AI HTTP routes enforce validation, admin auth, non-leakage, and hones
       assert.equal(noKeyRes.status, 503);
       const noKeyJson = (await noKeyRes.json()) as { ok: boolean; error?: string };
       assert.equal(noKeyJson.ok, false);
-      assert.ok(noKeyJson.error?.includes('GEMINI_API_KEY'));
+      assert.ok(noKeyJson.error?.includes('GROQ_API_KEY'));
 
       // Admin endpoints reject unauthenticated requests with 401
       const unauthAdminGet = await fetch(`${base}/api/admin/cariai/settings`, {
@@ -238,7 +292,6 @@ test('CARI AI HTTP routes enforce validation, admin auth, non-leakage, and hones
   } finally {
     process.env.NODE_ENV = prevEnv;
     process.env.VERCEL = prevVercel;
-    if (prevGeminiKey !== undefined) process.env.GEMINI_API_KEY = prevGeminiKey;
-    if (prevGoogleKey !== undefined) process.env.GOOGLE_API_KEY = prevGoogleKey;
+    if (prevGroqKey !== undefined) process.env.GROQ_API_KEY = prevGroqKey;
   }
 });
