@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import type { Express, NextFunction, Request, Response } from 'express';
 import { verifyFirebaseIdToken } from './firebaseAdmin.ts';
 import type {
@@ -7,11 +8,19 @@ import type {
 } from '../types/caricv.ts';
 
 export const GROQ_API_URL = 'https://api.groq.com/openai/v1/chat/completions';
-export const DEFAULT_GROQ_MODEL = 'llama-3.3-70b-versatile';
+export const GROQ_MODELS_URL = 'https://api.groq.com/openai/v1/models';
+export const DEFAULT_GROQ_MODEL = 'openai/gpt-oss-120b';
+export const PREFERRED_GROQ_MODELS = ['openai/gpt-oss-120b', 'openai/gpt-oss-20b'];
+export const GROQ_MODEL_CACHE_TTL_MS = 10 * 60_000;
+export const MAX_MODEL_FALLBACK_ATTEMPTS = 4;
 export const MAX_REQUEST_BYTES = 28_000;
 export const MAX_INPUT_TEXT_CHARS = 3_500;
 export const MAX_JOB_DESC_CHARS = 3_500;
 export const GROQ_TIMEOUT_MS = 30_000;
+
+const ALLOWED_MODEL_ID_RE = /^[a-zA-Z0-9._:/-]{3,80}$/;
+const NON_CHAT_MODEL_RE =
+  /whisper|tts|orpheus|guard|safeguard|embed|rerank|moderation|playai|compound/i;
 
 const ALLOWED_ACTIONS = new Set<CariCvAiAction>([
   'generate_summary',
@@ -29,18 +38,18 @@ const ALLOWED_ACTIONS = new Set<CariCvAiAction>([
 ]);
 
 const ACTION_MAX_TOKENS: Record<CariCvAiAction, number> = {
-  generate_summary: 450,
-  generate_experience: 500,
-  generate_education: 350,
-  generate_skills: 450,
-  generate_achievements: 550,
-  fix_grammar: 600,
-  professionalize_text: 600,
-  generate_full_cv: 1500,
-  optimize_for_position: 1400,
-  tailor_to_job: 1500,
-  review_cv: 900,
-  generate_cover_letter: 900,
+  generate_summary: 1000,
+  generate_experience: 1100,
+  generate_education: 800,
+  generate_skills: 1000,
+  generate_achievements: 1100,
+  fix_grammar: 1200,
+  professionalize_text: 1200,
+  generate_full_cv: 2800,
+  optimize_for_position: 2600,
+  tailor_to_job: 2800,
+  review_cv: 1800,
+  generate_cover_letter: 1800,
 };
 
 interface UidBucket {
@@ -64,16 +73,138 @@ export function checkUidRateLimit(uid: string, maxRequests = 15, windowMs = 60_0
   return true;
 }
 
+interface GroqModelCache {
+  keyHash: string;
+  availableModels: string[];
+  resolvedModel: string | null;
+  expiresAt: number;
+}
+
+let groqModelCache: GroqModelCache | null = null;
+
+function hashApiKey(apiKey: string): string {
+  return createHash('sha256').update(apiKey).digest('hex');
+}
+
+export function clearGroqModelCache(): void {
+  groqModelCache = null;
+}
+
 export function getGroqModel(): string {
   const raw = String(process.env.GROQ_MODEL || DEFAULT_GROQ_MODEL).trim();
-  if (!/^[a-zA-Z0-9._:/-]{3,80}$/.test(raw)) {
+  if (!ALLOWED_MODEL_ID_RE.test(raw)) {
     return DEFAULT_GROQ_MODEL;
   }
   return raw;
 }
 
+function getEffectiveGroqModel(): string {
+  const configured = getGroqModel();
+  const apiKey = String(process.env.GROQ_API_KEY || '').trim();
+  if (!apiKey || !groqModelCache) return configured;
+  if (groqModelCache.keyHash === hashApiKey(apiKey) && groqModelCache.expiresAt > Date.now()) {
+    if (groqModelCache.resolvedModel) {
+      return groqModelCache.resolvedModel;
+    }
+  }
+  return configured;
+}
+
 export function isGroqConfigured(): boolean {
   return Boolean(String(process.env.GROQ_API_KEY || '').trim());
+}
+
+function rankGroqChatModels(modelIds: string[], configuredModel: string): string[] {
+  const unique = Array.from(new Set(modelIds));
+  const priorityOrder = [configuredModel, ...PREFERRED_GROQ_MODELS];
+
+  const getScore = (id: string): number => {
+    const idx = priorityOrder.indexOf(id);
+    if (idx !== -1) return idx;
+    if (/llama|qwen|gpt-oss|gemma|mixtral/i.test(id)) return 10;
+    return 20;
+  };
+
+  return unique.sort((a, b) => {
+    const diff = getScore(a) - getScore(b);
+    if (diff !== 0) return diff;
+    return a.localeCompare(b);
+  });
+}
+
+export async function discoverAvailableGroqModels(
+  apiKey: string,
+  fetchImpl: typeof fetch = fetch,
+  forceRefresh = false
+): Promise<string[]> {
+  const keyHash = hashApiKey(apiKey);
+  const now = Date.now();
+  if (
+    !forceRefresh &&
+    groqModelCache &&
+    groqModelCache.keyHash === keyHash &&
+    groqModelCache.expiresAt > now &&
+    groqModelCache.availableModels.length > 0
+  ) {
+    return groqModelCache.availableModels;
+  }
+
+  let resp: globalThis.Response;
+  try {
+    resp = await fetchImpl(GROQ_MODELS_URL, {
+      method: 'GET',
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+      },
+      signal: AbortSignal.timeout(Math.min(GROQ_TIMEOUT_MS, 10_000)),
+    });
+  } catch {
+    return [];
+  }
+
+  if (!resp.ok) {
+    return [];
+  }
+
+  try {
+    const data = (await resp.json()) as {
+      data?: Array<{ id?: unknown; active?: unknown }>;
+    };
+    const rawModels = Array.isArray(data?.data) ? data.data : [];
+    const chatModels = rawModels
+      .filter((item) => item && item.active !== false && typeof item.id === 'string')
+      .map((item) => String(item.id).trim())
+      .filter((id) => ALLOWED_MODEL_ID_RE.test(id) && !NON_CHAT_MODEL_RE.test(id));
+
+    const ranked = rankGroqChatModels(chatModels, getGroqModel());
+    groqModelCache = {
+      keyHash,
+      availableModels: ranked,
+      resolvedModel:
+        groqModelCache &&
+        groqModelCache.keyHash === keyHash &&
+        groqModelCache.resolvedModel &&
+        ranked.includes(groqModelCache.resolvedModel)
+          ? groqModelCache.resolvedModel
+          : null,
+      expiresAt: now + GROQ_MODEL_CACHE_TTL_MS,
+    };
+    return ranked;
+  } catch {
+    return [];
+  }
+}
+
+function isModelUnavailableError(status: number, code: string, message: string): boolean {
+  if (status === 404) return true;
+  if (code === 'model_not_found' || code === 'model_decommissioned') return true;
+  return /does not exist|do not have access|model.*not found|decommissioned|has been deprecated/i.test(
+    message
+  );
+}
+
+function isResponseFormatUnsupportedError(status: number, message: string): boolean {
+  return status === 400 && /response_format|json_object|json mode/i.test(message);
 }
 
 export class CariCvHttpError extends Error {
@@ -439,40 +570,55 @@ export interface GroqCompletionResult {
   };
 }
 
-export async function callGroqForCariCv(
-  payload: ReturnType<typeof validateCariCvAiRequest>,
-  fetchImpl: typeof fetch = fetch
-): Promise<GroqCompletionResult> {
-  const apiKey = String(process.env.GROQ_API_KEY || '').trim();
-  if (!apiKey) {
-    throw new CariCvHttpError(
-      503,
-      'GROQ_NOT_CONFIGURED',
-      'Layanan Groq AI belum dikonfigurasi pada server. Tambahkan secret GROQ_API_KEY di pengaturan environment server.'
-    );
+interface GroqApiErrorBody {
+  error?: {
+    message?: string;
+    code?: string;
+  };
+}
+
+async function readGroqError(resp: globalThis.Response): Promise<{ code: string; message: string }> {
+  try {
+    const errJson = (await resp.json()) as GroqApiErrorBody;
+    return {
+      code: cleanText(errJson?.error?.code, 60),
+      message: cleanText(errJson?.error?.message, 180),
+    };
+  } catch {
+    return { code: '', message: '' };
+  }
+}
+
+async function sendGroqCompletionRequest(
+  apiKey: string,
+  model: string,
+  maxTokens: number,
+  systemPrompt: string,
+  userPrompt: string,
+  useJsonResponseFormat: boolean,
+  fetchImpl: typeof fetch
+): Promise<globalThis.Response> {
+  const bodyPayload: Record<string, unknown> = {
+    model,
+    temperature: 0.35,
+    max_tokens: maxTokens,
+    messages: [
+      { role: 'system', content: systemPrompt },
+      { role: 'user', content: userPrompt },
+    ],
+  };
+  if (useJsonResponseFormat) {
+    bodyPayload.response_format = { type: 'json_object' };
   }
 
-  const model = getGroqModel();
-  const maxTokens = ACTION_MAX_TOKENS[payload.action];
-
-  let resp: globalThis.Response;
   try {
-    resp = await fetchImpl(GROQ_API_URL, {
+    return await fetchImpl(GROQ_API_URL, {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${apiKey}`,
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({
-        model,
-        temperature: 0.35,
-        max_tokens: maxTokens,
-        response_format: { type: 'json_object' },
-        messages: [
-          { role: 'system', content: buildCariCvSystemPrompt() },
-          { role: 'user', content: buildActionPrompt(payload) },
-        ],
-      }),
+      body: JSON.stringify(bodyPayload),
       signal: AbortSignal.timeout(GROQ_TIMEOUT_MS),
     });
   } catch (err) {
@@ -492,37 +638,137 @@ export async function callGroqForCariCv(
       'Gagal menghubungi server Groq AI. Periksa koneksi jaringan atau coba lagi.'
     );
   }
+}
 
-  if (resp.status === 429) {
+export async function callGroqForCariCv(
+  payload: ReturnType<typeof validateCariCvAiRequest>,
+  fetchImpl: typeof fetch = fetch
+): Promise<GroqCompletionResult> {
+  const apiKey = String(process.env.GROQ_API_KEY || '').trim();
+  if (!apiKey) {
     throw new CariCvHttpError(
-      429,
-      'GROQ_RATE_LIMIT',
-      'Batas kuota atau kecepatan permintaan Groq AI tercapai sementara. Tunggu beberapa saat lalu coba lagi.'
+      503,
+      'GROQ_NOT_CONFIGURED',
+      'Layanan Groq AI belum dikonfigurasi pada server. Tambahkan secret GROQ_API_KEY di pengaturan environment server.'
     );
   }
 
-  if (resp.status === 401 || resp.status === 403) {
+  const maxTokens = ACTION_MAX_TOKENS[payload.action];
+  const systemPrompt = buildCariCvSystemPrompt();
+  const userPrompt = buildActionPrompt(payload);
+  const keyHash = hashApiKey(apiKey);
+
+  const candidates: string[] = [getEffectiveGroqModel()];
+  const triedModels = new Set<string>();
+  let refreshedModels = false;
+  let lastErrorMessage = '';
+  let lastStatus = 502;
+  let usedModel = candidates[0];
+  let resp: globalThis.Response | null = null;
+
+  while (candidates.length > 0 && triedModels.size < MAX_MODEL_FALLBACK_ATTEMPTS) {
+    const candidate = candidates.shift()!;
+    if (!candidate || triedModels.has(candidate)) continue;
+    triedModels.add(candidate);
+    usedModel = candidate;
+
+    let currentResp = await sendGroqCompletionRequest(
+      apiKey,
+      candidate,
+      maxTokens,
+      systemPrompt,
+      userPrompt,
+      true,
+      fetchImpl
+    );
+
+    if (currentResp.status === 429) {
+      throw new CariCvHttpError(
+        429,
+        'GROQ_RATE_LIMIT',
+        'Batas kuota atau kecepatan permintaan Groq AI tercapai sementara. Tunggu beberapa saat lalu coba lagi.'
+      );
+    }
+
+    if (currentResp.status === 401 || currentResp.status === 403) {
+      throw new CariCvHttpError(
+        502,
+        'GROQ_AUTH_ERROR',
+        'Autentikasi Groq API gagal pada server. Periksa kembali nilai GROQ_API_KEY.'
+      );
+    }
+
+    if (!currentResp.ok) {
+      let errInfo = await readGroqError(currentResp);
+
+      if (isResponseFormatUnsupportedError(currentResp.status, errInfo.message)) {
+        currentResp = await sendGroqCompletionRequest(
+          apiKey,
+          candidate,
+          maxTokens,
+          systemPrompt,
+          userPrompt,
+          false,
+          fetchImpl
+        );
+        if (currentResp.status === 429) {
+          throw new CariCvHttpError(
+            429,
+            'GROQ_RATE_LIMIT',
+            'Batas kuota atau kecepatan permintaan Groq AI tercapai sementara. Tunggu beberapa saat lalu coba lagi.'
+          );
+        }
+        if (currentResp.status === 401 || currentResp.status === 403) {
+          throw new CariCvHttpError(
+            502,
+            'GROQ_AUTH_ERROR',
+            'Autentikasi Groq API gagal pada server. Periksa kembali nilai GROQ_API_KEY.'
+          );
+        }
+        if (!currentResp.ok) {
+          errInfo = await readGroqError(currentResp);
+        }
+      }
+
+      if (!currentResp.ok) {
+        lastStatus = currentResp.status;
+        lastErrorMessage = errInfo.message;
+
+        if (isModelUnavailableError(currentResp.status, errInfo.code, errInfo.message)) {
+          if (!refreshedModels) {
+            refreshedModels = true;
+            const discovered = await discoverAvailableGroqModels(apiKey, fetchImpl, true);
+            const fallbackPool = [...discovered, ...PREFERRED_GROQ_MODELS];
+            for (const nextModel of fallbackPool) {
+              if (!triedModels.has(nextModel) && !candidates.includes(nextModel)) {
+                candidates.push(nextModel);
+              }
+            }
+          }
+          continue;
+        }
+
+        throw new CariCvHttpError(
+          502,
+          'GROQ_API_ERROR',
+          errInfo.message
+            ? `Groq AI mengembalikan kendala: ${errInfo.message}`
+            : `Groq AI mengembalikan status ${currentResp.status}. Silakan coba lagi.`
+        );
+      }
+    }
+
+    resp = currentResp;
+    break;
+  }
+
+  if (!resp || !resp.ok) {
     throw new CariCvHttpError(
       502,
-      'GROQ_AUTH_ERROR',
-      'Autentikasi Groq API gagal pada server. Periksa kembali nilai GROQ_API_KEY.'
-    );
-  }
-
-  if (!resp.ok) {
-    let apiErrMessage = '';
-    try {
-      const errJson = (await resp.json()) as { error?: { message?: string } };
-      apiErrMessage = cleanText(errJson?.error?.message, 180);
-    } catch {
-      apiErrMessage = '';
-    }
-    throw new CariCvHttpError(
-      resp.status === 400 || resp.status === 404 ? 502 : 502,
-      'GROQ_API_ERROR',
-      apiErrMessage
-        ? `Groq AI mengembalikan kendala: ${apiErrMessage}`
-        : `Groq AI mengembalikan status ${resp.status}. Silakan coba lagi.`
+      'GROQ_MODEL_UNAVAILABLE',
+      lastErrorMessage
+        ? `Groq AI mengembalikan kendala: ${lastErrorMessage}`
+        : `Tidak ditemukan model Groq AI yang tersedia (status ${lastStatus}).`
     );
   }
 
@@ -561,8 +807,17 @@ export async function callGroqForCariCv(
     );
   }
 
+  const resolvedModel = cleanText(data.model, 80) || usedModel;
+  groqModelCache = {
+    keyHash,
+    availableModels:
+      groqModelCache && groqModelCache.keyHash === keyHash ? groqModelCache.availableModels : [],
+    resolvedModel: usedModel,
+    expiresAt: Date.now() + GROQ_MODEL_CACHE_TTL_MS,
+  };
+
   return {
-    model: cleanText(data.model, 80) || model,
+    model: resolvedModel,
     result: sanitizeAiResult(parsedJson),
     usage: data.usage
       ? {
@@ -598,7 +853,7 @@ export function registerCariCvRoutes(
       res.json({
         ok: true,
         configured: isGroqConfigured(),
-        model: getGroqModel(),
+        model: getEffectiveGroqModel(),
         maxInputChars: MAX_INPUT_TEXT_CHARS,
       });
     }
