@@ -426,6 +426,37 @@ service cloud.firestore {
         data.updatedAt is timestamp;
     }
 
+    function isValidUserCv(data) {
+      return data.keys().hasAll(['uid', 'title', 'template', 'personal', 'summary', 'experiences', 'educations', 'skills', 'achievements', 'languages', 'certifications', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'title', 'targetPosition', 'targetCompany', 'jobDescription', 'template', 'personal', 'summary', 'experiences', 'educations', 'skills', 'skillsSummary', 'achievements', 'languages', 'certifications', 'coverLetter', 'createdAt', 'updatedAt']) &&
+        isValidId(data.uid) &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+        (!('targetPosition' in data) || (data.targetPosition is string && data.targetPosition.size() <= 120)) &&
+        (!('targetCompany' in data) || (data.targetCompany is string && data.targetCompany.size() <= 120)) &&
+        (!('jobDescription' in data) || (data.jobDescription is string && data.jobDescription.size() <= 5000)) &&
+        data.template in ['ats_classic', 'modern_navy', 'minimal_clean'] &&
+        data.personal is map &&
+        data.personal.keys().hasOnly(['fullName', 'headline', 'email', 'phone', 'location', 'linkedin', 'portfolio']) &&
+        (!('fullName' in data.personal) || (data.personal.fullName is string && data.personal.fullName.size() <= 120)) &&
+        (!('headline' in data.personal) || (data.personal.headline is string && data.personal.headline.size() <= 140)) &&
+        (!('email' in data.personal) || (data.personal.email is string && data.personal.email.size() <= 180)) &&
+        (!('phone' in data.personal) || (data.personal.phone is string && data.personal.phone.size() <= 30)) &&
+        (!('location' in data.personal) || (data.personal.location is string && data.personal.location.size() <= 140)) &&
+        (!('linkedin' in data.personal) || (data.personal.linkedin is string && data.personal.linkedin.size() <= 250)) &&
+        (!('portfolio' in data.personal) || (data.personal.portfolio is string && data.personal.portfolio.size() <= 250)) &&
+        data.summary is string && data.summary.size() <= 2000 &&
+        data.experiences is list && data.experiences.size() <= 15 &&
+        data.educations is list && data.educations.size() <= 10 &&
+        data.skills is list && data.skills.size() <= 30 &&
+        (!('skillsSummary' in data) || (data.skillsSummary is string && data.skillsSummary.size() <= 1200)) &&
+        data.achievements is list && data.achievements.size() <= 15 &&
+        data.languages is list && data.languages.size() <= 15 &&
+        data.certifications is list && data.certifications.size() <= 20 &&
+        (!('coverLetter' in data) || (data.coverLetter is string && data.coverLetter.size() <= 6000)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
     match /users/{userId} {
       allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
       allow list: if isAdmin();
@@ -448,6 +479,32 @@ service cloud.firestore {
           (isOwner(userId) && existing().status == 'active' && incoming().role == existing().role && incoming().status == existing().status && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL', 'profileCompleted', 'updatedAt']))
         );
       allow delete: if isValidId(userId) && (isOwner(userId) || isAdmin());
+
+      match /cvs/{cvId} {
+        allow get: if isValidId(userId) && isValidId(cvId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId);
+        allow create: if isVerifiedUser() &&
+          isValidId(userId) &&
+          isValidId(cvId) &&
+          isOwner(userId) &&
+          isNotBlocked() &&
+          isValidUserCv(incoming()) &&
+          incoming().uid == request.auth.uid &&
+          incoming().uid == userId &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time;
+        allow update: if isVerifiedUser() &&
+          isValidId(userId) &&
+          isValidId(cvId) &&
+          isOwner(userId) &&
+          isNotBlocked() &&
+          isValidUserCv(incoming()) &&
+          incoming().uid == existing().uid &&
+          incoming().uid == userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time;
+        allow delete: if isValidId(userId) && isValidId(cvId) && isOwner(userId);
+      }
     }
 
     match /jobSeekers/{userId} {

@@ -66,6 +66,7 @@ export function Footer() {
               <li><Link to="/carikabar" className="hover:text-[#082B65] dark:hover:text-white transition-colors">Berita CariKabar</Link></li>
               <li><Link to="/artikel" className="hover:text-[#082B65] dark:hover:text-white transition-colors">Artikel Karir</Link></li>
               <li><Link to="/pengumuman" className="hover:text-[#082B65] dark:hover:text-white transition-colors">Pengumuman Resmi</Link></li>
+              <li><Link to="/caricv" className="hover:text-[#082B65] dark:hover:text-white transition-colors">CariCV (Pembuat CV AI)</Link></li>
               <li><Link to="/cariai" className="hover:text-[#082B65] dark:hover:text-white transition-colors">CariAI (Asisten Loker AI)</Link></li>
             </ul>
           </div>

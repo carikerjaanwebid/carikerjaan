@@ -1776,6 +1776,7 @@ export async function generateDynamicSitemapEntries(): Promise<SitemapEntry[]> {
     { loc: '/artikel', changefreq: 'weekly', priority: '0.8' },
     { loc: '/carikabar', changefreq: 'daily', priority: '0.9' },
     { loc: '/cariai', changefreq: 'weekly', priority: '0.9' },
+    { loc: '/caricv', changefreq: 'weekly', priority: '0.9' },
     { loc: '/carishop', changefreq: 'daily', priority: '0.8' },
     { loc: '/pengumuman', changefreq: 'weekly', priority: '0.7' },
     { loc: '/login', changefreq: 'monthly', priority: '0.5' },

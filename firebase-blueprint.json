@@ -536,6 +536,32 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["invoiceId", "uid", "packageName", "lifetime", "baseAmount", "totalAmount", "status", "createdAt", "updatedAt"]
+    },
+    "UserCv": {
+      "title": "UserCv",
+      "description": "Private CariCV document strictly isolated per Firebase Auth UID",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "targetPosition": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "targetCompany": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "jobDescription": { "type": "string", "minLength": 0, "maxLength": 5000 },
+        "template": { "type": "string", "enum": ["ats_classic", "modern_navy", "minimal_clean"] },
+        "personal": { "type": "object", "description": "Contact and header details for the CV" },
+        "summary": { "type": "string", "minLength": 0, "maxLength": 2000 },
+        "experiences": { "type": "array", "description": "Up to 15 work experience entries" },
+        "educations": { "type": "array", "description": "Up to 10 education entries" },
+        "skills": { "type": "array", "description": "Up to 30 skill tags" },
+        "skillsSummary": { "type": "string", "minLength": 0, "maxLength": 1200 },
+        "achievements": { "type": "array", "description": "Up to 15 professional achievement entries" },
+        "languages": { "type": "array", "description": "Up to 15 languages" },
+        "certifications": { "type": "array", "description": "Up to 20 certifications" },
+        "coverLetter": { "type": "string", "minLength": 0, "maxLength": 6000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "title", "template", "personal", "summary", "experiences", "educations", "skills", "achievements", "languages", "certifications", "createdAt", "updatedAt"]
     }
   },
   "firestore": {
@@ -638,6 +664,10 @@
     "/employerPostingTransactions/{invoiceId}": {
       "schema": { "$ref": "#/entities/EmployerPostingTransaction" },
       "description": "Force Pay QRIS payment invoices for employer lifetime job-posting access (backend Admin SDK writable only)"
+    },
+    "/users/{userId}/cvs/{cvId}": {
+      "schema": { "$ref": "#/entities/UserCv" },
+      "description": "Private CariCV documents strictly isolated to the owning Firebase Auth UID"
     }
   }
 }

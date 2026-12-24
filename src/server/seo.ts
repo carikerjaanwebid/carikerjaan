@@ -830,6 +830,14 @@ export function resolveStaticRouteSeo(rawUrl: string): SeoMetadataPayload {
       ogImage: CARIAI_OG_IMAGE,
       breadcrumbLabel: 'CariAI',
     },
+    '/caricv': {
+      title: 'CariCV — Pembuat & Optimasi CV AI ATS-Friendly | CariKerjaan.web.id',
+      description:
+        'Buat, perbaiki, dan optimalkan CV profesional ATS-friendly serta surat lamaran kerja berbahasa Indonesia dengan mesin Groq AI, tersimpan privat per akun dan ekspor PDF langsung di browser.',
+      keywords:
+        'caricv, buat cv online, cv ats friendly, pembuat cv ai, surat lamaran kerja, optimasi cv, carikerjaan',
+      breadcrumbLabel: 'CariCV',
+    },
     '/pengumuman': {
       title: 'Pengumuman Resmi — CariKerjaan.web.id',
       description:
