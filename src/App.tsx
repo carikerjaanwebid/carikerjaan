@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { Route, Routes, useLocation } from 'react-router-dom';
 import { SsrDataProvider, type SsrRouteData } from './ssr/SsrDataContext';
 import { AuthProvider } from './hooks/useAuth';
@@ -47,6 +47,8 @@ import { JobSeekerDashboard } from './pages/JobSeekerDashboard';
 import { EmployerDashboard } from './pages/EmployerDashboard';
 import { AdminPortalPage } from './pages/AdminPortalPage';
 
+const Lorong3DPage = lazy(() => import('./pages/Lorong3DPage'));
+
 function ScrollToTop() {
   const { pathname } = useLocation();
 
@@ -62,14 +64,17 @@ function ScrollToTop() {
 function LayoutChromeWrapper() {
   const { pathname } = useLocation();
   const isCariAiRoute = pathname === '/cariai' || pathname === '/cariai/';
+  const isLorong3dRoute = pathname === '/lorong-3d' || pathname === '/lorong-3d/';
 
   return (
     <div className="min-h-screen flex flex-col bg-white dark:bg-[#0B1220] text-[#182338] dark:text-[#F1F5F9] transition-colors">
-      <div className={isCariAiRoute ? 'hidden md:block' : ''}>
-        <TopScrollDisplayAd />
-        <Header />
-        <HeaderAdIdentityBar />
-      </div>
+      {!isLorong3dRoute && (
+        <div className={isCariAiRoute ? 'hidden md:block' : ''}>
+          <TopScrollDisplayAd />
+          <Header />
+          <HeaderAdIdentityBar />
+        </div>
+      )}
       <div className="flex-1 flex flex-col">
         <Routes>
           <Route path="/" element={<HomePage />} />
@@ -86,6 +91,23 @@ function LayoutChromeWrapper() {
           <Route path="/carikabar/:slug" element={<CariKabarDetailPage />} />
           <Route path="/cariai" element={<CariAiPage />} />
           <Route path="/caricv" element={<CariCvPage />} />
+          <Route
+            path="/lorong-3d"
+            element={
+              <Suspense
+                fallback={
+                  <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#EFF4F9] px-6 text-center">
+                    <div className="w-12 h-12 rounded-full border-4 border-[#DBEAFE] border-t-[#1D4ED8] animate-spin mb-4" />
+                    <p className="text-base font-extrabold text-[#0F172A]">
+                      Memuat Lorong Loker 3D...
+                    </p>
+                  </div>
+                }
+              >
+                <Lorong3DPage />
+              </Suspense>
+            }
+          />
           <Route path="/carishop" element={<CariShopPage />} />
           <Route path="/carishop/:slug" element={<CariShopDetailPage />} />
           <Route path="/artikel" element={<ArticlesPage />} />
@@ -111,9 +133,11 @@ function LayoutChromeWrapper() {
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </div>
-      <div className={isCariAiRoute ? 'hidden md:block' : ''}>
-        <Footer />
-      </div>
+      {!isLorong3dRoute && (
+        <div className={isCariAiRoute ? 'hidden md:block' : ''}>
+          <Footer />
+        </div>
+      )}
     </div>
   );
 }

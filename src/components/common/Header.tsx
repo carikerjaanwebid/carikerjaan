@@ -99,13 +99,13 @@ export function Header() {
 
   return (
     <>
-      <header className="sticky top-0 z-40 bg-white dark:bg-[#0B1220] border-b border-[#E5EAF1] dark:border-slate-800 transition-colors">
-        <div className="max-w-7xl mx-auto px-2.5 sm:px-6 lg:px-8 h-14 sm:h-20 flex items-center justify-between gap-2 sm:gap-4 w-full min-w-0">
-          <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0 shrink">
+      <header className="sticky top-0 z-40 bg-white/95 dark:bg-[#0B1220]/95 backdrop-blur-md border-b border-[#E5E7EB] dark:border-slate-800 transition-colors">
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-14 sm:h-[72px] flex items-center justify-between gap-2 sm:gap-4 w-full min-w-0">
+          <div className="flex items-center gap-2 sm:gap-2.5 min-w-0 shrink">
             <button
               type="button"
               onClick={() => setMobileOpen((prev) => !prev)}
-              className="inline-flex items-center justify-center w-8 h-8 sm:w-9 sm:h-9 rounded-lg border border-[#E5EAF1] dark:border-slate-700 bg-white dark:bg-slate-900 text-[#082B65] dark:text-slate-200 hover:bg-[#F3F6FA] dark:hover:bg-slate-800 transition-colors shrink-0"
+              className="inline-flex items-center justify-center w-9 h-9 rounded-lg border border-[#E5E7EB] dark:border-slate-700 bg-white dark:bg-slate-900 text-[#0F172A] dark:text-slate-200 hover:bg-[#F8FAFC] dark:hover:bg-slate-800 hover:border-[#1D4ED8]/40 transition-colors shrink-0"
               aria-label="Buka atau tutup sidebar menu"
               aria-expanded={mobileOpen}
               title="Menu Sidebar"
@@ -115,13 +115,13 @@ export function Header() {
 
             <Link
               to="/beranda"
-              className="flex items-center min-w-0 shrink focus-visible:outline-2 focus-visible:outline-[#082B65] rounded-none"
+              className="flex items-center min-w-0 shrink focus-visible:outline-2 focus-visible:outline-[#1D4ED8] rounded-none"
               aria-label="Beranda CariKerjaan.web.id"
             >
               <img
                 src={isDark ? SITE_CONFIG.headerLogoGifDark : SITE_CONFIG.headerLogoGif}
                 alt="CariKerjaan.web.id"
-                className="h-8 max-w-[116px] sm:max-w-none sm:h-11 lg:h-12 w-auto object-contain object-left rounded-none"
+                className="h-8 max-w-[116px] sm:max-w-none sm:h-10 lg:h-11 w-auto object-contain object-left rounded-none"
                 referrerPolicy="no-referrer"
               />
             </Link>
@@ -129,7 +129,7 @@ export function Header() {
 
           <nav
             aria-label="Navigasi utama"
-            className="hidden md:flex items-center gap-5 lg:gap-6 text-sm font-medium text-[#182338] dark:text-slate-200"
+            className="hidden md:flex items-center gap-5 lg:gap-6 text-sm font-medium text-[#334155] dark:text-slate-200"
           >
             {NAV_ITEMS.map((item) => {
               const isActive =
@@ -140,10 +140,10 @@ export function Header() {
                 <Link
                   key={item.to}
                   to={item.to}
-                  className={`whitespace-nowrap shrink-0 py-1 border-b-2 transition-colors ${
+                  className={`whitespace-nowrap shrink-0 py-1.5 border-b-2 transition-colors ${
                     isActive
-                      ? 'border-[#FF8A00] text-[#082B65] dark:text-white font-semibold'
-                      : 'border-transparent text-[#687386] dark:text-slate-400 hover:text-[#082B65] dark:hover:text-white'
+                      ? 'border-[#1D4ED8] text-[#1D4ED8] dark:text-blue-400 dark:border-blue-400 font-semibold'
+                      : 'border-transparent text-[#475569] dark:text-slate-400 hover:text-[#1D4ED8] dark:hover:text-white'
                   }`}
                 >
                   {item.label}
@@ -152,7 +152,7 @@ export function Header() {
             })}
           </nav>
 
-          <div className="flex items-center gap-1 sm:gap-2.5 shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <div ref={locWrapperRef} className="relative shrink-0">
               <button
                 type="button"
@@ -160,10 +160,10 @@ export function Header() {
                 aria-label={userCity ? `Lokasi terdeteksi: ${userCity}` : 'Deteksi lokasi perangkat'}
                 aria-expanded={locPopoverOpen}
                 title={userCity || 'Deteksi Lokasi'}
-                className={`relative inline-flex items-center justify-center w-8 h-8 sm:w-10 sm:h-10 rounded-lg border transition-colors shrink-0 ${
+                className={`relative inline-flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 rounded-lg border transition-colors shrink-0 ${
                   userCity
-                    ? 'border-[#FF8A00]/60 bg-[#FFF7ED] dark:bg-amber-950/40 text-[#EA580C] dark:text-amber-300 hover:bg-[#FFEDD5] dark:hover:bg-amber-900/50'
-                    : 'border-[#E5EAF1] dark:border-slate-700 bg-white dark:bg-slate-900 text-[#082B65] dark:text-slate-200 hover:bg-[#F3F6FA] dark:hover:bg-slate-800'
+                    ? 'border-[#1D4ED8]/40 bg-[#EFF6FF] dark:bg-blue-950/50 text-[#1D4ED8] dark:text-blue-300 hover:bg-[#DBEAFE] dark:hover:bg-blue-900/50'
+                    : 'border-[#E5E7EB] dark:border-slate-700 bg-white dark:bg-slate-900 text-[#334155] dark:text-slate-200 hover:bg-[#F8FAFC] dark:hover:bg-slate-800 hover:border-[#1D4ED8]/40'
                 }`}
               >
                 {locLoading ? (
@@ -272,7 +272,7 @@ export function Header() {
             <button
               type="button"
               onClick={toggleTheme}
-              className="inline-flex items-center justify-center w-8 h-8 sm:w-10 sm:h-10 rounded-lg border border-[#E5EAF1] dark:border-slate-700 bg-white dark:bg-slate-900 text-[#082B65] dark:text-amber-300 hover:bg-[#F3F6FA] dark:hover:bg-slate-800 transition-colors shrink-0"
+              className="inline-flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 rounded-lg border border-[#E5E7EB] dark:border-slate-700 bg-white dark:bg-slate-900 text-[#334155] dark:text-amber-300 hover:bg-[#F8FAFC] dark:hover:bg-slate-800 hover:border-[#1D4ED8]/40 transition-colors shrink-0"
               aria-label={isDark ? 'Aktifkan mode terang' : 'Aktifkan mode gelap'}
               title={isDark ? 'Mode Terang' : 'Mode Gelap'}
             >
@@ -285,10 +285,10 @@ export function Header() {
               rel="noopener noreferrer"
               aria-label="Gabung Grup WhatsApp Loker CariKerjaan"
               title="Grup WhatsApp"
-              className="inline-flex items-center justify-center gap-1.5 w-8 h-8 sm:w-auto sm:h-10 sm:px-3.5 rounded-lg bg-[#16A34A] hover:bg-[#15803D] text-white text-xs font-bold tracking-wide whitespace-nowrap shrink-0 transition-colors"
+              className="inline-flex items-center justify-center gap-1.5 w-9 h-9 sm:w-auto sm:h-10 sm:px-3.5 rounded-lg bg-[#059669] hover:bg-[#047857] text-white text-xs font-semibold whitespace-nowrap shrink-0 transition-colors"
             >
               <WhatsAppIcon className="w-4 h-4 shrink-0" />
-              <span className="hidden sm:inline">Grup WhatsApp</span>
+              <span className="hidden lg:inline">Grup WhatsApp</span>
             </a>
 
             {firebaseUser ? (
@@ -296,35 +296,41 @@ export function Header() {
                 to={dashboardPath}
                 aria-label={`Buka dashboard ${userDisplayName}`}
                 title={userDisplayName}
-                className="inline-flex items-center justify-center md:gap-2 w-8 h-8 sm:w-10 sm:h-10 md:w-auto md:px-3 md:pr-4 rounded-full md:rounded-lg bg-white md:bg-[#082B65] dark:bg-slate-800 md:dark:bg-[#082B65] border border-[#E5EAF1] md:border-transparent dark:border-slate-700 text-[#082B65] md:text-white dark:text-slate-100 md:hover:bg-[#06204C] transition-colors shrink-0 overflow-hidden"
+                className="inline-flex items-center justify-center md:gap-2 w-9 h-9 sm:w-10 sm:h-10 md:w-auto md:px-3.5 rounded-full md:rounded-lg bg-white md:bg-[#1D4ED8] dark:bg-slate-800 md:dark:bg-[#1D4ED8] border border-[#E5E7EB] md:border-transparent dark:border-slate-700 text-[#1D4ED8] md:text-white dark:text-slate-100 md:hover:bg-[#1E40AF] transition-colors shrink-0 overflow-hidden"
               >
                 {userPhotoUrl && !avatarFailed ? (
                   <img
                     src={userPhotoUrl}
                     alt={userDisplayName}
                     onError={() => setAvatarFailed(true)}
-                    className="w-8 h-8 sm:w-10 sm:h-10 md:w-7 md:h-7 rounded-full object-cover shrink-0 border-0 md:border md:border-white/30"
+                    className="w-9 h-9 sm:w-10 sm:h-10 md:w-6 md:h-6 rounded-full object-cover shrink-0 border-0 md:border md:border-white/30"
                     referrerPolicy="no-referrer"
                   />
                 ) : (
-                  <span className="w-8 h-8 sm:w-10 sm:h-10 md:w-7 md:h-7 rounded-full bg-[#EFF6FF] md:bg-white/15 dark:bg-slate-700 text-[#082B65] md:text-white dark:text-blue-300 inline-flex items-center justify-center text-xs font-bold shrink-0">
+                  <span className="w-9 h-9 sm:w-10 sm:h-10 md:w-6 md:h-6 rounded-full bg-[#EFF6FF] md:bg-white/15 dark:bg-slate-700 text-[#1D4ED8] md:text-white dark:text-blue-300 inline-flex items-center justify-center text-xs font-bold shrink-0">
                     {userDisplayName.charAt(0).toUpperCase() || <User className="w-4 h-4" />}
                   </span>
                 )}
                 <span className="hidden md:inline text-sm font-semibold whitespace-nowrap">
-                  Dashboard Saya
+                  Dashboard
                 </span>
               </Link>
             ) : (
-              <Link
-                to="/login"
-                className="hidden md:inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-[#FF8A00] text-white text-sm font-semibold hover:bg-[#E67C00] transition-colors whitespace-nowrap shrink-0"
-              >
-                <span className="w-5 h-5 rounded-full bg-white flex items-center justify-center shrink-0">
-                  <GoogleLogo className="w-3.5 h-3.5" />
-                </span>
-                <span>Masuk / Daftar</span>
-              </Link>
+              <>
+                <Link
+                  to="/login"
+                  className="hidden md:inline-flex items-center justify-center gap-2 h-10 px-3.5 rounded-lg border border-[#E5E7EB] dark:border-slate-700 bg-white dark:bg-slate-900 text-[#0F172A] dark:text-slate-100 text-sm font-semibold hover:border-[#1D4ED8] hover:text-[#1D4ED8] dark:hover:text-blue-400 transition-colors whitespace-nowrap shrink-0"
+                >
+                  <GoogleLogo className="w-4 h-4 shrink-0" />
+                  <span>Masuk / Daftar</span>
+                </Link>
+                <Link
+                  to="/daftar"
+                  className="hidden xl:inline-flex items-center justify-center h-10 px-4 rounded-lg bg-[#1D4ED8] hover:bg-[#1E40AF] text-white text-sm font-semibold shadow-sm transition-colors whitespace-nowrap shrink-0"
+                >
+                  Pasang Lowongan
+                </Link>
+              </>
             )}
 
           </div>

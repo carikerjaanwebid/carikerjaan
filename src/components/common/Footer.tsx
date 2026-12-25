@@ -1,4 +1,3 @@
-
 import { Link } from 'react-router-dom';
 import { Mail, MapPin } from 'lucide-react';
 import { SITE_CONFIG } from '../../config/site';
@@ -20,13 +19,16 @@ function InstagramIcon({ className = 'w-4 h-4' }: { className?: string }) {
   );
 }
 
+const footerLinkCls =
+  'text-[#475569] dark:text-slate-400 hover:text-[#1D4ED8] dark:hover:text-blue-400 transition-colors';
+
 export function Footer() {
   const year = new Date().getFullYear();
 
   return (
-    <footer className="bg-[#F3F6FA] dark:bg-slate-950 border-t border-[#E5EAF1] dark:border-slate-800 text-[#182338] dark:text-slate-200 transition-colors">
+    <footer className="bg-white dark:bg-slate-950 border-t border-[#E5E7EB] dark:border-slate-800 text-[#0F172A] dark:text-slate-200 transition-colors">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-10">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-10 lg:gap-12">
           <div className="space-y-4">
             <Link to="/beranda" className="inline-block">
               <img
@@ -36,19 +38,19 @@ export function Footer() {
                 referrerPolicy="no-referrer"
               />
             </Link>
-            <p className="text-sm text-[#687386] dark:text-slate-400 leading-relaxed">
+            <p className="text-sm text-[#475569] dark:text-slate-400 leading-relaxed">
               Platform pencarian dan penerbitan lowongan pekerjaan profesional yang menghubungkan talenta dengan perusahaan di seluruh Indonesia.
             </p>
-            <div className="space-y-2 text-xs text-[#687386] dark:text-slate-400">
+            <div className="space-y-2 text-xs text-[#475569] dark:text-slate-400">
               <p className="flex items-center gap-2">
-                <MapPin className="w-4 h-4 text-[#082B65] dark:text-blue-400 shrink-0" />
+                <MapPin className="w-4 h-4 text-[#1D4ED8] dark:text-blue-400 shrink-0" />
                 <span>{SITE_CONFIG.location}</span>
               </p>
               <p className="flex items-center gap-2">
-                <Mail className="w-4 h-4 text-[#082B65] dark:text-blue-400 shrink-0" />
+                <Mail className="w-4 h-4 text-[#1D4ED8] dark:text-blue-400 shrink-0" />
                 <a
                   href={`mailto:${SITE_CONFIG.email}`}
-                  className="hover:text-[#082B65] dark:hover:text-white transition-colors"
+                  className="hover:text-[#1D4ED8] dark:hover:text-white transition-colors"
                 >
                   {SITE_CONFIG.email}
                 </a>
@@ -57,40 +59,40 @@ export function Footer() {
           </div>
 
           <div>
-            <h3 className="text-sm font-bold text-[#082B65] dark:text-white mb-4">Jelajahi</h3>
-            <ul className="space-y-2.5 text-sm text-[#687386] dark:text-slate-400">
-              <li><Link to="/beranda" className="hover:text-[#082B65] dark:hover:text-white transition-colors">Beranda</Link></li>
-              <li><Link to="/lowongan" className="hover:text-[#082B65] dark:hover:text-white transition-colors">Cari Lowongan</Link></li>
-              <li><Link to="/kategori" className="hover:text-[#082B65] dark:hover:text-white transition-colors">Kategori Pekerjaan</Link></li>
-              <li><Link to="/perusahaan" className="hover:text-[#082B65] dark:hover:text-white transition-colors">Daftar Perusahaan</Link></li>
-              <li><Link to="/carikabar" className="hover:text-[#082B65] dark:hover:text-white transition-colors">Berita CariKabar</Link></li>
-              <li><Link to="/artikel" className="hover:text-[#082B65] dark:hover:text-white transition-colors">Artikel Karir</Link></li>
-              <li><Link to="/pengumuman" className="hover:text-[#082B65] dark:hover:text-white transition-colors">Pengumuman Resmi</Link></li>
-              <li><Link to="/caricv" className="hover:text-[#082B65] dark:hover:text-white transition-colors">CariCV (Pembuat CV AI)</Link></li>
-              <li><Link to="/cariai" className="hover:text-[#082B65] dark:hover:text-white transition-colors">CariAI (Asisten Loker AI)</Link></li>
+            <h3 className="text-sm font-bold text-[#0F172A] dark:text-white mb-4">Jelajahi</h3>
+            <ul className="space-y-2.5 text-sm">
+              <li><Link to="/beranda" className={footerLinkCls}>Beranda</Link></li>
+              <li><Link to="/lowongan" className={footerLinkCls}>Cari Lowongan</Link></li>
+              <li><Link to="/kategori" className={footerLinkCls}>Kategori Pekerjaan</Link></li>
+              <li><Link to="/perusahaan" className={footerLinkCls}>Daftar Perusahaan</Link></li>
+              <li><Link to="/carikabar" className={footerLinkCls}>Berita CariKabar</Link></li>
+              <li><Link to="/artikel" className={footerLinkCls}>Artikel Karir</Link></li>
+              <li><Link to="/pengumuman" className={footerLinkCls}>Pengumuman Resmi</Link></li>
+              <li><Link to="/caricv" className={footerLinkCls}>CariCV (Pembuat CV AI)</Link></li>
+              <li><Link to="/cariai" className={footerLinkCls}>CariAI (Asisten Loker AI)</Link></li>
             </ul>
           </div>
 
           <div>
-            <h3 className="text-sm font-bold text-[#082B65] dark:text-white mb-4">Layanan & Informasi</h3>
-            <ul className="space-y-2.5 text-sm text-[#687386] dark:text-slate-400">
-              <li><Link to="/login" className="hover:text-[#082B65] dark:hover:text-white transition-colors">Masuk Akun (Login)</Link></li>
-              <li><Link to="/daftar" className="hover:text-[#082B65] dark:hover:text-white transition-colors">Daftar Pencari Kerja</Link></li>
-              <li><Link to="/daftar" className="hover:text-[#082B65] dark:hover:text-white transition-colors">Pasang Lowongan Perusahaan</Link></li>
-              <li><Link to="/laporan" className="hover:text-[#082B65] dark:hover:text-white transition-colors">Laporkan Penipuan Lowongan</Link></li>
-              <li><Link to="/tentang-kami" className="hover:text-[#082B65] dark:hover:text-white transition-colors">Tentang Kami</Link></li>
-              <li><Link to="/founder" className="hover:text-[#082B65] dark:hover:text-white transition-colors">Profil Founder</Link></li>
-              <li><Link to="/kontak" className="hover:text-[#082B65] dark:hover:text-white transition-colors">Hubungi Kami</Link></li>
+            <h3 className="text-sm font-bold text-[#0F172A] dark:text-white mb-4">Layanan & Informasi</h3>
+            <ul className="space-y-2.5 text-sm">
+              <li><Link to="/login" className={footerLinkCls}>Masuk Akun (Login)</Link></li>
+              <li><Link to="/daftar" className={footerLinkCls}>Daftar Pencari Kerja</Link></li>
+              <li><Link to="/daftar" className={footerLinkCls}>Pasang Lowongan Perusahaan</Link></li>
+              <li><Link to="/laporan" className={footerLinkCls}>Laporkan Penipuan Lowongan</Link></li>
+              <li><Link to="/tentang-kami" className={footerLinkCls}>Tentang Kami</Link></li>
+              <li><Link to="/founder" className={footerLinkCls}>Profil Founder</Link></li>
+              <li><Link to="/kontak" className={footerLinkCls}>Hubungi Kami</Link></li>
             </ul>
           </div>
 
           <div>
-            <h3 className="text-sm font-bold text-[#082B65] dark:text-white mb-4">Kebijakan & Komunitas</h3>
-            <ul className="space-y-2.5 text-sm text-[#687386] dark:text-slate-400 mb-5">
-              <li><Link to="/privacy-policy" className="hover:text-[#082B65] dark:hover:text-white transition-colors">Kebijakan Privasi</Link></li>
-              <li><Link to="/terms-and-conditions" className="hover:text-[#082B65] dark:hover:text-white transition-colors">Syarat & Ketentuan</Link></li>
-              <li><Link to="/disclaimer" className="hover:text-[#082B65] dark:hover:text-white transition-colors">Disclaimer</Link></li>
-              <li><Link to="/kebijakan-pelaporan" className="hover:text-[#082B65] dark:hover:text-white transition-colors">Kebijakan Pelaporan</Link></li>
+            <h3 className="text-sm font-bold text-[#0F172A] dark:text-white mb-4">Kebijakan & Komunitas</h3>
+            <ul className="space-y-2.5 text-sm mb-5">
+              <li><Link to="/privacy-policy" className={footerLinkCls}>Kebijakan Privasi</Link></li>
+              <li><Link to="/terms-and-conditions" className={footerLinkCls}>Syarat & Ketentuan</Link></li>
+              <li><Link to="/disclaimer" className={footerLinkCls}>Disclaimer</Link></li>
+              <li><Link to="/kebijakan-pelaporan" className={footerLinkCls}>Kebijakan Pelaporan</Link></li>
             </ul>
 
             <div className="flex flex-col gap-2.5">
@@ -98,7 +100,7 @@ export function Footer() {
                 href={SITE_CONFIG.whatsappGroupUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-[#16A34A] text-white text-xs font-semibold hover:bg-[#15803D] transition-colors whitespace-nowrap"
+                className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#059669] text-white text-xs font-semibold hover:bg-[#047857] transition-colors whitespace-nowrap"
               >
                 <WhatsAppIcon className="w-4 h-4 shrink-0" />
                 <span>Grup WhatsApp Loker</span>
@@ -108,7 +110,7 @@ export function Footer() {
                 href={SITE_CONFIG.instagramUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg border border-[#E5EAF1] dark:border-slate-700 bg-white dark:bg-slate-900 text-[#182338] dark:text-slate-100 text-xs font-semibold hover:border-[#E1306C] hover:text-[#E1306C] dark:hover:border-[#F472B6] dark:hover:text-[#F472B6] transition-colors whitespace-nowrap"
+                className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-[#E5E7EB] dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-900 text-[#0F172A] dark:text-slate-100 text-xs font-semibold hover:border-[#E1306C] hover:text-[#E1306C] dark:hover:border-[#F472B6] dark:hover:text-[#F472B6] transition-colors whitespace-nowrap"
               >
                 <InstagramIcon className="w-4 h-4 shrink-0 text-[#E1306C]" />
                 <span>Instagram @carikerjaan.web.id</span>
@@ -118,7 +120,7 @@ export function Footer() {
                 href={buildContactAdminWhatsappUrl()}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-[#082B65] text-white text-xs font-semibold hover:bg-[#06204C] transition-colors whitespace-nowrap"
+                className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#1D4ED8] text-white text-xs font-semibold hover:bg-[#1E40AF] transition-colors whitespace-nowrap"
               >
                 <WhatsAppIcon className="w-4 h-4 shrink-0" />
                 <span>Hubungi WhatsApp Admin</span>
@@ -128,13 +130,12 @@ export function Footer() {
         </div>
       </div>
 
-      {/* FOOTER BIRU */}
-      <div className="bg-[#082B65] dark:bg-slate-900 border-t border-[#06204C] dark:border-slate-800 text-white">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-5">
-
+      {/* FOOTER BAWAH */}
+      <div className="bg-[#0F172A] dark:bg-slate-900 border-t border-slate-800 text-white">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-7 space-y-6">
           {/* TAUTAN INSTANSI PEMERINTAH */}
-          <div className="pb-5 border-b border-white/15 space-y-3">
-            <h3 className="text-xs sm:text-sm font-semibold tracking-wide text-blue-100 text-center">
+          <div className="pb-5 border-b border-white/10 space-y-3">
+            <h3 className="text-xs sm:text-sm font-semibold tracking-wide text-slate-200 text-center">
               Tautan Instansi Pemerintah
             </h3>
 
@@ -144,12 +145,12 @@ export function Footer() {
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="Kunjungi website resmi Komdigi"
-                className="flex items-center justify-center bg-white px-4 py-3 w-[145px] sm:w-[170px] h-[76px] hover:opacity-90 transition-opacity"
+                className="flex items-center justify-center bg-white rounded-lg px-4 py-3 w-[145px] sm:w-[170px] h-[72px] hover:opacity-90 transition-opacity"
               >
                 <img
                   src="/logoisntansi/komdigi.png"
                   alt="Logo Komdigi"
-                  className="max-w-full max-h-12 object-contain"
+                  className="max-w-full max-h-11 object-contain"
                 />
               </a>
 
@@ -158,26 +159,24 @@ export function Footer() {
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="Kunjungi website resmi Kementerian Ketenagakerjaan"
-                className="flex items-center justify-center bg-white px-4 py-3 w-[145px] sm:w-[170px] h-[76px] hover:opacity-90 transition-opacity"
+                className="flex items-center justify-center bg-white rounded-lg px-4 py-3 w-[145px] sm:w-[170px] h-[72px] hover:opacity-90 transition-opacity"
               >
                 <img
                   src="/logoisntansi/tenagakerja.png"
                   alt="Logo Kementerian Ketenagakerjaan"
-                  className="max-w-full max-h-12 object-contain"
+                  className="max-w-full max-h-11 object-contain"
                 />
               </a>
             </div>
 
-            <p className="text-[10px] sm:text-xs text-blue-100/75 text-center leading-relaxed max-w-2xl mx-auto">
-              Carikerjaan.web.id merupakan portal informasi lowongan kerja
-              independen dan tidak berafiliasi secara resmi dengan instansi
-              pemerintah yang tercantum di atas.
+            <p className="text-[11px] sm:text-xs text-slate-300/80 text-center leading-relaxed max-w-2xl mx-auto">
+              Carikerjaan.web.id merupakan portal informasi lowongan kerja independen dan tidak berafiliasi secara resmi dengan instansi pemerintah yang tercantum di atas.
             </p>
           </div>
 
           {/* NETWORK */}
-          <div className="flex flex-wrap items-center gap-4 pb-5 border-b border-white/15">
-            <span className="text-xs sm:text-sm font-semibold tracking-wide text-blue-100 whitespace-nowrap">
+          <div className="flex flex-wrap items-center gap-4 pb-5 border-b border-white/10">
+            <span className="text-xs sm:text-sm font-semibold tracking-wide text-slate-200 whitespace-nowrap">
               Network :
             </span>
             <Link
@@ -205,7 +204,7 @@ export function Footer() {
           </div>
 
           {/* COPYRIGHT */}
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs text-blue-100/85">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs text-slate-300">
             <p>
               Hak Cipta {year} CariKerjaan.web.id. Dikembangkan oleh {SITE_CONFIG.creator} di {SITE_CONFIG.location}.
             </p>
@@ -215,4 +214,4 @@ export function Footer() {
       </div>
     </footer>
   );
-      }
+}

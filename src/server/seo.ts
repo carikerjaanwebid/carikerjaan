@@ -838,6 +838,14 @@ export function resolveStaticRouteSeo(rawUrl: string): SeoMetadataPayload {
         'caricv, buat cv online, cv ats friendly, pembuat cv ai, surat lamaran kerja, optimasi cv, carikerjaan',
       breadcrumbLabel: 'CariCV',
     },
+    '/lorong-3d': {
+      title: 'Lorong Loker 3D Interaktif — CariKerjaan.web.id',
+      description:
+        'Jelajahi pameran lowongan kerja terbaru dalam ruang lorong 3D interaktif CariKerjaan.web.id menggunakan joystick atau keyboard WASD.',
+      keywords:
+        'lorong loker 3d, pameran kerja virtual, job fair 3d, info loker interaktif, carikerjaan',
+      breadcrumbLabel: 'Lorong Loker 3D',
+    },
     '/pengumuman': {
       title: 'Pengumuman Resmi — CariKerjaan.web.id',
       description:

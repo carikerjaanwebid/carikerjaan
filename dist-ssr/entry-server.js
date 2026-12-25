@@ -109178,14 +109178,15 @@ function InstagramIcon({ className = "w-4 h-4" }) {
 		children: /* @__PURE__ */ import_jsx_runtime.jsx("path", { d: "M12 2.16c3.2 0 3.58.01 4.85.07 3.25.15 4.77 1.69 4.92 4.92.06 1.27.07 1.65.07 4.85 0 3.2-.01 3.58-.07 4.85-.15 3.23-1.66 4.77-4.92 4.92-1.27.06-1.64.07-4.85.07-3.2 0-3.58-.01-4.85-.07-3.26-.15-4.77-1.7-4.92-4.92-.06-1.27-.07-1.64-.07-4.85 0-3.2.01-3.58.07-4.85.15-3.23 1.67-4.77 4.92-4.92 1.27-.06 1.65-.07 4.85-.07ZM12 0C8.74 0 8.33.01 7.05.07 2.7.27.27 2.7.07 7.05.01 8.33 0 8.74 0 12s.01 3.67.07 4.95c.2 4.36 2.62 6.78 6.98 6.98C8.33 23.99 8.74 24 12 24s3.67-.01 4.95-.07c4.35-.2 6.78-2.62 6.98-6.98.06-1.28.07-1.69.07-4.95s-.01-3.67-.07-4.95c-.2-4.35-2.63-6.78-6.98-6.98C15.67.01 15.26 0 12 0Zm0 5.84A6.16 6.16 0 1 0 18.16 12 6.16 6.16 0 0 0 12 5.84ZM12 16a4 4 0 1 1 4-4 4 4 0 0 1-4 4Zm7.85-10.4a1.44 1.44 0 1 1-1.44-1.45 1.44 1.44 0 0 1 1.44 1.45Z" })
 	});
 }
+var footerLinkCls = "text-[#475569] dark:text-slate-400 hover:text-[#1D4ED8] dark:hover:text-blue-400 transition-colors";
 function Footer() {
 	const year = (/* @__PURE__ */ new Date()).getFullYear();
 	return /* @__PURE__ */ import_jsx_runtime.jsxs("footer", {
-		className: "bg-[#F3F6FA] dark:bg-slate-950 border-t border-[#E5EAF1] dark:border-slate-800 text-[#182338] dark:text-slate-200 transition-colors",
+		className: "bg-white dark:bg-slate-950 border-t border-[#E5E7EB] dark:border-slate-800 text-[#0F172A] dark:text-slate-200 transition-colors",
 		children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
 			className: "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16",
 			children: /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-				className: "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-10",
+				className: "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-10 lg:gap-12",
 				children: [
 					/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 						className: "space-y-4",
@@ -109201,19 +109202,19 @@ function Footer() {
 								})
 							}),
 							/* @__PURE__ */ import_jsx_runtime.jsx("p", {
-								className: "text-sm text-[#687386] dark:text-slate-400 leading-relaxed",
+								className: "text-sm text-[#475569] dark:text-slate-400 leading-relaxed",
 								children: "Platform pencarian dan penerbitan lowongan pekerjaan profesional yang menghubungkan talenta dengan perusahaan di seluruh Indonesia."
 							}),
 							/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-								className: "space-y-2 text-xs text-[#687386] dark:text-slate-400",
+								className: "space-y-2 text-xs text-[#475569] dark:text-slate-400",
 								children: [/* @__PURE__ */ import_jsx_runtime.jsxs("p", {
 									className: "flex items-center gap-2",
-									children: [/* @__PURE__ */ import_jsx_runtime.jsx(MapPin, { className: "w-4 h-4 text-[#082B65] dark:text-blue-400 shrink-0" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: SITE_CONFIG.location })]
+									children: [/* @__PURE__ */ import_jsx_runtime.jsx(MapPin, { className: "w-4 h-4 text-[#1D4ED8] dark:text-blue-400 shrink-0" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: SITE_CONFIG.location })]
 								}), /* @__PURE__ */ import_jsx_runtime.jsxs("p", {
 									className: "flex items-center gap-2",
-									children: [/* @__PURE__ */ import_jsx_runtime.jsx(Mail, { className: "w-4 h-4 text-[#082B65] dark:text-blue-400 shrink-0" }), /* @__PURE__ */ import_jsx_runtime.jsx("a", {
+									children: [/* @__PURE__ */ import_jsx_runtime.jsx(Mail, { className: "w-4 h-4 text-[#1D4ED8] dark:text-blue-400 shrink-0" }), /* @__PURE__ */ import_jsx_runtime.jsx("a", {
 										href: `mailto:${SITE_CONFIG.email}`,
-										className: "hover:text-[#082B65] dark:hover:text-white transition-colors",
+										className: "hover:text-[#1D4ED8] dark:hover:text-white transition-colors",
 										children: SITE_CONFIG.email
 									})]
 								})]
@@ -109221,127 +109222,127 @@ function Footer() {
 						]
 					}),
 					/* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [/* @__PURE__ */ import_jsx_runtime.jsx("h3", {
-						className: "text-sm font-bold text-[#082B65] dark:text-white mb-4",
+						className: "text-sm font-bold text-[#0F172A] dark:text-white mb-4",
 						children: "Jelajahi"
 					}), /* @__PURE__ */ import_jsx_runtime.jsxs("ul", {
-						className: "space-y-2.5 text-sm text-[#687386] dark:text-slate-400",
+						className: "space-y-2.5 text-sm",
 						children: [
 							/* @__PURE__ */ import_jsx_runtime.jsx("li", { children: /* @__PURE__ */ import_jsx_runtime.jsx(import_dist.Link, {
 								to: "/beranda",
-								className: "hover:text-[#082B65] dark:hover:text-white transition-colors",
+								className: footerLinkCls,
 								children: "Beranda"
 							}) }),
 							/* @__PURE__ */ import_jsx_runtime.jsx("li", { children: /* @__PURE__ */ import_jsx_runtime.jsx(import_dist.Link, {
 								to: "/lowongan",
-								className: "hover:text-[#082B65] dark:hover:text-white transition-colors",
+								className: footerLinkCls,
 								children: "Cari Lowongan"
 							}) }),
 							/* @__PURE__ */ import_jsx_runtime.jsx("li", { children: /* @__PURE__ */ import_jsx_runtime.jsx(import_dist.Link, {
 								to: "/kategori",
-								className: "hover:text-[#082B65] dark:hover:text-white transition-colors",
+								className: footerLinkCls,
 								children: "Kategori Pekerjaan"
 							}) }),
 							/* @__PURE__ */ import_jsx_runtime.jsx("li", { children: /* @__PURE__ */ import_jsx_runtime.jsx(import_dist.Link, {
 								to: "/perusahaan",
-								className: "hover:text-[#082B65] dark:hover:text-white transition-colors",
+								className: footerLinkCls,
 								children: "Daftar Perusahaan"
 							}) }),
 							/* @__PURE__ */ import_jsx_runtime.jsx("li", { children: /* @__PURE__ */ import_jsx_runtime.jsx(import_dist.Link, {
 								to: "/carikabar",
-								className: "hover:text-[#082B65] dark:hover:text-white transition-colors",
+								className: footerLinkCls,
 								children: "Berita CariKabar"
 							}) }),
 							/* @__PURE__ */ import_jsx_runtime.jsx("li", { children: /* @__PURE__ */ import_jsx_runtime.jsx(import_dist.Link, {
 								to: "/artikel",
-								className: "hover:text-[#082B65] dark:hover:text-white transition-colors",
+								className: footerLinkCls,
 								children: "Artikel Karir"
 							}) }),
 							/* @__PURE__ */ import_jsx_runtime.jsx("li", { children: /* @__PURE__ */ import_jsx_runtime.jsx(import_dist.Link, {
 								to: "/pengumuman",
-								className: "hover:text-[#082B65] dark:hover:text-white transition-colors",
+								className: footerLinkCls,
 								children: "Pengumuman Resmi"
 							}) }),
 							/* @__PURE__ */ import_jsx_runtime.jsx("li", { children: /* @__PURE__ */ import_jsx_runtime.jsx(import_dist.Link, {
 								to: "/caricv",
-								className: "hover:text-[#082B65] dark:hover:text-white transition-colors",
+								className: footerLinkCls,
 								children: "CariCV (Pembuat CV AI)"
 							}) }),
 							/* @__PURE__ */ import_jsx_runtime.jsx("li", { children: /* @__PURE__ */ import_jsx_runtime.jsx(import_dist.Link, {
 								to: "/cariai",
-								className: "hover:text-[#082B65] dark:hover:text-white transition-colors",
+								className: footerLinkCls,
 								children: "CariAI (Asisten Loker AI)"
 							}) })
 						]
 					})] }),
 					/* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [/* @__PURE__ */ import_jsx_runtime.jsx("h3", {
-						className: "text-sm font-bold text-[#082B65] dark:text-white mb-4",
+						className: "text-sm font-bold text-[#0F172A] dark:text-white mb-4",
 						children: "Layanan & Informasi"
 					}), /* @__PURE__ */ import_jsx_runtime.jsxs("ul", {
-						className: "space-y-2.5 text-sm text-[#687386] dark:text-slate-400",
+						className: "space-y-2.5 text-sm",
 						children: [
 							/* @__PURE__ */ import_jsx_runtime.jsx("li", { children: /* @__PURE__ */ import_jsx_runtime.jsx(import_dist.Link, {
 								to: "/login",
-								className: "hover:text-[#082B65] dark:hover:text-white transition-colors",
+								className: footerLinkCls,
 								children: "Masuk Akun (Login)"
 							}) }),
 							/* @__PURE__ */ import_jsx_runtime.jsx("li", { children: /* @__PURE__ */ import_jsx_runtime.jsx(import_dist.Link, {
 								to: "/daftar",
-								className: "hover:text-[#082B65] dark:hover:text-white transition-colors",
+								className: footerLinkCls,
 								children: "Daftar Pencari Kerja"
 							}) }),
 							/* @__PURE__ */ import_jsx_runtime.jsx("li", { children: /* @__PURE__ */ import_jsx_runtime.jsx(import_dist.Link, {
 								to: "/daftar",
-								className: "hover:text-[#082B65] dark:hover:text-white transition-colors",
+								className: footerLinkCls,
 								children: "Pasang Lowongan Perusahaan"
 							}) }),
 							/* @__PURE__ */ import_jsx_runtime.jsx("li", { children: /* @__PURE__ */ import_jsx_runtime.jsx(import_dist.Link, {
 								to: "/laporan",
-								className: "hover:text-[#082B65] dark:hover:text-white transition-colors",
+								className: footerLinkCls,
 								children: "Laporkan Penipuan Lowongan"
 							}) }),
 							/* @__PURE__ */ import_jsx_runtime.jsx("li", { children: /* @__PURE__ */ import_jsx_runtime.jsx(import_dist.Link, {
 								to: "/tentang-kami",
-								className: "hover:text-[#082B65] dark:hover:text-white transition-colors",
+								className: footerLinkCls,
 								children: "Tentang Kami"
 							}) }),
 							/* @__PURE__ */ import_jsx_runtime.jsx("li", { children: /* @__PURE__ */ import_jsx_runtime.jsx(import_dist.Link, {
 								to: "/founder",
-								className: "hover:text-[#082B65] dark:hover:text-white transition-colors",
+								className: footerLinkCls,
 								children: "Profil Founder"
 							}) }),
 							/* @__PURE__ */ import_jsx_runtime.jsx("li", { children: /* @__PURE__ */ import_jsx_runtime.jsx(import_dist.Link, {
 								to: "/kontak",
-								className: "hover:text-[#082B65] dark:hover:text-white transition-colors",
+								className: footerLinkCls,
 								children: "Hubungi Kami"
 							}) })
 						]
 					})] }),
 					/* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [
 						/* @__PURE__ */ import_jsx_runtime.jsx("h3", {
-							className: "text-sm font-bold text-[#082B65] dark:text-white mb-4",
+							className: "text-sm font-bold text-[#0F172A] dark:text-white mb-4",
 							children: "Kebijakan & Komunitas"
 						}),
 						/* @__PURE__ */ import_jsx_runtime.jsxs("ul", {
-							className: "space-y-2.5 text-sm text-[#687386] dark:text-slate-400 mb-5",
+							className: "space-y-2.5 text-sm mb-5",
 							children: [
 								/* @__PURE__ */ import_jsx_runtime.jsx("li", { children: /* @__PURE__ */ import_jsx_runtime.jsx(import_dist.Link, {
 									to: "/privacy-policy",
-									className: "hover:text-[#082B65] dark:hover:text-white transition-colors",
+									className: footerLinkCls,
 									children: "Kebijakan Privasi"
 								}) }),
 								/* @__PURE__ */ import_jsx_runtime.jsx("li", { children: /* @__PURE__ */ import_jsx_runtime.jsx(import_dist.Link, {
 									to: "/terms-and-conditions",
-									className: "hover:text-[#082B65] dark:hover:text-white transition-colors",
+									className: footerLinkCls,
 									children: "Syarat & Ketentuan"
 								}) }),
 								/* @__PURE__ */ import_jsx_runtime.jsx("li", { children: /* @__PURE__ */ import_jsx_runtime.jsx(import_dist.Link, {
 									to: "/disclaimer",
-									className: "hover:text-[#082B65] dark:hover:text-white transition-colors",
+									className: footerLinkCls,
 									children: "Disclaimer"
 								}) }),
 								/* @__PURE__ */ import_jsx_runtime.jsx("li", { children: /* @__PURE__ */ import_jsx_runtime.jsx(import_dist.Link, {
 									to: "/kebijakan-pelaporan",
-									className: "hover:text-[#082B65] dark:hover:text-white transition-colors",
+									className: footerLinkCls,
 									children: "Kebijakan Pelaporan"
 								}) })
 							]
@@ -109353,21 +109354,21 @@ function Footer() {
 									href: SITE_CONFIG.whatsappGroupUrl,
 									target: "_blank",
 									rel: "noopener noreferrer",
-									className: "inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-[#16A34A] text-white text-xs font-semibold hover:bg-[#15803D] transition-colors whitespace-nowrap",
+									className: "inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#059669] text-white text-xs font-semibold hover:bg-[#047857] transition-colors whitespace-nowrap",
 									children: [/* @__PURE__ */ import_jsx_runtime.jsx(WhatsAppIcon$2, { className: "w-4 h-4 shrink-0" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Grup WhatsApp Loker" })]
 								}),
 								/* @__PURE__ */ import_jsx_runtime.jsxs("a", {
 									href: SITE_CONFIG.instagramUrl,
 									target: "_blank",
 									rel: "noopener noreferrer",
-									className: "inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg border border-[#E5EAF1] dark:border-slate-700 bg-white dark:bg-slate-900 text-[#182338] dark:text-slate-100 text-xs font-semibold hover:border-[#E1306C] hover:text-[#E1306C] dark:hover:border-[#F472B6] dark:hover:text-[#F472B6] transition-colors whitespace-nowrap",
+									className: "inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-[#E5E7EB] dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-900 text-[#0F172A] dark:text-slate-100 text-xs font-semibold hover:border-[#E1306C] hover:text-[#E1306C] dark:hover:border-[#F472B6] dark:hover:text-[#F472B6] transition-colors whitespace-nowrap",
 									children: [/* @__PURE__ */ import_jsx_runtime.jsx(InstagramIcon, { className: "w-4 h-4 shrink-0 text-[#E1306C]" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Instagram @carikerjaan.web.id" })]
 								}),
 								/* @__PURE__ */ import_jsx_runtime.jsxs("a", {
 									href: buildContactAdminWhatsappUrl(),
 									target: "_blank",
 									rel: "noopener noreferrer",
-									className: "inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-[#082B65] text-white text-xs font-semibold hover:bg-[#06204C] transition-colors whitespace-nowrap",
+									className: "inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#1D4ED8] text-white text-xs font-semibold hover:bg-[#1E40AF] transition-colors whitespace-nowrap",
 									children: [/* @__PURE__ */ import_jsx_runtime.jsx(WhatsAppIcon$2, { className: "w-4 h-4 shrink-0" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Hubungi WhatsApp Admin" })]
 								})
 							]
@@ -109376,15 +109377,15 @@ function Footer() {
 				]
 			})
 		}), /* @__PURE__ */ import_jsx_runtime.jsx("div", {
-			className: "bg-[#082B65] dark:bg-slate-900 border-t border-[#06204C] dark:border-slate-800 text-white",
+			className: "bg-[#0F172A] dark:bg-slate-900 border-t border-slate-800 text-white",
 			children: /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-				className: "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-5",
+				className: "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-7 space-y-6",
 				children: [
 					/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-						className: "pb-5 border-b border-white/15 space-y-3",
+						className: "pb-5 border-b border-white/10 space-y-3",
 						children: [
 							/* @__PURE__ */ import_jsx_runtime.jsx("h3", {
-								className: "text-xs sm:text-sm font-semibold tracking-wide text-blue-100 text-center",
+								className: "text-xs sm:text-sm font-semibold tracking-wide text-slate-200 text-center",
 								children: "Tautan Instansi Pemerintah"
 							}),
 							/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
@@ -109394,36 +109395,36 @@ function Footer() {
 									target: "_blank",
 									rel: "noopener noreferrer",
 									"aria-label": "Kunjungi website resmi Komdigi",
-									className: "flex items-center justify-center bg-white px-4 py-3 w-[145px] sm:w-[170px] h-[76px] hover:opacity-90 transition-opacity",
+									className: "flex items-center justify-center bg-white rounded-lg px-4 py-3 w-[145px] sm:w-[170px] h-[72px] hover:opacity-90 transition-opacity",
 									children: /* @__PURE__ */ import_jsx_runtime.jsx("img", {
 										src: "/logoisntansi/komdigi.png",
 										alt: "Logo Komdigi",
-										className: "max-w-full max-h-12 object-contain"
+										className: "max-w-full max-h-11 object-contain"
 									})
 								}), /* @__PURE__ */ import_jsx_runtime.jsx("a", {
 									href: "https://kemnaker.go.id/",
 									target: "_blank",
 									rel: "noopener noreferrer",
 									"aria-label": "Kunjungi website resmi Kementerian Ketenagakerjaan",
-									className: "flex items-center justify-center bg-white px-4 py-3 w-[145px] sm:w-[170px] h-[76px] hover:opacity-90 transition-opacity",
+									className: "flex items-center justify-center bg-white rounded-lg px-4 py-3 w-[145px] sm:w-[170px] h-[72px] hover:opacity-90 transition-opacity",
 									children: /* @__PURE__ */ import_jsx_runtime.jsx("img", {
 										src: "/logoisntansi/tenagakerja.png",
 										alt: "Logo Kementerian Ketenagakerjaan",
-										className: "max-w-full max-h-12 object-contain"
+										className: "max-w-full max-h-11 object-contain"
 									})
 								})]
 							}),
 							/* @__PURE__ */ import_jsx_runtime.jsx("p", {
-								className: "text-[10px] sm:text-xs text-blue-100/75 text-center leading-relaxed max-w-2xl mx-auto",
+								className: "text-[11px] sm:text-xs text-slate-300/80 text-center leading-relaxed max-w-2xl mx-auto",
 								children: "Carikerjaan.web.id merupakan portal informasi lowongan kerja independen dan tidak berafiliasi secara resmi dengan instansi pemerintah yang tercantum di atas."
 							})
 						]
 					}),
 					/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-						className: "flex flex-wrap items-center gap-4 pb-5 border-b border-white/15",
+						className: "flex flex-wrap items-center gap-4 pb-5 border-b border-white/10",
 						children: [
 							/* @__PURE__ */ import_jsx_runtime.jsx("span", {
-								className: "text-xs sm:text-sm font-semibold tracking-wide text-blue-100 whitespace-nowrap",
+								className: "text-xs sm:text-sm font-semibold tracking-wide text-slate-200 whitespace-nowrap",
 								children: "Network :"
 							}),
 							/* @__PURE__ */ import_jsx_runtime.jsx(import_dist.Link, {
@@ -109449,7 +109450,7 @@ function Footer() {
 						]
 					}),
 					/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-						className: "flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs text-blue-100/85",
+						className: "flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs text-slate-300",
 						children: [/* @__PURE__ */ import_jsx_runtime.jsxs("p", { children: [
 							"Hak Cipta ",
 							year,
@@ -109823,46 +109824,46 @@ function Header() {
 	};
 	const dashboardPath = isAdmin ? "/admin" : userAccount?.role === "employer" ? userAccount.profileCompleted ? "/dashboard/penerbit" : "/onboarding/penerbit" : userAccount?.role === "job_seeker" ? userAccount.profileCompleted ? "/dashboard/pencari-kerja" : "/onboarding/pencari-kerja" : "/daftar";
 	return /* @__PURE__ */ import_jsx_runtime.jsxs(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ import_jsx_runtime.jsx("header", {
-		className: "sticky top-0 z-40 bg-white dark:bg-[#0B1220] border-b border-[#E5EAF1] dark:border-slate-800 transition-colors",
+		className: "sticky top-0 z-40 bg-white/95 dark:bg-[#0B1220]/95 backdrop-blur-md border-b border-[#E5E7EB] dark:border-slate-800 transition-colors",
 		children: /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-			className: "max-w-7xl mx-auto px-2.5 sm:px-6 lg:px-8 h-14 sm:h-20 flex items-center justify-between gap-2 sm:gap-4 w-full min-w-0",
+			className: "max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-14 sm:h-[72px] flex items-center justify-between gap-2 sm:gap-4 w-full min-w-0",
 			children: [
 				/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-					className: "flex items-center gap-1.5 sm:gap-2.5 min-w-0 shrink",
+					className: "flex items-center gap-2 sm:gap-2.5 min-w-0 shrink",
 					children: [/* @__PURE__ */ import_jsx_runtime.jsx("button", {
 						type: "button",
 						onClick: () => setMobileOpen((prev) => !prev),
-						className: "inline-flex items-center justify-center w-8 h-8 sm:w-9 sm:h-9 rounded-lg border border-[#E5EAF1] dark:border-slate-700 bg-white dark:bg-slate-900 text-[#082B65] dark:text-slate-200 hover:bg-[#F3F6FA] dark:hover:bg-slate-800 transition-colors shrink-0",
+						className: "inline-flex items-center justify-center w-9 h-9 rounded-lg border border-[#E5E7EB] dark:border-slate-700 bg-white dark:bg-slate-900 text-[#0F172A] dark:text-slate-200 hover:bg-[#F8FAFC] dark:hover:bg-slate-800 hover:border-[#1D4ED8]/40 transition-colors shrink-0",
 						"aria-label": "Buka atau tutup sidebar menu",
 						"aria-expanded": mobileOpen,
 						title: "Menu Sidebar",
 						children: /* @__PURE__ */ import_jsx_runtime.jsx(Menu, { className: "w-5 h-5" })
 					}), /* @__PURE__ */ import_jsx_runtime.jsx(import_dist.Link, {
 						to: "/beranda",
-						className: "flex items-center min-w-0 shrink focus-visible:outline-2 focus-visible:outline-[#082B65] rounded-none",
+						className: "flex items-center min-w-0 shrink focus-visible:outline-2 focus-visible:outline-[#1D4ED8] rounded-none",
 						"aria-label": "Beranda CariKerjaan.web.id",
 						children: /* @__PURE__ */ import_jsx_runtime.jsx("img", {
 							src: isDark ? SITE_CONFIG.headerLogoGifDark : SITE_CONFIG.headerLogoGif,
 							alt: "CariKerjaan.web.id",
-							className: "h-8 max-w-[116px] sm:max-w-none sm:h-11 lg:h-12 w-auto object-contain object-left rounded-none",
+							className: "h-8 max-w-[116px] sm:max-w-none sm:h-10 lg:h-11 w-auto object-contain object-left rounded-none",
 							referrerPolicy: "no-referrer"
 						})
 					})]
 				}),
 				/* @__PURE__ */ import_jsx_runtime.jsx("nav", {
 					"aria-label": "Navigasi utama",
-					className: "hidden md:flex items-center gap-5 lg:gap-6 text-sm font-medium text-[#182338] dark:text-slate-200",
+					className: "hidden md:flex items-center gap-5 lg:gap-6 text-sm font-medium text-[#334155] dark:text-slate-200",
 					children: NAV_ITEMS.map((item) => {
 						const isActive = location.pathname === item.to || item.to === "/beranda" && location.pathname === "/" || item.to !== "/beranda" && location.pathname.startsWith(item.to);
 						return /* @__PURE__ */ import_jsx_runtime.jsx(import_dist.Link, {
 							to: item.to,
-							className: `whitespace-nowrap shrink-0 py-1 border-b-2 transition-colors ${isActive ? "border-[#FF8A00] text-[#082B65] dark:text-white font-semibold" : "border-transparent text-[#687386] dark:text-slate-400 hover:text-[#082B65] dark:hover:text-white"}`,
+							className: `whitespace-nowrap shrink-0 py-1.5 border-b-2 transition-colors ${isActive ? "border-[#1D4ED8] text-[#1D4ED8] dark:text-blue-400 dark:border-blue-400 font-semibold" : "border-transparent text-[#475569] dark:text-slate-400 hover:text-[#1D4ED8] dark:hover:text-white"}`,
 							children: item.label
 						}, item.to);
 					})
 				}),
 				/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-					className: "flex items-center gap-1 sm:gap-2.5 shrink-0",
+					className: "flex items-center gap-1.5 sm:gap-2 shrink-0",
 					children: [
 						/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 							ref: locWrapperRef,
@@ -109873,7 +109874,7 @@ function Header() {
 								"aria-label": userCity ? `Lokasi terdeteksi: ${userCity}` : "Deteksi lokasi perangkat",
 								"aria-expanded": locPopoverOpen,
 								title: userCity || "Deteksi Lokasi",
-								className: `relative inline-flex items-center justify-center w-8 h-8 sm:w-10 sm:h-10 rounded-lg border transition-colors shrink-0 ${userCity ? "border-[#FF8A00]/60 bg-[#FFF7ED] dark:bg-amber-950/40 text-[#EA580C] dark:text-amber-300 hover:bg-[#FFEDD5] dark:hover:bg-amber-900/50" : "border-[#E5EAF1] dark:border-slate-700 bg-white dark:bg-slate-900 text-[#082B65] dark:text-slate-200 hover:bg-[#F3F6FA] dark:hover:bg-slate-800"}`,
+								className: `relative inline-flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 rounded-lg border transition-colors shrink-0 ${userCity ? "border-[#1D4ED8]/40 bg-[#EFF6FF] dark:bg-blue-950/50 text-[#1D4ED8] dark:text-blue-300 hover:bg-[#DBEAFE] dark:hover:bg-blue-900/50" : "border-[#E5E7EB] dark:border-slate-700 bg-white dark:bg-slate-900 text-[#334155] dark:text-slate-200 hover:bg-[#F8FAFC] dark:hover:bg-slate-800 hover:border-[#1D4ED8]/40"}`,
 								children: [locLoading ? /* @__PURE__ */ import_jsx_runtime.jsx(LoaderCircle, { className: "w-4 h-4 animate-spin" }) : /* @__PURE__ */ import_jsx_runtime.jsx(MapPin, { className: "w-4 h-4" }), userCity && !locLoading && /* @__PURE__ */ import_jsx_runtime.jsx("span", {
 									"aria-hidden": "true",
 									className: "absolute top-1 right-1 sm:top-1.5 sm:right-1.5 w-2 h-2 rounded-full bg-[#FF8A00] ring-2 ring-white dark:ring-slate-900"
@@ -109957,7 +109958,7 @@ function Header() {
 						/* @__PURE__ */ import_jsx_runtime.jsx("button", {
 							type: "button",
 							onClick: toggleTheme,
-							className: "inline-flex items-center justify-center w-8 h-8 sm:w-10 sm:h-10 rounded-lg border border-[#E5EAF1] dark:border-slate-700 bg-white dark:bg-slate-900 text-[#082B65] dark:text-amber-300 hover:bg-[#F3F6FA] dark:hover:bg-slate-800 transition-colors shrink-0",
+							className: "inline-flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 rounded-lg border border-[#E5E7EB] dark:border-slate-700 bg-white dark:bg-slate-900 text-[#334155] dark:text-amber-300 hover:bg-[#F8FAFC] dark:hover:bg-slate-800 hover:border-[#1D4ED8]/40 transition-colors shrink-0",
 							"aria-label": isDark ? "Aktifkan mode terang" : "Aktifkan mode gelap",
 							title: isDark ? "Mode Terang" : "Mode Gelap",
 							children: isDark ? /* @__PURE__ */ import_jsx_runtime.jsx(Sun, { className: "w-4 h-4" }) : /* @__PURE__ */ import_jsx_runtime.jsx(Moon, { className: "w-4 h-4" })
@@ -109968,9 +109969,9 @@ function Header() {
 							rel: "noopener noreferrer",
 							"aria-label": "Gabung Grup WhatsApp Loker CariKerjaan",
 							title: "Grup WhatsApp",
-							className: "inline-flex items-center justify-center gap-1.5 w-8 h-8 sm:w-auto sm:h-10 sm:px-3.5 rounded-lg bg-[#16A34A] hover:bg-[#15803D] text-white text-xs font-bold tracking-wide whitespace-nowrap shrink-0 transition-colors",
+							className: "inline-flex items-center justify-center gap-1.5 w-9 h-9 sm:w-auto sm:h-10 sm:px-3.5 rounded-lg bg-[#059669] hover:bg-[#047857] text-white text-xs font-semibold whitespace-nowrap shrink-0 transition-colors",
 							children: [/* @__PURE__ */ import_jsx_runtime.jsx(WhatsAppIcon, { className: "w-4 h-4 shrink-0" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
-								className: "hidden sm:inline",
+								className: "hidden lg:inline",
 								children: "Grup WhatsApp"
 							})]
 						}),
@@ -109978,28 +109979,29 @@ function Header() {
 							to: dashboardPath,
 							"aria-label": `Buka dashboard ${userDisplayName}`,
 							title: userDisplayName,
-							className: "inline-flex items-center justify-center md:gap-2 w-8 h-8 sm:w-10 sm:h-10 md:w-auto md:px-3 md:pr-4 rounded-full md:rounded-lg bg-white md:bg-[#082B65] dark:bg-slate-800 md:dark:bg-[#082B65] border border-[#E5EAF1] md:border-transparent dark:border-slate-700 text-[#082B65] md:text-white dark:text-slate-100 md:hover:bg-[#06204C] transition-colors shrink-0 overflow-hidden",
+							className: "inline-flex items-center justify-center md:gap-2 w-9 h-9 sm:w-10 sm:h-10 md:w-auto md:px-3.5 rounded-full md:rounded-lg bg-white md:bg-[#1D4ED8] dark:bg-slate-800 md:dark:bg-[#1D4ED8] border border-[#E5E7EB] md:border-transparent dark:border-slate-700 text-[#1D4ED8] md:text-white dark:text-slate-100 md:hover:bg-[#1E40AF] transition-colors shrink-0 overflow-hidden",
 							children: [userPhotoUrl && !avatarFailed ? /* @__PURE__ */ import_jsx_runtime.jsx("img", {
 								src: userPhotoUrl,
 								alt: userDisplayName,
 								onError: () => setAvatarFailed(true),
-								className: "w-8 h-8 sm:w-10 sm:h-10 md:w-7 md:h-7 rounded-full object-cover shrink-0 border-0 md:border md:border-white/30",
+								className: "w-9 h-9 sm:w-10 sm:h-10 md:w-6 md:h-6 rounded-full object-cover shrink-0 border-0 md:border md:border-white/30",
 								referrerPolicy: "no-referrer"
 							}) : /* @__PURE__ */ import_jsx_runtime.jsx("span", {
-								className: "w-8 h-8 sm:w-10 sm:h-10 md:w-7 md:h-7 rounded-full bg-[#EFF6FF] md:bg-white/15 dark:bg-slate-700 text-[#082B65] md:text-white dark:text-blue-300 inline-flex items-center justify-center text-xs font-bold shrink-0",
+								className: "w-9 h-9 sm:w-10 sm:h-10 md:w-6 md:h-6 rounded-full bg-[#EFF6FF] md:bg-white/15 dark:bg-slate-700 text-[#1D4ED8] md:text-white dark:text-blue-300 inline-flex items-center justify-center text-xs font-bold shrink-0",
 								children: userDisplayName.charAt(0).toUpperCase() || /* @__PURE__ */ import_jsx_runtime.jsx(User, { className: "w-4 h-4" })
 							}), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
 								className: "hidden md:inline text-sm font-semibold whitespace-nowrap",
-								children: "Dashboard Saya"
+								children: "Dashboard"
 							})]
-						}) : /* @__PURE__ */ import_jsx_runtime.jsxs(import_dist.Link, {
+						}) : /* @__PURE__ */ import_jsx_runtime.jsxs(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ import_jsx_runtime.jsxs(import_dist.Link, {
 							to: "/login",
-							className: "hidden md:inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-[#FF8A00] text-white text-sm font-semibold hover:bg-[#E67C00] transition-colors whitespace-nowrap shrink-0",
-							children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
-								className: "w-5 h-5 rounded-full bg-white flex items-center justify-center shrink-0",
-								children: /* @__PURE__ */ import_jsx_runtime.jsx(GoogleLogo, { className: "w-3.5 h-3.5" })
-							}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Masuk / Daftar" })]
-						})
+							className: "hidden md:inline-flex items-center justify-center gap-2 h-10 px-3.5 rounded-lg border border-[#E5E7EB] dark:border-slate-700 bg-white dark:bg-slate-900 text-[#0F172A] dark:text-slate-100 text-sm font-semibold hover:border-[#1D4ED8] hover:text-[#1D4ED8] dark:hover:text-blue-400 transition-colors whitespace-nowrap shrink-0",
+							children: [/* @__PURE__ */ import_jsx_runtime.jsx(GoogleLogo, { className: "w-4 h-4 shrink-0" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Masuk / Daftar" })]
+						}), /* @__PURE__ */ import_jsx_runtime.jsx(import_dist.Link, {
+							to: "/daftar",
+							className: "hidden xl:inline-flex items-center justify-center h-10 px-4 rounded-lg bg-[#1D4ED8] hover:bg-[#1E40AF] text-white text-sm font-semibold shadow-sm transition-colors whitespace-nowrap shrink-0",
+							children: "Pasang Lowongan"
+						})] })
 					]
 				})
 			]
@@ -110009,37 +110011,6 @@ function Header() {
 		onClose: () => setMobileOpen(false),
 		dashboardPath
 	})] });
-}
-// src/components/common/EmptyState.tsx
-function EmptyState({ title, description, actionLabel, actionTo, onAction }) {
-	return /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-		className: "border border-[#E5EAF1] dark:border-slate-800 rounded-xl bg-[#F3F6FA] dark:bg-slate-900 p-10 text-center max-w-xl mx-auto",
-		children: [
-			/* @__PURE__ */ import_jsx_runtime.jsx("div", {
-				className: "w-12 h-12 rounded-xl bg-white dark:bg-slate-800 border border-[#E5EAF1] dark:border-slate-700 text-[#082B65] dark:text-sky-300 flex items-center justify-center mx-auto mb-4",
-				children: /* @__PURE__ */ import_jsx_runtime.jsx(Briefcase, { className: "w-6 h-6" })
-			}),
-			/* @__PURE__ */ import_jsx_runtime.jsx("h3", {
-				className: "text-base font-bold text-[#182338] dark:text-slate-100 mb-1.5",
-				children: title
-			}),
-			/* @__PURE__ */ import_jsx_runtime.jsx("p", {
-				className: "text-sm text-[#687386] dark:text-slate-400 leading-relaxed mb-5",
-				children: description
-			}),
-			actionLabel && actionTo && /* @__PURE__ */ import_jsx_runtime.jsx(import_dist.Link, {
-				to: actionTo,
-				className: "inline-flex items-center justify-center px-5 py-2.5 rounded-lg bg-[#082B65] dark:bg-sky-600 text-white text-sm font-semibold hover:bg-[#06204C] dark:hover:bg-sky-500 transition-colors",
-				children: actionLabel
-			}),
-			actionLabel && onAction && !actionTo && /* @__PURE__ */ import_jsx_runtime.jsx("button", {
-				type: "button",
-				onClick: onAction,
-				className: "inline-flex items-center justify-center px-5 py-2.5 rounded-lg bg-[#082B65] dark:bg-sky-600 text-white text-sm font-semibold hover:bg-[#06204C] dark:hover:bg-sky-500 transition-colors",
-				children: actionLabel
-			})
-		]
-	});
 }
 // src/components/common/LoadingSkeleton.tsx
 function RealLoadingBar({ active = true }) {
@@ -110217,43 +110188,43 @@ function CompanyCard({ company, activeJobCount }) {
 		crop: "fit"
 	});
 	return /* @__PURE__ */ import_jsx_runtime.jsxs("article", {
-		className: "border border-[#E5EAF1] dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900 p-5 hover:border-[#082B65]/40 dark:hover:border-blue-500/40 transition-colors flex flex-col justify-between gap-4",
+		className: "border border-[#E5E7EB] dark:border-slate-800 rounded-2xl bg-white dark:bg-slate-900 p-5 hover:border-[#1D4ED8]/50 dark:hover:border-blue-500/50 hover:shadow-[0_10px_24px_-12px_rgba(29,78,216,0.14)] transition-all flex flex-col justify-between gap-4",
 		children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 			className: "flex items-start gap-3.5",
 			children: [logoSrc ? /* @__PURE__ */ import_jsx_runtime.jsx("img", {
 				src: logoSrc,
 				alt: `Logo ${company.companyName}`,
 				loading: "lazy",
-				className: "w-12 h-12 rounded-lg object-contain border border-[#E5EAF1] dark:border-slate-700 bg-white p-1 shrink-0",
+				className: "w-12 h-12 rounded-xl object-contain border border-[#E5E7EB] dark:border-slate-700 bg-white p-1 shrink-0",
 				referrerPolicy: "no-referrer"
 			}) : /* @__PURE__ */ import_jsx_runtime.jsx("div", {
-				className: "w-12 h-12 rounded-lg border border-[#E5EAF1] dark:border-slate-700 bg-[#F3F6FA] dark:bg-slate-800 flex items-center justify-center text-[#082B65] dark:text-blue-400 shrink-0",
+				className: "w-12 h-12 rounded-xl border border-[#DBEAFE] dark:border-slate-700 bg-[#EFF6FF] dark:bg-slate-800 flex items-center justify-center text-[#1D4ED8] dark:text-blue-400 shrink-0",
 				children: /* @__PURE__ */ import_jsx_runtime.jsx(Building2, { className: "w-5 h-5" })
 			}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 				className: "min-w-0 flex-1",
 				children: [/* @__PURE__ */ import_jsx_runtime.jsxs(import_dist.Link, {
 					to: `/perusahaan/${company.slug}`,
-					className: "flex items-center gap-1.5 text-base font-bold text-[#182338] dark:text-white hover:text-[#082B65] dark:hover:text-blue-300 transition-colors",
+					className: "flex items-center gap-1.5 text-base font-bold text-[#0F172A] dark:text-white hover:text-[#1D4ED8] dark:hover:text-blue-300 transition-colors",
 					children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
 						className: "truncate",
 						children: company.companyName
 					}), company.verificationStatus === "verified" && /* @__PURE__ */ import_jsx_runtime.jsx(ShieldCheck, {
-						className: "w-4 h-4 text-[#082B65] dark:text-blue-400 shrink-0",
+						className: "w-4 h-4 text-[#1D4ED8] dark:text-blue-400 shrink-0",
 						"aria-label": "Perusahaan terverifikasi"
 					})]
 				}), /* @__PURE__ */ import_jsx_runtime.jsx("p", {
-					className: "text-xs font-mono text-[#687386] dark:text-slate-400 mt-0.5 tabular-nums",
+					className: "text-[11px] font-mono font-semibold text-[#1D4ED8] dark:text-blue-300 mt-0.5 tabular-nums",
 					children: company.companyId
 				})]
 			})]
 		}), /* @__PURE__ */ import_jsx_runtime.jsx("p", {
-			className: "mt-3 text-sm text-[#687386] dark:text-slate-300 line-clamp-2 leading-relaxed",
+			className: "mt-3 text-sm text-[#64748B] dark:text-slate-300 line-clamp-2 leading-relaxed",
 			children: company.description
 		})] }), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-			className: "pt-3 border-t border-[#E5EAF1] dark:border-slate-800 flex items-center justify-between gap-2 text-xs text-[#687386] dark:text-slate-400",
+			className: "pt-3 border-t border-[#E5E7EB] dark:border-slate-800 flex items-center justify-between gap-2 text-xs text-[#64748B] dark:text-slate-400",
 			children: [/* @__PURE__ */ import_jsx_runtime.jsxs("span", {
 				className: "flex items-center gap-1 truncate",
-				children: [/* @__PURE__ */ import_jsx_runtime.jsx(MapPin, { className: "w-3.5 h-3.5 text-[#082B65] dark:text-blue-400 shrink-0" }), /* @__PURE__ */ import_jsx_runtime.jsxs("span", {
+				children: [/* @__PURE__ */ import_jsx_runtime.jsx(MapPin, { className: "w-3.5 h-3.5 text-[#1D4ED8] dark:text-blue-400 shrink-0" }), /* @__PURE__ */ import_jsx_runtime.jsxs("span", {
 					className: "truncate",
 					children: [
 						company.city,
@@ -110262,7 +110233,7 @@ function CompanyCard({ company, activeJobCount }) {
 					]
 				})]
 			}), typeof activeJobCount === "number" && /* @__PURE__ */ import_jsx_runtime.jsxs("span", {
-				className: "font-semibold text-[#082B65] dark:text-blue-400 whitespace-nowrap tabular-nums",
+				className: "font-semibold text-[#059669] dark:text-emerald-400 whitespace-nowrap tabular-nums",
 				children: [activeJobCount, " lowongan aktif"]
 			})]
 		})]
@@ -110314,7 +110285,24 @@ function useRealtimeNow() {
 	return now;
 }
 // src/components/jobs/JobCard.tsx
-function JobCard({ job, layout = "row" }) {
+var INITIAL_BG_PALETTES = [
+	"bg-[#EFF6FF] text-[#1D4ED8] border-[#DBEAFE] dark:bg-blue-950/60 dark:text-blue-300 dark:border-blue-900/60",
+	"bg-[#ECFDF5] text-[#059669] border-[#D1FAE5] dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-900/60",
+	"bg-[#EEF2FF] text-[#4338CA] border-[#E0E7FF] dark:bg-indigo-950/60 dark:text-indigo-300 dark:border-indigo-900/60",
+	"bg-[#F1F5F9] text-[#334155] border-[#E2E8F0] dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700"
+];
+function getCompanyInitials(companyName) {
+	const words = String(companyName || "").replace(/\b(pt|cv|ud|tbk|persero)\.?\b/gi, " ").trim().split(/\s+/).filter(Boolean);
+	if (words.length === 0) return "CK";
+	if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
+	return `${words[0][0]}${words[1][0]}`.toUpperCase();
+}
+function getInitialsPaletteClass(seed) {
+	let sum = 0;
+	for (let i = 0; i < seed.length; i += 1) sum += seed.charCodeAt(i);
+	return INITIAL_BG_PALETTES[sum % INITIAL_BG_PALETTES.length];
+}
+function JobCard({ job, layout = "grid" }) {
 	const nowMs = useRealtimeNow();
 	const logoSrc = optimizeCloudinaryUrl(job.companyLogoUrl, {
 		width: 96,
@@ -110323,163 +110311,130 @@ function JobCard({ job, layout = "row" }) {
 	});
 	const uploadIso = job.publishedAt || job.createdAt;
 	const relativeUploadTime = job.status === "approved" ? formatRelativeUploadTime(job.publishedAt, job.createdAt, new Date(nowMs)) : "";
-	const widthClass = layout === "row" ? "w-[248px] sm:w-[276px] lg:w-[292px] shrink-0 snap-start" : "w-full";
+	const hasCkwiId = Boolean(job.companyId && String(job.companyId).trim());
+	const initials = getCompanyInitials(job.companyName);
+	const initialsPalette = getInitialsPaletteClass(job.companyName || job.id);
+	const widthClass = layout === "row" ? "w-[268px] sm:w-[296px] lg:w-[312px] shrink-0 snap-start" : "w-full";
 	return /* @__PURE__ */ import_jsx_runtime.jsxs(import_dist.Link, {
 		to: `/lowongan/${job.slug}`,
 		"aria-label": `${job.title} di ${job.companyName}`,
-		className: `group ${widthClass} border border-[#E5EAF1] dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900 p-3.5 sm:p-4 hover:border-[#082B65]/50 dark:hover:border-blue-500/50 hover:shadow-sm active:scale-[0.99] transition-all flex flex-col justify-between gap-3 focus-visible:outline-2 focus-visible:outline-[#082B65]`,
-		children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [
-			/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-				className: "flex items-start gap-2.5 sm:gap-3",
-				children: [logoSrc ? /* @__PURE__ */ import_jsx_runtime.jsx("img", {
-					src: logoSrc,
-					alt: `Logo ${job.companyName}`,
-					loading: "lazy",
-					className: "w-10 h-10 rounded-lg object-contain border border-[#E5EAF1] dark:border-slate-700 bg-white p-1 shrink-0",
-					referrerPolicy: "no-referrer"
-				}) : /* @__PURE__ */ import_jsx_runtime.jsx("div", {
-					className: "w-10 h-10 rounded-lg border border-[#E5EAF1] dark:border-slate-700 bg-[#F3F6FA] dark:bg-slate-800 flex items-center justify-center text-[#082B65] dark:text-blue-400 shrink-0",
-					children: /* @__PURE__ */ import_jsx_runtime.jsx(Building2, { className: "w-4 h-4" })
-				}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-					className: "min-w-0 flex-1",
-					children: [/* @__PURE__ */ import_jsx_runtime.jsx("h3", {
-						className: "text-sm sm:text-[15px] font-bold text-[#182338] dark:text-white group-hover:text-[#082B65] dark:group-hover:text-blue-300 transition-colors line-clamp-2 leading-snug",
-						children: job.title
+		className: `group ${widthClass} bg-white dark:bg-slate-900 border border-[#E5E7EB] dark:border-slate-800 rounded-2xl p-4 sm:p-5 hover:border-[#1D4ED8]/50 dark:hover:border-blue-500/60 hover:shadow-[0_12px_28px_-12px_rgba(29,78,216,0.16)] active:scale-[0.99] transition-all flex flex-col justify-between gap-4 focus-visible:outline-2 focus-visible:outline-[#1D4ED8]`,
+		children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+			className: "space-y-3",
+			children: [
+				/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+					className: "flex items-center gap-3",
+					children: [logoSrc ? /* @__PURE__ */ import_jsx_runtime.jsx("img", {
+						src: logoSrc,
+						alt: `Logo ${job.companyName}`,
+						loading: "lazy",
+						className: "w-11 h-11 rounded-xl object-contain border border-[#E5E7EB] dark:border-slate-700 bg-white p-1 shrink-0",
+						referrerPolicy: "no-referrer"
+					}) : /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+						className: `w-11 h-11 rounded-xl border flex items-center justify-center text-sm font-bold tracking-tight shrink-0 ${initialsPalette}`,
+						"aria-hidden": "true",
+						children: initials
 					}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-						className: "mt-0.5 flex items-center gap-1 text-xs text-[#687386] dark:text-slate-400",
-						children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
-							className: "truncate font-medium text-[#182338] dark:text-slate-200",
-							children: job.companyName
-						}), job.companyVerified && /* @__PURE__ */ import_jsx_runtime.jsx(ShieldCheck, {
-							className: "w-3.5 h-3.5 text-[#082B65] dark:text-blue-400 shrink-0",
-							"aria-label": "Perusahaan terverifikasi"
+						className: "min-w-0 flex-1",
+						children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+							className: "flex items-center gap-1.5 min-w-0",
+							children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+								className: "truncate text-xs sm:text-[13px] font-semibold text-[#334155] dark:text-slate-200",
+								children: job.companyName
+							}), job.companyVerified && /* @__PURE__ */ import_jsx_runtime.jsx(ShieldCheck, {
+								className: "w-3.5 h-3.5 text-[#1D4ED8] dark:text-blue-400 shrink-0",
+								"aria-label": "Perusahaan terverifikasi"
+							})]
+						}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+							className: "mt-0.5 flex items-center gap-1.5 flex-wrap",
+							children: [hasCkwiId && /* @__PURE__ */ import_jsx_runtime.jsx("span", {
+								className: "inline-flex items-center px-1.5 py-0.5 rounded bg-[#EFF6FF] dark:bg-blue-950/60 border border-[#DBEAFE] dark:border-blue-900 text-[10px] font-bold tracking-wide text-[#1D4ED8] dark:text-blue-300",
+								children: "CKWI"
+							}), relativeUploadTime && /* @__PURE__ */ import_jsx_runtime.jsxs("span", {
+								className: "inline-flex items-center gap-1 text-[11px] text-[#64748B] dark:text-slate-400 tabular-nums",
+								title: uploadIso ? `Diunggah pada ${formatIndonesianDate(uploadIso)}` : void 0,
+								suppressHydrationWarning: true,
+								children: [/* @__PURE__ */ import_jsx_runtime.jsx(Clock, {
+									className: "w-3 h-3 shrink-0",
+									"aria-hidden": "true"
+								}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: relativeUploadTime })]
+							})]
 						})]
 					})]
-				})]
-			}),
-			/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-				className: "mt-3 space-y-1 text-xs text-[#687386] dark:text-slate-400",
-				children: [/* @__PURE__ */ import_jsx_runtime.jsxs("p", {
-					className: "flex items-center gap-1.5",
+				}),
+				/* @__PURE__ */ import_jsx_runtime.jsx("h3", {
+					className: "text-[15.5px] sm:text-base font-bold text-[#0F172A] dark:text-white group-hover:text-[#1D4ED8] dark:group-hover:text-blue-400 transition-colors line-clamp-2 leading-snug",
+					children: job.title
+				}),
+				/* @__PURE__ */ import_jsx_runtime.jsxs("p", {
+					className: "flex items-center gap-1.5 text-xs sm:text-[13px] text-[#64748B] dark:text-slate-400",
 					children: [/* @__PURE__ */ import_jsx_runtime.jsx(MapPin, {
-						className: "w-3.5 h-3.5 text-[#082B65] dark:text-blue-400 shrink-0",
+						className: "w-3.5 h-3.5 text-[#1D4ED8] dark:text-blue-400 shrink-0",
 						"aria-hidden": "true"
 					}), /* @__PURE__ */ import_jsx_runtime.jsxs("span", {
 						className: "truncate",
 						children: [
 							job.city,
 							", ",
-							job.province
+							job.province,
+							" · ",
+							job.workSystem
 						]
 					})]
-				}), /* @__PURE__ */ import_jsx_runtime.jsx("p", {
-					className: "text-xs text-[#182338] dark:text-slate-200 font-semibold tabular-nums truncate",
-					children: formatSalaryRange(job.salaryMin, job.salaryMax, job.hideSalary)
-				})]
-			}),
-			/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-				className: "mt-2.5 flex items-center flex-wrap gap-x-1.5 gap-y-1 text-[11px] text-[#687386] dark:text-slate-400",
-				children: [
-					/* @__PURE__ */ import_jsx_runtime.jsx("span", {
-						className: "font-medium text-[#082B65] dark:text-blue-300 bg-[#F3F6FA] dark:bg-slate-800 px-2 py-0.5 rounded-md",
-						children: job.jobType
-					}),
-					/* @__PURE__ */ import_jsx_runtime.jsx("span", {
-						className: "font-medium text-[#687386] dark:text-slate-300 bg-[#F3F6FA] dark:bg-slate-800 px-2 py-0.5 rounded-md",
-						children: job.workSystem
-					}),
-					/* @__PURE__ */ import_jsx_runtime.jsxs("span", {
-						className: "truncate",
-						children: ["Min. ", job.minEducation]
-					})
-				]
-			}),
-			relativeUploadTime && /* @__PURE__ */ import_jsx_runtime.jsxs("p", {
-				className: "mt-2 flex items-center gap-1 text-[11px] font-medium text-[#082B65] dark:text-blue-400 tabular-nums",
-				title: uploadIso ? `Diunggah pada ${formatIndonesianDate(uploadIso)}` : void 0,
-				children: [/* @__PURE__ */ import_jsx_runtime.jsx(Clock, {
-					className: "w-3 h-3 shrink-0",
-					"aria-hidden": "true"
-				}), /* @__PURE__ */ import_jsx_runtime.jsxs("span", {
-					suppressHydrationWarning: true,
-					children: ["Diunggah ", relativeUploadTime]
-				})]
-			})
-		] }), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-			className: "pt-2.5 border-t border-[#E5EAF1] dark:border-slate-800 flex items-center justify-between gap-2 text-[11px] text-[#687386] dark:text-slate-400",
-			children: [/* @__PURE__ */ import_jsx_runtime.jsxs("span", {
-				className: "tabular-nums truncate",
-				children: ["Batas: ", formatIndonesianDate(job.deadline)]
-			}), /* @__PURE__ */ import_jsx_runtime.jsx(ChevronRight, {
-				className: "w-4 h-4 text-[#687386] dark:text-slate-400 group-hover:text-[#FF8A00] group-hover:translate-x-0.5 transition-all shrink-0",
-				"aria-hidden": "true"
-			})]
-		})]
-	});
-}
-// src/components/jobs/HorizontalJobSection.tsx
-function HorizontalJobSection({ title, subtitle, jobs, actionTo, actionLabel = "Lihat Semua" }) {
-	const scrollRef = import_react$1.useRef(null);
-	if (jobs.length === 0) return null;
-	const handleScroll = (direction) => {
-		const el = scrollRef.current;
-		if (!el) return;
-		const distance = Math.max(260, Math.round(el.clientWidth * .78));
-		el.scrollBy({
-			left: direction === "right" ? distance : -distance,
-			behavior: "smooth"
-		});
-	};
-	return /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-		className: "space-y-4",
-		children: [(title || actionTo) && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-			className: "flex items-end justify-between gap-3",
+				}),
+				/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+					className: "flex items-center flex-wrap gap-1.5",
+					children: [
+						/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+							className: "px-2.5 py-1 rounded-full bg-[#EFF6FF] dark:bg-blue-950/50 text-[#1D4ED8] dark:text-blue-300 text-[11px] font-semibold",
+							children: job.jobType
+						}),
+						/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+							className: "px-2.5 py-1 rounded-full bg-[#F1F5F9] dark:bg-slate-800 text-[#475569] dark:text-slate-300 text-[11px] font-medium",
+							children: job.minEducation
+						}),
+						job.category && /* @__PURE__ */ import_jsx_runtime.jsx("span", {
+							className: "px-2.5 py-1 rounded-full bg-[#F8FAFC] dark:bg-slate-800/70 border border-[#E5E7EB] dark:border-slate-700 text-[#64748B] dark:text-slate-400 text-[11px] font-medium truncate max-w-[165px]",
+							children: job.category
+						})
+					]
+				})
+			]
+		}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+			className: "pt-3 border-t border-[#E5E7EB] dark:border-slate-800 flex items-center justify-between gap-2",
 			children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 				className: "min-w-0",
-				children: [title && /* @__PURE__ */ import_jsx_runtime.jsx("h3", {
-					className: "text-lg sm:text-xl font-bold text-[#082B65] dark:text-white leading-snug",
-					children: title
-				}), subtitle && /* @__PURE__ */ import_jsx_runtime.jsx("p", {
-					className: "text-xs sm:text-sm text-[#687386] dark:text-slate-400 mt-0.5",
-					children: subtitle
+				children: [/* @__PURE__ */ import_jsx_runtime.jsx("p", {
+					className: "text-xs sm:text-[13px] font-bold text-[#059669] dark:text-emerald-400 tabular-nums truncate",
+					children: formatSalaryRange(job.salaryMin, job.salaryMax, job.hideSalary)
+				}), /* @__PURE__ */ import_jsx_runtime.jsxs("p", {
+					className: "text-[11px] text-[#64748B] dark:text-slate-400 tabular-nums truncate mt-0.5",
+					children: ["Batas ", formatIndonesianDate(job.deadline)]
 				})]
-			}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-				className: "flex items-center gap-2 shrink-0",
-				children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-					className: "hidden md:flex items-center gap-1.5",
-					children: [/* @__PURE__ */ import_jsx_runtime.jsx("button", {
-						type: "button",
-						onClick: () => handleScroll("left"),
-						"aria-label": "Geser ke kiri",
-						className: "inline-flex items-center justify-center w-8 h-8 rounded-lg border border-[#E5EAF1] dark:border-slate-700 bg-white dark:bg-slate-800 text-[#082B65] dark:text-slate-200 hover:bg-[#F3F6FA] dark:hover:bg-slate-700 transition-colors",
-						children: /* @__PURE__ */ import_jsx_runtime.jsx(ChevronLeft, { className: "w-4 h-4" })
-					}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
-						type: "button",
-						onClick: () => handleScroll("right"),
-						"aria-label": "Geser ke kanan",
-						className: "inline-flex items-center justify-center w-8 h-8 rounded-lg border border-[#E5EAF1] dark:border-slate-700 bg-white dark:bg-slate-800 text-[#082B65] dark:text-slate-200 hover:bg-[#F3F6FA] dark:hover:bg-slate-700 transition-colors",
-						children: /* @__PURE__ */ import_jsx_runtime.jsx(ChevronRight, { className: "w-4 h-4" })
-					})]
-				}), actionTo && /* @__PURE__ */ import_jsx_runtime.jsxs(import_dist.Link, {
-					to: actionTo,
-					className: "inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg border border-[#E5EAF1] dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-800 text-xs sm:text-sm font-semibold text-[#082B65] dark:text-slate-100 hover:bg-[#082B65] hover:text-white hover:border-[#082B65] dark:hover:bg-blue-600 dark:hover:border-blue-600 transition-colors whitespace-nowrap",
-					children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", { children: actionLabel }), /* @__PURE__ */ import_jsx_runtime.jsx(ChevronRight, { className: "w-3.5 h-3.5" })]
+			}), /* @__PURE__ */ import_jsx_runtime.jsxs("span", {
+				className: "inline-flex items-center gap-1 text-xs font-bold text-[#1D4ED8] dark:text-blue-400 group-hover:translate-x-0.5 transition-transform whitespace-nowrap shrink-0",
+				children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Rincian" }), /* @__PURE__ */ import_jsx_runtime.jsx(ArrowRight, {
+					className: "w-3.5 h-3.5",
+					"aria-hidden": "true"
 				})]
 			})]
-		}), /* @__PURE__ */ import_jsx_runtime.jsx("div", {
-			ref: scrollRef,
-			className: "flex items-stretch gap-3 sm:gap-4 overflow-x-auto snap-x snap-mandatory scroll-smooth no-scrollbar pb-1 -mx-4 px-4 sm:mx-0 sm:px-0",
-			children: jobs.map((job) => /* @__PURE__ */ import_jsx_runtime.jsx(JobCard, {
-				job,
-				layout: "row"
-			}, job.id))
 		})]
 	});
 }
 // src/components/jobs/SearchBar.tsx
-function SearchBar({ initialQuery = "", initialProvince = "", onSearch }) {
-	const [query, setQuery] = import_react$1.useState(initialQuery);
-	const [province, setProvince] = import_react$1.useState(initialProvince);
+function SearchBar({ initialQuery = "", initialProvince = "", query: controlledQuery, province: controlledProvince, onQueryChange, onProvinceChange, inputRef, onSearch }) {
+	const [internalQuery, setInternalQuery] = import_react$1.useState(initialQuery);
+	const [internalProvince, setInternalProvince] = import_react$1.useState(initialProvince);
+	const query = controlledQuery !== void 0 ? controlledQuery : internalQuery;
+	const province = controlledProvince !== void 0 ? controlledProvince : internalProvince;
+	const setQuery = (val) => {
+		if (onQueryChange) onQueryChange(val);
+		else setInternalQuery(val);
+	};
+	const setProvince = (val) => {
+		if (onProvinceChange) onProvinceChange(val);
+		else setInternalProvince(val);
+	};
 	const handleSubmit = (e) => {
 		e.preventDefault();
 		onSearch({
@@ -110489,15 +110444,15 @@ function SearchBar({ initialQuery = "", initialProvince = "", onSearch }) {
 	};
 	return /* @__PURE__ */ import_jsx_runtime.jsxs("form", {
 		onSubmit: handleSubmit,
-		className: "bg-white dark:bg-slate-900 border border-[#E5EAF1] dark:border-slate-700 rounded-xl p-1.5 sm:p-2 flex flex-col md:flex-row items-stretch md:items-center gap-1.5 sm:gap-2 shadow-xs",
+		className: "bg-white dark:bg-slate-900 border border-[#E5E7EB] dark:border-slate-700 rounded-2xl p-2 flex flex-col md:flex-row items-stretch md:items-center gap-2 shadow-[0_10px_30px_-10px_rgba(15,23,42,0.08)] dark:shadow-none focus-within:border-[#1D4ED8]/60 transition-colors",
 		role: "search",
 		"aria-label": "Pencarian lowongan pekerjaan",
 		children: [
 			/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-				className: "flex-1 flex items-center gap-2 px-2.5 py-1.5 sm:px-3 sm:py-2",
+				className: "flex-1 flex items-center gap-2.5 px-3 py-2.5 min-h-[46px]",
 				children: [
 					/* @__PURE__ */ import_jsx_runtime.jsx(Search, {
-						className: "w-4 h-4 sm:w-5 sm:h-5 text-[#687386] dark:text-slate-400 shrink-0",
+						className: "w-5 h-5 text-[#1D4ED8] dark:text-blue-400 shrink-0",
 						"aria-hidden": "true"
 					}),
 					/* @__PURE__ */ import_jsx_runtime.jsx("label", {
@@ -110506,24 +110461,25 @@ function SearchBar({ initialQuery = "", initialProvince = "", onSearch }) {
 						children: "Kata kunci posisi atau perusahaan"
 					}),
 					/* @__PURE__ */ import_jsx_runtime.jsx("input", {
+						ref: inputRef,
 						id: "hero-search-query",
 						type: "text",
 						value: query,
 						onChange: (e) => setQuery(e.target.value),
-						placeholder: "Cari posisi, lowongan, atau perusahaan",
-						className: "w-full text-sm text-[#182338] dark:text-white placeholder:text-[#687386] dark:placeholder:text-slate-400 focus:outline-none bg-transparent"
+						placeholder: "Cari posisi, lowongan, atau perusahaan...",
+						className: "w-full text-[15px] text-[#0F172A] dark:text-white placeholder:text-[#64748B] dark:placeholder:text-slate-400 focus:outline-none bg-transparent"
 					})
 				]
 			}),
 			/* @__PURE__ */ import_jsx_runtime.jsx("div", {
-				className: "hidden md:block w-px h-7 bg-[#E5EAF1] dark:bg-slate-700",
+				className: "hidden md:block w-px h-8 bg-[#E5E7EB] dark:bg-slate-700",
 				"aria-hidden": "true"
 			}),
 			/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-				className: "md:w-56 flex items-center gap-2 px-2.5 py-1.5 sm:px-3 sm:py-2 border-t md:border-t-0 border-[#E5EAF1] dark:border-slate-700",
+				className: "md:w-60 flex items-center gap-2.5 px-3 py-2.5 min-h-[46px] border-t md:border-t-0 border-[#E5E7EB] dark:border-slate-700",
 				children: [
 					/* @__PURE__ */ import_jsx_runtime.jsx(MapPin, {
-						className: "w-4 h-4 sm:w-5 sm:h-5 text-[#687386] dark:text-slate-400 shrink-0",
+						className: "w-5 h-5 text-[#64748B] dark:text-slate-400 shrink-0",
 						"aria-hidden": "true"
 					}),
 					/* @__PURE__ */ import_jsx_runtime.jsx("label", {
@@ -110535,7 +110491,7 @@ function SearchBar({ initialQuery = "", initialProvince = "", onSearch }) {
 						id: "hero-search-province",
 						value: province,
 						onChange: (e) => setProvince(e.target.value),
-						className: "w-full text-sm text-[#182338] dark:text-white focus:outline-none bg-transparent dark:bg-slate-900",
+						className: "w-full text-sm font-medium text-[#0F172A] dark:text-white focus:outline-none bg-transparent dark:bg-slate-900 cursor-pointer",
 						children: [/* @__PURE__ */ import_jsx_runtime.jsx("option", {
 							value: "",
 							children: "Semua Provinsi"
@@ -110548,14 +110504,68 @@ function SearchBar({ initialQuery = "", initialProvince = "", onSearch }) {
 			}),
 			/* @__PURE__ */ import_jsx_runtime.jsx("button", {
 				type: "submit",
-				className: "px-5 py-2.5 sm:px-6 sm:py-3 rounded-lg bg-[#FF8A00] text-white text-sm font-semibold hover:bg-[#E67C00] transition-colors whitespace-nowrap shrink-0",
+				className: "min-h-[46px] px-6 py-2.5 rounded-xl bg-[#1D4ED8] hover:bg-[#1E40AF] text-white text-sm font-semibold shadow-sm transition-colors whitespace-nowrap shrink-0",
 				children: "Cari Lowongan"
 			})
 		]
 	});
 }
 // src/pages/HomePage.tsx
-var sectionActionBtnCls = "inline-flex items-center justify-center gap-1.5 px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-lg border border-[#E5EAF1] dark:border-slate-700 bg-white dark:bg-slate-800 text-xs sm:text-sm font-semibold text-[#082B65] dark:text-slate-100 hover:bg-[#082B65] hover:text-white hover:border-[#082B65] dark:hover:bg-blue-600 dark:hover:border-blue-600 transition-colors whitespace-nowrap shrink-0";
+var sectionActionBtnCls = "inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl border border-[#E5E7EB] dark:border-slate-700 bg-white dark:bg-slate-900 text-xs sm:text-sm font-semibold text-[#1D4ED8] dark:text-blue-400 hover:bg-[#1D4ED8] hover:text-white hover:border-[#1D4ED8] dark:hover:bg-[#1D4ED8] dark:hover:text-white transition-colors whitespace-nowrap shrink-0";
+var FREQUENT_KEYWORDS = [
+	"Fresh Graduate",
+	"Part Time",
+	"Admin",
+	"Akuntansi",
+	"Sales",
+	"Remote"
+];
+var POPULAR_LOCATION_PILLS = [
+	{
+		label: "Indramayu",
+		to: "/lokasi/indramayu"
+	},
+	{
+		label: "Cirebon",
+		to: "/lokasi/cirebon"
+	},
+	{
+		label: "Bandung",
+		to: "/lokasi/bandung"
+	},
+	{
+		label: "Bekasi",
+		to: "/lokasi/bekasi"
+	},
+	{
+		label: "Jakarta",
+		to: "/lokasi/jakarta"
+	},
+	{
+		label: "Karawang",
+		to: "/lokasi/karawang"
+	},
+	{
+		label: "Tangerang",
+		to: "/lokasi/tangerang"
+	},
+	{
+		label: "Semarang",
+		to: "/lokasi/semarang"
+	},
+	{
+		label: "Surabaya",
+		to: "/lokasi/surabaya"
+	},
+	{
+		label: "Yogyakarta",
+		to: "/lokasi/yogyakarta"
+	},
+	{
+		label: "Remote",
+		to: "/lowongan?sistem=WFH"
+	}
+];
 var FALLBACK_CATEGORIES$1 = DEFAULT_JOB_CATEGORIES.map((c, idx) => ({
 	id: c.slug,
 	name: c.name,
@@ -110568,24 +110578,46 @@ var FALLBACK_CATEGORIES$1 = DEFAULT_JOB_CATEGORIES.map((c, idx) => ({
 	updatedAt: ""
 }));
 var POPULAR_LOCATIONS = POPULAR_LOCATION_SLUGS.map((locSlug) => INDONESIAN_LOCATION_ENTRIES.find((entry) => entry.slug === locSlug)).filter((entry) => Boolean(entry)).slice(0, 10);
+function SectionHeader({ title, subtitle, actionTo, actionLabel = "Lihat Semua" }) {
+	return /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+		className: "flex flex-col sm:flex-row sm:items-end justify-between gap-3",
+		children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+			className: "min-w-0",
+			children: [/* @__PURE__ */ import_jsx_runtime.jsx("h2", {
+				className: "text-lg sm:text-xl font-bold text-[#0F172A] dark:text-white tracking-tight leading-snug",
+				children: title
+			}), subtitle && /* @__PURE__ */ import_jsx_runtime.jsx("p", {
+				className: "text-xs sm:text-sm text-[#64748B] dark:text-slate-400 mt-1",
+				children: subtitle
+			})]
+		}), actionTo && /* @__PURE__ */ import_jsx_runtime.jsxs(import_dist.Link, {
+			to: actionTo,
+			className: sectionActionBtnCls,
+			children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", { children: actionLabel }), /* @__PURE__ */ import_jsx_runtime.jsx(ChevronRight, {
+				className: "w-3.5 h-3.5",
+				"aria-hidden": "true"
+			})]
+		})]
+	});
+}
 function SectionEmptyBox({ icon: Icon, title, description, actionLabel, actionTo }) {
 	return /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-		className: "rounded-xl border border-[#E5EAF1] dark:border-slate-800 bg-[#F8FAFC] dark:bg-slate-900/70 px-5 py-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4",
+		className: "rounded-2xl border border-[#E5E7EB] dark:border-slate-800 bg-white dark:bg-slate-900 px-5 py-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4",
 		children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 			className: "flex items-start gap-3 min-w-0",
 			children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
-				className: "w-9 h-9 rounded-lg bg-white dark:bg-slate-800 border border-[#E5EAF1] dark:border-slate-700 text-[#082B65] dark:text-[#FF8A00] flex items-center justify-center shrink-0",
+				className: "w-10 h-10 rounded-xl bg-[#EFF6FF] dark:bg-blue-950/60 border border-[#DBEAFE] dark:border-blue-900 text-[#1D4ED8] dark:text-blue-400 flex items-center justify-center shrink-0",
 				children: /* @__PURE__ */ import_jsx_runtime.jsx(Icon, {
-					className: "w-4 h-4",
+					className: "w-5 h-5",
 					"aria-hidden": "true"
 				})
 			}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 				className: "min-w-0",
 				children: [/* @__PURE__ */ import_jsx_runtime.jsx("h4", {
-					className: "text-sm font-bold text-[#182338] dark:text-white",
+					className: "text-sm font-bold text-[#0F172A] dark:text-white",
 					children: title
 				}), /* @__PURE__ */ import_jsx_runtime.jsx("p", {
-					className: "text-xs sm:text-sm text-[#687386] dark:text-slate-400 mt-0.5 leading-relaxed",
+					className: "text-xs sm:text-sm text-[#64748B] dark:text-slate-400 mt-0.5 leading-relaxed",
 					children: description
 				})]
 			})]
@@ -110596,11 +110628,82 @@ function SectionEmptyBox({ icon: Icon, title, description, actionLabel, actionTo
 		})]
 	});
 }
+function FriendlyHomeEmptyState() {
+	return /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+		className: "bg-white dark:bg-slate-900 border border-[#E5E7EB] dark:border-slate-800 rounded-2xl p-6 sm:p-10 text-center max-w-3xl mx-auto shadow-[0_8px_30px_-16px_rgba(15,23,42,0.08)]",
+		children: [
+			/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+				className: "w-14 h-14 rounded-2xl bg-[#EFF6FF] dark:bg-blue-950/60 border border-[#DBEAFE] dark:border-blue-900 text-[#1D4ED8] dark:text-blue-400 flex items-center justify-center mx-auto mb-4",
+				children: /* @__PURE__ */ import_jsx_runtime.jsx(Briefcase, {
+					className: "w-7 h-7",
+					"aria-hidden": "true"
+				})
+			}),
+			/* @__PURE__ */ import_jsx_runtime.jsx("h2", {
+				className: "text-xl sm:text-2xl font-bold text-[#0F172A] dark:text-white",
+				children: "Belum Ada Lowongan Tersedia"
+			}),
+			/* @__PURE__ */ import_jsx_runtime.jsx("p", {
+				className: "mt-2 text-sm sm:text-[15px] text-[#64748B] dark:text-slate-400 max-w-xl mx-auto leading-relaxed",
+				children: "Saat ini lowongan terbaru sedang diperbarui. Gabung grup WhatsApp agar langsung mendapat info loker baru, atau terbitkan lowongan resmi untuk perusahaan Anda."
+			}),
+			/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+				className: "mt-6 flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3",
+				children: [/* @__PURE__ */ import_jsx_runtime.jsxs(import_dist.Link, {
+					to: "/daftar",
+					className: "inline-flex items-center justify-center gap-2 min-h-[46px] px-6 py-2.5 rounded-xl bg-[#1D4ED8] hover:bg-[#1E40AF] text-white text-sm font-semibold shadow-sm transition-colors",
+					children: [/* @__PURE__ */ import_jsx_runtime.jsx(Building2, {
+						className: "w-4 h-4 shrink-0",
+						"aria-hidden": "true"
+					}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Pasang Lowongan Sekarang" })]
+				}), /* @__PURE__ */ import_jsx_runtime.jsxs("a", {
+					href: SITE_CONFIG.whatsappGroupUrl,
+					target: "_blank",
+					rel: "noopener noreferrer",
+					className: "inline-flex items-center justify-center gap-2 min-h-[46px] px-6 py-2.5 rounded-xl bg-[#059669] hover:bg-[#047857] text-white text-sm font-semibold shadow-sm transition-colors",
+					children: [/* @__PURE__ */ import_jsx_runtime.jsx(MessageCircle, {
+						className: "w-4 h-4 shrink-0",
+						"aria-hidden": "true"
+					}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Gabung Grup WhatsApp Loker" })]
+				})]
+			}),
+			/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+				className: "mt-6 pt-5 border-t border-[#E5E7EB] dark:border-slate-800 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs sm:text-sm text-[#64748B] dark:text-slate-400",
+				children: [
+					/* @__PURE__ */ import_jsx_runtime.jsxs(import_dist.Link, {
+						to: "/caricv",
+						className: "font-semibold text-[#1D4ED8] dark:text-blue-400 hover:underline inline-flex items-center gap-1",
+						children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Buat CV di CariCV" }), /* @__PURE__ */ import_jsx_runtime.jsx(ChevronRight, {
+							className: "w-3.5 h-3.5",
+							"aria-hidden": "true"
+						})]
+					}),
+					/* @__PURE__ */ import_jsx_runtime.jsxs(import_dist.Link, {
+						to: "/cariai",
+						className: "font-semibold text-[#1D4ED8] dark:text-blue-400 hover:underline inline-flex items-center gap-1",
+						children: [/* @__PURE__ */ import_jsx_runtime.jsx(Sparkles, {
+							className: "w-3.5 h-3.5",
+							"aria-hidden": "true"
+						}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Tanya CariAI" })]
+					}),
+					/* @__PURE__ */ import_jsx_runtime.jsx(import_dist.Link, {
+						to: "/kategori",
+						className: "font-semibold text-[#475569] dark:text-slate-300 hover:text-[#1D4ED8] hover:underline",
+						children: "Jelajahi Semua Kategori"
+					})
+				]
+			})
+		]
+	});
+}
 function HomePage() {
 	const navigate = (0, import_dist.useNavigate)();
 	const ssrData = useSsrData();
 	const hasSsrHome = Boolean(ssrData && Array.isArray(ssrData.jobs));
+	const searchInputRef = import_react$1.useRef(null);
 	const [loading, setLoading] = import_react$1.useState(!hasSsrHome);
+	const [searchQuery, setSearchQuery] = import_react$1.useState("");
+	const [searchProvince, setSearchProvince] = import_react$1.useState("");
 	const [jobs, setJobs] = import_react$1.useState(() => (ssrData?.jobs || []).filter((j) => !isJobExpired(j.deadline)));
 	const [companies, setCompanies] = import_react$1.useState(() => ssrData?.companies || []);
 	const [categories, setCategories] = import_react$1.useState(() => ssrData?.categories && ssrData.categories.length > 0 ? ssrData.categories : FALLBACK_CATEGORIES$1);
@@ -110710,7 +110813,7 @@ function HomePage() {
 			popularLocationJobs,
 			smaJobs: takeUnique(allActiveJobs.filter((j) => /sma|smk|smp|sederajat/i.test(j.minEducation || "")), 6),
 			remoteHybridJobs: takeUnique(allActiveJobs.filter((j) => j.workSystem === "WFH" || j.workSystem === "Hybrid" || j.jobType === "Freelance" || j.jobType === "Part Time"), 6),
-			recommendedJobs: takeUnique(allActiveJobs, 8),
+			recommendedJobs: takeUnique(allActiveJobs, 9),
 			selectedLocEntry
 		};
 	}, [
@@ -110718,6 +110821,10 @@ function HomePage() {
 		userCity,
 		selectedPopularLoc
 	]);
+	const handleKeywordChipClick = (keyword) => {
+		setSearchQuery(keyword);
+		searchInputRef.current?.focus();
+	};
 	const organizationLd = {
 		"@context": "https://schema.org",
 		"@type": "Organization",
@@ -110744,272 +110851,280 @@ function HomePage() {
 			"query-input": "required name=search_term_string"
 		}
 	};
-	return /* @__PURE__ */ import_jsx_runtime.jsxs(import_jsx_runtime.Fragment, { children: [
-		/* @__PURE__ */ import_jsx_runtime.jsx(SeoHead, {
-			title: "CariKerjaan.web.id — Portal Lowongan Kerja Terbaru di Indonesia",
-			description: "Temukan lowongan kerja terbaru dari berbagai perusahaan di seluruh Indonesia. Cari loker SMA/SMK, fresh graduate, kerja online, WFH, hybrid, dan berbagai kategori karir.",
-			canonicalPath: "/beranda",
-			structuredData: [organizationLd, webSiteLd]
-		}),
-		settings?.announcementBanner && /* @__PURE__ */ import_jsx_runtime.jsx("div", {
-			className: "bg-[#082B65] text-white text-xs sm:text-sm py-2 px-4 text-center",
-			children: /* @__PURE__ */ import_jsx_runtime.jsx("p", {
-				className: "max-w-7xl mx-auto font-medium",
-				children: settings.announcementBanner
-			})
-		}),
-		/* @__PURE__ */ import_jsx_runtime.jsx("section", {
-			className: "bg-white dark:bg-[#0B1220] border-b border-[#E5EAF1] dark:border-slate-800 transition-colors",
-			children: /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-				className: "max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-8 lg:py-10 text-center",
-				children: [
-					/* @__PURE__ */ import_jsx_runtime.jsxs("h1", {
-						className: "font-hero text-[1.6rem] sm:text-4xl lg:text-[2.6rem] font-extrabold text-[#082B65] dark:text-white tracking-[-0.025em] leading-[1.15] max-w-3xl mx-auto",
-						children: [
-							"Temukan Peluang Kerja, Bangun",
-							" ",
-							/* @__PURE__ */ import_jsx_runtime.jsx("span", {
-								className: "text-[#FF8A00]",
-								children: "Masa Depan."
-							})
-						]
-					}),
-					/* @__PURE__ */ import_jsx_runtime.jsx("p", {
-						className: "mt-1.5 sm:mt-2.5 text-xs sm:text-base font-medium text-[#526077] dark:text-slate-300 leading-relaxed max-w-2xl mx-auto",
-						children: "Temukan lowongan kerja terbaru dari berbagai perusahaan di seluruh Indonesia."
-					}),
-					/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-						className: "mt-3.5 sm:mt-5 max-w-3xl mx-auto text-left",
-						children: [/* @__PURE__ */ import_jsx_runtime.jsx(SearchBar, { onSearch: ({ query, province }) => {
-							const params = new URLSearchParams();
-							if (query) params.set("q", query);
-							if (province) params.set("provinsi", province);
-							navigate(`/lowongan${params.toString() ? `?${params.toString()}` : ""}`);
-						} }), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-							className: "mt-2 flex items-center justify-between gap-2 text-[11px] sm:text-xs text-[#687386] dark:text-slate-400 px-0.5",
-							children: [userCity ? /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-								className: "inline-flex items-center gap-1 min-w-0",
-								children: [
-									/* @__PURE__ */ import_jsx_runtime.jsx(MapPin, {
-										className: "w-3 h-3 text-[#FF8A00] shrink-0",
-										"aria-hidden": "true"
-									}),
-									/* @__PURE__ */ import_jsx_runtime.jsx("span", {
-										className: "truncate",
-										children: /* @__PURE__ */ import_jsx_runtime.jsx("strong", {
-											className: "text-[#082B65] dark:text-white",
-											children: userCity
-										})
-									}),
-									userCitySlug && /* @__PURE__ */ import_jsx_runtime.jsx(import_dist.Link, {
-										to: `/lokasi/${userCitySlug}`,
-										className: "font-semibold text-[#082B65] dark:text-blue-400 hover:text-[#FF8A00] underline-offset-2 hover:underline ml-1 whitespace-nowrap",
-										children: "Lihat loker"
-									})
-								]
-							}) : /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
-								type: "button",
-								onClick: () => void detectLocation(),
-								disabled: locLoading,
-								className: "inline-flex items-center gap-1 text-[#082B65] dark:text-slate-300 hover:text-[#FF8A00] dark:hover:text-[#FF8A00] font-medium transition-colors truncate",
-								children: [/* @__PURE__ */ import_jsx_runtime.jsx(MapPin, {
-									className: "w-3 h-3 text-[#FF8A00] shrink-0",
-									"aria-hidden": "true"
-								}), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
-									className: "truncate",
-									children: locLoading ? "Mendeteksi..." : "Gunakan lokasi saya"
-								})]
-							}), /* @__PURE__ */ import_jsx_runtime.jsx(import_dist.Link, {
-								to: "/lowongan",
-								className: "font-semibold text-[#082B65] dark:text-blue-400 hover:text-[#FF8A00] transition-colors whitespace-nowrap shrink-0",
-								children: "Filter Lengkap →"
-							})]
-						})]
-					}),
-					/* @__PURE__ */ import_jsx_runtime.jsx("div", {
-						className: "mt-3 sm:mt-4 max-w-4xl mx-auto",
-						children: /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-							className: "flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 -mx-4 px-4 sm:mx-0 sm:px-0 sm:flex-wrap sm:justify-center sm:gap-1.5",
-							children: [topSixCategories.map((cat) => {
-								const count = getHomeCategoryCount(cat);
-								return /* @__PURE__ */ import_jsx_runtime.jsxs(import_dist.Link, {
-									to: `/kategori/${cat.slug}`,
-									className: "group inline-flex items-center gap-1 px-2.5 py-1 rounded-full border border-[#E5EAF1] dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-800/90 text-[11px] sm:text-xs font-medium text-[#182338] dark:text-slate-100 hover:bg-[#082B65] hover:text-white hover:border-[#082B65] dark:hover:bg-[#FF8A00] dark:hover:border-[#FF8A00] dark:hover:text-white transition-colors whitespace-nowrap shrink-0",
-									children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
-										className: "truncate max-w-[135px] sm:max-w-none",
-										children: cat.name
-									}), count > 0 && /* @__PURE__ */ import_jsx_runtime.jsx("span", {
-										className: "text-[10px] sm:text-[11px] text-[#687386] dark:text-slate-400 group-hover:text-white/90 tabular-nums shrink-0",
-										children: count
-									})]
-								}, cat.id);
-							}), /* @__PURE__ */ import_jsx_runtime.jsxs(import_dist.Link, {
-								to: "/kategori",
-								className: "inline-flex items-center gap-0.5 px-2.5 py-1 rounded-full border border-[#082B65]/25 dark:border-[#FF8A00]/50 bg-white dark:bg-slate-900 text-[11px] sm:text-xs font-semibold text-[#082B65] dark:text-[#FF8A00] hover:bg-[#FFF7ED] hover:border-[#FF8A00] hover:text-[#EA580C] dark:hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0",
-								children: [
-									/* @__PURE__ */ import_jsx_runtime.jsx("span", {
-										className: "sm:hidden",
-										children: "Semua"
-									}),
-									/* @__PURE__ */ import_jsx_runtime.jsx("span", {
-										className: "hidden sm:inline",
-										children: "Lihat Semua Kategori"
-									}),
-									/* @__PURE__ */ import_jsx_runtime.jsx(ChevronRight, {
-										className: "w-3 h-3",
-										"aria-hidden": "true"
-									})
-								]
-							})]
-						})
-					})
-				]
-			})
-		}),
-		/* @__PURE__ */ import_jsx_runtime.jsx(InlineAdSlot, {
-			placement: "inline_top",
-			pageKey: "home"
-		}),
-		loading ? /* @__PURE__ */ import_jsx_runtime.jsx("section", {
-			className: "bg-white dark:bg-[#0B1220] border-b border-[#E5EAF1] dark:border-slate-800",
-			children: /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-				className: "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-4",
-				children: [/* @__PURE__ */ import_jsx_runtime.jsx("h2", {
-					className: "text-xl sm:text-2xl font-bold text-[#082B65] dark:text-white",
-					children: "Lowongan Terbaru"
-				}), /* @__PURE__ */ import_jsx_runtime.jsx(LoadingSkeleton, {
-					variant: "jobs",
-					label: "Memuat lowongan kerja terbaru..."
-				})]
-			})
-		}) : allActiveJobs.length === 0 ? /* @__PURE__ */ import_jsx_runtime.jsx("section", {
-			className: "bg-white dark:bg-[#0B1220] border-b border-[#E5EAF1] dark:border-slate-800",
-			children: /* @__PURE__ */ import_jsx_runtime.jsx("div", {
-				className: "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12",
-				children: /* @__PURE__ */ import_jsx_runtime.jsx(EmptyState, {
-					title: "Belum Ada Lowongan Tersedia",
-					description: "Saat ini belum ada lowongan aktif yang diterbitkan. Perusahaan dan UMKM dapat mendaftar untuk mempublikasikan lowongan baru.",
-					actionLabel: "Pasang Lowongan Sekarang",
-					actionTo: "/daftar"
-				})
-			})
-		}) : /* @__PURE__ */ import_jsx_runtime.jsxs(import_jsx_runtime.Fragment, { children: [
-			userCity && partitioned.localPriorityJobs.length > 0 && /* @__PURE__ */ import_jsx_runtime.jsx("section", {
-				className: "bg-[#FFF9F2] dark:bg-slate-900/80 border-b border-[#E5EAF1] dark:border-slate-800 transition-colors",
-				children: /* @__PURE__ */ import_jsx_runtime.jsx("div", {
-					className: "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10",
-					children: /* @__PURE__ */ import_jsx_runtime.jsx(HorizontalJobSection, {
-						title: `Lowongan di ${userCity}`,
-						subtitle: `Diprioritaskan sesuai lokasi perangkat Anda di ${userCity}.`,
-						jobs: partitioned.localPriorityJobs,
-						actionTo: userCitySlug ? `/lokasi/${userCitySlug}` : `/lowongan?kota=${encodeURIComponent(userCity)}`,
-						actionLabel: `Loker ${userCity}`
-					})
+	return /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+		className: "bg-[#F8FAFC] dark:bg-[#0B1220] transition-colors",
+		children: [
+			/* @__PURE__ */ import_jsx_runtime.jsx(SeoHead, {
+				title: "CariKerjaan.web.id — Portal Lowongan Kerja Terbaru di Indonesia",
+				description: "Temukan lowongan kerja terbaru dari berbagai perusahaan di seluruh Indonesia. Cari loker SMA/SMK, fresh graduate, kerja online, WFH, hybrid, dan berbagai kategori karir.",
+				canonicalPath: "/beranda",
+				structuredData: [organizationLd, webSiteLd]
+			}),
+			settings?.announcementBanner && /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+				className: "bg-[#1D4ED8] text-white text-xs sm:text-sm py-2.5 px-4 text-center",
+				children: /* @__PURE__ */ import_jsx_runtime.jsx("p", {
+					className: "max-w-7xl mx-auto font-medium",
+					children: settings.announcementBanner
 				})
 			}),
 			/* @__PURE__ */ import_jsx_runtime.jsx("section", {
-				className: "bg-white dark:bg-[#0B1220] border-b border-[#E5EAF1] dark:border-slate-800 transition-colors",
-				children: /* @__PURE__ */ import_jsx_runtime.jsx("div", {
-					className: "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-11",
-					children: /* @__PURE__ */ import_jsx_runtime.jsx(HorizontalJobSection, {
-						title: "Lowongan Terbaru",
-						subtitle: "Peluang kerja aktif terbaru dari perusahaan terpercaya di seluruh Indonesia.",
-						jobs: partitioned.latestJobs,
-						actionTo: "/lowongan",
-						actionLabel: "Semua Lowongan"
-					})
-				})
-			}),
-			/* @__PURE__ */ import_jsx_runtime.jsx("section", {
-				className: "bg-[#F8FAFC] dark:bg-slate-900/60 border-b border-[#E5EAF1] dark:border-slate-800 transition-colors",
+				className: "bg-white dark:bg-[#0F172A] border-b border-[#E5E7EB] dark:border-slate-800 transition-colors",
 				children: /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-					className: "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-11 space-y-5",
+					className: "max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 lg:py-14 text-center",
 					children: [
-						/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-							className: "flex flex-col sm:flex-row sm:items-end justify-between gap-3",
-							children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [/* @__PURE__ */ import_jsx_runtime.jsx("h2", {
-								className: "text-lg sm:text-xl font-bold text-[#082B65] dark:text-white leading-snug",
-								children: "Lowongan Berdasarkan Lokasi Populer"
-							}), /* @__PURE__ */ import_jsx_runtime.jsx("p", {
-								className: "text-xs sm:text-sm text-[#687386] dark:text-slate-400 mt-0.5",
-								children: "Pilih kota atau kabupaten populer untuk melihat lowongan aktif di wilayah tersebut."
-							})] }), /* @__PURE__ */ import_jsx_runtime.jsxs(import_dist.Link, {
-								to: partitioned.selectedLocEntry ? `/lokasi/${partitioned.selectedLocEntry.slug}` : "/lowongan",
-								className: sectionActionBtnCls,
-								children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", { children: partitioned.selectedLocEntry ? `Semua di ${partitioned.selectedLocEntry.displayName}` : "Semua Lokasi" }), /* @__PURE__ */ import_jsx_runtime.jsx(ChevronRight, { className: "w-3.5 h-3.5" })]
-							})]
+						/* @__PURE__ */ import_jsx_runtime.jsxs("h1", {
+							className: "text-[1.75rem] sm:text-4xl lg:text-[2.75rem] font-extrabold text-[#0F172A] dark:text-white tracking-[-0.025em] leading-[1.15] max-w-3xl mx-auto",
+							children: [
+								"Temukan Peluang Kerja, Bangun",
+								" ",
+								/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+									className: "text-[#1D4ED8] dark:text-blue-400",
+									children: "Masa Depan"
+								})
+							]
+						}),
+						/* @__PURE__ */ import_jsx_runtime.jsx("p", {
+							className: "mt-2.5 sm:mt-3.5 text-sm sm:text-base text-[#64748B] dark:text-slate-300 leading-relaxed max-w-2xl mx-auto",
+							children: "Temukan lowongan kerja terbaru dari berbagai perusahaan dan UMKM terverifikasi di seluruh Indonesia."
 						}),
 						/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-							className: "flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 -mx-4 px-4 sm:mx-0 sm:px-0",
-							children: [/* @__PURE__ */ import_jsx_runtime.jsx("button", {
-								type: "button",
-								onClick: () => setSelectedPopularLoc("all"),
-								className: `px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors whitespace-nowrap shrink-0 ${selectedPopularLoc === "all" ? "bg-[#082B65] text-white border-[#082B65] dark:bg-[#FF8A00] dark:border-[#FF8A00]" : "bg-white dark:bg-slate-800 text-[#182338] dark:text-slate-200 border-[#E5EAF1] dark:border-slate-700 hover:border-[#082B65]"}`,
-								children: "Semua Populer"
-							}), popularLocationTabs.map((loc) => {
-								const active = selectedPopularLoc === loc.slug;
-								return /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
-									type: "button",
-									onClick: () => setSelectedPopularLoc(loc.slug),
-									className: `inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border transition-colors whitespace-nowrap shrink-0 ${active ? "bg-[#082B65] text-white border-[#082B65] dark:bg-[#FF8A00] dark:border-[#FF8A00]" : "bg-white dark:bg-slate-800 text-[#182338] dark:text-slate-200 border-[#E5EAF1] dark:border-slate-700 hover:border-[#082B65]"}`,
-									children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", { children: loc.displayName }), loc.count > 0 && /* @__PURE__ */ import_jsx_runtime.jsx("span", {
-										className: `text-[11px] tabular-nums ${active ? "text-white/90" : "text-[#687386] dark:text-slate-400"}`,
-										children: loc.count
+							className: "mt-6 sm:mt-8 max-w-3xl mx-auto text-left",
+							children: [
+								/* @__PURE__ */ import_jsx_runtime.jsx(SearchBar, {
+									query: searchQuery,
+									province: searchProvince,
+									onQueryChange: setSearchQuery,
+									onProvinceChange: setSearchProvince,
+									inputRef: searchInputRef,
+									onSearch: ({ query, province }) => {
+										const params = new URLSearchParams();
+										if (query) params.set("q", query);
+										if (province) params.set("provinsi", province);
+										navigate(`/lowongan${params.toString() ? `?${params.toString()}` : ""}`);
+									}
+								}),
+								/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+									className: "mt-3 flex items-center justify-between gap-3 text-xs text-[#64748B] dark:text-slate-400 px-1",
+									children: [userCity ? /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+										className: "inline-flex items-center gap-1.5 min-w-0",
+										children: [
+											/* @__PURE__ */ import_jsx_runtime.jsx(MapPin, {
+												className: "w-3.5 h-3.5 text-[#1D4ED8] dark:text-blue-400 shrink-0",
+												"aria-hidden": "true"
+											}),
+											/* @__PURE__ */ import_jsx_runtime.jsxs("span", {
+												className: "truncate",
+												children: ["Lokasi: ", /* @__PURE__ */ import_jsx_runtime.jsx("strong", {
+													className: "text-[#0F172A] dark:text-white",
+													children: userCity
+												})]
+											}),
+											userCitySlug && /* @__PURE__ */ import_jsx_runtime.jsx(import_dist.Link, {
+												to: `/lokasi/${userCitySlug}`,
+												className: "font-semibold text-[#1D4ED8] dark:text-blue-400 hover:underline ml-1 whitespace-nowrap",
+												children: "Lihat loker"
+											})
+										]
+									}) : /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+										type: "button",
+										onClick: () => void detectLocation(),
+										disabled: locLoading,
+										className: "inline-flex items-center gap-1.5 text-[#334155] dark:text-slate-300 hover:text-[#1D4ED8] dark:hover:text-blue-400 font-semibold transition-colors truncate",
+										children: [/* @__PURE__ */ import_jsx_runtime.jsx(MapPin, {
+											className: "w-3.5 h-3.5 text-[#1D4ED8] dark:text-blue-400 shrink-0",
+											"aria-hidden": "true"
+										}), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
+											className: "truncate",
+											children: locLoading ? "Mendeteksi lokasi..." : "Gunakan lokasi saya"
+										})]
+									}), /* @__PURE__ */ import_jsx_runtime.jsx(import_dist.Link, {
+										to: "/lowongan",
+										className: "font-semibold text-[#1D4ED8] dark:text-blue-400 hover:text-[#1E40AF] hover:underline transition-colors whitespace-nowrap shrink-0",
+										children: "Filter Lengkap →"
 									})]
-								}, loc.slug);
-							})]
-						}),
-						partitioned.popularLocationJobs.length > 0 ? /* @__PURE__ */ import_jsx_runtime.jsx(HorizontalJobSection, { jobs: partitioned.popularLocationJobs }) : /* @__PURE__ */ import_jsx_runtime.jsx(SectionEmptyBox, {
-							icon: MapPin,
-							title: partitioned.selectedLocEntry ? `Belum Ada Lowongan Baru di ${partitioned.selectedLocEntry.displayName}` : "Belum Ada Lowongan Lainnya di Lokasi Populer",
-							description: "Coba pilih kota populer lain atau telusuri seluruh daftar lowongan kerja aktif.",
-							actionLabel: partitioned.selectedLocEntry ? `Cek Halaman ${partitioned.selectedLocEntry.displayName}` : "Jelajahi Semua",
-							actionTo: partitioned.selectedLocEntry ? `/lokasi/${partitioned.selectedLocEntry.slug}` : "/lowongan"
+								}),
+								/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+									className: "mt-4 flex flex-wrap items-center justify-center gap-2",
+									children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+										className: "text-xs font-medium text-[#64748B] dark:text-slate-400",
+										children: "Paling sering dicari:"
+									}), FREQUENT_KEYWORDS.map((keyword) => {
+										const isSelected = searchQuery.trim().toLowerCase() === keyword.toLowerCase();
+										return /* @__PURE__ */ import_jsx_runtime.jsx("button", {
+											type: "button",
+											onClick: () => handleKeywordChipClick(keyword),
+											className: `px-3 py-1 rounded-full text-xs font-medium border transition-colors whitespace-nowrap ${isSelected ? "bg-[#1D4ED8] text-white border-[#1D4ED8]" : "bg-[#F8FAFC] dark:bg-slate-800 text-[#334155] dark:text-slate-200 border-[#E5E7EB] dark:border-slate-700 hover:border-[#1D4ED8] hover:text-[#1D4ED8] dark:hover:text-blue-400"}`,
+											children: keyword
+										}, keyword);
+									})]
+								})
+							]
 						})
 					]
 				})
 			}),
 			/* @__PURE__ */ import_jsx_runtime.jsx("section", {
-				className: "bg-white dark:bg-[#0B1220] border-b border-[#E5EAF1] dark:border-slate-800 transition-colors",
+				className: "bg-white dark:bg-[#0B1220] border-b border-[#E5E7EB] dark:border-slate-800",
 				children: /* @__PURE__ */ import_jsx_runtime.jsx("div", {
-					className: "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-11",
-					children: partitioned.smaJobs.length > 0 ? /* @__PURE__ */ import_jsx_runtime.jsx(HorizontalJobSection, {
-						title: "Lowongan untuk Lulusan SMA/SMK",
-						subtitle: "Peluang kerja terbuka untuk lulusan SMA, SMK, maupun sederajat.",
-						jobs: partitioned.smaJobs,
-						actionTo: "/lowongan?pendidikan=SMA+%2F+SMK+%2F+Sederajat",
-						actionLabel: "Lihat Semua"
-					}) : /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-						className: "space-y-4",
-						children: [/* @__PURE__ */ import_jsx_runtime.jsx("h2", {
-							className: "text-lg sm:text-xl font-bold text-[#082B65] dark:text-white leading-snug",
-							children: "Lowongan untuk Lulusan SMA/SMK"
-						}), /* @__PURE__ */ import_jsx_runtime.jsx(SectionEmptyBox, {
-							icon: GraduationCap,
-							title: "Belum Ada Lowongan Tambahan untuk Lulusan SMA/SMK",
-							description: "Seluruh lowongan SMA/SMK yang tersedia telah ditampilkan di bagian atas atau dapat dicari langsung di halaman pencarian.",
-							actionLabel: "Cari Loker SMA/SMK",
-							actionTo: "/lowongan?pendidikan=SMA+%2F+SMK+%2F+Sederajat"
+					className: "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5",
+					children: /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+						className: "flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5",
+						children: [topSixCategories.map((cat) => {
+							const count = getHomeCategoryCount(cat);
+							return /* @__PURE__ */ import_jsx_runtime.jsxs(import_dist.Link, {
+								to: `/kategori/${cat.slug}`,
+								className: "group inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-[#E5E7EB] dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-800/80 text-xs sm:text-[13px] font-medium text-[#334155] dark:text-slate-100 hover:bg-[#1D4ED8] hover:text-white hover:border-[#1D4ED8] dark:hover:bg-[#1D4ED8] dark:hover:border-[#1D4ED8] transition-colors whitespace-nowrap shrink-0",
+								children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", { children: cat.name }), count > 0 && /* @__PURE__ */ import_jsx_runtime.jsxs("span", {
+									className: "text-[11px] text-[#64748B] dark:text-slate-400 group-hover:text-white/90 tabular-nums",
+									children: [
+										"(",
+										count,
+										")"
+									]
+								})]
+							}, cat.id);
+						}), /* @__PURE__ */ import_jsx_runtime.jsxs(import_dist.Link, {
+							to: "/kategori",
+							className: "inline-flex items-center gap-1 px-3.5 py-2 rounded-full border border-[#1D4ED8]/30 dark:border-blue-500/40 bg-[#EFF6FF] dark:bg-blue-950/40 text-xs sm:text-[13px] font-semibold text-[#1D4ED8] dark:text-blue-400 hover:bg-[#1D4ED8] hover:text-white hover:border-[#1D4ED8] transition-colors whitespace-nowrap shrink-0",
+							children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Lihat Semua Kategori" }), /* @__PURE__ */ import_jsx_runtime.jsx(ChevronRight, {
+								className: "w-3.5 h-3.5",
+								"aria-hidden": "true"
+							})]
 						})]
 					})
 				})
 			}),
-			/* @__PURE__ */ import_jsx_runtime.jsx("section", {
-				className: "bg-[#F8FAFC] dark:bg-slate-900/60 border-b border-[#E5EAF1] dark:border-slate-800 transition-colors",
-				children: /* @__PURE__ */ import_jsx_runtime.jsx("div", {
-					className: "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-11",
-					children: partitioned.remoteHybridJobs.length > 0 ? /* @__PURE__ */ import_jsx_runtime.jsx(HorizontalJobSection, {
-						title: "Lowongan Kerja Online, WFH, dan Hybrid",
-						subtitle: "Peluang kerja jarak jauh, hybrid, part time, dan freelance fleksibel.",
-						jobs: partitioned.remoteHybridJobs,
-						actionTo: "/lowongan?sistem=WFH",
+			/* @__PURE__ */ import_jsx_runtime.jsx(InlineAdSlot, {
+				placement: "inline_top",
+				pageKey: "home"
+			}),
+			loading ? /* @__PURE__ */ import_jsx_runtime.jsxs("section", {
+				className: "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-4",
+				children: [/* @__PURE__ */ import_jsx_runtime.jsx(SectionHeader, { title: "Lowongan Terbaru" }), /* @__PURE__ */ import_jsx_runtime.jsx(LoadingSkeleton, {
+					variant: "jobs",
+					label: "Memuat lowongan kerja terbaru..."
+				})]
+			}) : allActiveJobs.length === 0 ? /* @__PURE__ */ import_jsx_runtime.jsx("section", {
+				className: "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14",
+				children: /* @__PURE__ */ import_jsx_runtime.jsx(FriendlyHomeEmptyState, {})
+			}) : /* @__PURE__ */ import_jsx_runtime.jsxs(import_jsx_runtime.Fragment, { children: [
+				userCity && partitioned.localPriorityJobs.length > 0 && /* @__PURE__ */ import_jsx_runtime.jsx("section", {
+					className: "border-b border-[#E5E7EB] dark:border-slate-800 bg-[#EFF6FF]/60 dark:bg-slate-900/70",
+					children: /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+						className: "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-5",
+						children: [/* @__PURE__ */ import_jsx_runtime.jsx(SectionHeader, {
+							title: `Lowongan di ${userCity}`,
+							subtitle: `Diprioritaskan sesuai lokasi perangkat Anda di ${userCity}.`,
+							actionTo: userCitySlug ? `/lokasi/${userCitySlug}` : `/lowongan?kota=${encodeURIComponent(userCity)}`,
+							actionLabel: `Loker ${userCity}`
+						}), /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+							className: "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5",
+							children: partitioned.localPriorityJobs.map((job) => /* @__PURE__ */ import_jsx_runtime.jsx(JobCard, {
+								job,
+								layout: "grid"
+							}, job.id))
+						})]
+					})
+				}),
+				/* @__PURE__ */ import_jsx_runtime.jsxs("section", {
+					className: "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-9 sm:py-12 space-y-5",
+					children: [/* @__PURE__ */ import_jsx_runtime.jsx(SectionHeader, {
+						title: "Lowongan Terbaru",
+						subtitle: "Peluang kerja aktif terbaru dari perusahaan terpercaya di seluruh Indonesia.",
+						actionTo: "/lowongan",
+						actionLabel: "Semua Lowongan"
+					}), /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+						className: "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5",
+						children: partitioned.latestJobs.map((job) => /* @__PURE__ */ import_jsx_runtime.jsx(JobCard, {
+							job,
+							layout: "grid"
+						}, job.id))
+					})]
+				}),
+				/* @__PURE__ */ import_jsx_runtime.jsx("section", {
+					className: "border-y border-[#E5E7EB] dark:border-slate-800 bg-white dark:bg-[#0F172A]/60",
+					children: /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+						className: "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-9 sm:py-12 space-y-5",
+						children: [
+							/* @__PURE__ */ import_jsx_runtime.jsx(SectionHeader, {
+								title: "Lowongan Berdasarkan Lokasi Populer",
+								subtitle: "Pilih kota atau kabupaten populer untuk melihat lowongan aktif di wilayah tersebut.",
+								actionTo: partitioned.selectedLocEntry ? `/lokasi/${partitioned.selectedLocEntry.slug}` : "/lowongan",
+								actionLabel: partitioned.selectedLocEntry ? `Semua di ${partitioned.selectedLocEntry.displayName}` : "Semua Lokasi"
+							}),
+							/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+								className: "flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 -mx-4 px-4 sm:mx-0 sm:px-0",
+								children: [/* @__PURE__ */ import_jsx_runtime.jsx("button", {
+									type: "button",
+									onClick: () => setSelectedPopularLoc("all"),
+									className: `px-3.5 py-1.5 rounded-full text-xs font-semibold border transition-colors whitespace-nowrap shrink-0 ${selectedPopularLoc === "all" ? "bg-[#1D4ED8] text-white border-[#1D4ED8]" : "bg-[#F8FAFC] dark:bg-slate-800 text-[#334155] dark:text-slate-200 border-[#E5E7EB] dark:border-slate-700 hover:border-[#1D4ED8] hover:text-[#1D4ED8]"}`,
+									children: "Semua Populer"
+								}), popularLocationTabs.map((loc) => {
+									const active = selectedPopularLoc === loc.slug;
+									return /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+										type: "button",
+										onClick: () => setSelectedPopularLoc(loc.slug),
+										className: `inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-medium border transition-colors whitespace-nowrap shrink-0 ${active ? "bg-[#1D4ED8] text-white border-[#1D4ED8]" : "bg-[#F8FAFC] dark:bg-slate-800 text-[#334155] dark:text-slate-200 border-[#E5E7EB] dark:border-slate-700 hover:border-[#1D4ED8] hover:text-[#1D4ED8]"}`,
+										children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", { children: loc.displayName }), loc.count > 0 && /* @__PURE__ */ import_jsx_runtime.jsx("span", {
+											className: `text-[11px] tabular-nums ${active ? "text-white/90" : "text-[#64748B] dark:text-slate-400"}`,
+											children: loc.count
+										})]
+									}, loc.slug);
+								})]
+							}),
+							partitioned.popularLocationJobs.length > 0 ? /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+								className: "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5",
+								children: partitioned.popularLocationJobs.map((job) => /* @__PURE__ */ import_jsx_runtime.jsx(JobCard, {
+									job,
+									layout: "grid"
+								}, job.id))
+							}) : /* @__PURE__ */ import_jsx_runtime.jsx(SectionEmptyBox, {
+								icon: MapPin,
+								title: partitioned.selectedLocEntry ? `Belum Ada Lowongan Baru di ${partitioned.selectedLocEntry.displayName}` : "Belum Ada Lowongan Lainnya di Lokasi Populer",
+								description: "Coba pilih kota populer lain atau telusuri seluruh daftar lowongan kerja aktif.",
+								actionLabel: partitioned.selectedLocEntry ? `Cek Halaman ${partitioned.selectedLocEntry.displayName}` : "Jelajahi Semua",
+								actionTo: partitioned.selectedLocEntry ? `/lokasi/${partitioned.selectedLocEntry.slug}` : "/lowongan"
+							})
+						]
+					})
+				}),
+				/* @__PURE__ */ import_jsx_runtime.jsxs("section", {
+					className: "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-9 sm:py-12 space-y-5",
+					children: [/* @__PURE__ */ import_jsx_runtime.jsx(SectionHeader, {
+						title: "Lowongan untuk Lulusan SMA/SMK",
+						subtitle: "Peluang kerja terbuka untuk lulusan SMA, SMK, maupun sederajat.",
+						actionTo: "/lowongan?pendidikan=SMA+%2F+SMK+%2F+Sederajat",
 						actionLabel: "Lihat Semua"
-					}) : /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-						className: "space-y-4",
-						children: [/* @__PURE__ */ import_jsx_runtime.jsx("h2", {
-							className: "text-lg sm:text-xl font-bold text-[#082B65] dark:text-white leading-snug",
-							children: "Lowongan Kerja Online, WFH, dan Hybrid"
-						}), /* @__PURE__ */ import_jsx_runtime.jsx(SectionEmptyBox, {
+					}), partitioned.smaJobs.length > 0 ? /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+						className: "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5",
+						children: partitioned.smaJobs.map((job) => /* @__PURE__ */ import_jsx_runtime.jsx(JobCard, {
+							job,
+							layout: "grid"
+						}, job.id))
+					}) : /* @__PURE__ */ import_jsx_runtime.jsx(SectionEmptyBox, {
+						icon: GraduationCap,
+						title: "Belum Ada Lowongan Tambahan untuk Lulusan SMA/SMK",
+						description: "Seluruh lowongan SMA/SMK yang tersedia telah ditampilkan di bagian atas atau dapat dicari langsung di halaman pencarian.",
+						actionLabel: "Cari Loker SMA/SMK",
+						actionTo: "/lowongan?pendidikan=SMA+%2F+SMK+%2F+Sederajat"
+					})]
+				}),
+				/* @__PURE__ */ import_jsx_runtime.jsx("section", {
+					className: "border-y border-[#E5E7EB] dark:border-slate-800 bg-white dark:bg-[#0F172A]/60",
+					children: /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+						className: "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-9 sm:py-12 space-y-5",
+						children: [/* @__PURE__ */ import_jsx_runtime.jsx(SectionHeader, {
+							title: "Lowongan Kerja Online, WFH, dan Hybrid",
+							subtitle: "Peluang kerja jarak jauh, hybrid, part time, dan freelance fleksibel.",
+							actionTo: "/lowongan?sistem=WFH",
+							actionLabel: "Lihat Semua"
+						}), partitioned.remoteHybridJobs.length > 0 ? /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+							className: "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5",
+							children: partitioned.remoteHybridJobs.map((job) => /* @__PURE__ */ import_jsx_runtime.jsx(JobCard, {
+								job,
+								layout: "grid"
+							}, job.id))
+						}) : /* @__PURE__ */ import_jsx_runtime.jsx(SectionEmptyBox, {
 							icon: Laptop,
 							title: "Belum Ada Lowongan WFH atau Hybrid Tambahan",
 							description: "Gunakan filter sistem kerja di halaman Lowongan untuk memeriksa peluang kerja jarak jauh, part time, atau freelance terbaru.",
@@ -111017,86 +111132,133 @@ function HomePage() {
 							actionTo: "/lowongan?sistem=WFH"
 						})]
 					})
-				})
-			}),
-			partitioned.recommendedJobs.length > 0 && /* @__PURE__ */ import_jsx_runtime.jsx("section", {
-				className: "bg-white dark:bg-[#0B1220] border-b border-[#E5EAF1] dark:border-slate-800 transition-colors",
-				children: /* @__PURE__ */ import_jsx_runtime.jsx("div", {
-					className: "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-11",
-					children: /* @__PURE__ */ import_jsx_runtime.jsx(HorizontalJobSection, {
+				}),
+				partitioned.recommendedJobs.length > 0 && /* @__PURE__ */ import_jsx_runtime.jsxs("section", {
+					className: "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-9 sm:py-12 space-y-5",
+					children: [/* @__PURE__ */ import_jsx_runtime.jsx(SectionHeader, {
 						title: "Rekomendasi Lowongan Lainnya",
 						subtitle: "Pilihan lowongan aktif lainnya dari berbagai bidang dan wilayah di Indonesia.",
-						jobs: partitioned.recommendedJobs,
 						actionTo: "/lowongan",
 						actionLabel: "Lihat Semua Loker"
-					})
-				})
-			})
-		] }),
-		companies.length > 0 && /* @__PURE__ */ import_jsx_runtime.jsx("section", {
-			className: "bg-[#F8FAFC] dark:bg-slate-900/60 border-b border-[#E5EAF1] dark:border-slate-800 transition-colors",
-			children: /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-				className: "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-9 sm:py-12",
-				children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-					className: "flex items-end justify-between gap-4 mb-5 sm:mb-6",
-					children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [/* @__PURE__ */ import_jsx_runtime.jsx("h2", {
-						className: "text-lg sm:text-xl font-bold text-[#082B65] dark:text-white",
-						children: "Perusahaan Penerbit Terverifikasi"
-					}), /* @__PURE__ */ import_jsx_runtime.jsx("p", {
-						className: "text-xs sm:text-sm text-[#687386] dark:text-slate-400 mt-0.5",
-						children: "Perusahaan dan instansi resmi yang aktif membuka lowongan melalui CariKerjaan.web.id."
-					})] }), /* @__PURE__ */ import_jsx_runtime.jsxs(import_dist.Link, {
-						to: "/perusahaan",
-						className: sectionActionBtnCls,
-						children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Semua Perusahaan" }), /* @__PURE__ */ import_jsx_runtime.jsx(ChevronRight, { className: "w-3.5 h-3.5" })]
+					}), /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+						className: "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5",
+						children: partitioned.recommendedJobs.map((job) => /* @__PURE__ */ import_jsx_runtime.jsx(JobCard, {
+							job,
+							layout: "grid"
+						}, job.id))
 					})]
+				})
+			] }),
+			/* @__PURE__ */ import_jsx_runtime.jsx("section", {
+				className: "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8",
+				children: /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+					className: "bg-white dark:bg-slate-900 border border-[#E5E7EB] dark:border-slate-800 rounded-2xl p-5 sm:p-7 space-y-4",
+					children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+						className: "flex flex-col sm:flex-row sm:items-center justify-between gap-2",
+						children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [/* @__PURE__ */ import_jsx_runtime.jsx("h2", {
+							className: "text-lg sm:text-xl font-bold text-[#0F172A] dark:text-white",
+							children: "Lokasi Populer"
+						}), /* @__PURE__ */ import_jsx_runtime.jsx("p", {
+							className: "text-xs sm:text-sm text-[#64748B] dark:text-slate-400 mt-0.5",
+							children: "Telusuri lowongan kerja aktif berdasarkan kota dan sistem kerja favorit."
+						})] }), /* @__PURE__ */ import_jsx_runtime.jsx(import_dist.Link, {
+							to: "/lowongan",
+							className: "text-xs sm:text-sm font-semibold text-[#1D4ED8] dark:text-blue-400 hover:underline whitespace-nowrap",
+							children: "Semua lokasi di Indonesia →"
+						})]
+					}), /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+						className: "flex flex-wrap items-center gap-2 sm:gap-2.5",
+						children: POPULAR_LOCATION_PILLS.map((loc) => /* @__PURE__ */ import_jsx_runtime.jsxs(import_dist.Link, {
+							to: loc.to,
+							className: "inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-[#E5E7EB] dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-800 text-xs sm:text-sm font-medium text-[#334155] dark:text-slate-100 hover:border-[#1D4ED8] hover:bg-[#EFF6FF] hover:text-[#1D4ED8] dark:hover:bg-blue-950/50 dark:hover:text-blue-300 transition-colors",
+							children: [loc.label === "Remote" ? /* @__PURE__ */ import_jsx_runtime.jsx(Laptop, {
+								className: "w-3.5 h-3.5 text-[#059669] shrink-0",
+								"aria-hidden": "true"
+							}) : /* @__PURE__ */ import_jsx_runtime.jsx(MapPin, {
+								className: "w-3.5 h-3.5 text-[#1D4ED8] dark:text-blue-400 shrink-0",
+								"aria-hidden": "true"
+							}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: loc.label })]
+						}, loc.label))
+					})]
+				})
+			}),
+			companies.length > 0 && /* @__PURE__ */ import_jsx_runtime.jsxs("section", {
+				className: "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-11 space-y-5",
+				children: [/* @__PURE__ */ import_jsx_runtime.jsx(SectionHeader, {
+					title: "Perusahaan Penerbit Terverifikasi",
+					subtitle: "Perusahaan dan instansi resmi yang aktif membuka lowongan melalui CariKerjaan.web.id.",
+					actionTo: "/perusahaan",
+					actionLabel: "Semua Perusahaan"
 				}), /* @__PURE__ */ import_jsx_runtime.jsx("div", {
-					className: "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4",
+					className: "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5",
 					children: companies.map((company) => /* @__PURE__ */ import_jsx_runtime.jsx(CompanyCard, { company }, company.slug || company.uid))
 				})]
-			})
-		}),
-		/* @__PURE__ */ import_jsx_runtime.jsx(InlineAdSlot, {
-			placement: "inline_bottom",
-			pageKey: "home"
-		}),
-		/* @__PURE__ */ import_jsx_runtime.jsx("section", {
-			className: "bg-[#082B65] text-white",
-			children: /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-				className: "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-9 sm:py-12 flex flex-col lg:flex-row lg:items-center justify-between gap-5",
-				children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-					className: "max-w-2xl",
-					children: [
-						/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-							className: "inline-flex items-center gap-2 text-xs font-semibold text-[#FF8A00] mb-1.5",
-							children: [/* @__PURE__ */ import_jsx_runtime.jsx(Building2, {
-								className: "w-4 h-4",
-								"aria-hidden": "true"
-							}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Untuk Perusahaan & UMKM" })]
-						}),
-						/* @__PURE__ */ import_jsx_runtime.jsx("h2", {
-							className: "text-xl sm:text-2xl font-bold leading-snug",
-							children: "Butuh Karyawan Baru? Pasang Lowongan Anda Sekarang"
-						}),
-						/* @__PURE__ */ import_jsx_runtime.jsx("p", {
-							className: "mt-1.5 text-sm text-white/80 leading-relaxed",
-							children: "Terbitkan lowongan resmi dengan ID perusahaan CKWI unik, kelola pelamar secara terstruktur, dan jangkau ribuan pencari kerja aktif di seluruh Indonesia."
+			}),
+			/* @__PURE__ */ import_jsx_runtime.jsx(InlineAdSlot, {
+				placement: "inline_bottom",
+				pageKey: "home"
+			}),
+			/* @__PURE__ */ import_jsx_runtime.jsx("section", {
+				className: "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 pb-12 sm:pb-16",
+				children: /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+					className: "rounded-3xl bg-gradient-to-br from-[#0F172A] via-[#1E3A8A] to-[#1D4ED8] text-white p-6 sm:p-10 lg:p-12 border border-blue-900/40 shadow-[0_20px_50px_-20px_rgba(29,78,216,0.35)] flex flex-col lg:flex-row lg:items-center justify-between gap-7",
+					children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+						className: "max-w-2xl space-y-4",
+						children: [
+							/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+								className: "inline-flex items-center gap-2 text-xs font-semibold text-blue-200",
+								children: [/* @__PURE__ */ import_jsx_runtime.jsx(Building2, {
+									className: "w-4 h-4 shrink-0",
+									"aria-hidden": "true"
+								}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Untuk Perusahaan & UMKM" })]
+							}),
+							/* @__PURE__ */ import_jsx_runtime.jsx("h2", {
+								className: "text-2xl sm:text-3xl font-extrabold leading-tight tracking-tight",
+								children: "Butuh Karyawan Baru? Pasang Lowongan Anda Sekarang"
+							}),
+							/* @__PURE__ */ import_jsx_runtime.jsx("p", {
+								className: "text-sm sm:text-base text-blue-100/90 leading-relaxed",
+								children: "Terbitkan lowongan resmi dengan ID perusahaan CKWI unik dan jangkau pencari kerja aktif di seluruh Indonesia."
+							}),
+							/* @__PURE__ */ import_jsx_runtime.jsxs("ul", {
+								className: "grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1 text-xs sm:text-sm text-blue-50",
+								children: [
+									/* @__PURE__ */ import_jsx_runtime.jsxs("li", {
+										className: "flex items-center gap-2",
+										children: [/* @__PURE__ */ import_jsx_runtime.jsx(CircleCheck, {
+											className: "w-4 h-4 text-[#34D399] shrink-0",
+											"aria-hidden": "true"
+										}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "ID perusahaan CKWI unik" })]
+									}),
+									/* @__PURE__ */ import_jsx_runtime.jsxs("li", {
+										className: "flex items-center gap-2",
+										children: [/* @__PURE__ */ import_jsx_runtime.jsx(CircleCheck, {
+											className: "w-4 h-4 text-[#34D399] shrink-0",
+											"aria-hidden": "true"
+										}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Kelola pelamar rapi" })]
+									}),
+									/* @__PURE__ */ import_jsx_runtime.jsxs("li", {
+										className: "flex items-center gap-2",
+										children: [/* @__PURE__ */ import_jsx_runtime.jsx(CircleCheck, {
+											className: "w-4 h-4 text-[#34D399] shrink-0",
+											"aria-hidden": "true"
+										}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Jangkauan nasional" })]
+									})
+								]
+							})
+						]
+					}), /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+						className: "flex flex-col sm:flex-row items-stretch sm:items-center gap-3 shrink-0",
+						children: /* @__PURE__ */ import_jsx_runtime.jsxs(import_dist.Link, {
+							to: "/daftar",
+							className: "inline-flex items-center justify-center gap-2.5 min-h-[48px] px-6 py-3 rounded-xl bg-white text-[#0F172A] hover:bg-blue-50 text-sm font-bold shadow-sm transition-colors whitespace-nowrap",
+							children: [/* @__PURE__ */ import_jsx_runtime.jsx(GoogleLogo, { className: "w-4 h-4 shrink-0" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Daftar & Pasang Lowongan" })]
 						})
-					]
-				}), /* @__PURE__ */ import_jsx_runtime.jsx("div", {
-					className: "flex items-center gap-3 shrink-0",
-					children: /* @__PURE__ */ import_jsx_runtime.jsxs(import_dist.Link, {
-						to: "/daftar",
-						className: "inline-flex items-center gap-2.5 px-5 py-2.5 sm:py-3 rounded-lg bg-[#FF8A00] text-white text-sm font-semibold hover:bg-[#E67C00] transition-colors whitespace-nowrap",
-						children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
-							className: "w-5 h-5 rounded-full bg-white flex items-center justify-center shrink-0",
-							children: /* @__PURE__ */ import_jsx_runtime.jsx(GoogleLogo, { className: "w-3.5 h-3.5" })
-						}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Daftar & Pasang Lowongan" })]
-					})
-				})]
+					})]
+				})
 			})
-		})
-	] });
+		]
+	});
 }
 // src/components/common/Breadcrumb.tsx
 function Breadcrumb({ items }) {
@@ -111120,6 +111282,37 @@ function Breadcrumb({ items }) {
 				})]
 			}, `${item.label}-${index}`);
 		})
+	});
+}
+// src/components/common/EmptyState.tsx
+function EmptyState({ title, description, actionLabel, actionTo, onAction }) {
+	return /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+		className: "border border-[#E5EAF1] dark:border-slate-800 rounded-xl bg-[#F3F6FA] dark:bg-slate-900 p-10 text-center max-w-xl mx-auto",
+		children: [
+			/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+				className: "w-12 h-12 rounded-xl bg-white dark:bg-slate-800 border border-[#E5EAF1] dark:border-slate-700 text-[#082B65] dark:text-sky-300 flex items-center justify-center mx-auto mb-4",
+				children: /* @__PURE__ */ import_jsx_runtime.jsx(Briefcase, { className: "w-6 h-6" })
+			}),
+			/* @__PURE__ */ import_jsx_runtime.jsx("h3", {
+				className: "text-base font-bold text-[#182338] dark:text-slate-100 mb-1.5",
+				children: title
+			}),
+			/* @__PURE__ */ import_jsx_runtime.jsx("p", {
+				className: "text-sm text-[#687386] dark:text-slate-400 leading-relaxed mb-5",
+				children: description
+			}),
+			actionLabel && actionTo && /* @__PURE__ */ import_jsx_runtime.jsx(import_dist.Link, {
+				to: actionTo,
+				className: "inline-flex items-center justify-center px-5 py-2.5 rounded-lg bg-[#082B65] dark:bg-sky-600 text-white text-sm font-semibold hover:bg-[#06204C] dark:hover:bg-sky-500 transition-colors",
+				children: actionLabel
+			}),
+			actionLabel && onAction && !actionTo && /* @__PURE__ */ import_jsx_runtime.jsx("button", {
+				type: "button",
+				onClick: onAction,
+				className: "inline-flex items-center justify-center px-5 py-2.5 rounded-lg bg-[#082B65] dark:bg-sky-600 text-white text-sm font-semibold hover:bg-[#06204C] dark:hover:bg-sky-500 transition-colors",
+				children: actionLabel
+			})
+		]
 	});
 }
 // src/components/common/ErrorState.tsx
@@ -111171,6 +111364,65 @@ function Pagination({ currentPage, hasPrev, hasNext, onPrev, onNext, loading = f
 				className: "inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-[#E5EAF1] dark:border-slate-700 text-sm font-medium text-[#182338] dark:text-slate-200 hover:bg-[#F3F6FA] dark:hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed transition-colors",
 				children: ["Berikutnya", /* @__PURE__ */ import_jsx_runtime.jsx(ChevronRight, { className: "w-4 h-4" })]
 			})]
+		})]
+	});
+}
+// src/components/jobs/HorizontalJobSection.tsx
+function HorizontalJobSection({ title, subtitle, jobs, actionTo, actionLabel = "Lihat Semua" }) {
+	const scrollRef = import_react$1.useRef(null);
+	if (jobs.length === 0) return null;
+	const handleScroll = (direction) => {
+		const el = scrollRef.current;
+		if (!el) return;
+		const distance = Math.max(260, Math.round(el.clientWidth * .78));
+		el.scrollBy({
+			left: direction === "right" ? distance : -distance,
+			behavior: "smooth"
+		});
+	};
+	return /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+		className: "space-y-4",
+		children: [(title || actionTo) && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+			className: "flex items-end justify-between gap-3",
+			children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+				className: "min-w-0",
+				children: [title && /* @__PURE__ */ import_jsx_runtime.jsx("h3", {
+					className: "text-lg sm:text-xl font-bold text-[#082B65] dark:text-white leading-snug",
+					children: title
+				}), subtitle && /* @__PURE__ */ import_jsx_runtime.jsx("p", {
+					className: "text-xs sm:text-sm text-[#687386] dark:text-slate-400 mt-0.5",
+					children: subtitle
+				})]
+			}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+				className: "flex items-center gap-2 shrink-0",
+				children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+					className: "hidden md:flex items-center gap-1.5",
+					children: [/* @__PURE__ */ import_jsx_runtime.jsx("button", {
+						type: "button",
+						onClick: () => handleScroll("left"),
+						"aria-label": "Geser ke kiri",
+						className: "inline-flex items-center justify-center w-8 h-8 rounded-lg border border-[#E5EAF1] dark:border-slate-700 bg-white dark:bg-slate-800 text-[#082B65] dark:text-slate-200 hover:bg-[#F3F6FA] dark:hover:bg-slate-700 transition-colors",
+						children: /* @__PURE__ */ import_jsx_runtime.jsx(ChevronLeft, { className: "w-4 h-4" })
+					}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
+						type: "button",
+						onClick: () => handleScroll("right"),
+						"aria-label": "Geser ke kanan",
+						className: "inline-flex items-center justify-center w-8 h-8 rounded-lg border border-[#E5EAF1] dark:border-slate-700 bg-white dark:bg-slate-800 text-[#082B65] dark:text-slate-200 hover:bg-[#F3F6FA] dark:hover:bg-slate-700 transition-colors",
+						children: /* @__PURE__ */ import_jsx_runtime.jsx(ChevronRight, { className: "w-4 h-4" })
+					})]
+				}), actionTo && /* @__PURE__ */ import_jsx_runtime.jsxs(import_dist.Link, {
+					to: actionTo,
+					className: "inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg border border-[#E5EAF1] dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-800 text-xs sm:text-sm font-semibold text-[#082B65] dark:text-slate-100 hover:bg-[#082B65] hover:text-white hover:border-[#082B65] dark:hover:bg-blue-600 dark:hover:border-blue-600 transition-colors whitespace-nowrap",
+					children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", { children: actionLabel }), /* @__PURE__ */ import_jsx_runtime.jsx(ChevronRight, { className: "w-3.5 h-3.5" })]
+				})]
+			})]
+		}), /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+			ref: scrollRef,
+			className: "flex items-stretch gap-3 sm:gap-4 overflow-x-auto snap-x snap-mandatory scroll-smooth no-scrollbar pb-1 -mx-4 px-4 sm:mx-0 sm:px-0",
+			children: jobs.map((job) => /* @__PURE__ */ import_jsx_runtime.jsx(JobCard, {
+				job,
+				layout: "row"
+			}, job.id))
 		})]
 	});
 }
