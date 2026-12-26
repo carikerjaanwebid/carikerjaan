@@ -682,13 +682,59 @@ export function AdProvider({ children }: { children: React.ReactNode }) {
 
 export function TopScrollDisplayAd() {
   const ctx = useContext(AdContext);
-  if (!ctx?.activeTopScrollAd) return null;
+  const adWrapRef = useRef<HTMLDivElement | null>(null);
+  const spacerRef = useRef<HTMLDivElement | null>(null);
+  const activeAd = ctx?.activeTopScrollAd || null;
+
+  useEffect(() => {
+    if (!activeAd) return;
+    const adEl = adWrapRef.current;
+    const spacerEl = spacerRef.current;
+    if (!adEl || !spacerEl) return;
+
+    const syncHeight = () => {
+      const nextHeight = Math.ceil(adEl.getBoundingClientRect().height);
+      spacerEl.style.height = `${nextHeight}px`;
+    };
+
+    syncHeight();
+
+    let observer: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined') {
+      observer = new ResizeObserver(syncHeight);
+      observer.observe(adEl);
+    }
+
+    const onImageLoad = () => syncHeight();
+    adEl.addEventListener('load', onImageLoad, true);
+    window.addEventListener('resize', syncHeight);
+
+    return () => {
+      observer?.disconnect();
+      adEl.removeEventListener('load', onImageLoad, true);
+      window.removeEventListener('resize', syncHeight);
+    };
+  }, [activeAd?.id, activeAd?.imageUrl, activeAd?.videoUrl, activeAd?.adType]);
+
+  if (!activeAd) return null;
 
   return (
-    <ScrollDisplayTopSurface
-      ad={ctx.activeTopScrollAd}
-      onDismiss={() => ctx.dismissTopScrollAd(ctx.activeTopScrollAd!.id)}
-    />
+    <>
+      <div
+        ref={adWrapRef}
+        className="fixed top-0 inset-x-0 z-0 w-full pointer-events-auto"
+      >
+        <ScrollDisplayTopSurface
+          ad={activeAd}
+          onDismiss={() => ctx!.dismissTopScrollAd(activeAd.id)}
+        />
+      </div>
+      <div
+        ref={spacerRef}
+        aria-hidden="true"
+        className="w-full min-h-[54vh] sm:min-h-[280px] lg:min-h-[320px] pointer-events-none shrink-0"
+      />
+    </>
   );
 }
 

@@ -29,7 +29,7 @@ import { ErrorState } from '../components/common/ErrorState';
 import { LoadingSkeleton, RealLoadingBar } from '../components/common/LoadingSkeleton';
 import { Pagination } from '../components/common/Pagination';
 import { SeoHead } from '../components/common/SeoHead';
-import { HorizontalJobSection } from '../components/jobs/HorizontalJobSection';
+import { JobCard } from '../components/jobs/JobCard';
 import { JobsCollapsibleFilter } from '../components/jobs/JobsCollapsibleFilter';
 import { useSsrData } from '../ssr/SsrDataContext';
 import { NotFoundPage } from './StaticAndLegalPages';
@@ -313,67 +313,6 @@ export function LocationPage() {
     loadJobs(prevPage, prevCursor, filters, resolvedLocation);
   };
 
-  const groupedJobRows = useMemo(() => {
-    if (jobs.length === 0) return [];
-    const rows: Array<{
-      id: string;
-      title: string;
-      items: JobPosting[];
-      actionTo?: string;
-      actionLabel?: string;
-    }> = [];
-
-    if (!filters.category) {
-      const byCat = new Map<string, JobPosting[]>();
-      for (const job of jobs) {
-        const key = job.category || 'Lainnya';
-        const list = byCat.get(key) || [];
-        list.push(job);
-        byCat.set(key, list);
-      }
-
-      const misc: JobPosting[] = [];
-      for (const [catName, list] of byCat.entries()) {
-        if (list.length >= 2) {
-          for (let i = 0; i < list.length; i += 6) {
-            rows.push({
-              id: `cat-${catName}-${i}`,
-              title: i === 0 ? catName : `${catName} (Lanjutan)`,
-              items: list.slice(i, i + 6),
-              actionTo: `/kategori/${generateSlug(catName)}`,
-              actionLabel: 'Lihat Kategori',
-            });
-          }
-        } else {
-          misc.push(...list);
-        }
-      }
-
-      if (misc.length > 0) {
-        for (let i = 0; i < misc.length; i += 6) {
-          rows.push({
-            id: `misc-${i}`,
-            title:
-              rows.length === 0
-                ? `Lowongan di ${resolvedLocation?.displayName || 'Lokasi Ini'}`
-                : 'Bidang Pekerjaan Lainnya',
-            items: misc.slice(i, i + 6),
-          });
-        }
-      }
-      return rows;
-    }
-
-    for (let i = 0; i < jobs.length; i += 6) {
-      rows.push({
-        id: `filtered-${i}`,
-        title: i === 0 ? filters.category : `${filters.category} (Lainnya)`,
-        items: jobs.slice(i, i + 6),
-      });
-    }
-    return rows;
-  }, [jobs, filters.category, resolvedLocation]);
-
   const relatedLocations = useMemo(() => {
     if (ssrData?.locationData?.relatedLocations && ssrData.locationData.relatedLocations.length > 0) {
       return ssrData.locationData.relatedLocations;
@@ -581,15 +520,9 @@ export function LocationPage() {
             />
           ) : (
             <>
-              <div className="space-y-8">
-                {groupedJobRows.map((row) => (
-                  <HorizontalJobSection
-                    key={row.id}
-                    title={row.title}
-                    jobs={row.items}
-                    actionTo={row.actionTo}
-                    actionLabel={row.actionLabel}
-                  />
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
+                {jobs.map((job) => (
+                  <JobCard key={job.id} job={job} layout="grid" />
                 ))}
               </div>
               <Pagination

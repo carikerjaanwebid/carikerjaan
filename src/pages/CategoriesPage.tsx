@@ -626,16 +626,9 @@ export function CategoryDetailPage() {
               />
             ) : (
               <>
-                <div className="space-y-6">
-                  {Array.from({ length: Math.ceil(jobs.length / 6) }, (_, rowIdx) => (
-                    <div
-                      key={rowIdx}
-                      className="flex items-stretch gap-3 sm:gap-4 overflow-x-auto snap-x snap-mandatory scroll-smooth no-scrollbar pb-1 -mx-4 px-4 sm:mx-0 sm:px-0"
-                    >
-                      {jobs.slice(rowIdx * 6, rowIdx * 6 + 6).map((job) => (
-                        <JobCard key={job.id} job={job} layout="row" />
-                      ))}
-                    </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
+                  {jobs.map((job) => (
+                    <JobCard key={job.id} job={job} layout="grid" />
                   ))}
                 </div>
                 <Pagination

@@ -21,8 +21,6 @@ import {
 import { fetchExternalProductMetadata } from './src/server/carishopMetadata.ts';
 import { registerPriorityRoutes } from './src/server/priority.ts';
 import { registerEmployerBillingRoutes } from './src/server/employerBilling.ts';
-import { registerCariAiRoutes } from './src/server/cariai.ts';
-import { registerCariCvRoutes } from './src/server/caricv.ts';
 import { registerDualDbRoutes } from './src/server/dualDbRoutes.ts';
 import { enqueueSyncUpsert } from './src/server/dualDbSync.ts';
 
@@ -366,12 +364,10 @@ export async function createServerApp() {
 
   registerPriorityRoutes(app, createRateLimiter, authenticateOfficialAdminRequest);
   registerEmployerBillingRoutes(app, createRateLimiter);
-  registerCariAiRoutes(app, createRateLimiter, authenticateOfficialAdminRequest);
-  registerCariCvRoutes(app, createRateLimiter);
   registerDualDbRoutes(app, createRateLimiter, authenticateOfficialAdminRequest);
 
   app.get('/ads.txt', (_req, res) => {
-    res.type('text/plain').send('google.com, pub-8960792304511896, DIRECT, f08c47fec0942fa0\n');
+    res.type('text/plain').send('google.com, pub-8333105270247632, DIRECT, f08c47fec0942fa0\n');
   });
 
   app.get('/robots.txt', (_req, res) => {

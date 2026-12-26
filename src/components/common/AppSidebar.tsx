@@ -5,14 +5,12 @@ import {
   BookOpen,
   Briefcase,
   Building2,
-  FileText,
   HelpCircle,
   Home,
   Megaphone,
   Moon,
   Newspaper,
   Settings,
-  Sparkles,
   Sun,
   User,
   X,
@@ -120,8 +118,6 @@ export function AppSidebar({ open, onClose, dashboardPath }: AppSidebarProps) {
     { label: 'CariKabar', to: '/carikabar', Icon: Newspaper, matchPrefix: true },
     { label: 'Artikel & Tips Karier', to: '/artikel', Icon: BookOpen, matchPrefix: true },
     { label: 'Pengumuman', to: '/pengumuman', Icon: Megaphone, matchPrefix: true },
-    { label: 'CariCV (AI)', to: '/caricv', Icon: FileText, matchPrefix: true },
-    { label: 'CariAI', to: '/cariai', Icon: Sparkles, matchPrefix: true },
     { label: 'Pusat Bantuan', to: '/kontak', Icon: HelpCircle },
   ];
 

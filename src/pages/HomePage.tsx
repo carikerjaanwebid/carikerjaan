@@ -9,7 +9,6 @@ import {
   Laptop,
   MapPin,
   MessageCircle,
-  Sparkles,
 } from 'lucide-react';
 import {
   DEFAULT_JOB_CATEGORIES,
@@ -187,23 +186,16 @@ function FriendlyHomeEmptyState() {
 
       <div className="mt-6 pt-5 border-t border-[#E5E7EB] dark:border-slate-800 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs sm:text-sm text-[#64748B] dark:text-slate-400">
         <Link
-          to="/caricv"
-          className="inline-flex items-center justify-center px-3.5 py-1.5 rounded-lg border border-[#E5E7EB] dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold text-[#1D4ED8] dark:text-blue-400 hover:bg-[#EFF6FF] dark:hover:bg-slate-700 transition-colors"
-        >
-          Buat CV di CariCV
-        </Link>
-        <Link
-          to="/cariai"
-          className="font-semibold text-[#1D4ED8] dark:text-blue-400 hover:underline inline-flex items-center gap-1"
-        >
-          <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
-          <span>Tanya CariAI</span>
-        </Link>
-        <Link
           to="/kategori"
-          className="font-semibold text-[#475569] dark:text-slate-300 hover:text-[#1D4ED8] hover:underline"
+          className="font-semibold text-[#1D4ED8] dark:text-blue-400 hover:underline"
         >
           Jelajahi Semua Kategori
+        </Link>
+        <Link
+          to="/perusahaan"
+          className="font-semibold text-[#475569] dark:text-slate-300 hover:text-[#1D4ED8] hover:underline"
+        >
+          Lihat Perusahaan Terverifikasi
         </Link>
       </div>
     </div>
@@ -603,7 +595,7 @@ export function HomePage() {
                   }
                   actionLabel={`Loker ${userCity}`}
                 />
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
                   {partitioned.localPriorityJobs.map((job) => (
                     <JobCard key={job.id} job={job} layout="grid" />
                   ))}
@@ -620,7 +612,7 @@ export function HomePage() {
               actionTo="/lowongan"
               actionLabel="Semua Lowongan"
             />
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
               {partitioned.latestJobs.map((job) => (
                 <JobCard key={job.id} job={job} layout="grid" />
               ))}
@@ -686,7 +678,7 @@ export function HomePage() {
               </div>
 
               {partitioned.popularLocationJobs.length > 0 ? (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
                   {partitioned.popularLocationJobs.map((job) => (
                     <JobCard key={job.id} job={job} layout="grid" />
                   ))}
@@ -724,7 +716,7 @@ export function HomePage() {
               actionLabel="Lihat Semua"
             />
             {partitioned.smaJobs.length > 0 ? (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
                 {partitioned.smaJobs.map((job) => (
                   <JobCard key={job.id} job={job} layout="grid" />
                 ))}
@@ -750,7 +742,7 @@ export function HomePage() {
                 actionLabel="Lihat Semua"
               />
               {partitioned.remoteHybridJobs.length > 0 ? (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
                   {partitioned.remoteHybridJobs.map((job) => (
                     <JobCard key={job.id} job={job} layout="grid" />
                   ))}
@@ -776,7 +768,7 @@ export function HomePage() {
                 actionTo="/lowongan"
                 actionLabel="Lihat Semua Loker"
               />
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
                 {partitioned.recommendedJobs.map((job) => (
                   <JobCard key={job.id} job={job} layout="grid" />
                 ))}

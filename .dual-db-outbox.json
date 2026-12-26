@@ -1,0 +1,13 @@
+{
+  "outbox": [],
+  "collectionStats": {
+    "jobs": {
+      "lastSyncAt": "2026-12-26T17:08:38.246Z",
+      "syncedCount": 1,
+      "failedCount": 1,
+      "deletedCount": 2,
+      "lastError": null
+    }
+  },
+  "lastGlobalSyncAt": "2026-12-26T17:08:38.246Z"
+}

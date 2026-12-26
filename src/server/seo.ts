@@ -30,8 +30,6 @@ export const DEFAULT_OG_IMAGE =
   'https://carikerjaan.web.id/assets/aistudio/file_00000000f5148211b6616dd5919ff6bb_f745941b.png';
 export const CARISHOP_OG_IMAGE =
   'https://carikerjaan.web.id/assets/aistudio/20261211_234749_87a942fb.png';
-export const CARIAI_OG_IMAGE =
-  'https://carikerjaan.web.id/assets/aistudio/20261213_013833_0aa78bde.png';
 export const DEFAULT_SEO_KEYWORDS =
   'loker, info loker, kerja, cari kerja, kerjaan online, kerja online, loker 2026, loker 2027, loker terbaru, loker lulusan smk, loker lulusan sma, loker 18 tahun, loker fresh graduate, loker wfh, lowongan kerja indonesia, carikerjaan, carikabar';
 
@@ -821,23 +819,6 @@ export function resolveStaticRouteSeo(rawUrl: string): SeoMetadataPayload {
       collectionName: 'CariShop — TikTok Shop Picks',
       breadcrumbLabel: 'CariShop',
     },
-    '/cariai': {
-      title: 'CariAI — Asisten AI Pencarian Lowongan Kerja | CariKerjaan.web.id',
-      description:
-        'Tanya CariAI (AI For Ask About Jobs) untuk mencari lowongan kerja aktif terbaru di CariKerjaan.web.id berdasarkan lokasi, jabatan, pendidikan, dan perusahaan, serta tips CV & interview.',
-      keywords:
-        'cariai, ai loker, chatbot lowongan kerja, asisten pencari kerja ai, tanya loker, info loker terbaru, carikerjaan',
-      ogImage: CARIAI_OG_IMAGE,
-      breadcrumbLabel: 'CariAI',
-    },
-    '/caricv': {
-      title: 'CariCV — Pembuat & Optimasi CV AI ATS-Friendly | CariKerjaan.web.id',
-      description:
-        'Buat, perbaiki, dan optimalkan CV profesional ATS-friendly serta surat lamaran kerja berbahasa Indonesia dengan mesin Groq AI, tersimpan privat per akun dan ekspor PDF langsung di browser.',
-      keywords:
-        'caricv, buat cv online, cv ats friendly, pembuat cv ai, surat lamaran kerja, optimasi cv, carikerjaan',
-      breadcrumbLabel: 'CariCV',
-    },
     '/lorong-3d': {
       title: 'Lorong Loker 3D Interaktif — CariKerjaan.web.id',
       description:
@@ -1027,25 +1008,6 @@ export function resolveStaticRouteSeo(rawUrl: string): SeoMetadataPayload {
       );
     }
 
-    if (cleanPath === '/cariai') {
-      structuredData.push({
-        '@context': 'https://schema.org',
-        '@type': 'WebApplication',
-        name: 'CARI AI — AI For Ask About Jobs',
-        url: `${SITE_DOMAIN}/cariai`,
-        applicationCategory: 'BusinessApplication',
-        operatingSystem: 'All',
-        inLanguage: 'id-ID',
-        description: matched.description,
-        image: CARIAI_OG_IMAGE,
-        provider: {
-          '@type': 'Organization',
-          name: SITE_NAME,
-          url: SITE_DOMAIN,
-        },
-      });
-    }
-
     const isFilterableDirectory =
       cleanPath === '/lowongan' ||
       cleanPath === '/perusahaan' ||
@@ -1227,6 +1189,9 @@ export function buildSitemapXml(entries: SitemapEntry[]): string {
 
 export function buildRobotsTxt(): string {
   return [
+    'User-agent: Mediapartners-Google',
+    'Allow: /',
+    '',
     'User-agent: Googlebot',
     'Allow: /',
     'Allow: /login',

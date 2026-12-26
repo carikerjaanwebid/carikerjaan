@@ -99,9 +99,9 @@ export function Header() {
 
   return (
     <>
-      <header className="sticky top-0 z-40 bg-white/95 dark:bg-[#0B1220]/95 backdrop-blur-md border-b border-[#E5E7EB] dark:border-slate-800 transition-colors">
-        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-14 sm:h-[72px] flex items-center justify-between gap-2 sm:gap-4 w-full min-w-0">
-          <div className="flex items-center gap-2 sm:gap-2.5 min-w-0 shrink">
+      <header className="sticky top-0 z-40 bg-white dark:bg-[#0B1220] border-b border-[#E5E7EB] dark:border-slate-800 shadow-[0_2px_10px_-6px_rgba(15,23,42,0.16)] transition-colors">
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 sm:h-[76px] flex items-center justify-between gap-2 sm:gap-4 w-full min-w-0">
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0 shrink">
             <button
               type="button"
               onClick={() => setMobileOpen((prev) => !prev)}
@@ -121,7 +121,7 @@ export function Header() {
               <img
                 src={isDark ? SITE_CONFIG.headerLogoGifDark : SITE_CONFIG.headerLogoGif}
                 alt="CariKerjaan.web.id"
-                className="h-8 max-w-[116px] sm:max-w-none sm:h-10 lg:h-11 w-auto object-contain object-left rounded-none"
+                className="h-10 max-w-[168px] sm:max-w-none sm:h-12 lg:h-[52px] w-auto object-contain object-left rounded-none"
                 referrerPolicy="no-referrer"
               />
             </Link>
@@ -183,7 +183,7 @@ export function Header() {
                 <div
                   role="dialog"
                   aria-label="Informasi lokasi perangkat"
-                  className="fixed left-3 right-3 top-[4rem] sm:absolute sm:left-auto sm:right-0 sm:top-auto sm:mt-2 sm:w-64 rounded-xl border border-[#E5EAF1] dark:border-slate-700 bg-white dark:bg-slate-900 shadow-xl p-3.5 z-50 text-left"
+                  className="fixed left-3 right-3 top-[4.35rem] sm:absolute sm:left-auto sm:right-0 sm:top-auto sm:mt-2 sm:w-64 rounded-xl border border-[#E5EAF1] dark:border-slate-700 bg-white dark:bg-slate-900 shadow-xl p-3.5 z-50 text-left"
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex items-center gap-2 min-w-0">

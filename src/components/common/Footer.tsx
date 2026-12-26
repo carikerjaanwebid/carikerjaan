@@ -68,8 +68,6 @@ export function Footer() {
               <li><Link to="/carikabar" className={footerLinkCls}>Berita CariKabar</Link></li>
               <li><Link to="/artikel" className={footerLinkCls}>Artikel Karir</Link></li>
               <li><Link to="/pengumuman" className={footerLinkCls}>Pengumuman Resmi</Link></li>
-              <li><Link to="/caricv" className={footerLinkCls}>CariCV (Pembuat CV AI)</Link></li>
-              <li><Link to="/cariai" className={footerLinkCls}>CariAI (Asisten Loker AI)</Link></li>
             </ul>
           </div>
 
@@ -187,17 +185,6 @@ export function Footer() {
               <img
                 src="/assets/aistudio/20261211_234749_87a942fb.png"
                 alt="CariShop"
-                className="h-9 sm:h-11 w-auto object-contain brightness-0 invert"
-              />
-            </Link>
-            <Link
-              to="/cariai"
-              aria-label="Kunjungi Network CariAI"
-              className="inline-flex items-center hover:opacity-85 transition-opacity focus-visible:outline-2 focus-visible:outline-white rounded"
-            >
-              <img
-                src="/assets/aistudio/20261213_013833_0aa78bde.png"
-                alt="CariAI"
                 className="h-9 sm:h-11 w-auto object-contain brightness-0 invert"
               />
             </Link>

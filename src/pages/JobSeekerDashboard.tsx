@@ -541,20 +541,11 @@ export function JobSeekerDashboard() {
 
             {activeTab === 'upload_cv' && (
               <div className="border border-[#E5EAF1] dark:border-slate-800 rounded-2xl bg-white dark:bg-slate-900 p-6 space-y-5">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                  <div>
-                    <h2 className="text-xl font-bold text-[#082B65] dark:text-white">Dokumen CV Saya</h2>
-                    <p className="text-sm text-[#687386] dark:text-slate-400 mt-1">
-                      CV disimpan di profil pribadi Anda (hanya dapat dilihat oleh Anda sendiri dan administrator resmi).
-                    </p>
-                  </div>
-                  <Link
-                    to="/caricv"
-                    className="inline-flex items-center justify-center gap-1.5 min-h-[42px] px-4 py-2 rounded-xl bg-[#FF8A00] hover:bg-[#E67C00] text-white text-xs sm:text-sm font-bold whitespace-nowrap shrink-0 transition-colors"
-                  >
-                    <FileText className="w-4 h-4" />
-                    <span>Buat CV dengan AI</span>
-                  </Link>
+                <div>
+                  <h2 className="text-xl font-bold text-[#082B65] dark:text-white">Dokumen CV Saya</h2>
+                  <p className="text-sm text-[#687386] dark:text-slate-400 mt-1">
+                    CV disimpan di profil pribadi Anda (hanya dapat dilihat oleh Anda sendiri dan administrator resmi).
+                  </p>
                 </div>
 
                 <CvUploadField
